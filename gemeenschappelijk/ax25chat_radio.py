@@ -462,6 +462,8 @@ def testuitzending(roepnaam, lang=False, wacht=None):
     import ax25chat_ax25 as ax25
     if not roepnaam or roepnaam.upper().startswith("N0CALL"):
         return False, ["Stel eerst je eigen roepnaam in (onderdeel Station)."]
+    if rig.zend_verbod():
+        return False, [rig.zend_verbod()]
     if dienst_status(DW) != "active":
         return False, ["Direwolf draait niet. Kies de geluidskaart en sla op."]
     tekst = f"AX25Chat test {roepnaam.upper()}"
@@ -706,8 +708,8 @@ def verwerk_eigen(f):
     hz = rig.lees_mhz(f.get("mhz"))
     if not hz:
         return ["Frequentie: vul MHz in, bijv. 144,775 of 7,0449."], None
-    if not rig.in_band(hz):
-        return [f"{rig.mhz(hz)} ligt niet in een amateurband (160 m t/m 70 cm)."], None
+    if not rig.mag_in_lijst(hz):
+        return [f"{rig.mhz(hz)} ligt niet in een amateurband (160 m t/m 70 cm) of de CB-band (27 MHz)."], None
     mode = (f.get("mode") or "").upper()
     baud = f.get("baud") or "auto"
     if mode not in dict(rig.MODES) or baud not in dict(rig.SNELHEDEN):
@@ -719,6 +721,8 @@ def verwerk_eigen(f):
     lijst.append({"hz": hz, "mode": mode, "baud": baud, "naam": naam})
     s["eigen"] = sorted(lijst, key=lambda x: x["hz"])
     schrijf(STATION_FILE, s)
+    if rig.is_cb(hz):
+        return [], f"{rig.mhz(hz)} toegevoegd. Dit is CB: daar luistert AX25Chat alleen, zenden gaat niet."
     return [], f"{rig.mhz(hz)} toegevoegd. Kies hem bij Station en sla op."
 
 
@@ -1017,9 +1021,11 @@ def stand(r=None):
     d = lees(STATION_FILE, {}) or {}
     mode = rig.MODE_NAAM.get(rig.doelmode(r, hz)) if hz or d.get("mode") in rig.MODE_NAAM else ""
     baud = modem(r, hz)
-    kort = " · ".join(x for x in (rig.mhz(hz).replace(" MHz", "") if hz else "freq. op de set", mode, f"{baud} Bd") if x)
+    luisteren = rig.is_cb(hz)
+    kort = " · ".join(x for x in (rig.mhz(hz).replace(" MHz", "") if hz else "freq. op de set", mode, f"{baud} Bd",
+                                  "luisteren" if luisteren else "") if x)
     return {"hz": hz, "mhz": rig.mhz(hz) if hz else "", "mode": mode or "", "baud": baud, "kort": kort,
-            "cat": bool(rig.cat_actief(r))}
+            "cat": bool(rig.cat_actief(r)), "luisteren": luisteren}
 
 
 def html_stand(st=None):
@@ -1027,7 +1033,8 @@ def html_stand(st=None):
     st = st or stand()
     delen = ([f"<b>{e(st['mhz'].replace(' MHz', ''))}</b><span class=breed> MHz</span>"] if st["hz"]
              else ["freq. op de set"]) + ([e(st["mode"])] if st["mode"] else []) + \
-        [f"{st['baud']}<span class=breed> baud</span><span class=smal> Bd</span>"]
+        [f"{st['baud']}<span class=breed> baud</span><span class=smal> Bd</span>"] + \
+        (["<b title='CB 27 MHz: alleen luisteren, AX25Chat zendt hier niet'>luisteren</b>"] if st.get("luisteren") else [])
     return " · ".join(delen)
 
 

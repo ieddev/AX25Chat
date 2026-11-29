@@ -86,6 +86,9 @@ worden. Zo hoef je ze niet zelf in te tikken:
 | HF | 10,1476 | USB-D | 300 | 30 m HF-APRS, de bekendste HF-APRS-frequentie |
 | HF | 7,0476 | USB-D | 300 | 40 m packet (Europa; weinig verkeer) |
 | HF | 3,6103 | USB-D | 300 | 80 m packet (vooral Duitsland) |
+| CB 27 MHz | 27,235 (kanaal 24) | FM-D | 1200 | CB-packet, **alleen luisteren** (zie hieronder) |
+| CB 27 MHz | 27,245 (kanaal 25) | FM-D | 1200 | CB-packet, **alleen luisteren** |
+| CB 27 MHz | 27,395 (kanaal 39) | FM-D | 1200 | CB-packet, **alleen luisteren** |
 
 De HF-waarden zijn **dial**-frequenties voor USB-D met de tonen 1600/1800 Hz: het signaal zelf ligt 1,7 kHz hoger
 (10,1476 → 10,1493). Ze komen uit lijsten van G6GVI, M1GEO en SA7SKY (nagezocht 27-11-2026); op 20 m en 40 m
@@ -96,6 +99,32 @@ noemen die lijsten niet allemaal precies dezelfde waarde. Zie het daarom als een
   ongeveer 120 Hz naast zitten. Heb je de goede dial gevonden, zet hem dan bij **Mijn frequenties**: die gaat voor
   de voorkeuzelijst en klopt daarna altijd.
 - **Op 2 m en 70 cm (FM)** hoef je niets te checken: daar klopt de frequentie meteen.
+
+#### CB 27 MHz: alleen luisteren
+
+Ook op de CB-band (11 m, 27 MHz) wordt packet gebruikt, op FM met 1200 baud. Kanaal 24 (27,235) en kanaal 39
+(27,395) worden genoemd als packetkanalen; in Duitsland zijn kanaal 24 en 25 (27,245) de bekende datakanalen
+(nagezocht 29-11-2026). Daarom staan ze in de voorkeuzelijst, in een eigen groep **CB 27 MHz (alleen luisteren)**.
+
+**Zenden op CB doet AX25Chat niet.** In Nederland mag je op CB alleen zenden met een goedgekeurde CB-set, en niet
+met een amateurset zoals de IC-7300 of IC-9700. Je amateurroepnaam hoort op CB ook niet thuis. Luisteren mag wel.
+Staat Station op een CB-frequentie, dan:
+
+- staat in de balk bovenaan (en in de kop van de app) **luisteren** achter frequentie · mode · baud;
+- komen alle pakketten die je hoort gewoon in de **Monitor** en op de **Kaart**;
+- weigert AX25Chat alles wat zendt: een chatbericht of CQ, een ack op een APRS-bericht, verbinden met een BBS en de
+  testuitzending. Je krijgt dan de melding dat je een amateurfrequentie moet kiezen om te zenden;
+- gaat het APRS-baken alleen de lucht in als het met CAT even naar zijn eigen amateurfrequentie kan (144,800 of
+  10,1476). Op 27 MHz zelf zendt het baken nooit.
+
+Om op CB te luisteren met de IC-7300: kies bij Station een CB-kanaal; de set gaat met CAT naar die frequentie in
+FM-D en Direwolf luistert op 1200 baud. De IC-9700 kan niet op 27 MHz. Andere CB-kanalen kun je zelf
+toevoegen in `voorkeuze.json` of bij **Mijn frequenties**: AX25Chat neemt naast de amateurbanden de CB-kanalen 1 t/m
+40 aan (26,965 - 27,405). De Duitse kanalen 41 t/m 80 (26,565 - 26,955) kan dat niet: die zijn in Nederland niet
+voor CB vrijgegeven.
+
+Heb je AX25Chat al eerder gebruikt? Dan staat er al een eigen `voorkeuze.json` en zie je de CB-groep pas na
+**Terug naar standaard**, of als je de regels zelf toevoegt (zie hieronder).
 
 **Zelf aanpassen.** De voorkeuzelijst staat in het bestand `voorkeuze.json` in de map met instellingen:
 
@@ -124,7 +153,8 @@ Elke frequentie staat op één regel, in een groep (de kopjes in de keuzelijst b
 ]}
 ```
 
-- `mhz`: met een komma of punt, hoogstens 4 cijfers achter de komma, en in een amateurband (160 m t/m 70 cm).
+- `mhz`: met een komma of punt, hoogstens 4 cijfers achter de komma, en in een amateurband (160 m t/m 70 cm) of
+  in de CB-band 26,965 - 27,405 (alleen luisteren).
 - `mode`: `FM-D`, `USB-D`, `LSB-D`, `FM`, of leeg (`""`) voor automatisch (FM-D, op HF USB-D).
 - `baud`: `300`, `1200`, `9600`, of leeg voor automatisch (HF 300, anders 1200).
 - `naam`: optioneel, komt achter de frequentie in de lijst.

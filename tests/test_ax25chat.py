@@ -252,6 +252,31 @@ class TestRadio(unittest.TestCase):
         self.assertEqual(json.load(open(rig.VOORKEUZE_FILE)), rig.STANDAARD_VOORKEUZE)
         radio.verwerk_station({"roepnaam": "PD3PAM-7", "frequentie": "144900000", "mode": ""})
 
+    def test_cb_alleen_luisteren(self):
+        if os.path.exists(rig.VOORKEUZE_FILE):
+            os.remove(rig.VOORKEUZE_FILE)
+        for hz in (27235000, 27245000, 27395000):                            # CB kanaal 24, 25, 39
+            self.assertEqual(rig.instelling(hz)["mode"], "PKTFM")
+            self.assertEqual(rig.instelling(hz)["baud"], "1200")
+        self.assertFalse(rig.in_band(27235000))
+        self.assertTrue(rig.mag_in_lijst(27235000))
+        self.assertFalse(rig.is_cb(28120000))
+        r = {"cat_model": 3073, "modem": "auto"}
+        radio.verwerk_station({"roepnaam": "PD3PAM-7", "frequentie": "27235000", "mode": ""})
+        self.assertEqual(radio.modem(r), 1200)
+        self.assertEqual(radio.stand(r)["kort"], "27,235 · FM-D · 1200 Bd · luisteren")
+        self.assertIn("CB", rig.zend_verbod())
+        verzonden = []
+        link = ax25.KissLink.__new__(ax25.KissLink)                          # zonder thread/verbinding
+        link.mycall, link.log, link.lock, link.sock = "PD3PAM", verzonden.append, __import__("threading").Lock(), None
+        self.assertFalse(link.send_info("test"))
+        self.assertIn("Niet gezonden", verzonden[0])                         # geweigerd vóór de socket
+        self.assertFalse(radio.testuitzending("PD3PAM")[0])
+        self.assertEqual(radio.verwerk_eigen({"mhz": "27,405", "mode": "", "baud": "auto"})[0], [])   # Mijn frequenties
+        self.assertTrue(radio.verwerk_eigen({"mhz": "27,5", "mode": "", "baud": "auto"})[0])          # buiten CB
+        radio.verwerk_station({"roepnaam": "PD3PAM-7", "frequentie": "144900000", "mode": ""})
+        self.assertEqual(rig.zend_verbod(), "")
+
     def test_mijn_frequenties(self):
         self.assertEqual(rig.lees_mhz("144,775"), 144775000)
         self.assertEqual(rig.lees_mhz("7.0449 MHz"), 7044900)

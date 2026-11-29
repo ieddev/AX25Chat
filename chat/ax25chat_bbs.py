@@ -250,6 +250,8 @@ class Sessie:
             return "Stel eerst je roepnaam in (Radio, Station)."
         if zelfde(call, mijn):
             return "Dat is je eigen roepnaam."
+        if rig.zend_verbod(hz or None):                 # CB 27 MHz: alleen luisteren
+            return rig.zend_verbod(hz or None)
         if self.bezet():
             return "Even wachten: het APRS-baken zendt (een paar seconden). Probeer het zo opnieuw."
         with self.lock:

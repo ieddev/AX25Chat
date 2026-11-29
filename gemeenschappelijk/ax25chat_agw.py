@@ -20,6 +20,9 @@ import struct
 import threading
 import time
 
+ZEND_VERBOD = None        # functie () -> reden waarom niet gezonden mag worden ('' = mag); gezet door ax25chat_rig (CB)
+ZEND_SOORTEN = set("CvDdMKV")   # AGW-pakketten die iets de lucht in sturen
+
 DIREWOLF_AGW = ("127.0.0.1", 8000)
 KOP = struct.Struct("<B3xBxBx10s10sII")      # poort, soort, pid, van, aan, lengte, gereserveerd
 
@@ -105,6 +108,10 @@ class AgwLink:
                 time.sleep(3)
 
     def stuur(self, soort, van="", aan="", data=b"", pid=0):
+        verbod = ZEND_VERBOD() if ZEND_VERBOD and soort in ZEND_SOORTEN else ""
+        if verbod:
+            self.log(f"[-] Niet gezonden: {verbod}")
+            return False
         with self.lock:
             if not self.sock:
                 return False

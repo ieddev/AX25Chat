@@ -57,6 +57,10 @@ krijgt de goede snelheid:
 | 30 m | 10,1476 (HF-APRS) | USB-D | 300 |
 | 40 m | 7,0476 | USB-D | 300 |
 | 80 m | 3,6103 | USB-D | 300 |
+| CB 27 MHz | 27,235 / 27,245 / 27,395 (kanaal 24, 25, 39) | FM-D | 1200 (alleen luisteren) |
+
+**CB:** op 27 MHz luistert AX25Chat alleen. Zenden op CB mag in Nederland alleen met een goedgekeurde CB-set, niet
+met een amateurset of je amateurroepnaam; AX25Chat zendt daar dus niets (geen chat, CQ, ack, BBS of baken).
 
 **Zelf aanpassen:** de lijst staat in `voorkeuze.json` in de map met instellingen (Pi `~/ax25chat/`, Linux
 `~/.local/share/ax25chat/`, Windows `%APPDATA%\AX25Chat\`). Je wijzigt hem met een teksteditor of op de webpagina

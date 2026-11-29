@@ -314,6 +314,9 @@ class Chat:
         mij = self.aprs_call()
         if mij.startswith("N0CALL"):
             return ["Stel eerst je roepnaam in (tabblad Radio)."], []
+        verbod = ax25.ZEND_VERBOD() if ax25.ZEND_VERBOD else ""
+        if verbod:                                        # CB 27 MHz: alleen luisteren
+            return [verbod], []
         if not CALL_RE.match(aan):
             return ["Vul een roepnaam in (bijv. PA1ABC of PA1ABC-9), of CQ."], []
         stukken = delen(tekst)
