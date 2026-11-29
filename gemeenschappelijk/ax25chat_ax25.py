@@ -13,6 +13,7 @@ import time
 
 TOCALL = "APZAXC"         # AX.25-bestemming (APZ = experimenteel)
 DIREWOLF = ("127.0.0.1", 8001)
+ZEND_VERBOD = None        # functie () -> reden waarom niet gezonden mag worden ('' = mag); gezet door ax25chat_rig (CB)
 
 
 # ---------------------------------------------------------------------------
@@ -218,6 +219,10 @@ class KissLink:
 
     def send_info(self, info, dest=TOCALL, via=()):
         """Zendt één UI-frame met deze info-tekst. Geeft True bij succes."""
+        verbod = ZEND_VERBOD() if ZEND_VERBOD else ""
+        if verbod:
+            self.log(f"[-] Niet gezonden: {verbod}")
+            return False
         frame = kiss_encode(ax25_ui(self.mycall, dest, info, via))
         with self.lock:
             if not self.sock:

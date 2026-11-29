@@ -48,6 +48,7 @@ en een tweede ontvanger op dezelfde frequentie.
 | C7 | Voorkeuzelijst HF | IC-7300, Station: *10,1476 · USB-D · 300 baud · 30 m HF-APRS* kiezen, opslaan | Set naar 10,1476 in USB-D, Direwolf met MODEM 300; Mode-keuzelijst grijs | ☐ |
 | C8 | Voorkeuzelijst aanpassen | Radio → Mijn frequenties → Voorkeuzelijst: een regel toevoegen, Opslaan; daarna een komma weghalen en Opslaan | Nieuwe frequentie staat bij Station; met de fout komt er een melding en blijft de oude lijst | ☐ |
 | C9 | Terug naar standaard | Voorkeuzelijst → Terug naar standaard | De lijst van AX25Chat staat er weer | ☐ |
+| C10 | CB alleen luisteren | IC-7300, Station: *27,235 · FM-D · 1200 baud · CB kanaal 24*, opslaan; daarna een chatbericht of CQ sturen, een BBS verbinden en een testuitzending doen | Set op 27,235 FM-D, balk toont *luisteren*; gehoorde pakketten in de Monitor; zenden wordt geweigerd met de CB-melding en de set zendt niet | ☐ |
 | C4 | Zelf instellen | Station: *Zelf instellen op de set* | Pi laat de frequentie met rust | ☐ |
 
 ## D. Luistertest en testuitzending

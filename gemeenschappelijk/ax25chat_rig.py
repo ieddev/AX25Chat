@@ -162,6 +162,29 @@ def in_band(hz):
     return any(a <= hz <= b for a, b in BANDEN)
 
 
+# CB 27 MHz (11 m, kanaal 1-40). Mag in de lijsten, maar alleen om te luisteren: in Nederland mag je op CB alleen
+# zenden met een goedgekeurde CB-set, niet met een amateurset en niet met je amateurroepnaam.
+CB_BAND = (26965000, 27405000)
+
+
+def is_cb(hz):
+    return bool(hz) and CB_BAND[0] <= hz <= CB_BAND[1]
+
+
+def mag_in_lijst(hz):
+    """Amateurband, of CB (alleen luisteren)."""
+    return in_band(hz) or is_cb(hz)
+
+
+def zend_verbod(hz=None):
+    """Waarom AX25Chat nu niet mag zenden ('' = zenden mag). Op CB 27 MHz wordt alleen geluisterd."""
+    hz = hz or doelfrequentie()
+    if is_cb(hz):
+        return (f"{mhz(hz)} is CB (27 MHz): daar luistert AX25Chat alleen. Zenden op CB mag alleen met een "
+                f"goedgekeurde CB-set, niet met een amateurset of je amateurroepnaam. Kies een amateurfrequentie om te zenden.")
+    return ""
+
+
 # ---------------------------------------------------------------------------
 # Voorkeuzelijst: bekende packetfrequenties, in voorkeuze.json zodat je ze zelf kunt aanpassen
 # ---------------------------------------------------------------------------
@@ -169,6 +192,8 @@ def in_band(hz):
 # HF-dials (USB-D, tonen 1600/1800 Hz, signaal op dial + 1,7 kHz), nagezocht 27-11-2026:
 #  30 m 10,1476: HF-APRS, wereldwijd (G6GVI, M1GEO, SA7SKY). 20 m 14,1025: PD3PAM werkend met het station op
 #  14,103 (M1GEO noemt 14,1023 USB). 40 m 7,0476: Europa (SA7SKY). 80 m 3,6103: Duitsland (SA7SKY).
+# CB-packet (29-11-2026): kanaal 24 (27,235) en 39 (27,395) als packetkanalen 1200 baud (NED-HQ), 24 en 25 in Duitsland
+#  (Duitse kanalen 41-80 mogen in NL niet). FM, 1200 baud. Alleen luisteren, zie zend_verbod().
 STANDAARD_VOORKEUZE = {
     "uitleg": ("Voorkeuzelijst van AX25Chat. Pas dit bestand gerust aan: frequenties weghalen, toevoegen of "
                "een groep erbij. 'mhz' met komma of punt, hoogstens 4 cijfers achter de komma. 'mode': FM-D, "
@@ -184,6 +209,10 @@ STANDAARD_VOORKEUZE = {
             {"mhz": "10,1476", "mode": "USB-D", "baud": "300", "naam": "30 m HF-APRS"},
             {"mhz": "7,0476", "mode": "USB-D", "baud": "300", "naam": "40 m packet"},
             {"mhz": "3,6103", "mode": "USB-D", "baud": "300", "naam": "80 m packet"}]},
+        {"naam": "CB 27 MHz (alleen luisteren)", "frequenties": [
+            {"mhz": "27,235", "mode": "FM-D", "baud": "1200", "naam": "CB kanaal 24"},
+            {"mhz": "27,245", "mode": "FM-D", "baud": "1200", "naam": "CB kanaal 25"},
+            {"mhz": "27,395", "mode": "FM-D", "baud": "1200", "naam": "CB kanaal 39"}]},
     ],
 }
 _MODE_CODE = {v: k for k, v in MODE_NAAM.items()}
@@ -209,8 +238,8 @@ def lees_voorkeuze(data):
             mode = str(x.get("mode") or "").strip().upper()
             mode = _MODE_CODE.get(mode, mode)
             baud = str(x.get("baud") or "auto").strip().lower()
-            if not hz or not in_band(hz):
-                fouten.append(f"{naam}: '{x.get('mhz')}' is geen frequentie in een amateurband.")
+            if not hz or not mag_in_lijst(hz):
+                fouten.append(f"{naam}: '{x.get('mhz')}' is geen frequentie in een amateurband (of CB 27 MHz).")
             elif mode and mode not in MODE_NAAM:
                 fouten.append(f"{naam}: mode '{x.get('mode')}' bij {mhz(hz)} ken ik niet (FM-D, USB-D, LSB-D, FM of leeg).")
             elif baud not in dict(SNELHEDEN):
@@ -674,6 +703,15 @@ def wacht_en_zet(max_s=25):
     log("rigctld antwoordt niet: is de set aan en klopt de CAT-poort?")
     return "rigctld antwoordt niet"
 
+
+
+# Alles wat via Direwolf zendt (chat, CQ, ack, baken, BBS) vraagt eerst zend_verbod(): op CB wordt niet gezonden.
+try:
+    import ax25chat_agw as _agw
+    import ax25chat_ax25 as _ax25
+    _ax25.ZEND_VERBOD = _agw.ZEND_VERBOD = zend_verbod
+except ImportError:
+    pass
 
 if __name__ == "__main__":
     import sys
