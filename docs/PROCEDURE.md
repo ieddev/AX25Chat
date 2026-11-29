@@ -205,7 +205,7 @@ dan is dat bijna altijd RF in de kabel of de voeding.
 | Set | Wat Zoek mijn set vindt | Let op |
 |---|---|---|
 | IC-9700 | CAT op poort A, geluid van de set | *MENU > SET > Connectors > USB SEND* op **OFF** (PTT gaat via CAT) |
-| IC-7300 | CAT, geluid van de set, modem 300 baud | Alleen HF: kies een HF-frequentie uit de voorkeuzelijst, of zet je eigen bij Mijn frequenties (bijv. 14,105 USB-D 300) |
+| IC-7300 | CAT, geluid van de set, modem 300 baud | Alleen HF: kies een HF-frequentie uit de voorkeuzelijst, of zet je eigen bij Mijn frequenties (bijv. 14,105 USB-D 300). APRS-baken: kies *HF 30 m* |
 | FT-818 + SCU-17 | CAT op poort A, geluid van de SCU-17 | Vermogen is niet uit te lezen; max 6 W |
 | GM-340 + DigiRig | DigiRig, PTT via RTS | Kanaal met de packetfrequentie vooraf programmeren. Geen CAT: APRS-baken alleen als de set zelf op 144,800 staat |
 | UV-5R + DigiRig | DigiRig, PTT via RTS | TXDELAY 300-400 ms (Handmatig instellen), lage zendstand, squelch laag. Geen CAT: APRS-baken alleen als de set zelf op 144,800 staat |
@@ -347,7 +347,11 @@ poort bij de eerste start na **Bijwerken** zelf aan (Direwolf herstart dan één
 ## APRS-baken (je positie op de kaart)
 
 Op het tabblad **Radio** staat **APRS-baken**. Het baken zendt je positie op 144,800 MHz (de APRS-frequentie in
-Europa, FM-D 1200 baud), zodat je via digipeaters en iGates op kaarten als aprs.fi verschijnt.
+Europa, FM-D 1200 baud), zodat je via digipeaters en iGates op kaarten als aprs.fi verschijnt. Met een HF-set kan
+het ook op **HF 30 m** (10,1476 MHz, 300 baud), zie [APRS-baken op HF](#aprs-baken-op-hf-30-m).
+
+- **Waar zenden**: **2 m** (144,800, standaard) of **HF 30 m** (10,1476 USB-D, 300 baud). Alles hieronder geldt
+  voor 2 m; wat op HF anders is, staat bij *APRS-baken op HF*.
 
 - **Positie uit** (drie keuzes):
   - **GPS-ontvanger (USB)**: een u-blox-stickje (NMEA, een paar tientjes) in de Pi, en druk op **Zoek GPS**.
@@ -364,7 +368,7 @@ Europa, FM-D 1200 baud), zodat je via digipeaters en iGates op kaarten als aprs.
   na een paar seconden terug op de frequentie en mode van ervoor. Chatberichten die in die seconden verstuurd
   moeten worden, wachten even en gaan daarna op je eigen frequentie de lucht in. Dit kan alleen:
   - met **CAT** (de Pi moet de set kunnen bedienen). Zie hieronder voor sets zonder CAT;
-  - met een set die op **2 m** kan (de IC-7300 niet);
+  - met een set die op **2 m** kan (de IC-7300 niet: kies dan bij *Waar zenden* **HF 30 m**);
   - als op je eigen frequentie ook **1200 baud** gebruikt wordt. Op 9600 baud (bijv. 438,175) of 300 baud (HF)
     wacht het baken, want dan zou Direwolf twee keer opnieuw moeten starten.
   Kan het niet, dan staat in de status waarom het baken wacht.
@@ -382,6 +386,39 @@ Europa, FM-D 1200 baud), zodat je via digipeaters en iGates op kaarten als aprs.
 - **Nu een baken zenden** zendt er meteen een (handig om te testen; kijk daarna op aprs.fi).
 
 Het is een gedeeld kanaal: zend niet vaker dan nodig.
+
+### APRS-baken op HF (30 m)
+
+Kies bij **Waar zenden** *HF 30 m: 10,1476 MHz (USB-D, 300 baud)*. Dat is de bekendste HF-APRS-frequentie (dial
+USB-D, tonen 1600/1800 Hz, het signaal ligt dus rond 10,1493). Op HF reikt je baken honderden tot duizenden
+kilometers en komt het bij HF-iGates terecht, ook als er in de buurt geen 2 m-digipeater is. Handig met de
+**IC-7300** (alleen HF) of thuis met een HF-antenne. Wat er op HF anders is:
+
+- **Hoe vaak op HF**: elke **30** of **60 minuten** (standaard 30). Op HF is het kanaal smal en traag (300 baud,
+  een baken duurt 3 tot 4 seconden) en delen heel veel stations het; vaker is niet gebruikelijk. *Vaker tijdens
+  het rijden* en *Hoe vaak op 2 m* tellen op HF niet mee.
+- **Stilstaand**: zet **Ook stilstaand eens per uur** aan voor een vast station (thuis, vaste positie). Op HF zendt
+  het baken dan elke 30 of 60 minuten (zoals bij *Hoe vaak op HF*), ook als je positie niet verandert. Staat het uit,
+  dan zendt het alleen als je verplaatst bent (meer dan 200 m) en het interval voorbij is.
+- **Pad op HF**: standaard **leeg** (geen digipeaters). Op HF wordt bijna niet gedigipeat: iGates horen je direct.
+  Een `WIDE`-pad zoals op 2 m geeft op HF alleen extra verkeer. Wil je toch één hop, vul dan bijv. `WIDE1-1` in
+  (hoogstens één). Het pad voor 2 m (*Pad*) blijft apart bewaard.
+- **Even naar 10,1476 en terug**: staat Station op een andere HF-frequentie, bijv. 14,1025 voor packet op 20 m, dan
+  zet AX25Chat de set (met **CAT**) even op 10,1476 USB-D, zendt het baken, wacht 15 seconden (300 baud is traag, en
+  Direwolf wacht tot het kanaal vrij is) en zet hem terug. Dat kan alleen:
+  - met **CAT**; zonder CAT zet je de set en Station zelf op **10,1476** (USB-D);
+  - met een set die **HF** kan. De **IC-9700** (en andere sets voor alleen 2 m/70 cm) kan het niet: het baken wacht
+    dan met *kan niet op HF*;
+  - als op de frequentie van Station ook **300 baud** gebruikt wordt (gewoon HF-packet). Staat Station op 2 m of
+    70 cm (1200 of 9600 baud), dan wacht het baken, want Direwolf zou twee keer opnieuw moeten starten.
+- **Station al op 10,1476**: dan zendt het baken gewoon, zonder te wisselen, en zie je in de Monitor ook de
+  HF-APRS-stations die je hoort (en op de kaart, met hun positie).
+- **Afstemmen**: zie *Afstemmen bij 300 baud* bij de IC-7300. Zet het vermogen niet hoger dan nodig (bijv. 10 tot
+  30 W), en laat de ALC net niet uitslaan.
+
+Met de IC-7300: kies bij Station een HF-frequentie (bijv. 10,1476 of 14,1025), en bij het baken *HF 30 m*, *Ook
+stilstaand* aan en een vaste positie (of de GPS van de telefoon). Op aprs.fi zie je bij *raw packets* welke iGate
+je hoorde; HF-iGates zijn er minder dan op 2 m, dus het kan een paar bakens duren.
 
 ### Hoe APRS werkt (voor nieuwe gebruikers)
 

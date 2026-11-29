@@ -37,6 +37,7 @@ HOST, POORT = "127.0.0.1", int(os.environ.get("AX25CHAT_RIGCTLD_POORT", "4532"))
 FREQ_2M = list(range(144850000, 144950001, 12500))
 VOORKEUZE_FILE = os.path.join(MAP, "voorkeuze.json")
 APRS_FREQ = 144800000                     # APRS: om te luisteren en APRS-berichten (bijv. met APRSdroid)
+APRS_HF_FREQ = 10147600                   # HF-APRS op 30 m: dial USB-D, 300 baud (tonen 1600/1800 Hz)
 STANDAARD_FREQ = 144900000
 PAKKET_MODES = {"PKTFM", "FM-D", "FMD", "DATA-FM", "FM-DATA", "PKTUSB", "PKTLSB", "USB-D", "LSB-D"}
 # Keuze bij Station (naast de frequentie). "" = automatisch: FM-D op 2 m en 70 cm, USB-D op HF.
@@ -73,6 +74,7 @@ MODELLEN = [
 MODEL_NAAM = {m: f"{merk} {naam}" for m, merk, naam, _ in MODELLEN}
 CAT_SNELHEDEN = [4800, 9600, 19200, 38400, 57600, 115200]
 ALLEEN_HF = {3073}
+GEEN_HF = {3081, 3044, 3071, 2034, 2035, 2042, 2007}   # alleen 2 m / 70 cm: IC-9700, IC-910, ID-5100, TM-D710, TM-V71, TH-D74, TS-790
 # Standaard CI-V-adres per Icom (hamlib-nummer). Nodig voor het vangnet in zet_mode().
 ICOM_ADRES = {3081: 0xA2, 3073: 0x94, 3085: 0xA4, 3070: 0x88, 3068: 0x7C, 3044: 0x60, 3071: 0x8C}
 _ICOM_MODE = {"PKTLSB": 0x00, "PKTUSB": 0x01, "PKTFM": 0x05, "FM": 0x05}                        # sets zonder 2 m (IC-7300: HF + 6 m)
@@ -90,7 +92,7 @@ def _lees(pad):
         return None
 
 
-TIJDELIJK = None        # Hz: de set staat even ergens anders (het APRS-baken op 144,800); de bewaker volgt dat
+TIJDELIJK = None        # Hz: de set staat even ergens anders (het APRS-baken op 144,800 of 10,1476); de bewaker volgt dat
 
 
 def doelfrequentie():
@@ -332,7 +334,7 @@ def doelmode(r, doel=None):
     Station, anders automatisch op basis van de frequentie. Met doel: de mode bij die frequentie (0 = zelf ingesteld)."""
     if doel is None:
         if TIJDELIJK:
-            return "PKTFM"
+            return "PKTUSB" if is_hf(TIJDELIJK) else "PKTFM"
         doel = doelfrequentie()
     x = instelling(doel) if doel else None
     if x and x["mode"]:

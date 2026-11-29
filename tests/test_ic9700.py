@@ -91,7 +91,7 @@ class TestIc9700(unittest.TestCase):
             gepauzeerd = False
 
         b = baken.Baken(Chat(), start=False, log=lambda t: None, wacht=lambda s: tijdens.append(rig.status()))
-        ok, fout = b.via_144800(lambda: True)
+        ok, fout = b.via_aprs(lambda: True)
         self.assertEqual((ok, fout), (True, ""))
         self.assertEqual((tijdens[0]["frequentie"], rig._FAMILIE.get(tijdens[0]["mode"])), (144800000, "PKTFM"))
         st = rig.status()

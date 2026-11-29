@@ -198,6 +198,53 @@ class TestBaken(unittest.TestCase):
         self.assertIn("9600 baud", self.b.stand)
         self.assertEqual(self.set_log, [])
 
+    def test_hf_even_naar_10147(self):
+        self.met_cat(modem=300)
+        radio.instellingen = lambda: {"cat_model": 3073}                     # IC-7300: alleen HF
+        self.zet(14102500, band="hf")
+        self.assertTrue(self.b.stap())
+        self.assertEqual(self.set_log, [("set", 10147600, "PKTUSB"),          # even naar 10,1476 USB-D
+                                        ("zend", 10147600, True),
+                                        ("set", 14102500, rig.doelmode({}))])
+        self.assertEqual(self.chat.link.verzonden[0][2], [])                  # op HF standaard geen pad
+        self.assertIsNone(rig.TIJDELIJK)
+
+    def test_hf_weigeringen(self):
+        self.met_cat(modem=1200)
+        radio.instellingen = lambda: {"cat_model": 3070}                     # IC-7100: HF en 2 m
+        self.zet(144925000, band="hf")                                        # 1200 baud: Direwolf zou moeten wisselen
+        self.assertEqual(self.b.stap(), "")
+        self.assertIn("300 baud", self.b.stand)
+        radio.modem = lambda r, doel=None: 300
+        radio.instellingen = lambda: {"cat_model": 3081}
+        self.zet(14102500, band="hf")                                         # IC-9700 kan geen HF
+        self.assertEqual(self.b.stap(), "")
+        self.assertIn("kan niet op HF", self.b.stand)
+        radio.instellingen = lambda: {"cat_model": 3073}
+        self.zet(14102500)                                                    # IC-7300 en baken op 2 m
+        self.assertEqual(self.b.stap(), "")
+        self.assertIn("kan niet op 2 m", self.b.stand)
+        self.assertEqual(self.set_log, [])
+
+    def test_hf_interval(self):
+        b = dict(baken.STANDAARD, band="hf", interval_hf=30)
+        thuis, weg = {"lat": 52.2, "lon": 6.2}, {"lat": 52.3, "lon": 6.2, "kmh": 90, "koers": 0}
+        self.assertEqual(baken.moet_bakenen(1000 + 1200, 1000, b, weg, 0, thuis), "")        # geen SmartBeaconing
+        self.assertEqual(baken.moet_bakenen(1000 + 1800, 1000, b, weg, 0, thuis), "interval")
+        self.assertEqual(baken.moet_bakenen(1000 + 1800, 1000, b, thuis, 0, thuis), "")      # stilstaand uit
+        b["stilstaand"] = True
+        self.assertEqual(baken.moet_bakenen(1000 + 1800, 1000, b, thuis, 0, thuis), "stilstaand")
+        self.zet(rig.APRS_HF_FREQ, band="hf", pad_hf="")                     # Station al op 10,1476: meteen
+        self.assertTrue(self.b.stap())
+
+    def test_verwerk_hf(self):
+        f = {"aan": "1", "bron": "handmatig", "lat": "52", "lon": "6", "band": "hf", "interval_hf": "60", "pad_hf": ""}
+        self.assertEqual(baken.verwerk(f)[0], [])
+        b = baken.instellingen()
+        self.assertEqual((b["band"], b["interval_hf"], b["pad_hf"]), ("hf", 60, ""))
+        self.assertTrue(baken.verwerk(dict(f, pad_hf="WIDE1-1,WIDE2-1"))[0])                 # op HF hoogstens één
+        self.assertIn("10,1476", baken.html(""))
+
     def test_uit(self):
         self.zet(rig.APRS_FREQ, aan=False)
         self.assertEqual(self.b.stap(), "")

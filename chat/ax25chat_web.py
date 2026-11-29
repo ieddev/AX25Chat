@@ -735,7 +735,7 @@ class Handler(BaseHTTPRequestHandler):
                               400 if fout else 200)
         if pad == "frequentie":                    # frequentie wisselen uit de app (Mijn frequenties)
             if BAKEN and BAKEN.weg:
-                return self._json({"fout": "Het baken zendt net op 144,800. Probeer het over een paar seconden opnieuw."})
+                return self._json({"fout": "Het APRS-baken zendt net. Probeer het over een paar seconden opnieuw."})
             s = radio.station()
             fouten, mis = station_opslaan({"roepnaam": s.get("roepnaam", ""), "frequentie": str(d.get("hz") or 0),
                                            "pad": s.get("pad") or ""})
