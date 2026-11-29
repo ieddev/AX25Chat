@@ -52,12 +52,13 @@ class TestStartOpties(unittest.TestCase):
 
         class Nieuw:
             @staticmethod
-            def start(func=None, storage_path=None, icon=None):
+            def start(func=None, storage_path=None, icon=None, private_mode=True):
                 pass
 
         self.assertEqual(venster.start_opties(Oud), {})
         opties = venster.start_opties(Nieuw)
         self.assertTrue(opties["storage_path"].endswith("webview"))
+        self.assertIs(opties["private_mode"], False)     # cookies bewaren: thema licht/donker blijft na sluiten
         if sys.platform == "win32":
             self.assertNotIn("icon", opties)          # WinForms wil een .ico; zonder neemt hij dat van de exe
         else:

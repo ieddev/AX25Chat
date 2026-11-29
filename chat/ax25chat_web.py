@@ -64,11 +64,16 @@ BAKEN = None                               # ax25chat_baken.Baken (APRS-positie)
 
 CSS = """
 :root{--bg:#f6f7f9;--kaart:#fff;--tekst:#1b1f24;--zacht:#5b6470;--lijn:#dde1e6;--rood:#b3261e;--rood-z:#fbe9e7;
---groen:#1e7a3a;--groen-z:#e6f4ea;--oranje:#a85d00;--oranje-z:#fff3e0;--blauw:#1d4f91;--blauw-z:#e8eef8;--knop:#1d4f91}
-@media (prefers-color-scheme:dark){:root{--bg:#14171b;--kaart:#1d2126;--tekst:#e8eaed;--zacht:#a0a8b3;--lijn:#30353c;
---rood-z:#3b1d1b;--groen-z:#16301f;--oranje-z:#3a2a12;--blauw:#8ab4f8;--blauw-z:#1c2a40;--knop:#3d6fb6}}
+--groen:#1e7a3a;--groen-z:#e6f4ea;--oranje:#a85d00;--oranje-z:#fff3e0;--blauw:#1d4f91;--blauw-z:#e8eef8;--knop:#1d4f91;
+--gevaar:#b3261e;--kop:#1d4f91;color-scheme:light}
+@media (prefers-color-scheme:dark){:root:not([data-thema=licht]){--bg:#14171b;--kaart:#1d2126;--tekst:#e8eaed;--zacht:#a0a8b3;--lijn:#30353c;--rood:#f28b82;--rood-z:#3b1d1b;
+--groen:#81c995;--groen-z:#16301f;--oranje:#f6ae55;--oranje-z:#3a2a12;--blauw:#8ab4f8;--blauw-z:#1c2a40;--knop:#3d6fb6;--gevaar:#a8322b;
+--kop:#173a6b;color-scheme:dark}}
+:root[data-thema=donker]{--bg:#14171b;--kaart:#1d2126;--tekst:#e8eaed;--zacht:#a0a8b3;--lijn:#30353c;--rood:#f28b82;--rood-z:#3b1d1b;
+--groen:#81c995;--groen-z:#16301f;--oranje:#f6ae55;--oranje-z:#3a2a12;--blauw:#8ab4f8;--blauw-z:#1c2a40;--knop:#3d6fb6;--gevaar:#a8322b;
+--kop:#173a6b;color-scheme:dark}
 *{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--tekst);font:16px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
-header{background:#1d4f91;color:#fff;padding:12px 16px;display:flex;flex-wrap:wrap;align-items:center;gap:4px 8px}
+header{background:var(--kop);color:#fff;padding:12px 16px;display:flex;flex-wrap:wrap;align-items:center;gap:4px 8px}
 header b{font-size:18px}header>span{opacity:.85;font-size:14px}
 header .stand{margin-left:auto;opacity:1;background:rgba(255,255,255,.16);padding:2px 10px;border-radius:999px;
 white-space:nowrap;font-variant-numeric:tabular-nums}header .stand b{font-size:15px}header .smal{display:none}
@@ -82,7 +87,7 @@ label{display:block;font-weight:600;margin:12px 0 4px}label small{font-weight:40
 input[type=text],input[type=number],input[type=password],select{width:100%;padding:10px;border:1px solid var(--lijn);border-radius:8px;background:var(--bg);color:var(--tekst);font-size:16px}
 .rij{display:grid;grid-template-columns:1fr 1fr;gap:12px}@media(max-width:560px){.rij{grid-template-columns:1fr}}
 button,.knop{display:inline-block;padding:10px 18px;border:0;border-radius:8px;background:var(--knop);color:#fff;font-size:16px;font-weight:600;cursor:pointer;text-decoration:none}
-button.licht{background:transparent;color:var(--blauw);border:1px solid var(--lijn)}button.gevaar{background:var(--rood)}
+button.licht{background:transparent;color:var(--blauw);border:1px solid var(--lijn)}button.gevaar{background:var(--gevaar)}
 .balk{display:flex;gap:8px;flex-wrap:wrap;margin-top:16px}
 .melding{padding:12px 14px;border-radius:8px;margin-bottom:12px}.ok{background:var(--groen-z);color:var(--groen)}
 .fout{background:var(--rood-z);color:var(--rood)}.let{background:var(--oranje-z);color:var(--oranje)}
@@ -112,6 +117,12 @@ background:var(--kaart);color:var(--tekst);box-shadow:0 10px 40px rgba(0,0,0,.25
 dialog#over::backdrop{background:rgba(0,0,0,.35)}
 header a.nieuwversie{order:5;background:#fff3e0;color:#a85d00;padding:3px 10px;border-radius:999px;
 font-size:14px;font-weight:600;text-decoration:none;margin-left:8px}
+a{color:var(--blauw)}
+nav .thema summary{display:flex;align-items:center;gap:6px}nav .thema svg{flex:none}
+@media(max-width:560px){nav .thema .breed{display:none}nav .thema summary::after{display:none}}
+nav .thema .menulijst{left:auto;right:0;min-width:200px}nav .thema .menulijst a::before{content:"";display:inline-block;width:20px}
+nav .thema .menulijst a.gekozen::before{content:"✓"}
+@media(max-width:560px){nav .thema .menulijst{left:auto;right:8px;width:220px}}
 table.over{border-collapse:collapse;width:100%}table.over th{text-align:left;font-weight:600;padding:3px 12px 3px 0;
 white-space:nowrap;vertical-align:top}table.over td{padding:3px 0}ul.over{margin:0;padding-left:20px}
 """
@@ -143,6 +154,18 @@ PAGINA_JS = """(function () {
     a.addEventListener('click', function (ev) {
       ev.preventDefault();
       if (over && over.showModal) over.showModal(); else if (over) over.setAttribute('open', '');
+    });
+  });
+  // Licht / Donker / Systeem volgen (menu ◐): meteen toepassen en in een cookie onthouden voor deze browser
+  nav.querySelectorAll('[data-thema]').forEach(function (a) {
+    a.addEventListener('click', function (ev) {
+      ev.preventDefault();
+      var t = a.getAttribute('data-thema'), html = document.documentElement;
+      if (t === 'systeem') html.removeAttribute('data-thema'); else html.setAttribute('data-thema', t);
+      var m = document.querySelector('meta[name=color-scheme]');
+      if (m) m.content = t === 'licht' ? 'light' : t === 'donker' ? 'dark' : 'light dark';
+      document.cookie = 'ax25chat-thema=' + t + ';path=/;max-age=' + (10 * 365 * 86400) + ';SameSite=Lax';
+      nav.querySelectorAll('[data-thema]').forEach(function (b) { b.classList.toggle('gekozen', b === a); });
     });
   });
   function ruimte() { document.documentElement.style.scrollPaddingTop = (nav.offsetHeight + 8) + 'px'; }
@@ -286,7 +309,33 @@ def html_nav(actief):
             uit += f'<details class="navmenu"><summary class="{kl}">{t}</summary><div class="menulijst">{items}</div></details>'
         else:
             uit += f'<a href="/{"" if p == "chat" else p}" class="{kl}">{t}</a>'
-    return uit + '<a href="#over" class="overknop" data-over="1">Over…</a>'
+    gekozen = thema()
+    keuzes = "".join(f'<a href="#" data-thema="{k}"{" class=gekozen" if k == gekozen else ""}>{n}</a>' for k, n in THEMAS)
+    return (uit + '<a href="#over" class="overknop" data-over="1">Over…</a>'
+            '<details class="navmenu thema"><summary title="Licht of donker" aria-label="Licht of donker">'
+            '<svg viewBox="0 0 20 20" width="18" height="18" aria-hidden="true"><circle cx="10" cy="10" r="8" fill="none" '
+            'stroke="currentColor" stroke-width="2"/><path d="M10 2a8 8 0 0 1 0 16z" fill="currentColor"/></svg>'
+            '<span class="breed">Thema</span></summary>'
+            f'<div class="menulijst">{keuzes}</div></details>')
+
+
+# Licht of donker: per browser (telefoon, laptop, venster op de PC) onthouden in een cookie, zodat de pagina
+# meteen goed opent. Standaard volgt AX25Chat het systeem (donkere modus van telefoon of PC).
+THEMAS = [("systeem", "Systeem volgen"), ("licht", "Licht"), ("donker", "Donker")]
+VERZOEK = threading.local()                # per verzoek: het thema uit de cookie van de browser
+
+
+def thema():
+    t = getattr(VERZOEK, "thema", "systeem")
+    return t if t in ("licht", "donker") else "systeem"
+
+
+def thema_uit_cookie(kop):
+    for deel in (kop or "").split(";"):
+        k, _, v = deel.strip().partition("=")
+        if k == "ax25chat-thema":
+            return v.strip()
+    return "systeem"
 
 
 def pagina(actief, inhoud, melding="", bij=""):
@@ -295,7 +344,10 @@ def pagina(actief, inhoud, melding="", bij=""):
     nav = html_nav(actief)
     bij = bij if bij in SEGMENTEN else ""
     rn = "" if str(s.get("roepnaam")).startswith("N0CALL") else s.get("roepnaam")
-    return f"""<!doctype html><html lang="nl"><head><meta charset="utf-8">
+    t = thema()
+    schema = {"licht": "light", "donker": "dark"}.get(t, "light dark")
+    return f"""<!doctype html><html lang="nl"{f' data-thema="{t}"' if t != "systeem" else ''}><head><meta charset="utf-8">
+<meta name="color-scheme" content="{schema}">
 <meta name="viewport" content="width=device-width,initial-scale=1"><title>AX25Chat {e(rn or '')}</title>
 <style>{CSS}</style>
 <script>window.axLive = function () {{ return window._axLive || (window._axLive = new EventSource('/api/live')); }};</script></head><body data-mij="{e(rn or '')}"{f' data-bij="{bij}"' if bij else ''}>
@@ -543,6 +595,7 @@ class Handler(BaseHTTPRequestHandler):
         self.end_headers()
 
     def do_GET(self):
+        VERZOEK.thema = thema_uit_cookie(self.headers.get("Cookie"))
         url = urlparse(self.path)
         pad = url.path.strip("/")
         m = parse_qs(url.query).get("m", [""])[0]
@@ -746,6 +799,7 @@ class Handler(BaseHTTPRequestHandler):
         return self._json({"fout": fout} if fout else {"ok": True})
 
     def do_POST(self):
+        VERZOEK.thema = thema_uit_cookie(self.headers.get("Cookie"))
         pad = urlparse(self.path).path.strip("/")
         if pad.startswith("api/"):
             return self._api_post(pad[4:])

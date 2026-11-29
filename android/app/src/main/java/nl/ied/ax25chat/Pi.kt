@@ -68,6 +68,14 @@ object Pi {
     }
 
     /** GPS van de telefoon naar AX25Chat sturen, als positie voor het APRS-baken. */
+    /** Weergave: "systeem" (standaard, volgt de donkere modus van Android), "licht" of "donker". */
+    fun thema(ctx: Context): String =
+        ctx.getSharedPreferences(PREFS, Context.MODE_PRIVATE).getString("thema", "systeem") ?: "systeem"
+
+    fun zetThema(ctx: Context, t: String) {
+        ctx.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit().putString("thema", t).apply()
+    }
+
     fun gpsAan(ctx: Context): Boolean =
         ctx.getSharedPreferences(PREFS, Context.MODE_PRIVATE).getBoolean("gps", false)
 

@@ -152,6 +152,18 @@ Haal je een frequentie weg die nu bij Station gekozen is, dan meldt Station dat 
 - **Over…** (rechts in de balk) opent een venstertje met de naam en versie van AX25Chat, de makers, het
   e-mailadres voor vragen, de licentie (EUPL-1.2), de link naar GitHub en de onderdelen van anderen die AX25Chat
   gebruikt (Direwolf, Hamlib, Leaflet, de kaart van PDOK). Sluiten met *Sluiten* of Esc.
+- **Thema (licht of donker)**: helemaal rechts in de balk staat een rondje dat half gevuld is (op de PC met het
+  woord *Thema*). Tik erop en kies:
+  - **Systeem volgen** (standaard): licht of donker zoals je telefoon of PC zelf is ingesteld. Staat je telefoon in
+    de donkere modus, dan is AX25Chat donker; staat Windows of Linux op licht, dan is AX25Chat licht.
+  - **Licht**: altijd witte achtergrond met donkere letters.
+  - **Donker**: altijd donkere achtergrond met lichte letters, rustig voor de ogen 's avonds of in de auto.
+
+  De keuze geldt meteen, zonder de pagina te verversen, en wordt **per browser** onthouden (in een cookie): je kunt
+  de PC licht houden en de telefoon donker. Ook het eigen AX25Chat-venster op Linux en Windows onthoudt de keuze na
+  afsluiten. De kaart zelf (de kaarttegels) blijft altijd licht, zodat wegen en plaatsnamen goed leesbaar blijven.
+  Het vinkje in het lijstje laat zien wat je nu gekozen hebt. In de Android-app kies je dit bij
+  **Instellingen → Weergave** (zie Android-app).
 - **Meldingen**: tik je op *Opslaan* (of een andere knop) in een onderdeel, dan verschijnt de groene (gelukt) of rode
   (fout) melding bovenin **dat onderdeel**, en blijft de pagina daar staan. Je hoeft dus niet meer terug te scrollen.
 - **Sneller laden**: de pagina's Radio en Status verschijnen meteen. Wat op een Pi Zero tijd kost, komt een tel later
@@ -593,7 +605,8 @@ Alles over de app staat ook in een eigen handleiding om te printen: [AX25Chat-Ap
 | **Kaart** | De kaart van AX25Chat (zie Kaart hierboven). *Bericht sturen* bij een station opent de chat in de app. |
 | **BBS** | Het tabblad BBS van AX25Chat: keuzelijst, terminal en snelknoppen. |
 | **Frequentie** (knop bovenaan) | Kies een frequentie uit Mijn frequenties (★) of de voorkeuzelijst (2 m, 70 cm, HF); de Pi of PC zet de set erop (met CAT) en Direwolf op de goede snelheid, net als bij Station op de webpagina. Zonder CAT zet je de set zelf goed. Bovenaan, onder je roepnaam, staan de huidige frequentie, mode en snelheid (bijv. *144,925 · FM-D · 1200 Bd*); die wisselen vanzelf mee, ook als je de frequentie op de webpagina verandert. Met een Pi of PC van vóór deze versie staat er alleen de frequentie. |
-| **Instellingen** | Adres van AX25Chat (Pi of PC), meldingen aan of uit, *GPS van de telefoon*, de webpagina van AX25Chat openen, *Over AX25Chat…*, stoppen. |
+| **Instellingen** | Adres van AX25Chat (Pi of PC), meldingen aan of uit, *Weergave* (licht/donker), *GPS van de telefoon*, de webpagina van AX25Chat openen, *Over AX25Chat…*, stoppen. |
+| **Weergave** | Bij Instellingen: **Systeem volgen** (standaard: licht of donker zoals Android is ingesteld), **Licht** of **Donker**. De app wisselt meteen van kleur en blijft op Instellingen staan. De tabbladen Kaart en BBS in de app volgen dezelfde keuze; de kaarttegels zelf blijven licht. Los daarvan kies je op de webpagina in de browser met het rondje rechts in de balk (zie *De webpagina gebruiken*). |
 | **Over AX25Chat** | Knop *Over AX25Chat…* bij Instellingen, of tik bovenin op de naam **AX25Chat**. Je ziet de versie van de app, waarmee hij verbonden is (Pi of PC), de makers, het e-mailadres voor vragen, de link naar GitHub, de licentie (EUPL-1.2) en de onderdelen van anderen (Direwolf, Hamlib, Leaflet, PDOK). Links openen in je mail-app of browser. |
 
 **GPS van de telefoon voor het baken:**

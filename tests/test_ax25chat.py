@@ -345,6 +345,24 @@ class TestWebpagina(unittest.TestCase):
         self.assertIn('href="/status#bijwerken"', nav)
         self.assertNotIn('"lijst"', nav)            # de chatpagina gebruikt .lijst voor de berichten
 
+    def test_thema(self):
+        import ax25chat_web as web
+        self.assertEqual(web.thema_uit_cookie(None), "systeem")
+        self.assertEqual(web.thema_uit_cookie("a=1; ax25chat-thema=donker"), "donker")
+        try:
+            web.VERZOEK.thema = "kwaad\"><script>"          # onbekende waarde: gewoon het systeem volgen
+            tekst = web.pagina("chat", "")
+            self.assertIn('<html lang="nl">', tekst)
+            self.assertIn('content="light dark"', tekst)
+            web.VERZOEK.thema = "donker"
+            tekst = web.pagina("chat", "")
+            self.assertIn('<html lang="nl" data-thema="donker">', tekst)
+            self.assertIn('data-thema="donker" class=gekozen', tekst)
+        finally:
+            web.VERZOEK.thema = "systeem"
+        self.assertIn(":root[data-thema=donker]", web.CSS)
+        self.assertIn(":root:not([data-thema=licht])", web.CSS)
+
     def test_inlog_onthouden(self):
         import ax25chat_web as web
         kop = "Basic " + "YmVoZWVyOmdlaGVpbQ=="
