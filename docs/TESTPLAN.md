@@ -120,6 +120,10 @@ TNC of via geluid), of een set met APRS-berichten. Spreek een frequentie af.
 | H5c | Chat tijdens baken | Op 144,925 een bericht versturen terwijl het baken zendt | Bericht gaat pas na terugkeer op 144,925 de lucht in | ☐ |
 | H6 | BBS-verbinding | Verbinden met PD4R-12 (op 144,800 of een andere frequentie) | Status: *Gepauzeerd*; na verbreken weer *Baken staat aan* | ☐ |
 | H7 | Telefoon als bron | Positie uit = GPS van de telefoon, app dicht | Status: *Wacht op de positie van de telefoon*; met de app aan: bakens | ☐ |
+| H8 | HF-baken, Station op 10,1476 | IC-7300, Station 10,1476 USB-D, baken *Waar zenden* = HF 30 m, vaste positie, *Ook stilstaand* aan; Nu een baken zenden | Baken in de Monitor zonder pad; binnen een paar bakens op aprs.fi (raw packets: HF-iGate) | ☐ |
+| H9 | HF-baken vanaf 20 m | IC-7300, Station 14,1025 USB-D 300, baken HF; Nu een baken zenden | Set gaat even naar 10,1476 USB-D, zendt, en na ~15 s terug naar 14,1025 | ☐ |
+| H10 | HF-baken weigert | IC-9700 met baken HF; of Station op 144,925 (1200 baud) met baken HF | Status *kan niet op HF* resp. *300 baud*; set blijft staan | ☐ |
+| H11 | Interval op HF | Baken HF, elke 30 minuten, een uur laten staan | Twee bakens, niet vaker | ☐ |
 
 ## I. Kaart
 

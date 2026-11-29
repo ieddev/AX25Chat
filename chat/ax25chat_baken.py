@@ -1,5 +1,5 @@
 """
-ax25chat_baken.py - APRS-positiebaken op 144,800 MHz, vooral voor mobiel gebruik.
+ax25chat_baken.py - APRS-positiebaken op 144,800 MHz (2 m, 1200 baud) of op HF 10,1476 MHz (30 m, USB-D, 300 baud).
 
 - Positie uit een GPS-ontvanger via USB (NMEA, bijv. een u-blox-stickje), de GPS van de telefoon (via de Android-app,
   die de positie naar /api/positie stuurt), of een vaste positie die je zelf invult.
@@ -12,6 +12,9 @@ ax25chat_baken.py - APRS-positiebaken op 144,800 MHz, vooral voor mobiel gebruik
   hem daarna terug (frequentie en mode). Dat kan alleen met CAT, met een set die op 2 m kan, en als op de eigen
   frequentie ook 1200 baud gebruikt wordt (anders zou Direwolf twee keer opnieuw moeten starten).
   Zolang de set weg is, wachten berichten in de chat even.
+- Op HF (keuze 'Waar zenden'): 10,1476 MHz USB-D, 300 baud, elke 30 of 60 minuten (geen SmartBeaconing; op HF is
+  het kanaal smal en traag), en standaard zonder pad. Hetzelfde uitstapje met CAT, maar dan alleen vanaf een
+  frequentie met 300 baud en met een set die HF kan (de IC-9700 niet).
 
 Alleen standaard-Python.
 """
@@ -30,10 +33,13 @@ import ax25chat_systeem as systeem
 import ax25chat_usb as usb
 
 INTERVALLEN = [10, 15, 20, 30]                  # minuten
+INTERVALLEN_HF = [30, 60]                       # minuten, op HF
+BANDEN = [("2m", "2 m: 144,800 MHz (FM-D, 1200 baud)"), ("hf", "HF 30 m: 10,1476 MHz (USB-D, 300 baud)")]
 SYMBOLEN = [(">", "Auto"), ("v", "Bus/camper"), ("j", "Jeep"), ("k", "Vrachtwagen"), ("<", "Motor"), ("b", "Fiets"),
             ("[", "Lopend"), ("-", "Huis"), (";", "Portabel (tent)"), ("s", "Boot")]
 STANDAARD = {"aan": False, "bron": "gps", "gps_poort": "", "lat": None, "lon": None, "interval": 20, "slim": True,
-             "symbool": ">", "commentaar": "AX25Chat", "pad": "WIDE1-1,WIDE2-1", "stilstaand": False, "ssid": ""}
+             "symbool": ">", "commentaar": "AX25Chat", "pad": "WIDE1-1,WIDE2-1", "stilstaand": False, "ssid": "",
+             "band": "2m", "interval_hf": 30, "pad_hf": ""}
 # APRS-SSID: '' = dezelfde roepnaam als voor BBS en chat. Anders een eigen SSID voor baken en APRS-berichten.
 SSIDS = [("", "zelfde als roepnaam"), ("1", "-1 vast station"), ("2", "-2"), ("3", "-3"), ("4", "-4"),
          ("5", "-5 smartphone"), ("6", "-6"), ("7", "-7 portofoon"), ("8", "-8 boot/camper"), ("9", "-9 auto"),
@@ -47,6 +53,7 @@ BOCHT_MIN_GRADEN, BOCHT_HELLING, BOCHT_MIN_SEC = 28, 255, 30
 MIN_SEC = 60                                     # nooit vaker dan eens per minuut
 OVERSCHAKEL_SEC = 1.5                            # na het wisselen van frequentie even laten stabiliseren
 ZEND_SEC = 6                                     # zo lang op 144,800 blijven: Direwolf wacht op een vrij kanaal en zendt
+ZEND_SEC_HF = 15                                 # 300 baud is traag (een baken duurt al 3-4 s), en HF is vaker bezet
 GPS_VERS = 30                                    # een GPS-positie ouder dan 30 s telt niet
 VERPLAATST_M = 200                               # pas na 200 m telt het als een andere positie (GPS verspringt wat)
 STIL_SEC = 3600                                  # stilstaand (als aangezet): eens per uur
@@ -84,6 +91,15 @@ def instellingen():
     b = dict(STANDAARD)
     b.update(radio.station().get("baken") or {})
     return b
+
+
+def op_hf(b):
+    return b.get("band") == "hf"
+
+
+def baken_freq(b):
+    """(Hz, baud, mode) waarop het baken zendt."""
+    return (rig.APRS_HF_FREQ, 300, "USB-D") if op_hf(b) else (rig.APRS_FREQ, 1200, "FM-D")
 
 
 # ---------------------------------------------------------------------------
@@ -257,6 +273,13 @@ def moet_bakenen(nu, laatst, b, pos, vorige_koers, vorige_pos=None):
     sinds = nu - laatst
     if sinds < MIN_SEC:
         return ""
+    if op_hf(b):                               # HF: vast interval, ook stilstaand (als aangezet); geen SmartBeaconing
+        vast = int(b.get("interval_hf") or 30) * 60
+        if sinds < vast:
+            return ""
+        if afstand(pos, vorige_pos) < VERPLAATST_M:
+            return "stilstaand" if b.get("stilstaand") else ""
+        return "interval"
     if afstand(pos, vorige_pos) < VERPLAATST_M:
         return "stilstaand" if b.get("stilstaand") and sinds >= STIL_SEC else ""
     vast = int(b.get("interval") or 20) * 60
@@ -276,7 +299,7 @@ class Baken:
     def __init__(self, chat, gps=None, log=print, klok=time.time, start=True, verbonden=lambda: "", wacht=time.sleep):
         self.chat = chat
         self.wacht = wacht
-        self.weg = False                      # True terwijl de set even op 144,800 staat
+        self.weg = False                      # True terwijl de set even op 144,800 (of 10,1476) staat
         self.verbonden = verbonden            # roepnaam van een lopende BBS-/nodeverbinding, of ''
         self.laatst_pos = None
         self.log = log
@@ -326,19 +349,20 @@ class Baken:
             self.stand = "Baken staat aan" + (", wacht tot je positie verandert." if stil else ".")
             return ""
         freq = radio.station().get("frequentie")
-        waarom = "" if freq == rig.APRS_FREQ else self.kan_niet_wisselen(freq)
+        doel, _, _ = baken_freq(b)
+        waarom = "" if freq == doel else self.kan_niet_wisselen(freq, b)
         if waarom:
             self.stand = f"Wacht: {waarom}"
             return ""
         info = aprs_positie(pos["lat"], pos["lon"], b.get("symbool") or ">", (b.get("commentaar") or "")[:40],
                             pos.get("koers"), pos.get("kmh"))
-        pad = [p for p in re.split(r"[ ,]+", (b.get("pad") or "").upper()) if p]
+        pad = [p for p in re.split(r"[ ,]+", (b.get("pad_hf" if op_hf(b) else "pad") or "").upper()) if p]
         link = self.chat.link
         link.mycall = self.chat.aprs_call()
 
         def zend():
             return link.send_info(info, dest=ax25.TOCALL, via=pad)
-        ok, fout = (zend(), "") if freq == rig.APRS_FREQ else self.via_144800(zend)
+        ok, fout = (zend(), "") if freq == doel else self.via_aprs(zend, doel)
         if not ok:
             self.stand = "Baken niet verzonden: " + (fout or "Direwolf is niet bereikbaar.")
             return ""
@@ -351,29 +375,36 @@ class Baken:
         self.log(f"Baken ({reden}): {info}")
         return info
 
-    def kan_niet_wisselen(self, freq):
-        """Waarom de set niet even naar 144,800 kan ('' = het kan)."""
+    def kan_niet_wisselen(self, freq, b=None):
+        """Waarom de set niet even naar de bakenfrequentie kan ('' = het kan)."""
         r = radio.instellingen()
+        doel, baud, _ = baken_freq(b or instellingen())
+        hf = rig.is_hf(doel)
         waar = rig.mhz(freq) if freq else "een zelf ingestelde frequentie"
         if not rig.cat_actief(r):
             return (f"de set staat op {waar} en heeft geen CAT, dus AX25Chat kan hem niet even naar "
-                    f"{rig.mhz(rig.APRS_FREQ)} zetten. Zet Station (of de set) op {rig.mhz(rig.APRS_FREQ)}.")
-        if int(r.get("cat_model") or 0) in rig.ALLEEN_HF:
-            return f"de {rig.MODEL_NAAM.get(int(r['cat_model']), 'set')} kan niet op 2 m."
-        if freq and radio.modem(r) != 1200:
-            return (f"op {waar} wordt {radio.modem(r)} baud gebruikt; voor het baken (1200 baud) zou Direwolf twee keer "
-                    f"opnieuw moeten starten. Het baken zendt weer als Station op 144,800 of een 1200-baudfrequentie staat.")
+                    f"{rig.mhz(doel)} zetten. Zet Station (of de set) op {rig.mhz(doel)}.")
+        model = int(r.get("cat_model") or 0)
+        if model in (rig.GEEN_HF if hf else rig.ALLEEN_HF):
+            return (f"de {rig.MODEL_NAAM.get(model, 'set')} kan niet op {'HF' if hf else '2 m'}. Kies bij het baken "
+                    f"'Waar zenden' {'2 m' if hf else 'HF 30 m'}, of zet het baken uit.")
+        if radio.modem(r) != baud:
+            terug = "10,1476 of een andere HF-frequentie met 300 baud" if hf else "144,800 of een 1200-baudfrequentie"
+            return (f"op {waar} wordt {radio.modem(r)} baud gebruikt; voor het baken ({baud} baud) zou Direwolf twee keer "
+                    f"opnieuw moeten starten. Het baken zendt weer als Station op {terug} staat.")
         return ""
 
-    def via_144800(self, zend):
-        """Set even naar 144,800 FM-D, zenden, en terug naar waar hij stond. Geeft (ok, fout)."""
+    def via_aprs(self, zend, doel=None):
+        """Set even naar de bakenfrequentie (144,800 FM-D of 10,1476 USB-D), zenden, en terug naar waar hij stond.
+        Geeft (ok, fout)."""
+        doel = doel or rig.APRS_FREQ
         r = radio.instellingen()
         terug_hz = radio.station().get("frequentie")
         voor = rig.status() if not terug_hz else {}
         self.weg = True
-        self.chat.gepauzeerd = True                   # chatberichten niet op 144,800 uitzenden
+        self.chat.gepauzeerd = True                   # chatberichten niet op de APRS-frequentie uitzenden
         try:
-            rig.TIJDELIJK = rig.APRS_FREQ
+            rig.TIJDELIJK = doel
             meld = rig.zet_set(r)
             mis = [m for m in meld if m.startswith("Frequentie zetten lukte niet") or "zendt nu" in m or "kan niet" in m]
             if mis:
@@ -381,7 +412,7 @@ class Baken:
             self.wacht(OVERSCHAKEL_SEC)
             if not zend():
                 return False, "Direwolf is niet bereikbaar."
-            self.wacht(ZEND_SEC)
+            self.wacht(ZEND_SEC_HF if rig.is_hf(doel) else ZEND_SEC)
             return True, ""
         finally:
             rig.TIJDELIJK = None
@@ -452,6 +483,13 @@ def verwerk(f):
         b["interval"] = 20
     if b["interval"] not in INTERVALLEN:
         b["interval"] = 20
+    b["band"] = f.get("band") if f.get("band") in dict(BANDEN) else "2m"
+    try:
+        b["interval_hf"] = int(f.get("interval_hf") or 30)
+    except ValueError:
+        b["interval_hf"] = 30
+    if b["interval_hf"] not in INTERVALLEN_HF:
+        b["interval_hf"] = 30
     b["slim"] = f.get("slim") == "1"
     b["stilstaand"] = f.get("stilstaand") == "1"
     b["symbool"] = f.get("symbool") if f.get("symbool") in dict(SYMBOLEN) else ">"
@@ -461,12 +499,17 @@ def verwerk(f):
     if len(pad) > 2 or not all(radio.ROEPNAAM_RE.match(x) for x in pad):
         fouten.append("Pad: bijv. WIDE1-1,WIDE2-1 (hoogstens twee), of leeg.")
     b["pad"] = ",".join(pad)
+    pad_hf = [x for x in re.split(r"[ ,]+", (f.get("pad_hf") or "").strip().upper()) if x]
+    if len(pad_hf) > 1 or not all(radio.ROEPNAAM_RE.match(x) for x in pad_hf):
+        fouten.append("Pad op HF: leeg (gebruikelijk), of hoogstens één, bijv. WIDE1-1.")
+    b["pad_hf"] = ",".join(pad_hf)
     if fouten:
         return fouten, None
     s = radio.station()
     s["baken"] = b
     radio.schrijf(radio.STATION_FILE, s)
-    return [], "Baken opgeslagen." + ("" if b["aan"] else " (Het baken staat uit.)")
+    return [], ("Baken opgeslagen" + (" (HF 30 m, 10,1476 MHz)." if op_hf(b) else ".")
+                + ("" if b["aan"] else " (Het baken staat uit.)"))
 
 
 def html(verborgen, baken=None):
@@ -480,6 +523,10 @@ def html(verborgen, baken=None):
     sym = "".join(f'<option value="{e(k)}"{" selected" if k == b["symbool"] else ""}>{e(n)}</option>' for k, n in SYMBOLEN)
     ssid = "".join(f'<option value="{k}"{" selected" if k == str(b.get("ssid") or "") else ""}>{e(n)}</option>' for k, n in SSIDS)
     iv = "".join(f'<option value="{m}"{" selected" if m == b["interval"] else ""}>elke {m} minuten</option>' for m in INTERVALLEN)
+    iv_hf = "".join(f'<option value="{m}"{" selected" if m == b.get("interval_hf") else ""}>elke {m} minuten</option>'
+                    for m in INTERVALLEN_HF)
+    band = "".join(f'<option value="{k}"{" selected" if k == b.get("band") else ""}>{e(t)}</option>' for k, t in BANDEN)
+    doel, baud, mode = baken_freq(b)
     stand, laatst = "", ""
     if baken:
         stand = baken.stand or ""
@@ -496,26 +543,30 @@ def html(verborgen, baken=None):
     bronnen = "".join(f'<option value="{k}"{" selected" if k == b["bron"] else ""}>{e(t)}</option>' for k, t in BRONNEN)
     lat = "" if b["lat"] is None else f'{b["lat"]:.5f}'.replace(".", ",")
     lon = "" if b["lon"] is None else f'{b["lon"]:.5f}'.replace(".", ",")
-    return f"""<section id="baken"><h2>APRS-baken</h2><p class="uitleg">Zendt je positie op {rig.mhz(rig.APRS_FREQ)} (FM-D, 1200 baud),
-zodat je op kaarten als aprs.fi verschijnt. Alleen als je positie verandert, en niet tijdens een BBS-verbinding. Staat
-de set op een andere frequentie, dan gaat hij even naar {rig.mhz(rig.APRS_FREQ)} en daarna terug (met CAT).</p>
+    return f"""<section id="baken"><h2>APRS-baken</h2><p class="uitleg">Zendt je positie op {rig.mhz(doel)} ({mode}, {baud} baud),
+zodat je op kaarten als aprs.fi verschijnt. Niet tijdens een BBS-verbinding. Staat
+de set op een andere frequentie, dan gaat hij even naar {rig.mhz(doel)} en daarna terug (met CAT).</p>
 <p class="melding {'ok' if b['aan'] and 'aan' in stand else 'let'}" style="margin:0 0 8px">{e(stand.strip() or ('Baken staat aan.' if b['aan'] else 'Baken staat uit.'))}</p>{laatst}
 <form method="post" action="/baken">{verborgen}
 <label><input type="checkbox" name="aan" value="1"{' checked' if b['aan'] else ''} style="width:auto"> Baken aan</label>
+<div class="rij"><div><label>Waar zenden <small>2 m of HF</small></label><select name="band">{band}</select></div>
+<div><label>Hoe vaak op HF <small>vast interval</small></label><select name="interval_hf">{iv_hf}</select></div></div>
 <div class="rij"><div><label>Positie uit</label><select name="bron">{bronnen}</select></div>
 <div><label>GPS-poort <small>of gebruik Zoek GPS</small></label><select name="gps_poort">{opties}</select></div></div>
 <div class="rij"><div><label>Breedtegraad <small>vaste positie, bijv. 52,1234</small></label><input type="text" name="lat" value="{lat}"></div>
 <div><label>Lengtegraad <small>bijv. 6,1234</small></label><input type="text" name="lon" value="{lon}"></div></div>
-<div class="rij"><div><label>Hoe vaak <small>tijdens het rijden</small></label><select name="interval">{iv}</select></div>
+<div class="rij"><div><label>Hoe vaak op 2 m <small>tijdens het rijden</small></label><select name="interval">{iv}</select></div>
 <div><label>Symbool <small>op de kaart</small></label><select name="symbool">{sym}</select></div></div>
 <label><input type="checkbox" name="slim" value="1"{' checked' if b['slim'] else ''} style="width:auto"> Vaker tijdens het rijden
 <small>(tot elke 3 minuten bij 90 km/h, en na een bocht)</small></label>
 <label><input type="checkbox" name="stilstaand" value="1"{' checked' if b['stilstaand'] else ''} style="width:auto"> Ook stilstaand eens per uur
-<small>(anders alleen als je positie verandert)</small></label>
+<small>(op HF: zo vaak als bij Hoe vaak op HF; anders alleen als je positie verandert)</small></label>
 <div class="rij"><div><label>APRS-SSID <small>voor baken en APRS-berichten</small></label><select name="ssid">{ssid}</select></div>
 <div></div></div>
 <div class="rij"><div><label>Commentaar <small>max. 40 tekens</small></label><input type="text" name="commentaar" maxlength="40" value="{e(b['commentaar'])}"></div>
-<div><label>Pad <small>digipeaters</small></label><input type="text" name="pad" value="{e(b['pad'])}" placeholder="WIDE1-1,WIDE2-1"></div></div>
+<div><label>Pad <small>digipeaters op 2 m</small></label><input type="text" name="pad" value="{e(b['pad'])}" placeholder="WIDE1-1,WIDE2-1"></div></div>
+<div class="rij"><div><label>Pad op HF <small>meestal leeg</small></label><input type="text" name="pad_hf" value="{e(b.get('pad_hf') or '')}" placeholder="(geen)"></div>
+<div></div></div>
 <div class="balk"><button type="submit" name="actie" value="opslaan">Opslaan</button>
 <button type="submit" name="actie" value="zoek" class="licht">Zoek GPS</button>
 <button type="submit" name="actie" value="nu" class="licht">Nu een baken zenden</button></div></form></section>"""
