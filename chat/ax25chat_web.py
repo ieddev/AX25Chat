@@ -115,8 +115,10 @@ nav a.overknop{margin-left:auto}
 dialog#over{border:1px solid var(--lijn);border-radius:12px;padding:18px 20px;max-width:min(480px,calc(100vw - 32px));
 background:var(--kaart);color:var(--tekst);box-shadow:0 10px 40px rgba(0,0,0,.25)}
 dialog#over::backdrop{background:rgba(0,0,0,.35)}
-header a.nieuwversie{order:5;background:#fff3e0;color:#a85d00;padding:3px 10px;border-radius:999px;
-font-size:14px;font-weight:600;text-decoration:none;margin-left:8px}
+header a.nieuwversie{background:#fff3e0;color:#a85d00;padding:3px 12px;border-radius:999px;white-space:nowrap;
+font-size:14px;font-weight:600;text-decoration:none;margin:0 auto}header a.nieuwversie~.stand{margin-left:0}
+@media(max-width:960px){header a.nieuwversie{order:5;flex-basis:100%;text-align:center;border-radius:8px;padding:5px 10px;
+margin:6px 0 0;white-space:normal}header a.nieuwversie~.stand{margin-left:auto}}
 a{color:var(--blauw)}
 nav .thema summary{display:flex;align-items:center;gap:6px}nav .thema svg{flex:none}
 @media(max-width:560px){nav .thema .breed{display:none}nav .thema summary::after{display:none}}
@@ -351,7 +353,7 @@ def pagina(actief, inhoud, melding="", bij=""):
 <meta name="viewport" content="width=device-width,initial-scale=1"><title>AX25Chat {e(rn or '')}</title>
 <style>{CSS}</style>
 <script>window.axLive = function () {{ return window._axLive || (window._axLive = new EventSource('/api/live')); }};</script></head><body data-mij="{e(rn or '')}"{f' data-bij="{bij}"' if bij else ''}>
-<header>{pcbijwerken.html_balk()}<b>AX25Chat</b><span>{e(rn or 'roepnaam nog niet ingesteld')}{'<span class=breed> · versie ' + e(versie()) + '</span>' if versie() else ''}</span>
+<header><b>AX25Chat</b><span>{e(rn or 'roepnaam nog niet ingesteld')}{'<span class=breed> · versie ' + e(versie()) + '</span>' if versie() else ''}</span>{pcbijwerken.html_balk()}
 <span class="stand" id="stand" title="Frequentie, mode en snelheid">{radio.html_stand()}</span></header>
 <nav>{nav}</nav><main><div id="meld">{melding}</div>{inhoud}</main>{over.html_dialoog(versie())}
 <script>{PAGINA_JS}</script></body></html>"""

@@ -836,8 +836,10 @@ Wat anders is dan op de Pi:
   `~/.local/share/ax25chat`. Het tabblad Status laat zien waar precies.
 - **Bijwerken:** tabblad **Status**, blok *Bijwerken*: **Controleren op nieuwe versie**, daarna **Nu bijwerken**. AX25Chat haalt de nieuwste versie van GitHub en start vanzelf opnieuw (ook Direwolf). Het installatiescript nog een keer draaien kan ook. `sudo apt update` werkt alleen Direwolf en Hamlib bij, niet AX25Chat.
 - **Melding bij een nieuwe versie:** AX25Chat kijkt zelf of er een nieuwe versie op GitHub staat: kort na het
-  starten en daarna eens per dag, zolang hij draait. Is er een nieuwe, dan staat er bovenin de blauwe balk
-  **Nieuwe versie beschikbaar · Bijwerken**. Tik erop: je komt bij *Bijwerken* op het tabblad Status, waar de
+  starten en daarna eens per dag, zolang hij draait. Is er een nieuwe, dan staat er midden in de blauwe balk
+  **Nieuwe versie beschikbaar · Bijwerken**, tussen je roepnaam en de frequentie in. Is het venster of scherm te smal
+  (telefoon, klein venster), dan komt de melding als lichte strook onder de balk, zodat hij nooit over de frequentie
+  valt. Tik erop: je komt bij *Bijwerken* op het tabblad Status, waar de
   wijzigingen staan en de knop **Nu bijwerken**. AX25Chat werkt nooit vanzelf bij; dat doe jij. Zonder internet
   gebeurt er niets en zie je ook geen foutmelding. (Linux kijkt met `git fetch` naar GitHub; Windows kijkt naar de
   nieuwste release `win-v…`.)
@@ -894,8 +896,8 @@ SCU-17 of de USB-kabel van een Icom.
 onbekend is: kies *Meer informatie* en *Toch uitvoeren*. Direwolf en Hamlib (rigctld) zitten in de installer; je
 hoeft niets anders te installeren. Daarna staat **AX25Chat** in het Startmenu (en eventueel op het bureaublad).
 
-**Bijwerken:** is er een nieuwe versie, dan staat bovenin **Nieuwe versie beschikbaar · Bijwerken** (vanaf versie
-0.8; AX25Chat kijkt bij het starten en daarna eens per dag, alleen met internet). Of zelf: tabblad **Status**, blok *Bijwerken*: **Controleren op nieuwe versie**, daarna **Nu bijwerken**. AX25Chat downloadt de nieuwe installer, sluit en start de installer; daarna start AX25Chat vanzelf weer. Met de hand kan ook: download de nieuwe installer en installeer over de oude heen. **Verwijderen:** via Instellingen, Apps. Je
+**Bijwerken:** is er een nieuwe versie, dan staat midden in de blauwe balk **Nieuwe versie beschikbaar · Bijwerken**
+(bij een smal venster als strook onder de balk; vanaf versie 0.8, in het midden vanaf 0.14; AX25Chat kijkt bij het starten en daarna eens per dag, alleen met internet). Of zelf: tabblad **Status**, blok *Bijwerken*: **Controleren op nieuwe versie**, daarna **Nu bijwerken**. AX25Chat downloadt de nieuwe installer, sluit en start de installer; daarna start AX25Chat vanzelf weer. Met de hand kan ook: download de nieuwe installer en installeer over de oude heen. **Verwijderen:** via Instellingen, Apps. Je
 instellingen staan apart in `%APPDATA%\AX25Chat` en blijven bewaard.
 
 Wat anders is dan op de Pi en op Linux:
