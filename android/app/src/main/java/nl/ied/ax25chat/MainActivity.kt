@@ -70,7 +70,7 @@ class MainActivity : Activity() {
             LIJN = if (donker) 0xFF30353C.toInt() else 0xFFDDE1E6.toInt()
             ACHTER = if (donker) 0xFF14171B.toInt() else 0xFFF6F7F9.toInt()
             VLAK = if (donker) 0xFF1D2126.toInt() else Color.WHITE
-            TEKST = if (donker) 0xFFE8EAED.toInt() else TEKST
+            TEKST = if (donker) 0xFFE8EAED.toInt() else 0xFF1B1F24.toInt()
             ROOD = if (donker) 0xFFF28B82.toInt() else 0xFFB3261E.toInt()
             GROEN = if (donker) 0xFF81C995.toInt() else 0xFF1E7A3A.toInt()
         }
