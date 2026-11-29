@@ -4,6 +4,7 @@ import android.Manifest
 import android.app.Activity
 import android.content.Intent
 import android.content.pm.PackageManager
+import android.content.res.Configuration
 import android.graphics.Color
 import android.graphics.Typeface
 import android.graphics.drawable.GradientDrawable
@@ -21,6 +22,7 @@ import android.view.Gravity
 import android.view.View
 import android.view.ViewGroup
 import android.view.inputmethod.EditorInfo
+import android.webkit.CookieManager
 import android.webkit.WebResourceRequest
 import android.webkit.WebView
 import android.webkit.WebViewClient
@@ -29,6 +31,8 @@ import android.widget.EditText
 import android.widget.FrameLayout
 import android.widget.HorizontalScrollView
 import android.widget.LinearLayout
+import android.widget.RadioButton
+import android.widget.RadioGroup
 import android.widget.ScrollView
 import android.widget.Switch
 import android.widget.TextView
@@ -46,13 +50,30 @@ import kotlin.concurrent.thread
 class MainActivity : Activity() {
     companion object {
         const val GESPREK = "gesprek"
-        private const val BLAUW = 0xFF1D4F91.toInt()
-        private const val BLAUW_Z = 0xFFE8EEF8.toInt()
-        private const val GRIJS = 0xFF5B6470.toInt()
-        private const val LIJN = 0xFFDDE1E6.toInt()
-        private const val ACHTER = 0xFFF6F7F9.toInt()
-        private const val ROOD = 0xFFB3261E.toInt()
-        private const val GROEN = 0xFF1E7A3A.toInt()
+        // Kleuren: licht of donker (Instellingen → Weergave; standaard volgt de app het systeem). Gelijk aan de webpagina.
+        private var KOP = 0xFF1D4F91.toInt()
+        private var BLAUW = 0xFF1D4F91.toInt()
+        private var BLAUW_Z = 0xFFE8EEF8.toInt()
+        private var GRIJS = 0xFF5B6470.toInt()
+        private var LIJN = 0xFFDDE1E6.toInt()
+        private var ACHTER = 0xFFF6F7F9.toInt()
+        private var VLAK = Color.WHITE
+        private var TEKST = TEKST
+        private var ROOD = 0xFFB3261E.toInt()
+        private var GROEN = 0xFF1E7A3A.toInt()
+
+        private fun zetKleuren(donker: Boolean) {
+            KOP = if (donker) 0xFF173A6B.toInt() else 0xFF1D4F91.toInt()
+            BLAUW = if (donker) 0xFF8AB4F8.toInt() else 0xFF1D4F91.toInt()
+            BLAUW_Z = if (donker) 0xFF1C2A40.toInt() else 0xFFE8EEF8.toInt()
+            GRIJS = if (donker) 0xFFA0A8B3.toInt() else 0xFF5B6470.toInt()
+            LIJN = if (donker) 0xFF30353C.toInt() else 0xFFDDE1E6.toInt()
+            ACHTER = if (donker) 0xFF14171B.toInt() else 0xFFF6F7F9.toInt()
+            VLAK = if (donker) 0xFF1D2126.toInt() else Color.WHITE
+            TEKST = if (donker) 0xFFE8EAED.toInt() else TEKST
+            ROOD = if (donker) 0xFFF28B82.toInt() else 0xFFB3261E.toInt()
+            GROEN = if (donker) 0xFF81C995.toInt() else 0xFF1E7A3A.toInt()
+        }
         private val STAND = mapOf(
             "wacht" to "wacht op zenden", "verzonden" to "verzonden, wacht op bevestiging",
             "bevestigd" to "bevestigd ✓✓", "mislukt" to "niet bevestigd", "gestopt" to "gestopt, niet bevestigd",
@@ -85,14 +106,28 @@ class MainActivity : Activity() {
         setColor(kleur); cornerRadius = dp(straal).toFloat(); if (rand != 0) setStroke(dp(1), rand)
     }
 
+    /** Donker als de gebruiker dat koos, of bij 'Systeem volgen' als Android in de donkere modus staat. */
+    private fun donker(): Boolean = when (Pi.thema(this)) {
+        "donker" -> true
+        "licht" -> false
+        else -> (resources.configuration.uiMode and Configuration.UI_MODE_NIGHT_MASK) == Configuration.UI_MODE_NIGHT_YES
+    }
+
     override fun onCreate(savedInstanceState: Bundle?) {
+        val donker = donker()
+        zetKleuren(donker)
+        setTheme(if (donker) android.R.style.Theme_Material_NoActionBar else android.R.style.Theme_Material_Light_NoActionBar)
         super.onCreate(savedInstanceState)
         Pi.volgWifi(this)
-        window.statusBarColor = BLAUW
+        window.statusBarColor = KOP
+        window.navigationBarColor = VLAK
+        if (Build.VERSION.SDK_INT >= 27 && !donker) {
+            window.decorView.systemUiVisibility = View.SYSTEM_UI_FLAG_LIGHT_NAVIGATION_BAR   // donkere knopjes op lichte balk
+        }
 
         val wortel = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; setBackgroundColor(ACHTER) }
         val kop = LinearLayout(this).apply {
-            setBackgroundColor(BLAUW); setPadding(dp(16), dp(12), dp(16), dp(12)); gravity = Gravity.CENTER_VERTICAL
+            setBackgroundColor(KOP); setPadding(dp(16), dp(12), dp(16), dp(12)); gravity = Gravity.CENTER_VERTICAL
         }
         kop.addView(TextView(this).apply {
             text = "AX25Chat"; setTextColor(Color.WHITE); textSize = 19f; typeface = Typeface.DEFAULT_BOLD
@@ -111,7 +146,7 @@ class MainActivity : Activity() {
         inhoud = FrameLayout(this)
         wortel.addView(inhoud, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f))
 
-        tabs = LinearLayout(this).apply { setBackgroundColor(Color.WHITE); setPadding(dp(4), dp(4), dp(4), dp(4)) }
+        tabs = LinearLayout(this).apply { setBackgroundColor(VLAK); setPadding(dp(4), dp(4), dp(4), dp(4)) }
         for ((k, t) in listOf("chat" to "Chat", "kaart" to "Kaart", "bbs" to "BBS", "instellingen" to "Instellingen")) {
             tabs.addView(Button(this).apply {
                 text = t; tag = k; isAllCaps = false; textSize = 14f
@@ -127,8 +162,13 @@ class MainActivity : Activity() {
             requestPermissions(arrayOf(Manifest.permission.POST_NOTIFICATIONS), 1)
         }
         LiveService.start(this)
-        openGesprek(intent)
-        kiesTab("chat")
+        val vorig = savedInstanceState?.getString("tab")     // na wisselen licht/donker: terug naar hetzelfde tabblad
+        if (vorig != null) kiesTab(vorig) else { openGesprek(intent); kiesTab(tab) }
+    }
+
+    override fun onSaveInstanceState(uit: Bundle) {
+        super.onSaveInstanceState(uit)
+        uit.putString("tab", tab)
     }
 
     override fun onRequestPermissionsResult(code: Int, permissions: Array<out String>, uitslag: IntArray) {
@@ -182,7 +222,7 @@ class MainActivity : Activity() {
         for (i in 0 until tabs.childCount) {
             val b = tabs.getChildAt(i) as Button
             val aan = b.tag == k
-            b.setTextColor(if (aan) BLAUW else 0xFF1B1F24.toInt())
+            b.setTextColor(if (aan) BLAUW else TEKST)
             b.background = rond(if (aan) BLAUW_Z else Color.TRANSPARENT, straal = 8)
         }
         inhoud.removeAllViews()
@@ -220,6 +260,10 @@ class MainActivity : Activity() {
             web = nieuw
         }
         (w.parent as? ViewGroup)?.removeView(w)
+        w.setBackgroundColor(ACHTER)
+        // Kaart en BBS in hetzelfde thema als de app (de webpagina leest de keuze uit deze cookie)
+        CookieManager.getInstance().setCookie(Pi.basis(this),
+            "ax25chat-thema=" + (if (donker()) "donker" else "licht") + "; path=/; max-age=315360000")
         w.loadUrl(Pi.basis(this) + pad)
         return w
     }
@@ -256,6 +300,24 @@ class MainActivity : Activity() {
         })
         s.addView(uitleg("De app blijft op de achtergrond verbonden met AX25Chat. Android toont daarvoor een vaste melding " +
             "'AX25Chat luistert'; die kun je bij de meldingsinstellingen van Android verbergen."))
+
+        s.addView(label("Weergave"))
+        val keuzes = listOf("systeem" to "Systeem volgen", "licht" to "Licht", "donker" to "Donker")
+        s.addView(RadioGroup(this).apply {
+            orientation = RadioGroup.HORIZONTAL
+            for ((k, t) in keuzes) addView(RadioButton(this@MainActivity).apply {
+                id = View.generateViewId(); text = t; tag = k; isChecked = Pi.thema(this@MainActivity) == k
+                setPadding(0, 0, dp(12), 0)
+            })
+            setOnCheckedChangeListener { g, id ->
+                val k = g.findViewById<RadioButton>(id)?.tag as? String ?: return@setOnCheckedChangeListener
+                if (k != Pi.thema(this@MainActivity)) {
+                    Pi.zetThema(this@MainActivity, k)
+                    recreate()                                               // scherm opnieuw opbouwen in de nieuwe kleuren
+                }
+            }
+        })
+        s.addView(uitleg("Systeem volgen: licht of donker zoals de rest van je telefoon. Geldt ook voor Kaart en BBS in de app."))
 
         s.addView(label("GPS van de telefoon"))
         val gpsStand = uitleg(Chat.gpsStand)
@@ -353,7 +415,7 @@ class MainActivity : Activity() {
         chatScherm.addView(lijstScroll, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f))
 
         typen = LinearLayout(this).apply {
-            setBackgroundColor(Color.WHITE); setPadding(dp(8), dp(6), dp(8), dp(6)); gravity = Gravity.CENTER_VERTICAL
+            setBackgroundColor(VLAK); setPadding(dp(8), dp(6), dp(8), dp(6)); gravity = Gravity.CENTER_VERTICAL
         }
         aanVeld = EditText(this).apply {
             hint = "Aan"; setSingleLine(); filters = arrayOf(InputFilter.AllCaps(), InputFilter.LengthFilter(9))
@@ -396,8 +458,8 @@ class MainActivity : Activity() {
                 text = when (g) { "+" -> "+ Nieuw"; Chat.MONITOR -> "Monitor"; else -> g }
                 isAllCaps = false; textSize = 14f
                 val aan = g == Chat.actief
-                setTextColor(if (aan) BLAUW else 0xFF1B1F24.toInt())
-                background = rond(if (aan) BLAUW_Z else Color.WHITE, if (aan) BLAUW else LIJN, 8)
+                setTextColor(if (aan) BLAUW else TEKST)
+                background = rond(if (aan) BLAUW_Z else VLAK, if (aan) BLAUW else LIJN, 8)
                 setPadding(dp(12), 0, dp(12), 0)
                 setOnClickListener {
                     if (g == "+") nieuwGesprek() else { Chat.actief = g; tekenChat() }
@@ -441,12 +503,12 @@ class MainActivity : Activity() {
         val uit = b.richting == "uit"
         val vak = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL; setPadding(dp(12), dp(8), dp(12), dp(8))
-            background = rond(if (uit) BLAUW_Z else Color.WHITE, if (b.status == "mislukt") ROOD else if (uit) 0 else LIJN)
+            background = rond(if (uit) BLAUW_Z else VLAK, if (b.status == "mislukt") ROOD else if (uit) 0 else LIJN)
         }
         if (!uit && b.aan == "CQ") vak.addView(TextView(this).apply {
             text = b.van; setTextColor(BLAUW); textSize = 12f; typeface = Typeface.DEFAULT_BOLD
         })
-        vak.addView(TextView(this).apply { text = b.tekst; textSize = 16f; setTextColor(0xFF1B1F24.toInt()) })
+        vak.addView(TextView(this).apply { text = b.tekst; textSize = 16f; setTextColor(TEKST) })
         val meta = LinearLayout(this).apply { gravity = Gravity.CENTER_VERTICAL }
         val st = STAND[b.status] ?: ""
         meta.addView(TextView(this).apply {
