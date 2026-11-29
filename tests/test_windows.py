@@ -93,6 +93,14 @@ class TestWindowsUsb(unittest.TestCase):
         self.assertEqual(self.usb.ptt_poort(g), "COM8")
         self.assertEqual([p for p, _ in self.usb.cat_poorten(g)], ["COM7"])
 
+    def test_zoeklog_windows(self):
+        self.usb.inventaris()
+        tekst = "\n".join(self.usb.zoeklog_regels())
+        self.assertIn("USB\\VID_10C4&PID_EA70&MI_00", tekst)           # VID/PID van de CP2105 (SCU-17 / FT-991)
+        self.assertIn("Enhanced COM Port (COM7)", tekst)
+        self.assertIn("COM8 herkend als", tekst)
+        self.assertIn("(niet via USB)", tekst)                           # COM1
+
     def test_adevice(self):
         self.usb.inventaris()
         self.assertEqual(self.usb.win_adevice("2- USB PnP Sound Device"),

@@ -66,6 +66,8 @@ de Pi zit dan niet meer op je thuis-wifi.
    Mijn frequenties.
 4. **Zoek mijn set**. Lees eerst de oranje waarschuwing (bij een Icom: *USB SEND* = OFF). De Pi toont
    wat hij gevonden heeft. Geef de set een naam (bijv. *UV-5R onderweg*) en tik op **Gebruiken en bewaren**.
+   Wordt je set niet (goed) gevonden? Stuur het **zoeklog** naar de maker, zie
+   [Zoeklog](#zoeklog-als-je-set-niet-gevonden-wordt).
 5. **Luistertest**: open de ruisonderdrukking (squelch) van de set en tik op *Luister 5 seconden*.
    Het advies zegt of het ontvangstniveau goed is.
 6. **Testuitzending**: tik op *Opslaan + testuitzending*. De set moet kort gaan zenden. Luister op een
@@ -237,6 +239,7 @@ dan is dat bijna altijd RF in de kabel of de voeding.
 | IC-9700 | CAT op poort A, geluid van de set | *MENU > SET > Connectors > USB SEND* op **OFF** (PTT gaat via CAT) |
 | IC-7300 | CAT, geluid van de set, modem 300 baud | Alleen HF: kies een HF-frequentie uit de voorkeuzelijst, of zet je eigen bij Mijn frequenties (bijv. 14,105 USB-D 300). APRS-baken: kies *HF 30 m* |
 | FT-818 + SCU-17 | CAT op poort A, geluid van de SCU-17 | Vermogen is niet uit te lezen; max 6 W |
+| FT-991 / FT-991A | CAT op de *Enhanced COM Port* (poort A), geluid van de set | Nog niet getest door PD3PAM; zie [Instellingen op de FT-991](#instellingen-op-de-ft-991--ft-991a) |
 | GM-340 + DigiRig | DigiRig, PTT via RTS | Kanaal met de packetfrequentie vooraf programmeren. Geen CAT: APRS-baken alleen als de set zelf op 144,800 staat |
 | UV-5R + DigiRig | DigiRig, PTT via RTS | TXDELAY 300-400 ms (Handmatig instellen), lage zendstand, squelch laag. Geen CAT: APRS-baken alleen als de set zelf op 144,800 staat |
 
@@ -286,6 +289,58 @@ een antenne of dummyload), en daarna weer terug.
 **Afstellen**: in FM-D let je niet op de ALC, maar op de zwaai (deviatie): stel USB MOD Level zo in dat het
 tegenstation (of een tweede ontvanger) je zonder vervorming hoort; begin rond 50%. In USB-D geldt hetzelfde
 als bij de IC-7300: ALC net een beetje laten uitslaan. 9600 baud (438,175) is met de IC-9700 nog niet getest.
+
+### Instellingen op de FT-991 / FT-991A
+
+Nog niet zelf getest door PD3PAM; dit volgt de handleiding van Yaesu en Hamlib. De FT-991 en de FT-991A gebruiken in
+Hamlib hetzelfde model (1035) en hebben in de set één USB-chip (CP2105) met twee poorten:
+
+- **Enhanced COM Port** (poort A, Linux `...CP2105...-if00`): de CAT. Zoek mijn set probeert alleen deze poort.
+- **Standard COM Port** (poort B, `-if01`): voor PTT via RTS/DTR. Die opent Zoek mijn set nooit, zodat de set niet
+  ongewild gaat zenden.
+
+| Menu | Instelling | Waarom |
+|---|---|---|
+| **031 CAT RATE** | **4800** (standaard), of 9600 / 19200 / 38400 | Zoek mijn set probeert deze vier, 4800 eerst |
+| **032 CAT TOT** | 10 ms (standaard) of langer | Wachttijd van de set tussen de tekens |
+| **033 CAT RTS** | **ON** (standaard) | De FT-991 gebruikt RTS/CTS-handshake op de CAT-poort; Hamlib verwacht dat |
+| DATA IN SELECT | **REAR** | Zodat de set het geluid via USB neemt en niet van de microfoon |
+| DATA PTT SELECT | **RTS** (alleen bij PTT via RTS op poort B) | Bij PTT via CAT doet deze instelling niet mee |
+| Mode | **DATA-FM** (FM-packet) of **DATA-USB** | AX25Chat zet dat zelf via CAT (FM-D / USB-D) |
+
+De menunummers kunnen per firmware een paar plaatsen verschillen; zoek dan op de naam. Op Windows hoort de
+*Silicon Labs CP210x*-driver bij de set (Windows installeert hem meestal zelf; anders de *Virtual COM Port Driver*
+van de site van Yaesu). In Apparaatbeheer staan dan twee poorten: *Enhanced COM Port* en *Standard COM Port*.
+
+**Waarom werd de FT-991 eerder niet gevonden?** Bij het zoeken zette AX25Chat RTS op de CAT-poort uit (zodat een
+set niet per ongeluk gaat zenden). Hamlib weigert dat bij sets die RTS/CTS-handshake gebruiken, met de melding
+*Invalid configuration*: zo werd de FT-991 nooit gevonden. Dat gold ook voor de Kenwood TS-2000, TM-D710 en TS-790.
+Bij die sets laat AX25Chat RTS nu met rust, net zoals rigctld ze later opent. Daarnaast staat 19200 baud er nu bij
+en wordt 4800 (de standaard van de set) als eerste geprobeerd.
+
+### Zoeklog: als je set niet gevonden wordt
+
+Elke keer dat je op **Zoek mijn set** tikt, schrijft AX25Chat een zoeklog. Daarin staat:
+
+- de versie van AX25Chat en of het een Pi, Linux-PC of Windows is, met de versie van Hamlib en Direwolf;
+- alle USB-geluidskaarten en seriële poorten (COM-poorten) die het systeem ziet, met hun naam, VID:PID en USB-plek;
+- hoe AX25Chat ze per USB-hubje bij elkaar zet, en welke CAT-modellen hij op welke poort wil proberen;
+- elke poging: model, snelheid, hoe lang het duurde en wat Hamlib antwoordde (bijv. *Communication timed out*);
+- wat er uiteindelijk gevonden en voorgesteld is.
+
+Je vindt het op het tabblad **Radio → Zoek mijn set**, onder de knop, bij *Zoeklog van de laatste keer zoeken*. Is er
+geen set met CAT gevonden, dan staat het daar meteen open. Er zijn drie knoppen:
+
+- **Kopiëren**: zet het hele log op het klembord; plak het in een mail of bericht.
+- **Opslaan**: bewaart het als `zoeklog.txt` (in de browser als download; in het eigen venster op de PC kies je
+  zelf waar).
+- **Mailen naar de maker**: opent je mailprogramma met een mail aan ieddev@gmail.com. Is het log kort genoeg, dan
+  staat het er al in; anders plak je het erin (Kopiëren) of voeg je `zoeklog.txt` toe. Vul in welke set je hebt
+  en hoe hij is aangesloten.
+
+Het zoeklog staat ook als bestand op de Pi of PC, in de map `logboek`: op de Pi `~/ax25chat/logboek/zoeklog.txt`,
+op Linux `~/.local/share/ax25chat/logboek/zoeklog.txt` en op Windows `%APPDATA%\AX25Chat\logboek\zoeklog.txt`.
+Er staan geen wachtwoorden in, wel de namen en serienummers van je USB-apparaten.
 
 ## Chatten
 
@@ -903,7 +958,7 @@ Wat anders is dan op de Pi en op Linux:
 |---|---|
 | Hotspot niet te zien | Wacht een minuut na het opstarten; de bewaker zet hem vanzelf aan. Nog niet? `sudo systemctl status ax25chat-ap` |
 | Pagina laadt niet | Ben je met de hotspot verbonden? Gebruik `http://` (niet https) |
-| Zoek mijn set vindt niets | Set aan? USB-kabel goed? Bij een Icom: *CI-V USB Port* op *Unlink from [REMOTE]* |
+| Zoek mijn set vindt niets | Set aan? USB-kabel goed? Bij een Icom: *CI-V USB Port* op *Unlink from [REMOTE]*. Nog steeds niet: stuur het [zoeklog](#zoeklog-als-je-set-niet-gevonden-wordt) naar de maker |
 | Set gaat niet zenden | Tabblad Status → log van Direwolf. Kijk bij Handmatig instellen naar de besturing (CAT, RTS, VOX) |
 | Niets ontvangen | Luistertest doen; ontvangstniveau omhoog; staat de set op de goede frequentie? |
 | App: *geen verbinding met de Pi* (of *de PC*, *AX25Chat*) | Ben je met de wifi van de Pi verbonden (en *Verbonden blijven* gekozen)? Klopt het adres bij Instellingen? Thuis: het adres van de Pi op je eigen wifi. Met een PC: staat *Bereikbaar vanaf telefoon* aan (Status → Telefoon en app) en staat `:8080` achter het adres? |

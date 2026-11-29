@@ -134,6 +134,29 @@ class TestRig(unittest.TestCase):
         self.assertEqual(rig.kandidaten("usb-Silicon_Labs_CP2105_Dual_x-if01-port0"), [])
         self.assertIn(1041, rig.kandidaten("usb-Silicon_Labs_CP2105_Dual_x-if00-port0"))
 
+    def test_ft991_hardware_handshake(self):
+        # Hamlib weigert rts_state=OFF bij sets met RTS/CTS-handshake (FT-991): daar mag het zoeken RTS niet zetten.
+        nep = os.path.join(TMP, "nep-rigctl")
+        with open(nep, "w") as f:
+            f.write("#!/bin/sh\ncase \"$*\" in\n"
+                    "  *rts_state*) [ \"$2\" = 1035 ] && { echo 'rig_open: error = Invalid configuration' >&2; exit 1; } ;;\n"
+                    "esac\n"
+                    "case \"$*\" in *'-m 1035 '*'-s 4800 '*) echo 14074000; exit 0 ;; esac\n"
+                    "echo 'rig_open: error = Communication timed out' >&2; exit 1\n")
+        os.chmod(nep, 0o755)
+        oud, rig.RIGCTL = rig.RIGCTL, nep
+        try:
+            proeven = []
+            pad = "/dev/serial/by-id/usb-Silicon_Labs_CP2105_Dual_USB_to_UART_Bridge_Controller_00A1B2C3-if00-port0"
+            gevonden, _ = rig.zoek([(pad, "yaesu")], proeven=proeven)
+            self.assertEqual(gevonden, [(pad, 1035, 4800, 14074000)])
+            self.assertIn(1035, rig.HANDSHAKE_HW)
+            self.assertTrue(any("Communication timed out" in x["uitleg"] for x in proeven))   # eerst FT-818 e.d.
+            self.assertEqual(proeven[-1]["model"], 1035)
+            self.assertIn(19200, dict((m, b) for m, _, _, b in rig.MODELLEN)[1035])
+        finally:
+            rig.RIGCTL = oud
+
     def test_ic7300_niet_op_2m(self):
         meld = rig.zet_set({"cat_model": 3073, "ptt_methode": "CAT", "cat_poort": "x"}, 144900000)
         self.assertTrue(meld and "kan niet op" in meld[0])
@@ -172,6 +195,24 @@ class TestRadio(unittest.TestCase):
         self.assertEqual(vs["CODEC_1"]["ptt_methode"], "RTS")         # IC-7300 antwoordde niet: RTS-voorstel
         self.assertEqual(vs["Device"]["ptt_methode"], "RTS")
         self.assertEqual(vs["Device"]["set_naam"], "DigiRig")
+
+    def test_zoeklog(self):
+        vs, meld = radio.zoek_mijn_set("PD3PAM", "abc1234 2026-11-29")
+        tekst = radio.lees_zoeklog()
+        self.assertIn("versie abc1234 2026-11-29", tekst)
+        self.assertIn("== USB-apparaten ==", tekst)
+        self.assertIn("IC-9700_12345678_A-if00-port0", tekst)
+        self.assertIn("[CODEC_2]", tekst)
+        self.assertIn("[poort B]\n           CAT proberen: nee", tekst)  # SCU-17 poort B wordt niet geopend
+        self.assertIn("3081 Icom IC-9700 · 115200 baud", tekst)
+        self.assertIn("Geen set antwoordde op CAT.", tekst)
+        html = radio.html_zoeklog(True)
+        self.assertIn("mailto:ieddev@gmail.com", html)
+        self.assertIn("<details class=\"zoeklog\" open>", html)
+        self.assertIn('href="/zoeklog.txt"', html)
+        kort = radio.zoeklog_mailto("kort log")
+        self.assertIn("kort%20log", kort)
+        self.assertLess(len(radio.zoeklog_mailto(tekst * 3)), 2000)
 
     def test_kies_en_profiel(self):
         groepen = usb.inventaris()

@@ -331,6 +331,65 @@ def win_adevice(kaart):
     return f'ADEVICE "{ingang}" "{uitgang}"'
 
 
+# ---------------------------------------------------------------------------
+# Zoeklog: wat er via USB te zien is, zo letterlijk mogelijk (om te mailen als een set niet gevonden wordt)
+# ---------------------------------------------------------------------------
+
+def _sys_lees(map_, bestand):
+    try:
+        with open(os.path.join(map_, bestand), encoding="utf-8", errors="replace") as f:
+            return f.read().strip()
+    except OSError:
+        return ""
+
+
+def usb_gegevens(apparaat):
+    """'1-1.3' -> '10c4:ea70 Silicon Labs CP2105 Dual USB to UART Bridge Controller' (uit /sys), of ''."""
+    if not apparaat:
+        return ""
+    d = os.path.join(SYS, "bus", "usb", "devices", apparaat)
+    vid, pid = _sys_lees(d, "idVendor"), _sys_lees(d, "idProduct")
+    tekst = " ".join(x for x in (_sys_lees(d, "manufacturer"), _sys_lees(d, "product")) if x)
+    return " ".join(x for x in ((f"{vid}:{pid}" if vid else ""), tekst) if x)
+
+
+def zoeklog_regels():
+    """Regels voor het zoeklog: alle USB-geluidskaarten en seriële poorten met VID:PID, namen en USB-plek."""
+    uit = []
+    if WINDOWS:
+        ruw = _windows_ruw()
+        uit.append(f"Apparaten volgens Windows (Get-PnpDevice, klasse AudioEndpoint en Ports): {len(ruw)}")
+        for x in ruw:
+            uit.append(f"  {x.get('klasse', '?'):13} {x.get('naam', '')}")
+            uit.append(f"                id:  {x.get('id', '')}")
+            uit.append(f"                usb: {x.get('usb', '') or '- (niet via USB)'}  pad: {x.get('pad', '') or '-'}")
+        for com, n in sorted(_NAMEN.items()):
+            uit.append(f"  {com} herkend als {n} ({soort_poort(com)})")
+        return uit
+    kaarten = geluidskaarten()
+    uit.append(f"Geluidskaarten ({ASOUND_CARDS}): {len(kaarten)}")
+    for nr, kid, tekst in kaarten:
+        app = usb_kaart(nr)
+        uit.append(f"  {nr} [{kid}] {tekst}")
+        uit.append(f"      USB: {app or '- (niet via USB)'} {usb_gegevens(app)}".rstrip())
+    poorten = seriele_poorten()
+    uit.append(f"Seriële poorten ({SERIAL_BY_ID}): {len(poorten)}")
+    for p in poorten:
+        app = usb_poort(p)
+        try:
+            echt = os.path.realpath(p)
+        except OSError:
+            echt = "?"
+        uit.append(f"  {naam(p)} -> {echt} ({soort_poort(p)})")
+        uit.append(f"      USB: {app or '-'} {usb_gegevens(app)}".rstrip())
+    losse = sorted(glob.glob("/dev/ttyUSB*") + glob.glob("/dev/ttyACM*")) if not os.environ.get("AX25CHAT_SERIAL_BY_ID") else []
+    bekend = {os.path.realpath(p) for p in poorten}
+    for t in losse:
+        if t not in bekend:
+            uit.append(f"  {t} (staat niet onder {SERIAL_BY_ID})")
+    return uit
+
+
 def ptt_poort(groep):
     """De poort voor PTT via RTS: DigiRig = zijn CP2102; SCU-17 = poort B; Icom = poort A (USB SEND)."""
     poorten = groep["poorten"]

@@ -99,6 +99,22 @@ class VensterApi:
         import webbrowser
         return bool(webbrowser.open(url))
 
+    def bewaar(self, naam, tekst):
+        """Een tekstbestand (bijv. het zoeklog) opslaan via het venster 'Opslaan als' van het systeem.
+        In het venster werkt een downloadlink niet altijd. Geeft het pad, of '' als de gebruiker annuleert."""
+        import webview
+        naam = os.path.basename(str(naam or "zoeklog.txt")) or "zoeklog.txt"
+        try:
+            keuze = webview.windows[0].create_file_dialog(webview.SAVE_DIALOG, save_filename=naam)
+        except Exception:
+            return ""
+        pad = keuze[0] if isinstance(keuze, (list, tuple)) and keuze else keuze
+        if not pad:
+            return ""
+        with open(str(pad), "w", encoding="utf-8", newline="") as f:
+            f.write(str(tekst or ""))
+        return str(pad)
+
 
 def draait_al(poort):
     """Antwoordt er al een AX25Chat op deze poort?"""

@@ -58,7 +58,7 @@ MODELLEN = [
     (3068, "Icom", "IC-9100", [19200, 115200, 9600]),
     (3044, "Icom", "IC-910", [19200, 9600]),
     (3071, "Icom", "ID-5100", [19200, 9600]),
-    (1035, "Yaesu", "FT-991 / FT-991A", [38400, 9600, 4800]),
+    (1035, "Yaesu", "FT-991 / FT-991A", [4800, 38400, 9600, 19200]),   # menu 031 CAT RATE, standaard 4800
     (1041, "Yaesu", "FT-818", [38400, 9600, 4800]),
     (1020, "Yaesu", "FT-817", [38400, 9600, 4800]),
     (1022, "Yaesu", "FT-857", [38400, 9600, 4800]),
@@ -72,6 +72,10 @@ MODELLEN = [
     (2007, "Kenwood", "TS-790", [4800, 9600]),
 ]
 MODEL_NAAM = {m: f"{merk} {naam}" for m, merk, naam, _ in MODELLEN}
+# Sets waarvoor Hamlib RTS/CTS-handshake gebruikt (serial_handshake HARDWARE). Daar weigert Hamlib rts_state=OFF met
+# "cannot set RTS with hardware handshake" (Invalid configuration): zo werd bijv. een FT-991 nooit gevonden.
+# Bij deze sets bij het zoeken RTS met rust laten, net zoals rigctld ze later opent.
+HANDSHAKE_HW = {1035, 2014, 2034, 2007}      # FT-991/991A, TS-2000, TM-D710, TS-790
 CAT_SNELHEDEN = [4800, 9600, 19200, 38400, 57600, 115200]
 ALLEEN_HF = {3073}
 GEEN_HF = {3081, 3044, 3071, 2034, 2035, 2042, 2007}   # alleen 2 m / 70 cm: IC-9700, IC-910, ID-5100, TM-D710, TM-V71, TH-D74, TS-790
@@ -650,32 +654,60 @@ def hamlib_poort(poort):
 
 def probeer(model, poort, baud, timeout=4):
     """rigctl -m model -r poort -s baud f -> frequentie in Hz of None."""
+    return probeer_uitleg(model, poort, baud, timeout)[0]
+
+
+def _rigctl_fout(tekst):
+    """De laatste zinnige regel van wat rigctl meldt (bijv. 'rig_open: error = Communication timed out')."""
+    regels = [r.strip() for r in (tekst or "").splitlines() if r.strip()]
+    return regels[-1][:200] if regels else ""
+
+
+def probeer_uitleg(model, poort, baud, timeout=4):
+    """Als probeer(), maar geeft (hz of None, uitleg) voor het zoeklog."""
+    conf = "timeout=500,retry=0,dtr_state=OFF" if model in HANDSHAKE_HW else \
+        "timeout=500,retry=0,rts_state=OFF,dtr_state=OFF"
     try:
-        r = subprocess.run([RIGCTL, "-m", str(model), "-r", hamlib_poort(poort), "-s", str(baud),
-                            "-C", "timeout=500,retry=0,rts_state=OFF,dtr_state=OFF", "f"],
+        r = subprocess.run([RIGCTL, "-m", str(model), "-r", hamlib_poort(poort), "-s", str(baud), "-C", conf, "f"],
                            capture_output=True, text=True, timeout=timeout)
-    except (OSError, subprocess.TimeoutExpired):
-        return None
+    except OSError as fout:
+        return None, f"rigctl starten lukte niet ({RIGCTL}): {fout}"
+    except subprocess.TimeoutExpired:
+        return None, f"geen antwoord binnen {timeout} s"
     if r.returncode != 0:
-        return None
+        return None, f"fout {r.returncode}: " + (_rigctl_fout(r.stderr) or _rigctl_fout(r.stdout) or "geen uitleg")
     try:
         hz = int(float(r.stdout.strip().splitlines()[0]))
     except (ValueError, IndexError):
-        return None
-    return hz if 1000000 <= hz <= 10000000000 else None
+        return None, "onverwacht antwoord: " + (_rigctl_fout(r.stdout) or "leeg")
+    if not 1000000 <= hz <= 10000000000:
+        return None, f"onwaarschijnlijke frequentie {hz} Hz"
+    return hz, f"gevonden, set staat op {mhz(hz)}"
 
 
-def zoek(poorten, max_seconden=90):
-    """poorten: [(pad, soort)]. Geeft (gevonden [(pad, model, baud, freq)], [meldingen])."""
+def zoek(poorten, max_seconden=90, proeven=None):
+    """poorten: [(pad, soort)]. Geeft (gevonden [(pad, model, baud, freq)], [meldingen]).
+    proeven: lijst waar elke poging in komt (voor het zoeklog): {pad, model, baud, hz, uitleg, seconden};
+    een poort zonder kandidaten krijgt één regel met model 0."""
     gevonden, meld, begin = [], [], time.time()
+    proeven = [] if proeven is None else proeven
     snelheden = {m: b for m, _, _, b in MODELLEN}
     for pad, soort in poorten:
-        for model in kandidaten(usb.naam(pad), soort):
+        lijst = kandidaten(usb.naam(pad), soort)
+        if not lijst:
+            proeven.append({"pad": pad, "model": 0, "baud": 0, "hz": None, "seconden": 0,
+                            "uitleg": f"overgeslagen: {soort or 'PTT-poort'} (geen CAT)"})
+        for model in lijst:
             for baud in snelheden.get(model, [19200, 9600]):
                 if time.time() - begin > max_seconden:
                     meld.append("Zoeken gestopt na anderhalve minuut; kies de set eventueel zelf in de lijst.")
+                    proeven.append({"pad": pad, "model": model, "baud": baud, "hz": None, "seconden": 0,
+                                    "uitleg": "niet meer geprobeerd: tijd op"})
                     return gevonden, meld
-                hz = probeer(model, pad, baud)
+                t = time.time()
+                hz, uitleg = probeer_uitleg(model, pad, baud)
+                proeven.append({"pad": pad, "model": model, "baud": baud, "hz": hz, "uitleg": uitleg,
+                                "seconden": round(time.time() - t, 1)})
                 if hz:
                     gevonden.append((pad, model, baud, hz))
                     break
