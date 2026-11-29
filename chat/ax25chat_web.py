@@ -626,7 +626,7 @@ class Handler(BaseHTTPRequestHandler):
             return self._stuur(json.dumps({"roepnaam": s.get("roepnaam"), "frequentie": rig.doelfrequentie(),
                                            "set": r.get("set_naam"), "direwolf": radio.dienst_status(radio.DW)}),
                                soort="application/json; charset=utf-8")
-        if pad not in ("radio", "status", "bijwerken", "bijwerken.json") and not pad.startswith("deel/"):
+        if pad not in ("radio", "status", "bijwerken", "bijwerken.json", "zoeklog.txt") and not pad.startswith("deel/"):
             return self._stuur("Niet gevonden", 404, "text/plain; charset=utf-8")
         if not self._auth():
             return
@@ -638,6 +638,19 @@ class Handler(BaseHTTPRequestHandler):
                 return self._stuur(maak())
             except Exception as fout:                  # bijv. journalctl of de set antwoordt niet op tijd
                 return self._stuur(f"<div class='melding fout'>Ophalen lukte niet: {e(str(fout))}</div>")
+        if pad == "zoeklog.txt":                      # Radio → Zoek mijn set → Opslaan
+            tekst = radio.lees_zoeklog()
+            if not tekst:
+                return self._stuur("Nog geen zoeklog: tik eerst op Zoek mijn set.", 404, "text/plain; charset=utf-8")
+            data = tekst.encode("utf-8")
+            self.send_response(200)
+            self.send_header("Content-Type", "text/plain; charset=utf-8")
+            self.send_header("Content-Disposition", 'attachment; filename="zoeklog.txt"')
+            self.send_header("Content-Length", str(len(data)))
+            self.send_header("Cache-Control", "no-store")
+            self.end_headers()
+            self.wfile.write(data)
+            return
         if pad == "bijwerken":
             return self._stuur(pagina("status", bijwerken.html_voortgang(), meld))
         if pad == "bijwerken.json":
@@ -847,10 +860,12 @@ class Handler(BaseHTTPRequestHandler):
             if not ZOEK_LOCK.acquire(blocking=False):
                 return self._terug("/radio", "fout:Er wordt al gezocht; wacht even.", "zoek")
             try:
-                vs, meld = radio.zoek_mijn_set(s["roepnaam"])
+                vs, meld = radio.zoek_mijn_set(s["roepnaam"], versie())
             finally:
                 ZOEK_LOCK.release()
-            return self._stuur(pagina("radio", radio.html_voorstellen(vs, meld, verborgen()) + radio.html_radio(verborgen())))
+            zonder_cat = not any(v["ptt_methode"] == "CAT" for v in vs)      # dan het zoeklog meteen open
+            return self._stuur(pagina("radio", radio.html_voorstellen(vs, meld, verborgen()) +
+                                      radio.html_radio(verborgen(), zoeklog_open=zonder_cat)))
         if pad == "set_kies":
             fouten, let = radio.kies_voorstel(f)
             if fouten:

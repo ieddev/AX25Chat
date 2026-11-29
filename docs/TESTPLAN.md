@@ -33,6 +33,9 @@ en een tweede ontvanger op dezelfde frequentie.
 | B5 | UV-5R + DigiRig | Zoek mijn set | Idem B4 | ☐ |
 | B6 | Twee sets tegelijk | IC-9700 en DigiRig samen aan de Pi | Twee voorstellen, elk met de eigen geluidskaart | ☐ |
 | B7 | Set uit | Zoek met de Icom uitgeschakeld | Voorstel met RTS en de uitleg dat CAT niet antwoordde | ☐ |
+| B8 | Zoeklog | Na B7: Radio → Zoek mijn set → *Zoeklog* | Staat open; USB-apparaten, elke CAT-poging met het antwoord van Hamlib | ☐ |
+| B9 | Zoeklog delen | Kopiëren, Opslaan en Mailen naar de maker (Pi via telefoon, Linux- en Windows-venster) | Klembord gevuld, `zoeklog.txt` bewaard, mailprogramma opent met ieddev@gmail.com | ☐ |
+| B10 | FT-991 / FT-991A | Zoek mijn set (CAT RATE 4800, CAT RTS ON) | "Yaesu FT-991 / FT-991A", CAT op de Enhanced COM Port, niet op de Standard COM Port | ☐ |
 
 ## C. Frequentie en CAT
 

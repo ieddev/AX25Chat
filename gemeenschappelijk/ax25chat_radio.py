@@ -522,31 +522,162 @@ def voorstellen(groepen, gevonden):
     return uit
 
 
-def zoek_mijn_set(roepnaam):
-    """Inventaris + CAT proberen. Geeft (voorstellen, [meldingen])."""
-    groepen = usb.inventaris()
-    if not groepen:
-        return [], ["Geen USB-geluidskaart of USB-serieel apparaat gevonden. Is de set (of DigiRig) aangesloten en aan?"]
-    poorten = [x for g in groepen for x in usb.cat_poorten(g)]
-    gevonden, meld = [], []
-    if poorten:
-        r = instellingen()
-        # poorten vrijmaken: rigctld laten wachten en Direwolf zonder PTT starten
-        if os.path.exists(rig.ENV_FILE):
-            os.replace(rig.ENV_FILE, rig.ENV_FILE + ".zoek")
-        maak_direwolf(roepnaam, dict(r, ptt_methode="VOX", ptt_poort=""))
-        dienst("restart", RIGD)
-        dienst("restart", DW)
-        time.sleep(2)
-        try:
-            gevonden, meld = rig.zoek(poorten)
-        finally:
-            if os.path.exists(rig.ENV_FILE + ".zoek"):
-                os.replace(rig.ENV_FILE + ".zoek", rig.ENV_FILE)
-            maak_direwolf(roepnaam, r)
+ZOEKLOG = os.path.join(systeem.LOGMAP, "zoeklog.txt")
+MAKER_EMAIL = "ieddev@gmail.com"          # staat ook in Over (ax25chat_over.py)
+
+
+def zoek_mijn_set(roepnaam, versie=""):
+    """Inventaris + CAT proberen. Geeft (voorstellen, [meldingen]). Schrijft ook het zoeklog (ZOEKLOG)."""
+    begin = time.time()
+    proeven, gevonden, meld, groepen, vs = [], [], [], [], []
+    try:
+        groepen = usb.inventaris()
+        if not groepen:
+            meld = ["Geen USB-geluidskaart of USB-serieel apparaat gevonden. Is de set (of DigiRig) aangesloten en aan?"]
+            return [], meld
+        poorten = [x for g in groepen for x in usb.cat_poorten(g)]
+        if poorten:
+            r = instellingen()
+            # poorten vrijmaken: rigctld laten wachten en Direwolf zonder PTT starten
+            if os.path.exists(rig.ENV_FILE):
+                os.replace(rig.ENV_FILE, rig.ENV_FILE + ".zoek")
+            maak_direwolf(roepnaam, dict(r, ptt_methode="VOX", ptt_poort=""))
             dienst("restart", RIGD)
             dienst("restart", DW)
-    return voorstellen(groepen, gevonden), meld
+            time.sleep(2)
+            try:
+                gevonden, meld = rig.zoek(poorten, proeven=proeven)
+            finally:
+                if os.path.exists(rig.ENV_FILE + ".zoek"):
+                    os.replace(rig.ENV_FILE + ".zoek", rig.ENV_FILE)
+                maak_direwolf(roepnaam, r)
+                dienst("restart", RIGD)
+                dienst("restart", DW)
+        vs = voorstellen(groepen, gevonden)
+        return vs, meld
+    finally:
+        try:
+            schrijf_zoeklog(zoeklog_tekst(groepen, proeven, gevonden, meld, vs, versie, time.time() - begin))
+        except Exception as fout:                 # het zoeklog mag Zoek mijn set nooit laten mislukken
+            print(f"Zoeklog schrijven lukte niet: {fout}", flush=True)
+
+
+def _versie_van(cmd):
+    try:
+        regels = systeem.uit(cmd, timeout=5).strip().splitlines()
+    except Exception:
+        regels = []
+    return regels[0].strip() if regels else "niet gevonden"
+
+
+def zoeklog_tekst(groepen, proeven, gevonden, meld, vs, versie="", seconden=0.0):
+    """Het zoeklog als platte tekst: systeem, USB-apparaten, elke CAT-poging en de uitkomst."""
+    import platform
+    import ax25chat_over as over
+    r = instellingen()
+    regels = ["AX25Chat - zoeklog van Zoek mijn set",
+              f"Datum:        {time.strftime('%Y-%m-%d %H:%M:%S')} (duurde {seconden:.0f} s)",
+              f"AX25Chat:     versie {versie or 'onbekend'} op {over.soort_tekst()}",
+              f"Systeem:      {platform.platform()} · Python {platform.python_version()}",
+              f"Hamlib:       {_versie_van([rig.RIGCTL, '--version'])} ({rig.RIGCTL})",
+              f"Direwolf:     {DIREWOLF}" + ("" if dw_heeft_hamlib() else " (zonder Hamlib: geen PTT via CAT)"),
+              f"Nu ingesteld: {r.get('set_naam') or '-'} · PTT {r.get('ptt_methode') or '-'}"
+              + (f" · CAT model {r.get('cat_model')} op {r.get('cat_poort')} {r.get('cat_baud')} baud"
+                 if r.get("ptt_methode") == "CAT" else ""),
+              "", "== USB-apparaten =="]
+    try:
+        regels += usb.zoeklog_regels()
+    except Exception as fout:
+        regels.append(f"Opvragen lukte niet: {fout}")
+    if not usb.WINDOWS and _versie_van(["lsusb", "--version"]) != "niet gevonden":
+        regels += ["", "lsusb:"] + ["  " + x for x in systeem.uit(["lsusb"], timeout=5).strip().splitlines()]
+    regels += ["", "== Gegroepeerd per USB-hubje =="]
+    if not groepen:
+        regels.append("Geen enkele set, DigiRig of USB-geluidskaart gevonden.")
+    for g in groepen:
+        regels.append(f"{g['naam']} (soort {g['soort']}): geluidskaart {g['kaart'] or '-'}"
+                      f"{' (' + g['kaart_tekst'] + ')' if g['kaart_tekst'] else ''}, hub {g['hub'] or '-'}")
+        for p, soort in g["poorten"]:
+            kand = rig.kandidaten(usb.naam(p), soort)
+            regels.append(f"  {soort:8} {usb.korte_naam(p)}")
+            regels.append(f"           CAT proberen: " + (", ".join(rig.MODEL_NAAM.get(m, str(m)) for m in kand) or "nee"))
+    regels += ["", "== CAT-pogingen (rigctl ... f) =="]
+    if not proeven:
+        regels.append("Geen: er was geen poort om CAT op te proberen.")
+    for x in proeven:
+        model = f"{x['model']} {rig.MODEL_NAAM.get(x['model'], '')}".strip() if x["model"] else "-"
+        regels.append(f"{os.path.basename(x['pad'])} · {model} · {x['baud'] or '-'} baud · {x['seconden']} s · {x['uitleg']}")
+    regels += ["", "== Uitkomst =="]
+    for pad, model, baud, hz in gevonden:
+        regels.append(f"CAT gevonden: {rig.MODEL_NAAM.get(model, model)} op {pad}, {baud} baud, {rig.mhz(hz)}")
+    if not gevonden:
+        regels.append("Geen set antwoordde op CAT.")
+    for v in vs:
+        regels.append(f"Voorstel: {v['set_naam']} · PTT {v['ptt_methode']} · {v.get('_uitleg', '')}")
+    regels += [m for m in meld]
+    return "\n".join(regels) + "\n"
+
+
+def schrijf_zoeklog(tekst):
+    os.makedirs(os.path.dirname(ZOEKLOG), exist_ok=True)
+    tmp = ZOEKLOG + ".tmp"
+    with open(tmp, "w", encoding="utf-8") as f:
+        f.write(tekst)
+    os.replace(tmp, ZOEKLOG)
+
+
+def lees_zoeklog():
+    try:
+        with open(ZOEKLOG, encoding="utf-8") as f:
+            return f.read()
+    except OSError:
+        return ""
+
+
+def zoeklog_mailto(tekst):
+    """mailto-link naar de maker. Een mailto mag niet te lang zijn (Windows/mailprogramma's kappen af rond 2000 tekens):
+    is het log langer, dan staat er alleen een verzoek om het (gekopieerde of opgeslagen) log erbij te doen."""
+    from urllib.parse import quote
+    onderwerp = "AX25Chat: Zoek mijn set vindt mijn set niet"
+    inleiding = ("Hallo Gert,\n\nZoek mijn set vindt mijn set niet.\nMijn set (merk, type): \nAangesloten via: \n\n")
+    if len(quote(tekst)) < 1500:
+        body = inleiding + "Het zoeklog:\n\n" + tekst
+    else:
+        body = inleiding + ("Het zoeklog is te lang voor deze mail: plak het hieronder (knop Kopiëren in AX25Chat) "
+                            "of voeg het bestand zoeklog.txt toe (knop Opslaan).\n\n")
+    return f"mailto:{MAKER_EMAIL}?subject={quote(onderwerp)}&body={quote(body)}"
+
+
+def html_zoeklog(open_=False):
+    """Het laatste zoeklog met knoppen Kopiëren, Opslaan en Mailen. Leeg als er nog niet gezocht is."""
+    tekst = lees_zoeklog()
+    if not tekst:
+        return ""
+    return f"""<details class="zoeklog"{' open' if open_ else ''}><summary>Zoeklog van de laatste keer zoeken</summary>
+<p class="uitleg">Wordt je set niet (goed) gevonden? Stuur dit log naar de maker van AX25Chat ({e(MAKER_EMAIL)}).
+Tik op <b>Kopiëren</b> en plak het in een mail, of <b>Opslaan</b> en voeg het bestand toe. Er staan geen wachtwoorden in.
+Het staat ook in <span class="mono">{e(ZOEKLOG)}</span>.</p>
+<textarea id="zoeklog" class="mono" readonly rows="14" style="width:100%;white-space:pre;font-size:12px">{e(tekst)}</textarea>
+<div class="balk"><button type="button" id="zoeklog-kopieer">Kopiëren</button>
+<a class="knop" href="/zoeklog.txt" download="zoeklog.txt" id="zoeklog-bewaar">Opslaan</a>
+<a class="knop" href="{e(zoeklog_mailto(tekst))}" target="_blank" data-extern>Mailen naar de maker</a>
+<span id="zoeklog-klaar" class="uitleg"></span></div>
+<script>(function () {{
+  var t = document.getElementById('zoeklog'), klaar = document.getElementById('zoeklog-klaar');
+  document.getElementById('zoeklog-kopieer').addEventListener('click', function () {{
+    function gelukt() {{ klaar.textContent = 'Gekopieerd. Plak het in je mail.'; }}
+    function oud() {{ t.focus(); t.select(); try {{ document.execCommand('copy'); gelukt(); }}
+                     catch (x) {{ klaar.textContent = 'Kopiëren lukte niet: selecteer de tekst en kopieer zelf.'; }} }}
+    if (navigator.clipboard && window.isSecureContext) navigator.clipboard.writeText(t.value).then(gelukt, oud); else oud();
+  }});
+  document.getElementById('zoeklog-bewaar').addEventListener('click', function (ev) {{
+    var api = window.pywebview && window.pywebview.api;          // eigen venster op de PC: opslaan via het systeem
+    if (api && api.bewaar) {{
+      ev.preventDefault();
+      api.bewaar('zoeklog.txt', t.value).then(function (pad) {{ if (pad) klaar.textContent = 'Opgeslagen: ' + pad; }});
+    }}
+  }});
+}})();</script></details>"""
 
 
 VOORSTEL_VELDEN = ("set_naam", "geluidskaart", "ptt_methode", "ptt_poort", "cat_model", "cat_poort", "cat_baud",
@@ -556,7 +687,8 @@ VOORSTEL_VELDEN = ("set_naam", "geluidskaart", "ptt_methode", "ptt_poort", "cat_
 def html_voorstellen(vs, meld, verborgen):
     if not vs:
         return ("<div class='melding fout'>Geen set gevonden. Staat de set aan en zit de USB-kabel erin? Bij een Icom: "
-                "<i>CI-V USB Port</i> op 'Unlink from [REMOTE]' en het CI-V-adres op standaard.</div>" +
+                "<i>CI-V USB Port</i> op 'Unlink from [REMOTE]' en het CI-V-adres op standaard. Lukt het niet? Stuur het "
+                "<a href='#zoek'>zoeklog</a> (onder Zoek mijn set) naar de maker.</div>" +
                 "".join(f"<div class='melding let'>{e(m)}</div>" for m in meld))
     rijen = ""
     for v in vs:
@@ -858,14 +990,14 @@ def html_set_live(r=None):
     return live
 
 
-def html_zoek(verborgen):
+def html_zoek(verborgen, zoeklog_open=False):
     return f"""<form method="post" action="/set_zoek">{verborgen}<section id="zoek"><h2>Zoek mijn set</h2>
 <p class="uitleg">AX25Chat kijkt welke sets er via USB aan hangen: Icom en Yaesu (CAT), DigiRig en losse USB-geluidskaarten.
 Bij CAT-sets probeert hij de bekende modellen en snelheden. Zet de set aan. Dit duurt tot anderhalve minuut;
 Direwolf is zolang even uit.</p>
 <div class="melding let">Zet vóór het zoeken <b>PTT via RTS/DTR in de set uit</b> (IC-9700/IC-7300: <i>USB SEND</i> = OFF),
 en zorg voor een goede antenne of dummyload. Anders kan de set kort gaan zenden als AX25Chat een poort opent.</div>
-<button type="submit">Zoek mijn set</button></section></form>"""
+<button type="submit">Zoek mijn set</button>{html_zoeklog(zoeklog_open)}</section></form>"""
 
 
 def html_profielen(verborgen, r):
@@ -1005,10 +1137,10 @@ NA_EIGEN = []          # extra secties na Mijn frequenties (het APRS-baken), gez
 LADEN = "<div class='laden' data-deel='{deel}' style='min-height:{hoog}px'><p class='uitleg'>{tekst}</p></div>"
 
 
-def html_radio(verborgen, bovenaan="", luister=None, test=""):
+def html_radio(verborgen, bovenaan="", luister=None, test="", zoeklog_open=False):
     r = instellingen()
     return (bovenaan + html_station(verborgen) + html_eigen(verborgen) + "".join(f(verborgen) for f in NA_EIGEN) +
-            html_set(verborgen, r) + html_zoek(verborgen) + html_profielen(verborgen, r) +
+            html_set(verborgen, r) + html_zoek(verborgen, zoeklog_open) + html_profielen(verborgen, r) +
             html_luister(verborgen, luister) + html_test(verborgen, r, test) + html_handmatig(verborgen, r))
 
 
