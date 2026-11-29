@@ -51,16 +51,16 @@ class MainActivity : Activity() {
     companion object {
         const val GESPREK = "gesprek"
         // Kleuren: licht of donker (Instellingen → Weergave; standaard volgt de app het systeem). Gelijk aan de webpagina.
-        private var KOP = 0xFF1D4F91.toInt()
-        private var BLAUW = 0xFF1D4F91.toInt()
-        private var BLAUW_Z = 0xFFE8EEF8.toInt()
-        private var GRIJS = 0xFF5B6470.toInt()
-        private var LIJN = 0xFFDDE1E6.toInt()
-        private var ACHTER = 0xFFF6F7F9.toInt()
-        private var VLAK = Color.WHITE
-        private var TEKST = TEKST
-        private var ROOD = 0xFFB3261E.toInt()
-        private var GROEN = 0xFF1E7A3A.toInt()
+        private var KOP: Int = 0xFF1D4F91.toInt()
+        private var BLAUW: Int = 0xFF1D4F91.toInt()
+        private var BLAUW_Z: Int = 0xFFE8EEF8.toInt()
+        private var GRIJS: Int = 0xFF5B6470.toInt()
+        private var LIJN: Int = 0xFFDDE1E6.toInt()
+        private var ACHTER: Int = 0xFFF6F7F9.toInt()
+        private var VLAK: Int = Color.WHITE
+        private var TEKST: Int = 0xFF1B1F24.toInt()
+        private var ROOD: Int = 0xFFB3261E.toInt()
+        private var GROEN: Int = 0xFF1E7A3A.toInt()
 
         private fun zetKleuren(donker: Boolean) {
             KOP = if (donker) 0xFF173A6B.toInt() else 0xFF1D4F91.toInt()
