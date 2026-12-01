@@ -11,6 +11,8 @@ het AGW-protocol: een kop van 36 bytes plus data.
     D      ->  <-    tekst in de verbinding
     d      ->  <-    verbreken / verbroken ("*** DISCONNECTED ...")
     Y      ->  <-    hoeveel frames nog niet bevestigd zijn
+    m      ->        monitor aan (toggle): Direwolf stuurt dan ook gehoorde frames, en
+    T          <-    een eigen UI-frame op het moment dat Direwolf het echt zendt (Direwolf 1.6 en nieuwer)
 
 Alleen standaard-Python.
 """
@@ -149,3 +151,60 @@ class AgwLink:
                     self.sock.close()
                 except OSError:
                     pass
+
+
+class EigenZenden:
+    """Kortstondige tweede AGW-verbinding met monitoring aan. Direwolf meldt daarop elk eigen UI-frame (soort 'T')
+    pas op het moment dat hij het echt zendt: na het wachten op een vrij kanaal, met de PTT al aan. Zo weet het
+    APRS-baken wanneer de set terug mag naar de eigen frequentie.
+
+    Direwolf staat maar 3 AGW-verbindingen tegelijk toe; deze is er maar even. Lukt het openen niet
+    (Direwolf niet bereikbaar, of een oude direwolf.conf zonder AGW-poort), dan geeft open() None.
+    """
+
+    def __init__(self, sock):
+        self.sock, self.buf = sock, b""
+
+    @classmethod
+    def open(cls, adres=DIREWOLF_AGW, timeout=3):
+        try:
+            s = socket.create_connection(adres, timeout=timeout)
+            s.sendall(pakket("m"))
+            return cls(s)
+        except OSError:
+            return None
+
+    def wacht(self, van, info, seconden):
+        """Wacht tot Direwolf meldt dat hij een UI-frame van 'van' met deze info zendt. Geeft time.time() van dat
+        moment, of None (niet binnen 'seconden', of de verbinding viel weg)."""
+        van = schoon_call(van)
+        if isinstance(info, str):
+            info = info.encode("utf-8")
+        eind = time.monotonic() + seconden
+        while True:
+            while len(self.buf) >= KOP.size:
+                _, soort, _, bron, _, lengte, _ = KOP.unpack_from(self.buf)
+                if len(self.buf) < KOP.size + lengte:
+                    break
+                data, self.buf = self.buf[KOP.size:KOP.size + lengte], self.buf[KOP.size + lengte:]
+                if chr(soort) == "T" and _call(bron) == van and info in data:
+                    return time.time()
+            rest = eind - time.monotonic()
+            if rest <= 0:
+                return None
+            try:
+                self.sock.settimeout(min(rest, 1.0))
+                data = self.sock.recv(4096)
+            except socket.timeout:
+                continue
+            except OSError:
+                return None
+            if not data:
+                return None
+            self.buf += data
+
+    def close(self):
+        try:
+            self.sock.close()
+        except OSError:
+            pass

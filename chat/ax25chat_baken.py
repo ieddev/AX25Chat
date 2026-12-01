@@ -11,7 +11,9 @@ ax25chat_baken.py - APRS-positiebaken op 144,800 MHz (2 m, 1200 baud) of op HF 1
 - Staat de set (Station) op een andere frequentie, dan zet de Pi hem even op 144,800 FM-D, zendt het baken en zet
   hem daarna terug (frequentie en mode). Dat kan alleen met CAT, met een set die op 2 m kan, en als op de eigen
   frequentie ook 1200 baud gebruikt wordt (anders zou Direwolf twee keer opnieuw moeten starten).
-  Zolang de set weg is, wachten berichten in de chat even.
+  Zolang de set weg is, wachten berichten in de chat even. De set gaat pas terug als Direwolf meldt dat hij het
+  baken echt gezonden heeft (hij wacht eerst op een vrij kanaal), plus de zendtijd. Met een pad luistert AX25Chat
+  daarna nog even of een digipeater het baken herhaalt; dat staat bij 'Laatste baken'.
 - Op HF (keuze 'Waar zenden'): 10,1476 MHz USB-D, 300 baud, elke 30 of 60 minuten (geen SmartBeaconing; op HF is
   het kanaal smal en traag), en standaard zonder pad. Hetzelfde uitstapje met CAT, maar dan alleen vanaf een
   frequentie met 300 baud en met een set die HF kan (de IC-9700 niet).
@@ -26,6 +28,7 @@ import select
 import threading
 import time
 
+import ax25chat_agw as agw
 import ax25chat_ax25 as ax25
 import ax25chat_radio as radio
 import ax25chat_rig as rig
@@ -52,8 +55,11 @@ SNEL_SEC = 180                                   # bij 90 km/h en harder: elke 3
 BOCHT_MIN_GRADEN, BOCHT_HELLING, BOCHT_MIN_SEC = 28, 255, 30
 MIN_SEC = 60                                     # nooit vaker dan eens per minuut
 OVERSCHAKEL_SEC = 1.5                            # na het wisselen van frequentie even laten stabiliseren
-ZEND_SEC = 6                                     # zo lang op 144,800 blijven: Direwolf wacht op een vrij kanaal en zendt
-ZEND_SEC_HF = 15                                 # 300 baud is traag (een baken duurt al 3-4 s), en HF is vaker bezet
+ZEND_SEC = 6                                     # zonder melding van Direwolf (geen AGW-poort): zo lang op 144,800 blijven
+ZEND_SEC_HF = 15                                 # idem op HF: 300 baud is traag (een baken duurt al 3-4 s)
+MAX_ZEND_SEC = 65                                # Direwolf geeft het na 60 s bezet kanaal op en gooit het frame weg
+ECHO_SEC = 5                                     # na het zenden zo lang luisteren of een digipeater het herhaalt
+ECHO_GELDIG = 60                                 # een herhaling die later binnenkomt telt niet meer
 GPS_VERS = 30                                    # een GPS-positie ouder dan 30 s telt niet
 VERPLAATST_M = 200                               # pas na 200 m telt het als een andere positie (GPS verspringt wat)
 STIL_SEC = 3600                                  # stilstaand (als aangezet): eens per uur
@@ -105,6 +111,22 @@ def baken_freq(b):
 # ---------------------------------------------------------------------------
 # GPS (NMEA)
 # ---------------------------------------------------------------------------
+
+def zendtijd(lengte, baud, txdelay_ms):
+    """Seconden dat de PTT aan blijft voor één frame van 'lengte' bytes: TXDELAY, de bits (plus vlaggen, FCS en
+    bitstuffing), TXTAIL (100 ms), en een halve seconde speling."""
+    return (txdelay_ms or 300) / 1000 + (lengte + 6) * 8 * 1.1 / (baud or 1200) + 0.1 + 0.5
+
+
+def digipeater(pad):
+    """Wie het frame herhaald heeft, uit het pad van de herhaling (bijv. ['PI1APA*', 'WIDE1*', 'WIDE2-1']).
+    '' als er niets herhaald is; 'een digipeater' als die zijn roepnaam niet in het pad zette."""
+    gedaan = [p.rstrip("*") for p in pad if p.endswith("*")]
+    if not gedaan:
+        return ""
+    namen = [p for p in gedaan if not re.match(r"^(WIDE|TRACE|RELAY|TEMP)\d*(-\d+)?$", p)]
+    return namen[-1] if namen else "een digipeater"
+
 
 def nmea_ok(regel):
     """Klopt de checksum van deze NMEA-regel?"""
@@ -296,9 +318,19 @@ def moet_bakenen(nu, laatst, b, pos, vorige_koers, vorige_pos=None):
 
 
 class Baken:
-    def __init__(self, chat, gps=None, log=print, klok=time.time, start=True, verbonden=lambda: "", wacht=time.sleep):
+    def __init__(self, chat, gps=None, log=print, klok=time.time, start=True, verbonden=lambda: "", wacht=time.sleep,
+                 melder=agw.EigenZenden.open):
         self.chat = chat
         self.wacht = wacht
+        self.melder = melder                  # () -> agw.EigenZenden (meldt wanneer Direwolf echt zendt) of None
+        self.bezig = threading.Lock()         # niet twee bakens tegelijk (knop Nu terwijl het baken net zendt)
+        self.gezonden = None                  # tijd waarop Direwolf het laatste baken echt zond; None = onbekend
+        self.niet_gezonden = False            # Direwolf meldde het laatste baken niet binnen MAX_ZEND_SEC
+        self.echo, self.echo_tijd = "", 0     # wie het laatste baken herhaalde, en wanneer
+        self.laatst_pad = []
+        self.echo_gehoord = threading.Event()
+        if hasattr(chat, "eigen_gehoord"):
+            chat.eigen_gehoord.append(self.eigen_gehoord)
         self.weg = False                      # True terwijl de set even op 144,800 (of 10,1476) staat
         self.verbonden = verbonden            # roepnaam van een lopende BBS-/nodeverbinding, of ''
         self.laatst_pos = None
@@ -330,6 +362,38 @@ class Baken:
 
     def stap(self):
         """Eén keer kijken of er gebakend moet worden. Geeft de verzonden info of ''."""
+        if not self.bezig.acquire(blocking=False):
+            return ""                                   # er wordt al een baken verzonden
+        try:
+            return self._stap()
+        finally:
+            self.bezig.release()
+
+    def eigen_gehoord(self, van, pad, tekst):
+        """Door de chat aangeroepen als een eigen frame terugkomt, bijv. herhaald door een digipeater."""
+        if not self.laatst_info or tekst.strip() != self.laatst_info or self.klok() - (self.gezonden or self.laatst) > ECHO_GELDIG:
+            return
+        wie = digipeater(pad)
+        if wie:
+            if not self.echo or self.echo == "een digipeater":
+                self.echo = wie
+            self.echo_tijd = self.klok()
+            self.echo_gehoord.set()
+
+    def na_het_zenden(self):
+        """Wat er met het laatste baken gebeurde, voor op de pagina."""
+        if self.niet_gezonden:
+            return "Direwolf heeft dit baken niet gezonden (geen vrij kanaal)."
+        if not self.gezonden:
+            return ""
+        t = "Door Direwolf gezonden om " + time.strftime("%H:%M:%S", time.localtime(self.gezonden))
+        if self.echo:
+            return t + f", herhaald door {self.echo}."
+        if self.laatst_pad:
+            return t + ". (Nog) geen digipeater gehoord die het herhaalde."
+        return t + "."
+
+    def _stap(self):
         b, nu = instellingen(), self.klok()
         if self.laatst > nu:                  # klok is teruggezet (gelijkgezet met de telefoon)
             self.laatst = 0
@@ -367,19 +431,56 @@ class Baken:
         link = self.chat.link
         link.mycall = self.chat.aprs_call()
 
+        r = radio.instellingen()
+        duur = zendtijd(len(ax25.ax25_ui(link.mycall, ax25.TOCALL, info, pad)), baken_freq(b)[1],
+                        r.get("txdelay_ms"))
+        melder = self.melder() if self.melder else None
+        vorige = (self.laatst, self.laatst_info)
+        self.laatst_pad = pad
+        self.laatst_info, self.echo, self.echo_tijd, self.gezonden, self.niet_gezonden = info, "", 0, None, False
+        self.laatst = nu                          # ook als het misgaat: niet elke 5 s opnieuw proberen
+        self.echo_gehoord.clear()
+
         def zend():
             return link.send_info(info, dest=ax25.TOCALL, via=pad)
-        ok, fout = (zend(), "") if freq == doel else self.via_aprs(zend, doel)
+
+        def klaar():
+            """Wachten tot het baken echt de lucht in is. Geeft False als Direwolf het niet meldde."""
+            if not melder:                        # oude Direwolf of geen AGW-poort: vaste tijd zoals vroeger
+                self.wacht(ZEND_SEC_HF if rig.is_hf(doel) else ZEND_SEC)
+                return True
+            self.gezonden = melder.wacht(link.mycall, info, MAX_ZEND_SEC)
+            if not self.gezonden:
+                self.niet_gezonden = True
+                return False
+            self.wacht(duur)                      # Direwolf meldt het bij het begin van het zenden
+            return True
+        try:
+            if freq == doel:
+                ok = zend()
+                fout = "" if not ok else ("" if klaar() else "niet_gezonden")
+                ok = ok and not fout
+            else:
+                ok, fout = self.via_aprs(zend, doel, klaar, wacht_echo=bool(pad))
+        finally:
+            if melder:
+                melder.close()
         if not ok:
-            self.stand = "Baken niet verzonden: " + (fout or "Direwolf is niet bereikbaar.")
+            if self.niet_gezonden:
+                self.stand = (f"Baken niet gezonden: Direwolf kreeg binnen {MAX_ZEND_SEC} s geen vrij kanaal op "
+                              f"{rig.mhz(doel)} (of hij zendt niet). Het volgende baken probeert het opnieuw.")
+                self.log(f"[-] Baken ({reden}) niet gezonden: geen melding van Direwolf binnen {MAX_ZEND_SEC} s")
+            else:
+                self.laatst, self.laatst_info = vorige      # bijv. Direwolf niet bereikbaar: zo meteen opnieuw
+                self.stand = "Baken niet verzonden: " + (fout or "Direwolf is niet bereikbaar.")
             return ""
-        self.laatst, self.laatst_info, self.vorige_koers, self.laatst_pos = nu, info, pos.get("koers"), dict(pos)
+        self.vorige_koers, self.laatst_pos = pos.get("koers"), dict(pos)
         self.stand = "Baken staat aan."
         try:                                    # in de Monitor laten zien wat er de lucht in ging
             self.chat._meld("monitor", self.chat.opslag.monitor_toe(link.mycall, ax25.TOCALL, pad, info))
         except Exception:
             pass
-        self.log(f"Baken ({reden}): {info}")
+        self.log(f"Baken ({reden}): {info}" + (f" (herhaald door {self.echo})" if self.echo else ""))
         return info
 
     def kan_niet_wisselen(self, freq, b=None):
@@ -401,8 +502,9 @@ class Baken:
                     f"opnieuw moeten starten. Het baken zendt weer als Station op {terug} staat.")
         return ""
 
-    def via_aprs(self, zend, doel=None):
-        """Set even naar de bakenfrequentie (144,800 FM-D of 10,1476 USB-D), zenden, en terug naar waar hij stond.
+    def via_aprs(self, zend, doel=None, klaar=None, wacht_echo=False):
+        """Set even naar de bakenfrequentie (144,800 FM-D of 10,1476 USB-D), zenden, wachten tot Direwolf echt
+        gezonden heeft (klaar), eventueel nog even luisteren naar een digipeater, en terug naar waar hij stond.
         Geeft (ok, fout)."""
         doel = doel or rig.APRS_FREQ
         r = radio.instellingen()
@@ -419,7 +521,12 @@ class Baken:
             self.wacht(OVERSCHAKEL_SEC)
             if not zend():
                 return False, "Direwolf is niet bereikbaar."
-            self.wacht(ZEND_SEC_HF if rig.is_hf(doel) else ZEND_SEC)
+            if klaar is None:
+                self.wacht(ZEND_SEC_HF if rig.is_hf(doel) else ZEND_SEC)
+            elif not klaar():
+                return False, "niet_gezonden"
+            if wacht_echo and self.gezonden:      # alleen hier hoor je de digipeater: zo meteen staat de set terug
+                self.echo_gehoord.wait(ECHO_SEC)
             return True, ""
         finally:
             rig.TIJDELIJK = None
@@ -544,9 +651,12 @@ def html(verborgen, baken=None):
         if baken.gps and b.get("bron") == "gps":
             p = baken.gps.positie()
             stand += f" {baken.gps.stand}" + (f": {p['lat']:.5f}, {p['lon']:.5f}, {p['kmh']:.0f} km/h" if p else ".")
-        if baken.laatst:
+        if baken.laatst and baken.laatst_info:
             laatst = (f"<p class='uitleg mono'>Laatste baken om {time.strftime('%H:%M', time.localtime(baken.laatst))}: "
                       f"{e(baken.laatst_info)}</p>")
+            na = baken.na_het_zenden()
+            if na:
+                laatst += f"<p class='uitleg'>{e(na)}</p>"
     bronnen = "".join(f'<option value="{k}"{" selected" if k == b["bron"] else ""}>{e(t)}</option>' for k, t in BRONNEN)
     lat = "" if b["lat"] is None else f'{b["lat"]:.5f}'.replace(".", ",")
     lon = "" if b["lon"] is None else f'{b["lon"]:.5f}'.replace(".", ",")

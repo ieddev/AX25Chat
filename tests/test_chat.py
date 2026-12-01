@@ -87,8 +87,11 @@ class TestChat(unittest.TestCase):
             self.assertEqual(self.link.verzonden[-1][0], aan)              # ack van de roepnaam waaraan het was
             self.assertEqual(self.link.verzonden[-1][3], f":PA1ABC   :ack7{aan[-1]}")
         self.assertEqual(len([x for x in self.gemeld if x[0] == "bericht" and x[1]["richting"] == "in"]), 2)
+        eigen = []
+        self.chat.eigen_gehoord.append(lambda *x: eigen.append(x))              # zo hoort het baken een digipeater
         self.chat.ontvangen("PD3PAM-9", "APZAXC", ["WIDE1-1*"], b":PA1ABC   :Hoi{1")   # eigen frame via digi
         self.assertEqual(len([x for x in self.gemeld if x[0] == "bericht" and x[1]["richting"] == "in"]), 2)
+        self.assertEqual(eigen, [("PD3PAM-9", ["WIDE1-1*"], ":PA1ABC   :Hoi{1")])
         self.station["baken"]["ssid"] = ""
         self.assertEqual(self.chat.aprs_call(), "PD3PAM")
 
