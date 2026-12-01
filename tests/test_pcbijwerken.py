@@ -80,6 +80,22 @@ class TestGit(unittest.TestCase):
         self.assertIsNotNone(t)
         self.assertIn("Bijwerken", pb.html_balk())
 
+    def test_seintje_aan_open_pagina(self):
+        """Het venster staat al open vóór de eerste controle: de pagina krijgt de melding live (geen verversen nodig)."""
+        gehoord = []
+        pb.BIJ_NIEUW.append(gehoord.append)
+        try:
+            pb.controleer()
+            self.assertEqual(gehoord, [])
+            pathlib.Path(self.bron, "a.txt").write_text("4")
+            git(self.bron, "commit", "-q", "-am", "nieuw")
+            pb.controleer()
+            pb.controleer()                        # één seintje, niet bij elke controle opnieuw
+        finally:
+            pb.BIJ_NIEUW.remove(gehoord.append)
+        self.assertEqual(len(gehoord), 1)
+        self.assertIn("Nieuwe versie beschikbaar", gehoord[0])
+
     def test_nieuwe_versie_ophalen_en_herstarten(self):
         pathlib.Path(self.bron, "a.txt").write_text("2")
         git(self.bron, "commit", "-q", "-am", "Kaart: menu boven de kaart")

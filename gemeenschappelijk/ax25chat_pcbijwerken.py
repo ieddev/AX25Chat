@@ -35,6 +35,7 @@ RELEASES = os.environ.get("AX25CHAT_RELEASES_URL", "https://api.github.com/repos
 AGENT = "AX25Chat-bijwerken"
 _LAATST = {}                                       # uitkomst van de laatste controle (voor de pagina)
 ELKE = 24 * 3600                                   # vanzelf controleren: bij het starten en daarna eens per dag
+BIJ_NIEUW = []                                     # wie het meteen wil weten (de webpagina: melding live in de balk)
 
 
 def soort():
@@ -85,8 +86,17 @@ def controleer(stil=False):
             return {"nieuw": False, "fout": True, "tekst": str(fout)}
         uit = {"nieuw": False, "fout": True, "tekst": f"Controleren lukte niet: {fout}"}
     uit["tijd"] = time.time()
+    was = nieuw()
     _LAATST.clear()
     _LAATST.update(uit)
+    if uit.get("nieuw") and not was:
+        # De pagina staat meestal al open (het venster opent vóór de eerste controle) en wordt niet vanzelf
+        # ververst. Zonder dit seintje zag je de melding pas na een klik naar een ander tabblad.
+        for f in list(BIJ_NIEUW):
+            try:
+                f(html_balk())
+            except Exception:
+                pass
     return uit
 
 
@@ -105,7 +115,7 @@ def nieuw():
     return bool(_LAATST.get("nieuw"))
 
 
-def start_automatisch(eerst=15, elke=ELKE):
+def start_automatisch(eerst=5, elke=ELKE):
     """Op de achtergrond: na het starten en daarna eens per dag kijken of er een nieuwe versie is. Zonder internet
     gebeurt er niets. Alleen op een PC die vanzelf kan bijwerken (Linux git-kopie of Windows-installer)."""
     if not soort():
