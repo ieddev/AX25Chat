@@ -1,6 +1,8 @@
 """
 ax25chat_kaartpagina.py - tabblad Kaart: de stations die de Pi hoort met een APRS-positie, op de offline kaart.
 
+Onder de kaart staat de lijst Onlangs gehoord (/api/gehoord): iedereen die gehoord is, ook zonder positie.
+
 Stations zonder APRS-positie (bijv. een node of BBS) staan er ook op als hun locator bekend is: uit hun baken
 (gewone tekst) of zelf ingevuld onder de kaart. Die krijgen een vierkant symbool op het midden van het
 locatorvak, plus het vak zelf, omdat het geen precieze positie is. Een echte APRS-positie gaat altijd voor.
@@ -32,6 +34,11 @@ CSS = """
 .stn.loc .s{border-radius:5px;border:2px dashed #6a3fa0;color:#6a3fa0;font-size:15px}
 .stn.loc.oud .s{border-color:#777;color:#777}
 .legenda i.loc{border-radius:3px;border:2px dashed #6a3fa0}
+#gehoord{margin-top:14px}#gehoord h2{margin:0 0 4px;font-size:18px}
+.ghlijst{list-style:none;padding:0;margin:8px 0 0}
+.ghlijst li{display:flex;flex-wrap:wrap;gap:2px 10px;align-items:baseline;padding:7px 0;border-top:1px solid var(--lijn)}
+.ghlijst li b{min-width:105px}.ghlijst .wanneer{min-width:110px;color:var(--zacht)}
+.ghlijst .hoe{flex:1 1 220px}.ghlijst .hoe .via{color:#a85d00}.ghlijst .acties{display:flex;gap:12px;margin-left:auto}.ghlijst a{white-space:nowrap}
 #locators{margin-top:14px}#locators h2{margin:0 0 4px;font-size:18px}
 .locrij{display:flex;gap:8px;flex-wrap:wrap;align-items:flex-end;margin:8px 0}
 .locrij label{margin:0;flex:1 1 140px}.locrij input{width:100%;text-transform:uppercase}
@@ -141,7 +148,25 @@ function laad() {
     teken(); lijst();
   }).catch(function () {});
 }
-function toepassen() { eerste = true; teken(); }                    // nieuwe periode: tekenen en inzoomen op wat je ziet
+// -- lijst 'Onlangs gehoord': iedereen die de Pi hoorde, ook zonder positie --
+function mhz(f) { if (!f) return ''; var t = (f / 1e6).toFixed(4); if (t.slice(-1) === '0') t = t.slice(0, -1); return t.replace('.', ','); }
+function km(k) { return k < 10 ? String(k).replace('.', ',') : String(Math.round(k)); }
+function gehoord() {
+  fetch('/api/gehoord?uren=' + uren()).then(function (r) { return r.json(); }).then(function (d) {
+    var g = d.gehoord || [], ul = document.getElementById('gh_lijst');
+    document.getElementById('gh_aantal').textContent = g.length === 1 ? '1 station' : g.length + ' stations';
+    ul.innerHTML = g.length ? g.map(function (s) {
+      var hoe = [s.direct ? 'rechtstreeks' : '<span class="via">via ' + esc(s.via || 'digipeater') + '</span>'];
+      if (s.frequentie) hoe.push(mhz(s.frequentie) + ' MHz');
+      if (s.km != null) hoe.push((s.precies ? '' : 'ca. ') + km(s.km) + ' km' + (s.precies ? '' : ' (locator)'));
+      hoe.push(s.aantal + (s.aantal === 1 ? ' pakket' : ' pakketten'));
+      return '<li><b>' + esc(s.call) + '</b><span class="wanneer">' + geleden(s.tijd) + '</span><span class="hoe">' +
+        hoe.join(' · ') + '</span><span class="acties">' + (s.lat != null ? '<a href="#kaart" data-naar="' + s.lat +
+        ',' + s.lon + '">Op de kaart</a>' : '') + '<a href="/?aan=' + encodeURIComponent(s.call) + '">Bericht</a></span></li>';
+    }).join('') : '<li class="uitleg">In deze periode niemand gehoord.</li>';
+  }).catch(function () {});
+}
+function toepassen() { eerste = true; teken(); gehoord(); }                    // nieuwe periode: tekenen en inzoomen op wat je ziet
 document.getElementById('kaart_uren').addEventListener('change', toepassen);
 document.getElementById('kaart_toepassen').addEventListener('click', toepassen);
 // -- locator per station zelf invullen (bijv. als het baken de locator in getekende letters stuurt) --
@@ -176,7 +201,12 @@ document.getElementById('loc_opslaan').addEventListener('click', function () {
 });
 document.addEventListener('click', function (ev) {
   var t = ev.target;
-  if (t.dataset && t.dataset.weg) {
+  if (t.dataset && t.dataset.naar) {
+    ev.preventDefault();
+    var ll = t.dataset.naar.split(',').map(Number);
+    map.setView(ll, Math.max(map.getZoom(), 11));
+    document.getElementById('kaart').scrollIntoView({behavior: 'smooth'});
+  } else if (t.dataset && t.dataset.weg) {
     zet(t.dataset.weg, '').then(function (ok) { if (ok) meld(t.dataset.weg + ' verwijderd.'); });
   } else if (t.classList && t.classList.contains('loc_wijzig')) {
     ev.preventDefault();
@@ -185,6 +215,8 @@ document.addEventListener('click', function (ev) {
   }
 });
 laad();
+gehoord();
+setInterval(gehoord, 30000);                                       // lijst 'Onlangs gehoord' bijwerken
 setInterval(teken, 60000);                                         // "x min geleden" en vervagen bijwerken
 setInterval(laad, 300000);                                         // eigen positie (GPS) bijwerken
 if (window.EventSource) {
@@ -214,6 +246,10 @@ def html_pagina(kaart_info):
 <span><i class="via"></i>gehoord via een digipeater</span><span><i class="oud"></i>langer dan 1 uur geleden</span>
 <span><i class="mij"></i>jouw eigen positie</span><span><i class="loc"></i>alleen locator (ongeveer)</span></div>
 <div id="kaart"></div>
+<section id="gehoord"><h2>Onlangs gehoord <small id="gh_aantal" class="uitleg"></small></h2>
+<p class="uitleg">Iedereen die AX25Chat hoorde in de gekozen periode, ook stations zonder positie: rechtstreeks
+of via welke digipeater, op welke frequentie, hoe ver weg (als de positie bekend is) en hoeveel pakketten.</p>
+<ul class="ghlijst" id="gh_lijst"></ul></section>
 <section id="locators"><h2>Locator per station</h2>
 <p class="uitleg">Een station zonder APRS-positie (bijv. een node of BBS) komt vanzelf op de kaart als het zijn
 locator als gewone tekst in het baken zet, zoals <span class="mono">JO32CD</span>. Staat de locator er in grote

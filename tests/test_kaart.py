@@ -7,6 +7,7 @@ Tests voor de kaart: APRS-posities lezen (gewoon, gecomprimeerd, Mic-E), station
 import os
 import sys
 import tempfile
+import time
 import unittest
 
 HIER = os.path.dirname(os.path.abspath(__file__))
@@ -17,6 +18,7 @@ import ax25chat_aprs as aprs  # noqa: E402
 import ax25chat_chat as chat  # noqa: E402
 import ax25chat_kaart as kaart  # noqa: E402
 import ax25chat_locator as locator  # noqa: E402
+import ax25chat_web as web  # noqa: E402
 
 
 def mic_e(lat, lon, knopen=0, koers=0, symbool=">", tabel="/"):
@@ -122,6 +124,40 @@ class TestStations(unittest.TestCase):
         self.chat.ontvangen("PA1ABC-9", "APDR16", [], b"=5213.00N/00613.00E>Mobiel")      # nieuwe positie vervangt de oude
         s = self.opslag.stations()
         self.assertEqual((len(s), s[0]["direct"]), (1, 1))
+
+    def test_onlangs_gehoord(self):
+        self.chat.lees_station = lambda: {"roepnaam": "PD3PAM-7", "frequentie": 144800000}
+        self.chat.ontvangen("PA1ABC-9", "APDR16", ["PI1APD*", "WIDE2-1"], b"=5212.34N/00612.34E>Mobiel")
+        self.chat.ontvangen("PA1ABC-9", "APDR16", [], b":PD3PAM-7 :Hoi{3")
+        self.chat.ontvangen("PD4R-12", "ID", [], b"PD4R-12 node")
+        g = {x["call"]: x for x in self.opslag.gehoord_lijst()}
+        self.assertEqual((g["PA1ABC-9"]["aantal"], g["PA1ABC-9"]["direct"], g["PA1ABC-9"]["via"]), (2, 1, ""))
+        self.assertEqual((g["PD4R-12"]["aantal"], g["PD4R-12"]["frequentie"]), (1, 144800000))
+        self.chat.ontvangen("PD4R-12", "ID", ["PI1APD*"], b"PD4R-12 node")
+        g = {x["call"]: x for x in self.opslag.gehoord_lijst()}
+        self.assertEqual((g["PD4R-12"]["aantal"], g["PD4R-12"]["direct"], g["PD4R-12"]["via"]), (2, 0, "PI1APD"))
+        self.assertEqual(self.opslag.gehoord_lijst(time.time() + 10), [])
+        # via de webpagina: met afstand als de positie bekend is
+        oud = (web.CHAT, web.eigen_positie)
+        self.addCleanup(lambda: setattr(web, "CHAT", oud[0]) or setattr(web, "eigen_positie", oud[1]))
+        web.CHAT, web.eigen_positie = self.chat, lambda: {"lat": 52.2, "lon": 6.2}
+        l = {x["call"]: x for x in web.onlangs_gehoord(24)["gehoord"]}
+        self.assertAlmostEqual(l["PA1ABC-9"]["km"], 0.8, delta=0.3)
+        self.assertTrue(l["PA1ABC-9"]["precies"])
+        self.assertNotIn("km", l["PD4R-12"])
+        self.assertAlmostEqual(web.km_tussen({"lat": 52.2, "lon": 6.2}, {"lat": 45.46, "lon": 9.19}), 785, delta=10)
+
+    def test_oude_gehoord_tabel(self):
+        import sqlite3
+        pad = os.path.join(self.map, "oud.db")
+        db = sqlite3.connect(pad)
+        db.execute("CREATE TABLE gehoord (call TEXT PRIMARY KEY, tijd REAL)")
+        db.execute("INSERT INTO gehoord VALUES ('PA1ABC', 1)")
+        db.commit()
+        db.close()
+        o = chat.Opslag(pad)
+        o.gehoord_toe("PA1ABC", pad=["PI1APA*"])
+        self.assertEqual((o.gehoord_lijst()[0]["aantal"], o.gehoord_lijst()[0]["via"]), (1, "PI1APA"))
 
     def test_bericht_is_geen_station(self):
         self.chat.ontvangen("PA1ABC-9", "APDR16", [], b":PD3PAM-7 :Hoi{3")

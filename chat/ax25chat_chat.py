@@ -121,6 +121,11 @@ CREATE INDEX IF NOT EXISTS berichten_gewijzigd ON berichten(gewijzigd);
             kolommen = [r[1] for r in self.db.execute("PRAGMA table_info(berichten)")]
             if "via" not in kolommen:                     # nieuw: hoe een bericht binnenkwam (digipeater, iGate)
                 self.db.execute("ALTER TABLE berichten ADD COLUMN via TEXT DEFAULT ''")
+            kolommen = [r[1] for r in self.db.execute("PRAGMA table_info(gehoord)")]
+            for kolom, soort in (("via", "TEXT DEFAULT ''"), ("direct", "INTEGER DEFAULT 1"),
+                                 ("aantal", "INTEGER DEFAULT 0"), ("frequentie", "INTEGER")):
+                if kolom not in kolommen:                 # nieuw: voor de lijst 'Onlangs gehoord'
+                    self.db.execute(f"ALTER TABLE gehoord ADD COLUMN {kolom} {soort}")
 
     def _rij(self, r):
         return dict(r) if r else None
@@ -230,12 +235,24 @@ CREATE INDEX IF NOT EXISTS berichten_gewijzigd ON berichten(gewijzigd);
         with self.lock:
             return [dict(r) for r in self.db.execute("SELECT * FROM locators WHERE tijd > ? ORDER BY tijd DESC", (sinds,))]
 
-    def gehoord_toe(self, call, nu=None):
-        """Wanneer een roepnaam voor het laatst gehoord is (elk frame), voor de kaart."""
+    def gehoord_toe(self, call, nu=None, pad=(), frequentie=None):
+        """Wanneer een roepnaam voor het laatst gehoord is (elk frame), hoe (rechtstreeks of via welke digipeater),
+        hoe vaak en op welke frequentie. Voor de kaart en de lijst 'Onlangs gehoord'."""
         nu = nu or time.time()
+        wie = aprs.digipeater(list(pad))
         with self.lock, self.db:
-            self.db.execute("INSERT OR REPLACE INTO gehoord (call, tijd) VALUES (?,?)", (call.upper(), nu))
+            self.db.execute("INSERT INTO gehoord (call, tijd, via, direct, aantal, frequentie) VALUES (?,?,?,?,1,?) "
+                            "ON CONFLICT(call) DO UPDATE SET tijd=excluded.tijd, via=excluded.via, "
+                            "direct=excluded.direct, aantal=COALESCE(aantal, 0)+1, frequentie=excluded.frequentie",
+                            (call.upper(), nu, wie, 0 if wie else 1, frequentie))
             self.db.execute("DELETE FROM gehoord WHERE tijd < ?", (nu - STATION_DAGEN * 86400,))
+
+    def gehoord_lijst(self, sinds=0):
+        """Gehoorde roepnamen sinds 'sinds', laatst gehoord eerst: [{call, tijd, via, direct, aantal, frequentie}]."""
+        with self.lock:
+            return [dict(r) for r in self.db.execute(
+                "SELECT call, tijd, via, direct, aantal, frequentie FROM gehoord WHERE tijd > ? ORDER BY tijd DESC",
+                (sinds,))]
 
     def gehoord(self):
         """{roepnaam: laatst gehoord}"""
@@ -406,7 +423,7 @@ class Chat:
                     self.log(f"[-] eigen frame: {fout}")
             return
         self._meld("monitor", self.opslag.monitor_toe(van, aan, pad, tekst))
-        self.opslag.gehoord_toe(van)
+        self.opslag.gehoord_toe(van, pad=pad, frequentie=self.lees_station().get("frequentie"))
         igate = ""
         binnen = aprs.derde_partij(tekst)                 # doorgegeven frame, bijv. een bericht van internet via een iGate
         if binnen:
