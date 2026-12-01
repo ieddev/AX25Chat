@@ -134,7 +134,7 @@ for f in "$BRON"/gemeenschappelijk/diensten/*.service "$BRON"/gemeenschappelijk/
 # Bijwerken en wifi wisselen vanaf de webpagina: deze scripts draaien als root, dus van root en niet te wijzigen.
 # (via een tijdelijke naam + mv: dit script kan zelf het bijwerken uitvoeren dat nu loopt)
 sudo install -d -m 0755 /usr/local/lib/ax25chat
-for s in ax25chat-bijwerken.sh ax25chat-wifi.sh; do
+for s in ax25chat-bijwerken.sh ax25chat-wifi.sh ax25chat-klok.sh; do
   sudo install -m 0755 -o root -g root "$BRON/gemeenschappelijk/diensten/$s" "/usr/local/lib/ax25chat/.$s.nieuw"
   sudo mv -f "/usr/local/lib/ax25chat/.$s.nieuw" "/usr/local/lib/ax25chat/$s"
 done
@@ -142,12 +142,13 @@ done
 echo "r /etc/sudoers.d/ax25chat-bijwerken-tijdelijk" | sudo tee /etc/tmpfiles.d/ax25chat-bijwerken.conf >/dev/null
 
 # De webpagina mag deze diensten herstarten (en Direwolf even stoppen voor de luistertest), de Pi uitzetten,
-# bijwerken starten en de hotspot tijdelijk uit- en weer aanzetten
+# bijwerken starten, de hotspot tijdelijk uit- en weer aanzetten en de klok gelijkzetten met de telefoon
 SC="$(command -v systemctl)"
 REGEL="$GEBRUIKER ALL=(root) NOPASSWD: $SC restart ax25chat-rigctld, $SC restart ax25chat-direwolf"
 REGEL="$REGEL, $SC stop ax25chat-direwolf, $SC start ax25chat-direwolf, $SC poweroff, $SC reboot"
 REGEL="$REGEL, $SC start --no-block ax25chat-bijwerken"
 REGEL="$REGEL, $SC start --no-block ax25chat-wifi@thuiswifi, $SC start --no-block ax25chat-wifi@hotspot"
+REGEL="$REGEL, /usr/local/lib/ax25chat/ax25chat-klok.sh"
 TMP=$(mktemp); echo "$REGEL" > "$TMP"
 sudo visudo -cf "$TMP" >/dev/null && sudo install -m 0440 "$TMP" /etc/sudoers.d/ax25chat; rm -f "$TMP"
 

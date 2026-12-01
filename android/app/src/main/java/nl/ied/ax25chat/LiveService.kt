@@ -111,6 +111,7 @@ class LiveService : Service() {
             try {
                 Chat.laad(this)
                 if (!actief(gen)) break
+                stuurTijd()
                 mislukt = 0
                 Chat.zetFout("")
                 Chat.zetVerbonden(true)
@@ -130,6 +131,18 @@ class LiveService : Service() {
             wekker.slaap(wacht * 1000L)
         }
         if (Pi.bijWifi === wek) Pi.bijWifi = null
+    }
+
+    /**
+     * Tijd van de telefoon naar AX25Chat. Een Pi zonder internet (hotspot) heeft geen goede klok; hij zet zich
+     * hiermee gelijk. Heeft de Pi internettijd, of is het een PC, dan doet AX25Chat er niets mee.
+     */
+    private fun stuurTijd() {
+        try {
+            Pi.stuur(this, "/api/tijd", JSONObject().put("ms", System.currentTimeMillis()).put("bron", "app"))
+        } catch (_: Exception) {
+            // oudere AX25Chat zonder /api/tijd, of even geen verbinding: niet erg
+        }
     }
 
     /** Een foutmelding van Java in gewone woorden. */

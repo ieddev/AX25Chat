@@ -183,3 +183,13 @@ TNC of via geluid), of een set met APRS-berichten. Spreek een frequentie af.
 | K8 | Zonder internet | Internet uit, AX25Chat starten | Geen balk en geen foutmelding | ☐ |
 | K9 | Windows: firewall | Windows 0.8: Status → Telefoon en app → aanzetten | Windows vraagt toestemming; *Ja*: regel *AX25Chat (telefoon, poort 8080)*, app verbindt. *Nee*: melding in AX25Chat | ☐ |
 | K10 | Windows: bijwerken | Windows 0.7: Status → Bijwerken → Nu bijwerken | Installer 0.8 start; daarna staat Telefoon en app op Status en Over… toont 0.8 | ☐ |
+
+## L. Klok van de Pi
+
+| # | Test | Hoe | Verwacht | ✓ |
+|---|---|---|---|---|
+| L1 | Thuis | Pi op thuiswifi met internet: Status → Raspberry Pi | *Klok: … · gelijk met internettijd* | ☐ |
+| L2 | Onderweg, app | Pi een uur uit, dan opstarten op de hotspot zonder internet; app openen | Status → Raspberry Pi: *gelijkgezet met de app om …*, tijd gelijk aan de telefoon; nieuwe berichten in de chat met de goede tijd | ☐ |
+| L3 | Onderweg, webpagina | Als L2, maar zonder app: in de browser http://10.42.0.1 openen | *gelijkgezet met de telefoon om …* | ☐ |
+| L4 | Bewaard | Na L2 de Pi herstarten (Status → Pi herstarten), weer zonder internet | Tijd begint niet weer bij de oude tijd van vóór L2 | ☐ |
+| L5 | PC | AX25Chat op een PC: Status | Geen klokregel bij de Pi; de PC-klok wordt niet aangeraakt | ☐ |

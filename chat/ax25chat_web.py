@@ -38,6 +38,7 @@ import ax25chat_bijwerken as bijwerken
 import ax25chat_pcbijwerken as pcbijwerken
 import ax25chat_chatpagina as chatpagina
 import ax25chat_kaart as kaart
+import ax25chat_klok as klok
 import ax25chat_kaartpagina as kaartpagina
 import ax25chat_locator as locator
 import ax25chat_over as over
@@ -212,6 +213,13 @@ PAGINA_JS = """(function () {
       .catch(function () { el.innerHTML = "<p class='uitleg'>Laden lukte niet. Ververs de pagina.</p>"; });
   });
 })();"""
+# Pi zonder internettijd: de klok van de telefoon (of laptop) meesturen; de Pi beslist zelf of hij hem gebruikt
+KLOK_JS = """<script>(function () {
+  try { if (Date.now() - (+sessionStorage.getItem('axKlok') || 0) < 600000) return;
+        sessionStorage.setItem('axKlok', Date.now()); } catch (e) {}
+  fetch('/api/tijd', {method: 'POST', headers: {'Content-Type': 'application/json'},
+    body: JSON.stringify({ms: Date.now(), bron: 'telefoon'})}).catch(function () {});
+})();</script>"""
 STATISCH = {"leaflet/leaflet.js": "application/javascript; charset=utf-8", "leaflet/leaflet.css": "text/css; charset=utf-8"}
 
 
@@ -356,7 +364,7 @@ def pagina(actief, inhoud, melding="", bij=""):
 <header><b>AX25Chat</b><span>{e(rn or 'roepnaam nog niet ingesteld')}{'<span class=breed> · versie ' + e(versie()) + '</span>' if versie() else ''}</span>{pcbijwerken.html_balk()}
 <span class="stand" id="stand" title="Frequentie, mode en snelheid">{radio.html_stand()}</span></header>
 <nav>{nav}</nav><main><div id="meld">{melding}</div>{inhoud}</main>{over.html_dialoog(versie())}
-<script>{PAGINA_JS}</script></body></html>"""
+<script>{PAGINA_JS}</script>{KLOK_JS if systeem.IS_PI else ''}</body></html>"""
 
 
 def meldingen(ok=None, fouten=(), let=()):
@@ -413,7 +421,8 @@ def html_status():
 <section id="hotspot"><h2>Wifi-hotspot</h2>{hotspot}</section>
 {bijwerken.html_sectie(verborgen())}
 <section id="log"><h2>Log van Direwolf</h2>{laden(deel="log", tekst="Het log wordt opgehaald…", hoog=200)}</section>
-<section id="pi"><h2>Raspberry Pi</h2><p class="uitleg">Haal nooit zomaar de stroom eraf: dan kan de SD-kaart beschadigen.
+<section id="pi"><h2>Raspberry Pi</h2><p><b>Klok:</b> {e(klok.beschrijving()[0])} · {e(klok.beschrijving()[1])}</p>
+<p class="uitleg">Haal nooit zomaar de stroom eraf: dan kan de SD-kaart beschadigen.
 Schakel de Pi hier uit en wacht tot het groene lampje niet meer knippert (± 20 seconden).</p>
 <form method="post" action="/pi" class="balk" style="margin-top:0">{verborgen()}
 <button type="submit" name="actie" value="uit" class="gevaar" onclick="return confirm('Pi uitschakelen?')">Pi uitschakelen</button>
@@ -744,6 +753,11 @@ class Handler(BaseHTTPRequestHandler):
             return self._json({"fouten": fouten, "berichten": uit}, 400 if fouten else 200)
         if pad == "wis":
             return self._json({"ok": CHAT.wis(d.get("gesprek"))})
+        if pad == "tijd":                          # klok van de telefoon: zet de Pi gelijk als die geen internettijd heeft
+            uit = klok.van_telefoon(d.get("ms"), "app" if d.get("bron") == "app" else "telefoon")
+            if uit.get("gezet") and BAKEN:
+                BAKEN.klok_verzet()
+            return self._json(uit, 400 if uit.get("reden") == "ongeldig" else 200)
         if pad == "positie":                       # GPS van de telefoon (Android-app), voor het baken en de kaart
             fout = baken.telefoon_positie(d)
             return self._json({"fout": fout} if fout else {"ok": True, "bron": baken.instellingen().get("bron")},

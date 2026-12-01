@@ -1,0 +1,21 @@
+AX25Chat - zoeklog van Zoek mijn set
+Datum:        2026-12-01 10:17:46 (duurde 0 s)
+AX25Chat:     versie abc1234 2026-11-29 op Raspberry Pi
+Systeem:      Linux-6.18.44-fc-v1045-x86_64-with-glibc2.39 · Python 3.13.18
+Hamlib:       niet gevonden (rigctl)
+Direwolf:     direwolf
+Nu ingesteld: - · PTT VOX
+
+== USB-apparaten ==
+Geluidskaarten (/proc/asound/cards): 0
+Seriële poorten (/dev/serial/by-id): 0
+
+== Gegroepeerd per USB-hubje ==
+Geen enkele set, DigiRig of USB-geluidskaart gevonden.
+
+== CAT-pogingen (rigctl ... f) ==
+Geen: er was geen poort om CAT op te proberen.
+
+== Uitkomst ==
+Geen set antwoordde op CAT.
+Geen USB-geluidskaart of USB-serieel apparaat gevonden. Is de set (of DigiRig) aangesloten en aan?

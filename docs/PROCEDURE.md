@@ -796,6 +796,28 @@ ongeveer twee minuten). Zonder nieuw versienummer komt er geen release, alleen e
 maken via *Releases → Draft a new release* werkt ook nog. Bij elke wijziging in `android/` bouwt GitHub ook een test-APK (onder *Actions*, bij
 de run, *Artifacts*).
 
+## Klok van de Pi (tijd van de telefoon)
+
+Een Raspberry Pi heeft geen klokbatterij. Thuis, op je eigen wifi, haalt de Pi de tijd van internet en klopt de klok
+vanzelf. Onderweg op de hotspot is er geen internet: dan start de Pi met de tijd van de laatste keer uitzetten en
+loopt vanaf daar door. Zonder hulp zouden de tijden in de chat, het logboek en bij APRS dan uren of dagen fout zijn.
+
+Daarom zet AX25Chat de klok van de Pi gelijk met je telefoon:
+
+- **De app** stuurt de tijd van de telefoon elke keer dat hij verbinding maakt met de Pi.
+- **De webpagina** (chat, Radio, Status, op telefoon of laptop) stuurt de tijd van dat apparaat mee, hooguit eens
+  per 10 minuten.
+- De Pi gebruikt die tijd **alleen als hij geen internettijd heeft** en zijn klok meer dan 30 seconden afwijkt.
+  Internettijd is nauwkeuriger en gaat altijd voor. Komt er later internet, dan zet de Pi zichzelf weer daarop.
+- De nieuwe tijd wordt ook bewaard, zodat de Pi na het volgende opstarten niet weer bij de oude tijd begint.
+
+Op **Status → Raspberry Pi** zie je de tijd van de Pi en waar hij vandaan komt (*gelijk met internettijd*,
+*gelijkgezet met de app om 11:15*, of *geen internettijd*). Staat daar *geen internettijd*, open dan de app of
+ververs de pagina. Let op: berichten die binnenkwamen vóór het gelijkzetten houden hun (verkeerde) tijd.
+
+Zorg dat de klok van je telefoon goed staat (in Android: *Datum en tijd → Automatisch*). Op een PC doet AX25Chat
+niets met de klok: die heeft een eigen klokbatterij en internettijd.
+
 ## Wisselen van set
 
 Sluit de andere set aan en kies op het tabblad Radio bij **Mijn sets** het profiel en *Gebruiken*.
