@@ -440,6 +440,31 @@ frequentie, de mode en de snelheid. Je kunt ook een roepnaam invullen die niet i
 na het verbinden in de lijst bewaard, zodat je hem de volgende keer kunt kiezen. Met **Verwijderen** haal je de
 gekozen BBS uit de lijst.
 
+### Bericht schrijven en lezen
+
+**Bericht schrijven.** Ben je verbonden met de BBS (prompt eindigt op `>`), tik dan op **Bericht schrijven**
+onder de terminal. Vul in:
+
+- **Aan**: de roepnaam van de ontvanger, bijv. `PD4R`. Woont die op een andere BBS, zet daar dan `@` en die BBS
+  achter, bijv. `PD4R@PD4R` (het "thuis-BBS"-adres; de BBS stuurt het dan door).
+- **Soort**: *Persoonlijk (SP)* voor één persoon, of *Bulletin voor iedereen (SB)*, bijv. aan `ALL@NLD`. Niet elke
+  BBS laat je bulletins sturen.
+- **Onderwerp**: hoogstens 60 tekens.
+- **Tekst**: gewoon typen, met lege regels waar je wilt. Lange regels breekt AX25Chat zelf af op 79 tekens.
+
+Met **Versturen** doet AX25Chat wat je anders met de hand doet: het stuurt `SP PD4R`, wacht tot de BBS om het
+onderwerp vraagt (*Enter Title* of *Subject*), stuurt het onderwerp, wacht op de vraag om de tekst, stuurt de
+regels en sluit af met `/EX`. Alles staat ook in de terminal, zodat je ziet wat er gebeurt. Bevestigt de BBS het
+bericht, dan staat er *Bericht aan PD4R verstuurd* en gaat het venster dicht. Gaat er iets mis (de BBS kent het
+commando niet, de verbinding valt weg, of de BBS vraagt niet om een onderwerp), dan staat dat in de terminal en
+blijft je tekst in het venster staan, zodat je het opnieuw kunt proberen. Kijk bij twijfel met **L** of het bericht
+op de BBS staat. Tijdens het versturen kun je niets anders sturen.
+
+**Bericht lezen.** Lees een bericht zoals altijd met **R** en het nummer. Daarna verschijnt de knop **Bericht
+openen**: die toont alleen dat bericht, in grotere letters, zonder de rest van de sessie. Daar zijn de knoppen
+**Antwoorden** (opent Bericht schrijven met de afzender bij Aan en *Re:* en het onderwerp al ingevuld),
+**Kopiëren** en **Sluiten**. Het bericht staat ook in het sessielog.
+
 ### Automatisch opnieuw verbinden
 
 Onder de terminal staat **Automatisch opnieuw verbinden als de verbinding wegvalt** (standaard aan). Hoort

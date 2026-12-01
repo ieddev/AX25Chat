@@ -270,6 +270,79 @@ class TestHerverbinden(Basis):
         self.assertEqual(s.stand, "verbroken")
 
 
+class TestBerichtSchrijven(Basis):
+    def maak(self):
+        self.link, self.events = NepAgw(), []
+        s = bbs.Sessie(radio.station, lambda soort, d: self.events.append((soort, d)), wissel=lambda hz: ([], False),
+                       link=self.link, log=lambda t: None)
+        s._bij_verbinding(True)
+        s.verbind("PD4R-1")
+        s._pakket("C", "PD4R-1", "PD3PAM-7", b"*** CONNECTED With Station PD4R-1\r")
+        s._pakket("D", "PD4R-1", "PD3PAM-7", b"de PD4R>\r")
+        return s
+
+    def zenders(self):
+        return [x[3] for x in self.link.gestuurd if x[0] == "D"]
+
+    def wacht_tot(self, s, tekst, tijd=3):
+        eind = time.time() + tijd
+        while time.time() < eind and tekst not in self.zenders():
+            time.sleep(0.02)
+        self.assertIn(tekst, self.zenders())
+
+    def bpq(self, s, tekst):
+        s._pakket("D", "PD4R-1", "PD3PAM-7", tekst.encode())
+
+    def test_zoals_bpq(self):
+        s = self.maak()
+        self.assertEqual(s.schrijf_bericht("SP", "pd4r@pd4r", "Test vanuit AX25Chat", "Hallo Dennis,\n\nGroet, Gert\n/ex\n"), "")
+        self.assertTrue(s.schrijf_bericht("SP", "PD4R", "nog een", "x"))                 # al bezig
+        self.wacht_tot(s, "SP PD4R@PD4R\r")
+        self.bpq(s, "Enter Title (only):\r")
+        self.wacht_tot(s, "Test vanuit AX25Chat\r")
+        self.bpq(s, "Enter Message Text (end with /ex or ctrl/z)\r")
+        self.wacht_tot(s, "/EX\r")
+        self.assertEqual(self.zenders()[-5:], ["Hallo Dennis,\r", "\r", "Groet, Gert\r", " /ex\r", "/EX\r"])
+        self.bpq(s, "Message: 123 Bid:  123_PD4R Size: 30\r\rde PD4R>\r")
+        eind = time.time() + 3
+        while time.time() < eind and s.schrijft:
+            time.sleep(0.02)
+        self.assertEqual(s.schrijft, "")
+        self.assertIn("verstuurd", s.regels[-1]["tekst"])
+        self.assertEqual(self.events[-1], ("bbsbericht", {"ok": True, "aan": "PD4R@PD4R"}))
+
+    def test_bbs_weigert(self):
+        s = self.maak()
+        s.schrijf_bericht("SB", "ALL@NLD", "Bulletin", "tekst")
+        self.wacht_tot(s, "SB ALL@NLD\r")
+        self.bpq(s, "Error - Bulletins not allowed\rde PD4R>\r")
+        eind = time.time() + 3
+        while time.time() < eind and s.schrijft:
+            time.sleep(0.02)
+        self.assertIn("niet aan", s.regels[-1]["tekst"])
+        self.assertEqual(self.events[-1][1]["ok"], False)
+
+    def test_controles_en_regels(self):
+        s = self.maak()
+        self.assertTrue(s.schrijf_bericht("SP", "geen call!", "o", "t"))
+        self.assertTrue(s.schrijf_bericht("SP", "PD4R", "", "t"))
+        self.assertTrue(s.schrijf_bericht("SP", "PD4R", "o", "  \n"))
+        regels = bbs.regels_van("woord " * 30)
+        self.assertTrue(all(len(r) <= bbs.REGEL_BREED for r in regels))
+        self.assertEqual(" ".join(regels).split(), ["woord"] * 30)
+
+    def test_verbinding_weg(self):
+        s = self.maak()
+        s.schrijf_bericht("SP", "PD4R", "o", "t")
+        self.wacht_tot(s, "SP PD4R\r")
+        s._pakket("d", "PD4R-1", "PD3PAM-7", b"*** DISCONNECTED From Station PD4R-1\r")
+        eind = time.time() + 3
+        while time.time() < eind and s.schrijft:
+            time.sleep(0.02)
+        self.assertEqual(s.schrijft, "")
+        self.assertEqual(self.events[-1], ("bbsbericht", {"ok": False, "aan": "PD4R"}))
+
+
 class TestSessielog(Basis):
     def maak(self):
         self.link, self.events = NepAgw(), []

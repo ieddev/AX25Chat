@@ -9,6 +9,8 @@ AX25Chat is geen BBS: het is een terminal naar een BBS. Er is steeds één verbi
   lezen of te downloaden.
 - Automatisch opnieuw verbinden: valt een verbinding weg (geen antwoord meer, RETRYOUT), dan probeert AX25Chat het
   tot HERVERBIND_MAX keer opnieuw, met HERVERBIND_WACHT seconden ertussen. Aan/uit in station.json 'bbs_herverbinden'.
+- Bericht schrijven: AX25Chat stuurt zelf SP/SB, het onderwerp, de tekst en /EX, en wacht steeds op de vraag van
+  de BBS (Title/Subject, Text). Werkt met BPQ, FBB, JNOS en dergelijke.
 - Mijn BBS'en: een eigen lijst (roepnaam, frequentie uit de frequentielijst, naam) in station.json.
   Mode en snelheid komen van de frequentie (Mijn frequenties of de voorkeuzelijst), net als bij Station.
 """
@@ -32,6 +34,15 @@ MAX_TEKST = 250                   # één invoerregel
 TIJD_VERBREKEN = 40               # zoveel seconden wachten op het antwoord op verbreken
 HERVERBIND_MAX = 3                # zoveel keer opnieuw proberen als de verbinding wegvalt
 HERVERBIND_WACHT = 30             # zoveel seconden wachten voor elke nieuwe poging
+AAN_RE = re.compile(r"^[A-Z0-9]{1,6}(-([0-9]|1[0-5]))?(@[A-Z0-9.#-]{1,40})?$")
+MAX_ONDERWERP = 60
+MAX_BERICHT = 6000                # tekens tekst in één bericht
+REGEL_BREED = 79                  # langere regels worden afgebroken (veel BBS'en knippen anders zelf)
+VRAAG_ONDERWERP = re.compile(r"title|subject|onderwerp|titel", re.I)
+VRAAG_TEKST = re.compile(r"text|message|tekst|bericht|/ex", re.I)
+FOUT_ANTWOORD = re.compile(r"error|invalid|unknown|not allowed|onbekend|fout|\?\s*$", re.I)
+KLAAR_ANTWOORD = re.compile(r">\s*$|saved|stored|queued|opgeslagen|msg\s*#?\s*\d+", re.I)
+TIJD_VRAAG = 60                   # zoveel seconden wachten op de vraag van de BBS
 LOGMAP = os.path.join(radio.MAP, "bbs-log")
 MAX_LOGS = 100                    # zoveel sessielogs bewaren; de oudste gaan weg
 LOGNAAM_RE = re.compile(r"^\d{4}-\d{2}-\d{2}_\d{6}_[A-Z0-9-]{1,9}\.txt$")
@@ -122,6 +133,23 @@ def lijst():
     return uit
 
 
+def regels_van(tekst):
+    """Tekst van het berichtvenster -> regels van hoogstens REGEL_BREED tekens, afgebroken bij een spatie.
+    Een regel die alleen /EX is zou het bericht te vroeg afsluiten: die krijgt een spatie ervoor."""
+    uit = []
+    for r in str(tekst or "").replace("\r\n", "\n").replace("\r", "\n").split("\n"):
+        r = r.rstrip()
+        while len(r) > REGEL_BREED:
+            knip = r.rfind(" ", 0, REGEL_BREED + 1)
+            knip = knip if knip > 20 else REGEL_BREED
+            uit.append(r[:knip].rstrip())
+            r = r[knip:].lstrip()
+        uit.append(r)
+    while uit and not uit[-1]:
+        uit.pop()
+    return [(" " + r) if r.strip().upper() in ("/EX", "/ABORT") or r == "\x1a" else r for r in uit]
+
+
 def herverbinden_aan():
     """Automatisch opnieuw verbinden staat standaard aan."""
     return radio.station().get("bbs_herverbinden", True) is not False
@@ -209,6 +237,10 @@ class Sessie:
         self.via = ()                   # digipeaters van de verbinding (voor opnieuw verbinden)
         self.pogingen = 0               # opnieuw-verbinden-pogingen sinds de verbinding wegviel
         self.opnieuw_om = 0             # tijdstip van de volgende poging (0 = geen poging gepland)
+        self.ontvangen = ""             # laatste stuk tekst van de BBS (voor het berichtvenster)
+        self.ontvangen_n = 0            # hoeveel tekens er in totaal ontvangen zijn
+        self.nieuw = threading.Condition(self.lock)
+        self.schrijft = ""              # aan wie er nu een bericht wordt verstuurd
         self.link = link or agw.AgwLink(self._pakket, self._bij_verbinding, adres, log)
         threading.Thread(target=self._klok, daemon=True).start()
 
@@ -338,7 +370,12 @@ class Sessie:
             elif not zelfde(van, tegen):
                 self.link.verbreek(aan, van)          # al een andere verbinding: deze niet aannemen
         elif soort == "D" and zelfde(van, tegen) and stand in ("verbonden", "verbreken"):
-            self._regel("in", tekst_van(data))
+            t = tekst_van(data)
+            with self.lock:
+                self.ontvangen = (self.ontvangen + t)[-4000:]
+                self.ontvangen_n += len(t)
+                self.nieuw.notify_all()
+            self._regel("in", t)
         elif soort == "d" and zelfde(van, tegen) and stand != "verbroken":
             t = tekst_van(data)
             weg = "RETRYOUT" in t.upper()
@@ -392,7 +429,8 @@ class Sessie:
 
     def stand_info(self):
         with self.lock:
-            return {"stand": self.stand, "tegen": self.tegen, "mij": self.mijn(), "opnieuw_om": self.opnieuw_om}
+            return {"stand": self.stand, "tegen": self.tegen, "mij": self.mijn(), "opnieuw_om": self.opnieuw_om,
+                    "schrijft": self.schrijft}
 
     def overzicht(self):
         with self.lock:
@@ -482,6 +520,84 @@ class Sessie:
         self.link.verbreek(self.mijn(), tegen)
         self._zet("verbreken", f"Verbinding met {tegen} verbreken...")
         return ""
+
+    # -- bericht schrijven --
+
+    def schrijf_bericht(self, soort, aan, onderwerp, tekst):
+        """Geeft een foutmelding, of '' als het versturen begonnen is (in de achtergrond)."""
+        soort = "SB" if str(soort).upper() == "SB" else "SP"
+        aan = str(aan or "").strip().upper().replace(" ", "")
+        onderwerp = " ".join(str(onderwerp or "").split())
+        regels = regels_van(tekst)
+        if not AAN_RE.match(aan):
+            return "Aan: een roepnaam, eventueel met @ en de BBS of het gebied, bijv. PD3PAM of PD3PAM@PD4R."
+        if not onderwerp:
+            return "Vul een onderwerp in."
+        if len(onderwerp) > MAX_ONDERWERP:
+            return f"Het onderwerp mag hoogstens {MAX_ONDERWERP} tekens hebben."
+        if not regels:
+            return "Het bericht is leeg."
+        if len(str(tekst)) > MAX_BERICHT:
+            return f"Het bericht is te lang (hoogstens {MAX_BERICHT} tekens)."
+        with self.lock:
+            if self.stand != "verbonden":
+                return "Er is geen verbinding."
+            if self.schrijft:
+                return f"Er wordt al een bericht aan {self.schrijft} verstuurd."
+            self.schrijft = aan
+        threading.Thread(target=self._schrijf, args=(soort, aan, onderwerp, regels), daemon=True).start()
+        return ""
+
+    def _wacht_op(self, patroon, vanaf, tijd, fout=None):
+        """Wacht tot de BBS na positie vanaf iets stuurt dat op patroon past. Geeft 'ok', 'fout', 'weg' of 'tijd'."""
+        eind = time.time() + tijd
+        with self.lock:
+            while True:
+                nieuw = self.ontvangen[-min(len(self.ontvangen), self.ontvangen_n - vanaf):] if self.ontvangen_n > vanaf else ""
+                if self.stand != "verbonden":
+                    return "weg"
+                if nieuw and patroon.search(nieuw):
+                    return "ok"
+                if nieuw and fout and fout.search(nieuw.strip()) and not patroon.search(nieuw):
+                    return "fout"
+                rest = eind - time.time()
+                if rest <= 0:
+                    return "tijd"
+                self.nieuw.wait(min(rest, 1))
+
+    def _schrijf(self, soort, aan, onderwerp, regels):
+        def klaar(ok, info):
+            with self.lock:
+                self.schrijft = ""
+            self._regel("info", info)
+            self.meld("bbsbericht", {"ok": ok, "aan": aan})
+        try:
+            self._regel("info", f"Bericht aan {aan} versturen: {len(regels)} regel(s)...")
+            n = self.ontvangen_n
+            fout = self.stuur(f"{soort} {aan}")
+            uit = "fout" if fout else self._wacht_op(VRAAG_ONDERWERP, n, TIJD_VRAAG, FOUT_ANTWOORD)
+            if uit != "ok":
+                return klaar(False, {"fout": f"De BBS nam {soort} {aan} niet aan (zie hierboven). Het bericht is niet verstuurd.",
+                                     "weg": "Verbinding weg: het bericht is niet verstuurd.",
+                                     "tijd": "De BBS vroeg niet om een onderwerp. Het bericht is niet verstuurd."}[uit])
+            n = self.ontvangen_n
+            self.stuur(onderwerp)
+            uit = self._wacht_op(VRAAG_TEKST, n, TIJD_VRAAG)
+            if uit != "ok":
+                return klaar(False, "Verbinding weg: het bericht is niet verstuurd." if uit == "weg" else
+                             "De BBS vroeg niet om de tekst. Het bericht is waarschijnlijk niet verstuurd; kijk hierboven.")
+            for r in regels:
+                if self.stuur(r):
+                    return klaar(False, "Verbinding weg tijdens het versturen: het bericht is niet (helemaal) aangekomen.")
+            n = self.ontvangen_n
+            self.stuur("/EX")
+            uit = self._wacht_op(KLAAR_ANTWOORD, n, TIJD_VRAAG + sum(len(r) for r in regels) // 40)
+            if uit == "ok":
+                return klaar(True, f"Bericht aan {aan} verstuurd.")
+            return klaar(False, "Verbinding weg na /EX: kijk later met L of het bericht is aangekomen." if uit == "weg" else
+                         "Geen bevestiging van de BBS na /EX. Kijk met L of het bericht er staat.")
+        except Exception as e:                     # het berichtvenster mag de sessie nooit laten hangen
+            klaar(False, f"Versturen mislukt: {e}")
 
     def wis(self):
         with self.lock:
