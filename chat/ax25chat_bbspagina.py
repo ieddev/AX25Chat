@@ -21,6 +21,10 @@ CSS = """
 .snel button b{margin-right:4px}.snel .soort{align-self:center;font-size:13px;color:var(--zacht);margin-right:2px}
 .invoer{display:flex;gap:8px}.invoer input{flex:1;min-width:0;font-family:ui-monospace,Menlo,Consolas,monospace}
 button:disabled{opacity:.45;cursor:default}
+.logs{list-style:none;padding:0;margin:8px 0}.logs li{display:flex;align-items:center;gap:8px;padding:6px 0;border-top:1px solid var(--lijn)}
+.logs li span{flex:1;min-width:0}.logs li small{color:var(--zacht)}.logs button{padding:6px 10px;font-size:14px}
+.logvak a.licht{background:transparent;color:var(--blauw);border:1px solid var(--lijn)}
+.logvak .balk button,.logvak .balk .knop{padding:8px 14px;font-size:15px}.logvak .term{height:min(45vh,400px)}.logvak .balk{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-top:8px}
 """
 
 JS = r"""
@@ -100,9 +104,32 @@ function regel(r) {
   t.appendChild(s);
   if (onder) t.scrollTop = t.scrollHeight;
 }
+// Sessielogs: elke verbinding staat als tekstbestand op de Pi/PC.
+var logs = [], lognu = '', open_log = '';
+function tekenLogs() {
+  $('.logs-aantal').textContent = logs.length ? '(' + logs.length + ')' : '';
+  $('.logs').innerHTML = logs.length ? logs.map(function (x) {
+    var nu = x.naam === lognu;
+    return '<li><span><b>' + txt(x.call) + '</b> · ' + txt(x.tijd) + ' <small>' + (nu ? 'nu bezig' : Math.max(1, Math.round(x.grootte / 1024)) + ' kB') +
+      '</small></span><button type="button" class="licht" data-log="' + txt(x.naam) + '">Lezen</button>' +
+      (nu ? '' : '<button type="button" class="licht" data-logweg="' + txt(x.naam) + '" title="Dit log verwijderen">Verwijderen</button>') + '</li>';
+  }).join('') : '<li><span class="uitleg">Nog geen sessielogs. Na je eerste verbinding staat hier het log.</span></li>';
+}
+function leesLog(naam) {
+  open_log = naam;
+  fetch('/api/bbslog?naam=' + encodeURIComponent(naam)).then(function (r) { return r.ok ? r.text() : Promise.reject(); }).then(function (t) {
+    var x = logs.filter(function (l) { return l.naam === naam; })[0];
+    $('.logvak h3').textContent = x ? x.call + ' · ' + x.tijd : naam;
+    $('.logvak .term').textContent = t; $('.logvak').hidden = false; $('.logvak-klaar').textContent = '';
+    $('.logvak a[download]').href = '/api/bbslog?download=1&naam=' + encodeURIComponent(naam);
+    $('.logvak a[download]').setAttribute('download', naam);
+    $('.logvak').scrollIntoView({block: 'nearest'});
+  }).catch(function () { alert('Dat sessielog is er niet (meer).'); });
+}
 function haal() {
   fetch('/api/bbs').then(function (r) { return r.json(); }).then(function (d) {
-    st = d; lijst = d.lijst; tekenLijst(); d.regels.forEach(regel); $('.term').scrollTop = 1e9;
+    st = d; lijst = d.lijst; logs = d.logs || []; lognu = d.lognaam || ''; tekenLijst(); tekenLogs();
+    d.regels.forEach(regel); $('.term').scrollTop = 1e9;
   }).catch(function () {});
 }
 tekenSnel();
@@ -114,6 +141,9 @@ bron.addEventListener('bbs', function (e) {
   st.stand = d.stand; st.tegen = d.tegen; tekenStand(); regel(d.regel);
 });
 bron.addEventListener('bbslijst', function (e) { lijst = JSON.parse(e.data); tekenLijst(); });
+bron.addEventListener('bbslogs', function (e) {
+  var d = JSON.parse(e.data); logs = d.logs; lognu = d.nu || ''; tekenLogs();
+});
 bron.onerror = function () { $('.verbinding').textContent = 'geen verbinding met de Pi, opnieuw proberen...'; };
 bron.onopen = function () { $('.verbinding').textContent = ''; haal(); };
 function zend(t) { post({actie: 'stuur', tekst: t}); }
@@ -123,6 +153,27 @@ document.addEventListener('click', function (e) {
   if (w && x && confirm(x.call + ' (' + x.tekst + ') uit je lijst halen?')) { post({actie: 'weg', call: x.call, hz: x.hz}); }
   if (e.target.closest('[data-verbreek]')) { post({actie: 'verbreek'}); }
   if (e.target.closest('[data-leeg]')) { post({actie: 'wis'}); }
+  var l = e.target.closest('[data-log]'), lw = e.target.closest('[data-logweg]');
+  if (l) { leesLog(l.dataset.log); }
+  if (lw && confirm('Dit sessielog verwijderen?')) {
+    post({actie: 'logweg', naam: lw.dataset.logweg}).then(function (x) { if (!x.fout && open_log === lw.dataset.logweg) $('.logvak').hidden = true; });
+  }
+  if (e.target.closest('[data-logdicht]')) { $('.logvak').hidden = true; open_log = ''; }
+  if (e.target.closest('[data-logkopieer]')) {
+    var t = $('.logvak .term').textContent, klaar = $('.logvak-klaar');
+    var gelukt = function () { klaar.textContent = 'Gekopieerd.'; };
+    var oud = function () {
+      var ta = document.createElement('textarea'); ta.value = t; document.body.appendChild(ta); ta.select();
+      try { document.execCommand('copy'); gelukt(); } catch (x) { klaar.textContent = 'Kopiëren lukte niet.'; }
+      document.body.removeChild(ta);
+    };
+    if (navigator.clipboard && window.isSecureContext) navigator.clipboard.writeText(t).then(gelukt, oud); else oud();
+  }
+  var dl = e.target.closest('.logvak a[download]'), api = window.pywebview && window.pywebview.api;
+  if (dl && api && api.bewaar) {            // eigen venster op de PC: opslaan via het systeem
+    e.preventDefault();
+    api.bewaar(open_log, $('.logvak .term').textContent).then(function (pad) { if (pad) $('.logvak-klaar').textContent = 'Opgeslagen: ' + pad; });
+  }
   if (k) {
     var c = k.dataset.cmd, inv = $('.invoer input');
     if (k.dataset.direct) { zend(c); } else { inv.value = c + ' '; inv.focus(); }
@@ -193,4 +244,11 @@ eerst naar de frequentie die erbij hoort.</p>
 <form class="invoer" autocomplete="off"><input type="text" maxlength="250" placeholder="Typ een commando of tekst"
  aria-label="Invoer" enterkeyhint="send"><button type="submit">Zenden</button></form>
 <p class="uitleg verbinding" style="margin:8px 0 0"></p></section>
+<section><details><summary>Sessielogs <span class="logs-aantal"></span></summary>
+<p class="uitleg">Elke verbinding wordt bewaard: alles wat de BBS stuurde en wat jij stuurde. De laatste 100 blijven staan.</p>
+<ul class="logs"></ul></details>
+<div class="logvak" hidden><h3></h3><div class="term"></div>
+<div class="balk"><button type="button" class="licht" data-logkopieer>Kopiëren</button>
+<a class="knop licht" href="#" download>Opslaan</a><button type="button" class="licht" data-logdicht>Sluiten</button>
+<span class="logvak-klaar uitleg"></span></div></div></section>
 <script>{JS.replace("SNEL_KNOPPEN", json.dumps(SNEL)).replace("NODE_UITLEG", json.dumps(NODE_UITLEG))}</script>"""

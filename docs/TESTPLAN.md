@@ -111,6 +111,8 @@ TNC of via geluid), of een set met APRS-berichten. Spreek een frequentie af.
 | G10 | Node → BBS → node | BBS, daarna B | Knoppen wisselen naar L, R, S, K, B en daarna terug naar de node-knoppen | ☐ |
 | G11 | Chat | CHAT, daarna /B | Knoppen /U, /H, /B; na /B weer de node-knoppen | ☐ |
 | G12 | Nieuwe roepnaam | Keuzelijst: *Andere roepnaam…*, PD4R-12 invullen, Verbinden | Na het verbinden staat PD4R-12 in de keuzelijst; na herladen van de pagina staat de laatst gekozen BBS al gekozen | ☐ |
+| G13 | Sessielog | Verbinden met PD4R-12, BBS, L, daarna B. Onder de terminal: *Sessielogs* | Bovenaan PD4R-12 met datum en tijd (tijdens de verbinding *nu bezig*); Lezen toont alle tekst met `> BBS` en `> L`; Kopiëren en Opslaan werken (PC: venster Opslaan als) | ☐ |
+| G14 | Sessielog verwijderen | Bij een oud log: Verwijderen | Log is weg uit de lijst; het log van de verbinding van nu heeft geen knop Verwijderen | ☐ |
 
 ## H. APRS-baken
 

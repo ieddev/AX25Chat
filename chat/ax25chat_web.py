@@ -711,6 +711,22 @@ class Handler(BaseHTTPRequestHandler):
             return self._live()
         if pad == "bbs" and BBS:
             return self._json(BBS.overzicht())
+        if pad == "bbslog":                        # één sessielog als tekst; met download=1 als bestand
+            naam = q.get("naam", [""])[0]
+            bestand = bbs.log_pad(naam)
+            if not bestand:
+                return self._json({"fout": "Dat sessielog is er niet (meer)."}, 404)
+            with open(bestand, "rb") as f:
+                data = f.read()
+            self.send_response(200)
+            self.send_header("Content-Type", "text/plain; charset=utf-8")
+            self.send_header("Content-Length", str(len(data)))
+            self.send_header("Cache-Control", "no-store")
+            if q.get("download", [""])[0]:
+                self.send_header("Content-Disposition", f'attachment; filename="{naam}"')
+            self.end_headers()
+            self.wfile.write(data)
+            return None
         return self._json({"fout": "onbekend"}, 404)
 
     def _live(self):
@@ -829,6 +845,13 @@ class Handler(BaseHTTPRequestHandler):
             fout = BBS.verbreek()
         elif actie == "wis":
             fout = BBS.wis() or ""
+        elif actie == "logweg":
+            if d.get("naam") == BBS.lognaam:
+                fout = "Dit log hoort bij de verbinding van nu; verbreek eerst."
+            else:
+                bbs.log_weg(d.get("naam"))
+                CHAT._meld("bbslogs", {"logs": bbs.logs(), "nu": BBS.lognaam})
+                fout = ""
         else:
             return self._json({"fout": "onbekende actie"}, 400)
         return self._json({"fout": fout} if fout else {"ok": True})
