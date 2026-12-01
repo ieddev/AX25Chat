@@ -67,6 +67,7 @@ class Basis(unittest.TestCase):
     def setUp(self):
         self.map = tempfile.mkdtemp()
         self.oud = (radio.STATION_FILE, rig.STATION_FILE, radio.RADIO_FILE)
+        self.oude_logmap, bbs.LOGMAP = bbs.LOGMAP, os.path.join(self.map, "bbs-log")
         radio.STATION_FILE = rig.STATION_FILE = os.path.join(self.map, "station.json")
         radio.RADIO_FILE = os.path.join(self.map, "radio.json")
         radio.schrijf(radio.STATION_FILE, {"roepnaam": "PD3PAM-7", "frequentie": 144900000,
@@ -74,6 +75,7 @@ class Basis(unittest.TestCase):
 
     def tearDown(self):
         radio.STATION_FILE, rig.STATION_FILE, radio.RADIO_FILE = self.oud
+        bbs.LOGMAP = self.oude_logmap
 
 
 class TestAgw(unittest.TestCase):
@@ -141,7 +143,7 @@ class TestSessie(Basis):
         self.assertEqual((s.stand, self.link.gestuurd[-1]), ("verbreken", ("d", "PD3PAM-7", "PD4R-1")))
         s._pakket("d", "PD4R-1", "PD3PAM-7", b"*** DISCONNECTED From Station PD4R-1\r")
         self.assertEqual(s.stand, "verbroken")
-        self.assertEqual(self.events[-1]["stand"], "verbroken")
+        self.assertEqual([e for e in self.events if "stand" in e][-1]["stand"], "verbroken")
 
     def test_geen_antwoord(self):
         s = self.maak()
@@ -194,6 +196,49 @@ class TestSessie(Basis):
         self.assertIn(("x", "PD3PAM-7"), self.link.gestuurd)
         self.assertIn(("X", "PD3PAM-9"), self.link.gestuurd)
         self.assertEqual(self.link.gestuurd[-1], ("C", "PD3PAM-9", "PD4R-1"))
+
+
+class TestSessielog(Basis):
+    def maak(self):
+        self.link, self.events = NepAgw(), []
+        s = bbs.Sessie(radio.station, lambda soort, d: self.events.append((soort, d)), wissel=lambda hz: ([], False),
+                       link=self.link, log=lambda t: None)
+        s._bij_verbinding(True)
+        return s
+
+    def test_log_van_een_sessie(self):
+        s = self.maak()
+        self.assertEqual(bbs.logs(), [])
+        s.verbind("PD4R-1")
+        self.assertTrue(s.lognaam.endswith("_PD4R-1.txt"))
+        s._pakket("C", "PD4R-1", "PD3PAM-7", b"*** CONNECTED With Station PD4R-1\r")
+        s._pakket("D", "PD4R-1", "PD3PAM-7", b"Welkom\rPD4R BBS >\r")
+        s.stuur("L")
+        naam = s.lognaam
+        self.assertEqual([x["naam"] for x in bbs.logs()], [naam])
+        s._pakket("d", "PD4R-1", "PD3PAM-7", b"*** DISCONNECTED From Station PD4R-1\r")
+        self.assertEqual(s.lognaam, "")
+        with open(bbs.log_pad(naam), encoding="utf-8") as f:
+            tekst = f.read()
+        self.assertIn("sessie van PD3PAM-7 met PD4R-1", tekst)
+        self.assertIn("Welkom\nPD4R BBS >\n> L\n", tekst)
+        self.assertRegex(tekst, r"\[\d\d:\d\d:\d\d\] Verbinding met PD4R-1 verbroken\.")
+        self.assertEqual(self.events[-1], ("bbslogs", {"logs": bbs.logs(), "nu": ""}))
+        x = bbs.logs()[0]
+        self.assertEqual((x["call"], x["grootte"] > 0), ("PD4R-1", True))
+
+    def test_naam_controle_en_opruimen(self):
+        self.assertIsNone(bbs.log_pad("../station.json"))
+        self.assertIsNone(bbs.log_pad("2026-12-01_105300_PD4R-1.txt"))          # bestaat niet
+        os.makedirs(bbs.LOGMAP)
+        for i in range(bbs.MAX_LOGS + 3):
+            open(os.path.join(bbs.LOGMAP, f"2026-12-01_{i:06d}_PD4R-1.txt"), "w").close()
+        bbs._ruim_logs_op()
+        namen = [x["naam"] for x in bbs.logs()]
+        self.assertEqual(len(namen), bbs.MAX_LOGS)
+        self.assertNotIn("2026-12-01_000000_PD4R-1.txt", namen)                  # de oudste zijn weg
+        self.assertTrue(bbs.log_weg(namen[0]))
+        self.assertEqual(len(bbs.logs()), bbs.MAX_LOGS - 1)
 
 
 class TestWissel(Basis):

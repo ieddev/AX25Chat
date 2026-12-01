@@ -5,6 +5,8 @@ AX25Chat is geen BBS: het is een terminal naar een BBS. Er is steeds één verbi
 
 - Sessie: verbinden, verbreken, tekst sturen en ontvangen. De stand (verbroken, verbinden, verbonden,
   verbreken) en elke nieuwe regel gaan live naar de pagina (server-sent event 'bbs').
+- Sessielog: elke verbinding wordt als tekstbestand bewaard in bbs-log/ (de laatste MAX_LOGS), om later terug te
+  lezen of te downloaden.
 - Mijn BBS'en: een eigen lijst (roepnaam, frequentie uit de frequentielijst, naam) in station.json.
   Mode en snelheid komen van de frequentie (Mijn frequenties of de voorkeuzelijst), net als bij Station.
 """
@@ -26,6 +28,9 @@ MAX_BBS = 20
 MAX_REGELS = 1500                 # zoveel stukken tekst onthoudt de pagina van de sessie
 MAX_TEKST = 250                   # één invoerregel
 TIJD_VERBREKEN = 40               # zoveel seconden wachten op het antwoord op verbreken
+LOGMAP = os.path.join(radio.MAP, "bbs-log")
+MAX_LOGS = 100                    # zoveel sessielogs bewaren; de oudste gaan weg
+LOGNAAM_RE = re.compile(r"^\d{4}-\d{2}-\d{2}_\d{6}_[A-Z0-9-]{1,9}\.txt$")
 
 
 def zelfde(a, b):
@@ -43,6 +48,52 @@ def tekst_van(data):
         return data.decode("utf-8")
     except UnicodeDecodeError:
         return data.decode("latin-1")
+
+
+# ---------------------------------------------------------------------------
+# Sessielogs
+# ---------------------------------------------------------------------------
+
+def logs():
+    """[{'naam', 'call', 'tijd', 'grootte'}], nieuwste eerst."""
+    try:
+        namen = [n for n in os.listdir(LOGMAP) if LOGNAAM_RE.match(n)]
+    except OSError:
+        return []
+    uit = []
+    for n in sorted(namen, reverse=True):
+        try:
+            grootte = os.path.getsize(os.path.join(LOGMAP, n))
+        except OSError:
+            continue
+        d, t, call = n[:-4].split("_", 2)
+        uit.append({"naam": n, "call": call, "grootte": grootte,
+                    "tijd": f"{int(d[8:10])}-{int(d[5:7])}-{d[:4]} {t[:2]}:{t[2:4]}"})
+    return uit
+
+
+def log_pad(naam):
+    """Pad van een sessielog, of None als de naam niet klopt of het bestand er niet is."""
+    naam = str(naam or "")
+    if not LOGNAAM_RE.match(naam):
+        return None
+    pad = os.path.join(LOGMAP, naam)
+    return pad if os.path.isfile(pad) else None
+
+
+def log_weg(naam):
+    pad = log_pad(naam)
+    if pad:
+        try:
+            os.remove(pad)
+        except OSError:
+            pass
+    return bool(pad)
+
+
+def _ruim_logs_op():
+    for x in logs()[MAX_LOGS:]:
+        log_weg(x["naam"])
 
 
 # ---------------------------------------------------------------------------
@@ -138,6 +189,8 @@ class Sessie:
         self.sinds = 0
         self.wisselen = False           # set wordt naar een andere frequentie gezet (Direwolf kan herstarten)
         self.terug_hz = None            # frequentie van voor de verbinding: na verbreken gaat de set daarheen terug
+        self.logbestand = None          # open sessielog zolang er een verbinding is (of wordt opgebouwd)
+        self.lognaam = ""
         self.link = link or agw.AgwLink(self._pakket, self._bij_verbinding, adres, log)
         threading.Thread(target=self._klok, daemon=True).start()
 
@@ -152,7 +205,49 @@ class Sessie:
             r = {"n": self.n, "soort": soort, "tekst": tekst, "tijd": time.time()}
             self.regels.append(r)
             del self.regels[:-MAX_REGELS]
+            self._schrijf_log(r)
         self.meld("bbs", dict(self.stand_info(), regel=r))
+
+    # -- sessielog --
+
+    def _open_log(self):
+        """Nieuw sessielog: bbs-log/2026-12-01_105300_PD4R-12.txt. Mislukt het, dan gaat de verbinding gewoon door."""
+        nu = time.localtime()
+        naam = time.strftime("%Y-%m-%d_%H%M%S", nu) + "_" + re.sub(r"[^A-Z0-9-]", "", self.tegen.upper())[:9] + ".txt"
+        try:
+            os.makedirs(LOGMAP, exist_ok=True)
+            self.logbestand = open(os.path.join(LOGMAP, naam), "a", encoding="utf-8")
+            self.lognaam = naam
+            self.logbestand.write(f"AX25Chat: sessie van {self.mijn()} met {self.tegen}, "
+                                  f"{time.strftime('%d-%m-%Y %H:%M:%S', nu)}\n\n")
+            self.logbestand.flush()
+        except OSError as e:
+            self.logbestand, self.lognaam = None, ""
+            self.log(f"Sessielog niet te openen: {e}")
+        _ruim_logs_op()
+
+    def _schrijf_log(self, r):
+        """Eén regel van de sessie in het log, zoals in de terminal: wat jij stuurt met '> ', meldingen met de tijd."""
+        if not self.logbestand:
+            return
+        tekst = str(r["tekst"]).replace("\r\n", "\n").replace("\r", "\n")
+        if r["soort"] == "uit":
+            tekst = "> " + tekst + "\n"
+        elif r["soort"] == "info":
+            tekst = f"[{time.strftime('%H:%M:%S', time.localtime(r['tijd']))}] {tekst}\n"
+        try:
+            self.logbestand.write(tekst)
+            self.logbestand.flush()
+        except (OSError, ValueError):
+            self.logbestand = None
+
+    def _sluit_log(self):
+        if self.logbestand:
+            try:
+                self.logbestand.close()
+            except OSError:
+                pass
+        self.logbestand, self.lognaam = None, ""
 
     def _zet(self, stand, info=None, tegen=None):
         with self.lock:
@@ -160,10 +255,21 @@ class Sessie:
             self.sinds = time.time()
             if tegen is not None:
                 self.tegen = tegen
+            nieuw_log = stand != "verbroken" and not self.logbestand
+            if nieuw_log:
+                self._open_log()
+        if nieuw_log:
+            self.meld("bbslogs", {"logs": logs(), "nu": self.lognaam})
         if info:
             self._regel("info", info)
         else:
             self.meld("bbs", dict(self.stand_info(), regel=None))
+        with self.lock:
+            gesloten = stand == "verbroken" and self.logbestand
+            if gesloten:
+                self._sluit_log()
+        if gesloten:
+            self.meld("bbslogs", {"logs": logs(), "nu": self.lognaam})
         with self.lock:
             terug = self.terug_hz if stand == "verbroken" and not self.wisselen else None
             if terug is not None:
@@ -238,7 +344,7 @@ class Sessie:
 
     def overzicht(self):
         with self.lock:
-            return dict(self.stand_info(), regels=list(self.regels), lijst=lijst())
+            return dict(self.stand_info(), regels=list(self.regels), lijst=lijst(), logs=logs(), lognaam=self.lognaam)
 
     def verbind(self, call, hz=0, via=()):
         """Geeft een foutmelding, of '' als het verbinden begonnen is."""

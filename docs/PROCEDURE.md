@@ -440,6 +440,20 @@ frequentie, de mode en de snelheid. Je kunt ook een roepnaam invullen die niet i
 na het verbinden in de lijst bewaard, zodat je hem de volgende keer kunt kiezen. Met **Verwijderen** haal je de
 gekozen BBS uit de lijst.
 
+### Sessielogs
+
+Elke BBS-verbinding wordt vanzelf bewaard als tekstbestand: alles wat de BBS of node stuurde, wat jij stuurde
+(met `> ` ervoor) en de meldingen van AX25Chat met de tijd erbij (bijv. `[10:53:04] Verbonden met PD4R-12.`).
+Zo kun je een bericht dat je las later nog eens rustig nalezen, ook als het scherm al gewist is.
+
+- Onder de terminal staat **Sessielogs**. Tik erop: je ziet per verbinding de roepnaam, de datum en de tijd.
+  Het log van de verbinding van nu staat bovenaan met *nu bezig*.
+- **Lezen** toont het log onder de lijst. Daar zijn de knoppen **Kopiëren** (om het in een mail te plakken),
+  **Opslaan** (als tekstbestand naar je laptop of PC; in de app werkt Kopiëren) en **Sluiten**.
+- **Verwijderen** haalt één log weg. AX25Chat bewaart de laatste 100 logs; daarna gaat de oudste vanzelf weg.
+- De bestanden staan in de map `bbs-log` (Pi: `~/ax25chat/bbs-log`; Linux-PC: `~/.local/share/ax25chat/bbs-log`;
+  Windows: `%APPDATA%\AX25Chat\bbs-log`), met namen als `2026-12-01_105300_PD4R-12.txt`.
+
 **AX.25 v2.0.** AX25Chat laat Direwolf altijd verbinden met AX.25 versie 2.0 (in direwolf.conf: `MAXV22 0`).
 Versie 2.2 heeft grotere pakketvensters, maar veel nodes en BBS'en (zoals BPQ) antwoorden daar met FRMR op
 (in de monitor: `SABME` en daarna `FRMR`), en de verbinding komt dan niet tot stand. Met v2.0 stuurt Direwolf
