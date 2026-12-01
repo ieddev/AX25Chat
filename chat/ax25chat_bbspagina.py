@@ -23,6 +23,12 @@ CSS = """
 button:disabled{opacity:.45;cursor:default}
 .vink{display:flex;gap:10px;align-items:flex-start;margin:12px 0 0;font-weight:normal}.vink input{width:auto;flex:none;margin:3px 0 0;transform:scale(1.3)}
 .vink small{display:block;color:var(--zacht)}
+.paneel{border:1px solid var(--lijn);border-radius:10px;padding:12px;margin:12px 0;background:var(--kaart,transparent)}
+.paneel h3{margin:0 0 8px}.paneel textarea{width:100%;padding:10px;border:1px solid var(--lijn);border-radius:8px;background:var(--bg);
+ color:var(--tekst);font:15px/1.4 ui-monospace,Menlo,Consolas,monospace;box-sizing:border-box}
+.paneel .balk{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-top:10px}
+.lees{font-size:16px;line-height:1.5;white-space:pre-wrap;word-break:break-word;max-height:60vh;overflow:auto;
+ font-family:ui-monospace,Menlo,Consolas,monospace;background:var(--bg);border:1px solid var(--lijn);border-radius:8px;padding:12px}
 .logs{list-style:none;padding:0;margin:8px 0}.logs li{display:flex;align-items:center;gap:8px;padding:6px 0;border-top:1px solid var(--lijn)}
 .logs li span{flex:1;min-width:0}.logs li small{color:var(--zacht)}.logs button{padding:6px 10px;font-size:14px}
 .logvak a.licht{background:transparent;color:var(--blauw);border:1px solid var(--lijn)}
@@ -44,7 +50,8 @@ function tekenStand() {
   $('.bbs-stand').innerHTML = '<span class="punt ' + s[0] + '"></span><b>' + s[1] + (bezig ? txt(st.tegen) : '') + '</b>' +
     (bezig ? '<button type="button" class="gevaar" data-verbreek>' + (st.stand === 'verbonden' ? 'Verbreken' : 'Afbreken') + '</button>' : '');
   document.querySelectorAll('.bbs-kies button[type=submit],.bbs-kies select,.bbs-kies input').forEach(function (b) { b.disabled = bezig; });
-  document.querySelectorAll('.snel button[data-cmd],.invoer button,.invoer input').forEach(function (b) { b.disabled = st.stand !== 'verbonden'; });
+  document.querySelectorAll('.snel button[data-cmd],.invoer button,.invoer input,[data-schrijf],.berichtvak button[type=submit]').forEach(function (b) {
+    b.disabled = st.stand !== 'verbonden' || !!st.schrijft; });
 }
 // Keuzelijst met je BBS'en; de laatst gekozen blijft staan (per telefoon/laptop).
 var gekozen = '';
@@ -92,10 +99,48 @@ function herken(tekst) {
   else if (/>\s*$/.test(l) && modus !== 'chat') { modus = 'bbs'; }
   if (modus + nodeCmds.join() !== oud) tekenSnel();
 }
+// Lezen: wat de BBS stuurt na R (of RM, RN, READ) tot de volgende prompt, rustig te openen met "Bericht openen".
+var lezen = false, leesbuf = '';
+function vang(r) {
+  if (r.soort === 'uit') {
+    lezen = /^(R|RM|RN|RP|READ)(\s+\d+|\s*$)/i.test(r.tekst.trim());
+    if (lezen) leesbuf = '';
+  } else if (r.soort === 'in' && lezen) {
+    leesbuf += String(r.tekst).replace(/\r\n?/g, '\n');
+    if (/>\s*$/.test(leesbuf)) lezen = false;
+    $('[data-openbericht]').hidden = !/\S/.test(zonderPrompt(leesbuf));
+  }
+}
+function zonderPrompt(t) { return t.replace(/\n[^\n]*>\s*$/, '\n').replace(/^\s*\n/, '').replace(/\s+$/, ''); }
+function openBericht() {
+  var t = zonderPrompt(leesbuf), van = t.match(/^\s*(?:From|Van)\s*:\s*([A-Z0-9]{1,6}(?:-\d{1,2})?)/im),
+      ond = t.match(/^\s*(?:Title|Subject|Onderwerp|Titel)\s*:\s*(.+)$/im);
+  $('.leesvak .lees').textContent = t;
+  var a = $('[data-antwoord]');
+  a.hidden = !van; a.dataset.aan = van ? van[1].toUpperCase() : ''; a.dataset.ond = ond ? ond[1].trim() : '';
+  $('.leesvak').hidden = false; $('.leesvak-klaar').textContent = '';
+  $('.leesvak').scrollIntoView({block: 'nearest'});
+}
+function schrijfVenster(aan, ond) {
+  var f = $('.berichtvak');
+  f.hidden = false;
+  if (aan != null) { f.aan.value = aan; f.onderwerp.value = ond ? (/^re:/i.test(ond) ? ond : 'Re: ' + ond).slice(0, 60) : ''; }
+  (f.aan.value ? (f.onderwerp.value ? f.tekst : f.onderwerp) : f.aan).focus();
+}
+function kopieer(t, klaar) {
+  var gelukt = function () { klaar.textContent = 'Gekopieerd.'; };
+  var oud = function () {
+    var ta = document.createElement('textarea'); ta.value = t; document.body.appendChild(ta); ta.select();
+    try { document.execCommand('copy'); gelukt(); } catch (x) { klaar.textContent = 'Kopiëren lukte niet.'; }
+    document.body.removeChild(ta);
+  };
+  if (navigator.clipboard && window.isSecureContext) navigator.clipboard.writeText(t).then(gelukt, oud); else oud();
+}
 function regel(r) {
   if (!r || r.n <= laatste) return;
   laatste = r.n;
   if (r.soort === 'in') herken(String(r.tekst));
+  vang(r);
   if (r.soort === 'uit' && modus === 'chat' && /^\/(b|q)/i.test(r.tekst)) { modus = nodeCmds.length ? 'node' : 'bbs'; staart = ''; tekenSnel(); }
   if (r.soort === 'info' && /^Verbonden met|heeft verbinding/.test(r.tekst)) { modus = 'bbs'; nodeCmds = []; staart = ''; tekenSnel(); }
   var t = $('.term'), onder = t.scrollHeight - t.scrollTop - t.clientHeight < 40, s = document.createElement('span');
@@ -140,9 +185,14 @@ var bron = (window.axLive ? axLive() : new EventSource('/api/live'));
 bron.addEventListener('bbs', function (e) {
   var d = JSON.parse(e.data);
   if (d.gewist) { $('.term').textContent = ''; }
-  st.stand = d.stand; st.tegen = d.tegen; tekenStand(); regel(d.regel);
+  st.stand = d.stand; st.tegen = d.tegen; st.schrijft = d.schrijft; tekenStand(); regel(d.regel);
 });
 bron.addEventListener('bbslijst', function (e) { lijst = JSON.parse(e.data); tekenLijst(); });
+bron.addEventListener('bbsbericht', function (e) {
+  var d = JSON.parse(e.data), f = $('.berichtvak');
+  st.schrijft = ''; tekenStand();
+  if (d.ok) { f.reset(); f.hidden = true; }
+});
 bron.addEventListener('bbsopnieuw', function (e) { $('[data-opnieuw]').checked = JSON.parse(e.data); });
 bron.addEventListener('bbslogs', function (e) {
   var d = JSON.parse(e.data); logs = d.logs; lognu = d.nu || ''; tekenLogs();
@@ -161,6 +211,13 @@ document.addEventListener('click', function (e) {
   if (lw && confirm('Dit sessielog verwijderen?')) {
     post({actie: 'logweg', naam: lw.dataset.logweg}).then(function (x) { if (!x.fout && open_log === lw.dataset.logweg) $('.logvak').hidden = true; });
   }
+  if (e.target.closest('[data-schrijf]')) { schrijfVenster(); }
+  if (e.target.closest('[data-schrijfdicht]')) { $('.berichtvak').hidden = true; }
+  if (e.target.closest('[data-openbericht]')) { openBericht(); }
+  if (e.target.closest('[data-leesdicht]')) { $('.leesvak').hidden = true; }
+  if (e.target.closest('[data-leeskopieer]')) { kopieer($('.leesvak .lees').textContent, $('.leesvak-klaar')); }
+  var an = e.target.closest('[data-antwoord]');
+  if (an) { $('.leesvak').hidden = true; schrijfVenster(an.dataset.aan, an.dataset.ond); }
   if (e.target.closest('[data-logdicht]')) { $('.logvak').hidden = true; open_log = ''; }
   if (e.target.closest('[data-logkopieer]')) {
     var t = $('.logvak .term').textContent, klaar = $('.logvak-klaar');
@@ -181,6 +238,11 @@ document.addEventListener('click', function (e) {
     var c = k.dataset.cmd, inv = $('.invoer input');
     if (k.dataset.direct) { zend(c); } else { inv.value = c + ' '; inv.focus(); }
   }
+});
+$('.berichtvak').addEventListener('submit', function (e) {
+  e.preventDefault(); var f = e.target;
+  post({actie: 'bericht', soort: f.soort.value, aan: f.aan.value, onderwerp: f.onderwerp.value, tekst: f.tekst.value})
+    .then(function (x) { if (!x.fout) { st.schrijft = f.aan.value; tekenStand(); } });
 });
 $('[data-opnieuw]').addEventListener('change', function () { post({actie: 'herverbinden', aan: this.checked}); });
 $('.bbs-kies select').addEventListener('change', function () { gekozen = this.value; kijkKeuze(); if (!gekozen) $('.bbs-kies input').focus(); });
@@ -244,7 +306,23 @@ eerst naar de frequentie die erbij hoort.</p>
 <label>Frequentie <small>mode en snelheid komen van de frequentie (tabblad Radio)</small></label>{keuze}
 <div class="balk"><button type="submit">Toevoegen</button></div></form></details></section>
 <section><div class="term" aria-live="polite"></div>
-<div class="snel"><span class="knoppen" style="display:contents"></span><button type="button" class="licht" data-leeg style="margin-left:auto" title="Scherm leegmaken">Scherm wissen</button></div>
+<div class="snel"><span class="knoppen" style="display:contents"></span>
+<button type="button" class="licht" data-openbericht hidden title="Het laatst gelezen bericht rustig lezen">Bericht openen</button>
+<button type="button" data-schrijf title="Een bericht op de BBS zetten">Bericht schrijven</button>
+<button type="button" class="licht" data-leeg style="margin-left:auto" title="Scherm leegmaken">Scherm wissen</button></div>
+<div class="leesvak paneel" hidden><h3>Bericht</h3><div class="lees"></div>
+<div class="balk"><button type="button" data-antwoord hidden>Antwoorden</button>
+<button type="button" class="licht" data-leeskopieer>Kopiëren</button><button type="button" class="licht" data-leesdicht>Sluiten</button>
+<span class="leesvak-klaar uitleg"></span></div></div>
+<form class="berichtvak paneel" hidden autocomplete="off"><h3>Bericht schrijven</h3>
+<div class="rij"><div><label>Aan <small>roepnaam, eventueel met @BBS</small></label><input type="text" name="aan" maxlength="48"
+ required style="text-transform:uppercase" placeholder="bijv. PD4R of PD4R@PD4R"></div>
+<div><label>Soort</label><select name="soort"><option value="SP">Persoonlijk (SP)</option>
+<option value="SB">Bulletin voor iedereen (SB)</option></select></div></div>
+<label>Onderwerp</label><input type="text" name="onderwerp" maxlength="60" required>
+<label>Tekst</label><textarea name="tekst" rows="8" maxlength="6000" required></textarea>
+<div class="balk"><button type="submit">Versturen</button><button type="button" class="licht" data-schrijfdicht>Annuleren</button></div>
+<p class="uitleg" style="margin:8px 0 0">AX25Chat stuurt zelf het commando, het onderwerp, de tekst en /EX. Hoe het gaat zie je in de terminal.</p></form>
 <form class="invoer" autocomplete="off"><input type="text" maxlength="250" placeholder="Typ een commando of tekst"
  aria-label="Invoer" enterkeyhint="send"><button type="submit">Zenden</button></form>
 <label class="vink"><input type="checkbox" data-opnieuw checked><span>Automatisch opnieuw verbinden als de verbinding wegvalt

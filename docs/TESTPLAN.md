@@ -117,6 +117,9 @@ TNC of via geluid), of een set met APRS-berichten. Spreek een frequentie af.
 | G15 | Opnieuw verbinden | Verbonden met PD4R-12, dan de antenne eraf (of de set van de node weg) | *Verbinding met PD4R-12 verloren… Over 30 s opnieuw verbinden (poging 1 van 3)*; antenne terug: na de volgende poging weer *Verbonden met PD4R-12* | ☐ |
 | G16 | Opgeven of afbreken | Zelfde, maar antenne eraf laten. Daarna nog eens, en tijdens het wachten Afbreken | Na poging 3: *Ook na 3 keer…*, *Niet verbonden*. Met Afbreken stopt het meteen | ☐ |
 | G17 | Uit, of netjes afmelden | Vinkje weg en G15 nog eens; daarna vinkje aan en afmelden met B | Geen nieuwe poging; na B ook niet | ☐ |
+| G18 | Bericht schrijven | Verbonden met de BBS van PD4R: Bericht schrijven, Aan PD3PAM, SP, onderwerp *Test*, twee regels tekst, Versturen | In de terminal: `> SP PD3PAM`, de vraag om de titel, `> Test`, de vraag om de tekst, de regels, `> /EX`; daarna *Bericht aan PD3PAM verstuurd* en het venster gaat dicht. Met L staat het bericht in de lijst | ☐ |
+| G19 | Bericht openen en antwoorden | R en het nummer van G18; Bericht openen; Antwoorden | Alleen het bericht in een eigen vak; Antwoorden vult Aan (afzender) en *Re: Test* in | ☐ |
+| G20 | Versturen mislukt | Bulletin (SB) aan ALL@NLD op een BBS die dat niet toestaat, of de verbinding verbreken tijdens het versturen | Melding in de terminal dat het niet verstuurd is; de tekst blijft in het venster | ☐ |
 
 ## H. APRS-baken
 
