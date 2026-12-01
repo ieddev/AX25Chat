@@ -163,6 +163,7 @@ TNC of via geluid), of een set met APRS-berichten. Spreek een frequentie af.
 | I13 | Locator uit baken | Een node die zijn locator als gewone tekst in het baken zet, tabblad Kaart | Paars vierkantje met stippelvak; tik geeft de locator, *uit zijn baken* en de baktekst | ☐ |
 | I14 | Locator zelf invullen | Onder de kaart: PD4R-12, JO32CD, Opslaan | Vierkantje bij Warnsveld, *zelf ingevuld*; Verwijderen haalt het weg | ☐ |
 | I15 | APRS gaat voor | Een station met een locator stuurt ook een APRS-positie | Vierkantje weg, station op de APRS-positie | ☐ |
+| I16 | Onlangs gehoord | Een tijdje luisteren op 144,800, dan Kaart openen | Onder de kaart de lijst met roepnaam, tijd, rechtstreeks/via, frequentie, afstand en aantal pakketten; *Op de kaart* zoomt in | ☐ |
 
 ## J. Android-app
 

@@ -822,6 +822,23 @@ te zetten (bij BPQ in de `BTEXT` of `IDMSG`), dan gaat het voortaan vanzelf.
 APRS-positie, dan staat het op die precieze plek en verdwijnt het vierkantje. Let op: PD4R-12 en PD4R-9 zijn voor
 de kaart twee verschillende stations.
 
+### Onlangs gehoord
+
+Onder de kaart staat de lijst **Onlangs gehoord**: iedereen die AX25Chat hoorde in de periode die je boven de
+kaart kiest (laatste uur, 3 uur, 24 uur of week), ook stations zonder positie, zoals nodes en BBS'en. Bovenaan
+staat wie het laatst gehoord is. Per station zie je:
+
+- **wanneer** je het laatst iets van het station hoorde;
+- **hoe**: *rechtstreeks*, of *via PI1APA* als een digipeater het herhaalde (*via een digipeater* als die zijn
+  roepnaam niet in het pad zette). Dit gaat over het laatst gehoorde pakket;
+- op welke **frequentie** (handig als je wisselt tussen 2 m en HF);
+- hoe **ver** weg, als de positie bekend is en die van jou ook (GPS of de vaste positie van het baken). Bij een
+  station met alleen een locator staat er *ca.* en *(locator)*: dat is het midden van het locatorvak;
+- hoeveel **pakketten** je ervan hoorde (de laatste week);
+- **Op de kaart** (als er een positie is) en **Bericht** (opent een gesprek met dat station).
+
+De lijst ververst elke 30 seconden vanzelf. Stations die een week niets meer stuurden, gaan eruit.
+
 ## Android-app
 
 De app is voor dagelijks gebruik: chatten, CQ en berichten, de kaart en de BBS. Instellen (set, roepnaam, Mijn

@@ -21,6 +21,7 @@ import hashlib
 import hmac
 import html
 import json
+import math
 import os
 import secrets
 import sys
@@ -518,6 +519,35 @@ def stations_kaart(sinds=0):
     return {"nu": time.time(), "stations": stations, "locators": locs, "zonder": zonder}
 
 
+def km_tussen(a, b):
+    """Afstand in km over de aarde (ook goed voor HF-afstanden van duizenden km)."""
+    la1, la2 = math.radians(a["lat"]), math.radians(b["lat"])
+    d = math.sin((la2 - la1) / 2) ** 2 + math.cos(la1) * math.cos(la2) * math.sin(math.radians(b["lon"] - a["lon"]) / 2) ** 2
+    return 6371 * 2 * math.asin(min(1, math.sqrt(d)))
+
+
+def onlangs_gehoord(uren=24):
+    """Lijst 'Onlangs gehoord': elke roepnaam die de Pi hoorde, met hoe (rechtstreeks of via welke digipeater),
+    hoe vaak, op welke frequentie en, als de positie bekend is, hoe ver weg (bij alleen een locator: ongeveer)."""
+    sinds = time.time() - uren * 3600
+    k = stations_kaart(time.time() - 7 * 86400)
+    pos = {s["call"]: (s, False) for s in k["locators"]}
+    pos.update({s["call"]: (s, True) for s in k["stations"]})
+    mij = eigen_positie()
+    uit = []
+    for g in CHAT.opslag.gehoord_lijst(sinds):
+        if CHAT.is_mij(g["call"]):
+            continue
+        p, precies = pos.get(g["call"], (None, False))
+        if p:
+            g.update(lat=p["lat"], lon=p["lon"], precies=precies, symbool=p.get("symbool"),
+                     locator=None if precies else p.get("locator"))
+            if mij:
+                g["km"] = round(km_tussen(mij, p), 1)
+        uit.append(g)
+    return {"nu": time.time(), "uren": uren, "mij": mij, "gehoord": uit}
+
+
 def eigen_positie():
     """Mijn positie voor de kaart: van de GPS of de vaste positie van het baken (ook als het baken uit staat)."""
     b = baken.instellingen()
@@ -707,6 +737,12 @@ class Handler(BaseHTTPRequestHandler):
             except ValueError:
                 sinds = 0
             return self._json(dict(stations_kaart(sinds), mij=eigen_positie()))
+        if pad == "gehoord":
+            try:
+                uren = max(1, min(168, float(q.get("uren", ["24"])[0])))
+            except ValueError:
+                uren = 24
+            return self._json(onlangs_gehoord(uren))
         if pad == "live":
             return self._live()
         if pad == "bbs" and BBS:
