@@ -524,7 +524,7 @@ class MainActivity : Activity() {
         val meta = LinearLayout(this).apply { gravity = Gravity.CENTER_VERTICAL }
         val st = STAND[b.status] ?: ""
         meta.addView(TextView(this).apply {
-            text = tijd(b.tijd) + if (st.isNotEmpty()) " · $st" else ""
+            text = tijd(b.tijd) + (if (st.isNotEmpty()) " · $st" else "") + (if (b.via.isNotEmpty()) " · ${b.via}" else "")
             textSize = 12f; setTextColor(if (b.status == "bevestigd") GROEN else GRIJS)
         })
         fun knop(t: String, pad: String) = Button(this).apply {

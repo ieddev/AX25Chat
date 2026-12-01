@@ -130,3 +130,41 @@ def lees_positie(info, bestemming=""):
     p["lat"], p["lon"] = round(p["lat"], 5), round(p["lon"], 5)
     p["commentaar"] = "".join(c for c in p["commentaar"] if c.isprintable()).strip()[:80]
     return p
+
+
+_DERDE = re.compile(r"^([A-Z0-9]{1,6}(?:-[0-9]{1,2})?)>([A-Z0-9]{1,6}(?:-[0-9]{1,2})?)((?:,[A-Za-z0-9-]{1,9}\*?)*)$")
+
+
+def derde_partij(info):
+    """Een frame dat een ander doorgeeft (APRS 'third party', begint met '}'), meestal van een iGate die een
+    bericht van internet op de lucht zet: '}PA1ABC-9>APDR16,TCPIP,PD0XYZ*::PD3PAM-9 :Hoi{12'.
+    Geeft (van, aan, [pad], info) van het ingepakte frame, of None."""
+    if isinstance(info, (bytes, bytearray)):
+        info = info.decode("utf-8", "replace")
+    if not info.startswith("}"):
+        return None
+    kop, sep, rest = info[1:].partition(":")
+    m = _DERDE.match(kop.strip().upper()) if sep else None
+    if not m:
+        return None
+    return m.group(1), m.group(2), [p for p in m.group(3).split(",") if p], rest
+
+
+def digipeater(pad):
+    """Wie een frame herhaald heeft, uit het pad (bijv. ['PI1APA*', 'WIDE1*', 'WIDE2-1'] -> 'PI1APA').
+    '' als er niets herhaald is; 'een digipeater' als die zijn roepnaam niet in het pad zette."""
+    gedaan = [p.rstrip("*") for p in pad if p.endswith("*")]
+    if not gedaan:
+        return ""
+    namen = [p for p in gedaan if not re.match(r"^(WIDE|TRACE|RELAY|TEMP)\d*(-\d+)?$", p)]
+    return namen[-1] if namen else "een digipeater"
+
+
+def route(pad, igate=""):
+    """Hoe een frame binnenkwam, voor bij een bericht: '' (rechtstreeks), 'via PI1APA', of
+    'via internet (iGate PD0XYZ)'."""
+    if igate:
+        return f"via internet (iGate {igate})" if any(p.rstrip("*").upper() == "TCPIP" for p in pad) \
+            else f"via {igate}"
+    wie = digipeater(pad)
+    return f"via {wie}" if wie else ""

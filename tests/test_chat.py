@@ -179,6 +179,43 @@ class TestChat(unittest.TestCase):
         self.assertEqual([(b["van"], b["tekst"]) for b in inkomend], [("PA1ABC-9", "Hallo Gert")])
         self.assertEqual(len(self.opslag.monitor()), 2)
 
+    def test_route(self):
+        """Bij een ontvangen bericht staat hoe het binnenkwam: rechtstreeks, via een digipeater, of via een iGate."""
+        self.chat.ontvangen("PA1ABC-9", "APDR16", ["PI1APA*", "WIDE1*", "WIDE2-1"], b":PD3PAM-7 :Via de digi{1")
+        self.chat.ontvangen("PA1ABC-9", "APDR16", ["WIDE1-1"], b":PD3PAM-7 :Rechtstreeks{2")
+        # iGate PD0XYZ-10 zet een bericht van internet op de lucht ('third party', begint met })
+        self.chat.ontvangen("PD0XYZ-10", "APDW17", ["WIDE1*"],
+                            b"}PA2INT-7>APDR16,TCPIP,PD0XYZ-10*::PD3PAM-7 :Van internet{3")
+        inkomend = {b["tekst"]: b for b in self.opslag.lijst() if b["richting"] == "in"}
+        self.assertEqual(inkomend["Via de digi"]["via"], "via PI1APA")
+        self.assertEqual(inkomend["Rechtstreeks"]["via"], "")
+        b = inkomend["Van internet"]
+        self.assertEqual((b["van"], b["aan"], b["nummer"], b["via"]), ("PA2INT-7", "PD3PAM-7", "3",
+                                                                       "via internet (iGate PD0XYZ-10)"))
+        self.assertEqual(self.link.verzonden[-1][3], ":PA2INT-7 :ack3")             # ack aan de afzender zelf
+        self.assertEqual(self.opslag.monitor()[-1]["van"], "PD0XYZ-10")             # Monitor: zoals gehoord
+        self.assertIn("PD0XYZ-10", self.opslag.gehoord())                          # het iGate is gehoord ...
+        self.assertNotIn("PA2INT-7", self.opslag.gehoord())                        # ... de afzender niet
+        n = len(inkomend)                                                          # eigen bericht teruggezet
+        self.chat.ontvangen("PD0XYZ-10", "APDW17", [], b"}PD3PAM-7>APZAXC,TCPIP,PD0XYZ-10*::PA2INT-7 :Hoi{9")
+        self.assertEqual(len([b for b in self.opslag.lijst() if b["richting"] == "in"]), n)
+
+    def test_oude_database_krijgt_via(self):
+        import sqlite3
+        pad = os.path.join(self.map, "oud.db")
+        db = sqlite3.connect(pad)
+        db.execute("CREATE TABLE berichten (id INTEGER PRIMARY KEY, tijd REAL, richting TEXT, van TEXT, aan TEXT, "
+                   "tekst TEXT, nummer TEXT, status TEXT, pogingen INTEGER DEFAULT 0, volgende REAL DEFAULT 0, "
+                   "gewijzigd REAL)")
+        db.execute("INSERT INTO berichten (tijd, richting, van, aan, tekst, status, gewijzigd) "
+                   "VALUES (1, 'in', 'PA1ABC', 'PD3PAM', 'oud', 'ontvangen', 1)")
+        db.commit()
+        db.close()
+        o = chat.Opslag(pad)
+        self.assertEqual(o.lijst()[0]["via"], "")
+        o.voeg_toe(richting="in", van="PA1ABC", aan="PD3PAM", tekst="nieuw", status="ontvangen", via="via PI1APA")
+        self.assertEqual(o.lijst()[-1]["via"], "via PI1APA")
+
     def test_cq_ontvangen_en_anderen(self):
         self.chat.ontvangen("PA1ABC-9", "APZAXC", [], b":CQ       :CQ de PA1ABC")
         self.chat.ontvangen("PA2XYZ", "APZAXC", [], b":PA1ABC-9 :Niet voor jou{3")     # tussen anderen
