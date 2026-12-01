@@ -7,6 +7,8 @@ AX25Chat is geen BBS: het is een terminal naar een BBS. Er is steeds één verbi
   verbreken) en elke nieuwe regel gaan live naar de pagina (server-sent event 'bbs').
 - Sessielog: elke verbinding wordt als tekstbestand bewaard in bbs-log/ (de laatste MAX_LOGS), om later terug te
   lezen of te downloaden.
+- Automatisch opnieuw verbinden: valt een verbinding weg (geen antwoord meer, RETRYOUT), dan probeert AX25Chat het
+  tot HERVERBIND_MAX keer opnieuw, met HERVERBIND_WACHT seconden ertussen. Aan/uit in station.json 'bbs_herverbinden'.
 - Mijn BBS'en: een eigen lijst (roepnaam, frequentie uit de frequentielijst, naam) in station.json.
   Mode en snelheid komen van de frequentie (Mijn frequenties of de voorkeuzelijst), net als bij Station.
 """
@@ -28,6 +30,8 @@ MAX_BBS = 20
 MAX_REGELS = 1500                 # zoveel stukken tekst onthoudt de pagina van de sessie
 MAX_TEKST = 250                   # één invoerregel
 TIJD_VERBREKEN = 40               # zoveel seconden wachten op het antwoord op verbreken
+HERVERBIND_MAX = 3                # zoveel keer opnieuw proberen als de verbinding wegvalt
+HERVERBIND_WACHT = 30             # zoveel seconden wachten voor elke nieuwe poging
 LOGMAP = os.path.join(radio.MAP, "bbs-log")
 MAX_LOGS = 100                    # zoveel sessielogs bewaren; de oudste gaan weg
 LOGNAAM_RE = re.compile(r"^\d{4}-\d{2}-\d{2}_\d{6}_[A-Z0-9-]{1,9}\.txt$")
@@ -118,6 +122,17 @@ def lijst():
     return uit
 
 
+def herverbinden_aan():
+    """Automatisch opnieuw verbinden staat standaard aan."""
+    return radio.station().get("bbs_herverbinden", True) is not False
+
+
+def zet_herverbinden(aan):
+    s = radio.station()
+    s["bbs_herverbinden"] = bool(aan)
+    radio.schrijf(radio.STATION_FILE, s)
+
+
 def voeg_toe(call, hz, naam):
     """Geeft (fouten, melding)."""
     call = agw.schoon_call(call)
@@ -191,6 +206,9 @@ class Sessie:
         self.terug_hz = None            # frequentie van voor de verbinding: na verbreken gaat de set daarheen terug
         self.logbestand = None          # open sessielog zolang er een verbinding is (of wordt opgebouwd)
         self.lognaam = ""
+        self.via = ()                   # digipeaters van de verbinding (voor opnieuw verbinden)
+        self.pogingen = 0               # opnieuw-verbinden-pogingen sinds de verbinding wegviel
+        self.opnieuw_om = 0             # tijdstip van de volgende poging (0 = geen poging gepland)
         self.link = link or agw.AgwLink(self._pakket, self._bij_verbinding, adres, log)
         threading.Thread(target=self._klok, daemon=True).start()
 
@@ -255,6 +273,8 @@ class Sessie:
             self.sinds = time.time()
             if tegen is not None:
                 self.tegen = tegen
+            if stand == "verbroken":
+                self.pogingen, self.opnieuw_om = 0, 0
             nieuw_log = stand != "verbroken" and not self.logbestand
             if nieuw_log:
                 self._open_log()
@@ -311,6 +331,8 @@ class Sessie:
             stand, tegen = self.stand, self.tegen
         if soort == "C":
             if stand == "verbinden" and zelfde(van, tegen) or stand == "verbroken":
+                with self.lock:
+                    self.pogingen, self.opnieuw_om = 0, 0
                 self._zet("verbonden", f"Verbonden met {van}." if stand == "verbinden"
                           else f"{van} heeft verbinding met je gemaakt.", tegen=van)
             elif not zelfde(van, tegen):
@@ -319,7 +341,23 @@ class Sessie:
             self._regel("in", tekst_van(data))
         elif soort == "d" and zelfde(van, tegen) and stand != "verbroken":
             t = tekst_van(data)
-            if "RETRYOUT" in t.upper():
+            weg = "RETRYOUT" in t.upper()
+            with self.lock:
+                opnieuw = (weg and herverbinden_aan() and self.pogingen < HERVERBIND_MAX and not self.opnieuw_om
+                           and (stand == "verbonden" or stand == "verbinden" and self.pogingen > 0))
+                if opnieuw:
+                    self.pogingen += 1
+                    self.opnieuw_om = time.time() + HERVERBIND_WACHT
+                    n = self.pogingen
+            if opnieuw:
+                begin = (f"Verbinding met {van} verloren: geen antwoord meer." if stand == "verbonden"
+                         else f"Weer geen antwoord van {van}.")
+                self._zet("verbinden", f"{begin} Over {HERVERBIND_WACHT} s opnieuw verbinden (poging {n} van "
+                                       f"{HERVERBIND_MAX}). Afbreken stopt dit.")
+                return
+            if weg and stand == "verbinden" and self.pogingen:
+                info = f"Ook na {self.pogingen} keer opnieuw proberen geen antwoord van {van}. Gestopt."
+            elif weg:
                 info = (f"Geen antwoord van {van}. Klopt de frequentie, en hoort de BBS je?" if stand == "verbinden"
                         else f"Verbinding met {van} verloren: geen antwoord meer.")
             elif stand == "verbinden":
@@ -331,20 +369,35 @@ class Sessie:
     def _klok(self):
         while True:
             time.sleep(2)
-            with self.lock:
-                te_lang = self.stand == "verbreken" and time.time() - self.sinds > TIJD_VERBREKEN
-            if te_lang:
-                self._zet("verbroken", "Geen antwoord op verbreken; de verbinding is gesloten.")
+            self._tik()
+
+    def _tik(self):
+        with self.lock:
+            nu = time.time()
+            te_lang = self.stand == "verbreken" and nu - self.sinds > TIJD_VERBREKEN
+            opnieuw = self.stand == "verbinden" and self.opnieuw_om and nu >= self.opnieuw_om
+            if opnieuw:
+                self.opnieuw_om = 0
+            tegen, via = self.tegen, self.via
+        if te_lang:
+            self._zet("verbroken", "Geen antwoord op verbreken; de verbinding is gesloten.")
+        if opnieuw:
+            if self.bezet():                       # APRS-baken zendt net: even later
+                with self.lock:
+                    self.opnieuw_om = time.time() + 5
+                return
+            self._start(tegen, via)
 
     # -- voor de webpagina --
 
     def stand_info(self):
         with self.lock:
-            return {"stand": self.stand, "tegen": self.tegen, "mij": self.mijn()}
+            return {"stand": self.stand, "tegen": self.tegen, "mij": self.mijn(), "opnieuw_om": self.opnieuw_om}
 
     def overzicht(self):
         with self.lock:
-            return dict(self.stand_info(), regels=list(self.regels), lijst=lijst(), logs=logs(), lognaam=self.lognaam)
+            return dict(self.stand_info(), regels=list(self.regels), lijst=lijst(), logs=logs(), lognaam=self.lognaam,
+                        herverbinden=herverbinden_aan())
 
     def verbind(self, call, hz=0, via=()):
         """Geeft een foutmelding, of '' als het verbinden begonnen is."""
@@ -363,7 +416,7 @@ class Sessie:
         with self.lock:
             if self.stand != "verbroken":
                 return f"Er is al een verbinding met {self.tegen}. Verbreek die eerst."
-            self.stand, self.tegen, self.sinds = "verbinden", call, time.time()
+            self.stand, self.tegen, self.sinds, self.via = "verbinden", call, time.time(), tuple(via or ())
         if hz and hz != self.lees_station().get("frequentie"):
             self._zet("verbinden", f"Set naar {rig.mhz(hz)}...", tegen=call)
             threading.Thread(target=self._wissel_en_verbind, args=(call, hz, via), daemon=True).start()

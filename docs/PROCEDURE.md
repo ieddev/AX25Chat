@@ -440,6 +440,25 @@ frequentie, de mode en de snelheid. Je kunt ook een roepnaam invullen die niet i
 na het verbinden in de lijst bewaard, zodat je hem de volgende keer kunt kiezen. Met **Verwijderen** haal je de
 gekozen BBS uit de lijst.
 
+### Automatisch opnieuw verbinden
+
+Onder de terminal staat **Automatisch opnieuw verbinden als de verbinding wegvalt** (standaard aan). Hoort
+Direwolf de BBS of node niet meer (in de terminal: *Verbinding met … verloren: geen antwoord meer*), bijvoorbeeld
+omdat je onderweg even achter een heuvel of gebouw zit, dan:
+
+1. wacht AX25Chat een halve minuut en verbindt dan opnieuw met dezelfde roepnaam, op dezelfde frequentie;
+2. lukt dat niet, dan probeert het nog eens, tot 3 pogingen in totaal. In de terminal staat steeds welke poging
+   het is (*poging 2 van 3*);
+3. na 3 mislukte pogingen stopt het, met de melding *Ook na 3 keer opnieuw proberen geen antwoord*.
+
+Tijdens het wachten staat bovenaan *Verbinden met …* met de rode knop **Afbreken**: daarmee stop je het opnieuw
+proberen meteen. Het sessielog loopt gewoon door in hetzelfde bestand.
+
+AX25Chat verbindt alleen opnieuw als de verbinding echt wegviel. Meld je je af met **B**, verbreekt de BBS zelf,
+of druk je op **Verbreken**, dan blijft het verbroken. Ook als de eerste keer verbinden al geen antwoord geeft,
+probeert AX25Chat het niet opnieuw: dan klopt er waarschijnlijk iets niet (frequentie, mode, roepnaam).
+Haal het vinkje weg als je dit niet wilt; de keuze geldt voor de Pi/PC, dus ook voor de app.
+
 ### Sessielogs
 
 Elke BBS-verbinding wordt vanzelf bewaard als tekstbestand: alles wat de BBS of node stuurde, wat jij stuurde
