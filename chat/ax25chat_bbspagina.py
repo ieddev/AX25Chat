@@ -47,11 +47,12 @@ var STAND = {verbroken: ['p-uit', 'Niet verbonden'], verbinden: ['p-let', 'Verbi
   verbreken: ['p-let', 'Verbreken met ']};
 function tekenStand() {
   var s = STAND[st.stand] || STAND.verbroken, bezig = st.stand !== 'verbroken';
-  $('.bbs-stand').innerHTML = '<span class="punt ' + s[0] + '"></span><b>' + s[1] + (bezig ? txt(st.tegen) : '') + '</b>' +
+  $('.bbs-stand').innerHTML = '<span class="punt ' + s[0] + '"></span><b>' + s[1] + (bezig ? txt(st.tegen) : '') +
+    (st.bezig && st.stand === 'verbonden' ? ' <small class="uitleg">· bezig met ' + txt(st.bezig) + '…</small>' : '') + '</b>' +
     (bezig ? '<button type="button" class="gevaar" data-verbreek>' + (st.stand === 'verbonden' ? 'Verbreken' : 'Afbreken') + '</button>' : '');
   document.querySelectorAll('.bbs-kies button[type=submit],.bbs-kies select,.bbs-kies input').forEach(function (b) { b.disabled = bezig; });
   document.querySelectorAll('.snel button[data-cmd],.invoer button,.invoer input,[data-schrijf],.berichtvak button[type=submit]').forEach(function (b) {
-    b.disabled = st.stand !== 'verbonden' || !!st.schrijft; });
+    b.disabled = st.stand !== 'verbonden' || !!st.schrijft || !!st.bezig; });
 }
 // Keuzelijst met je BBS'en; de laatst gekozen blijft staan (per telefoon/laptop).
 var gekozen = '';
@@ -62,7 +63,7 @@ function tekenLijst() {
   if (!lijst.some(function (x) { return x.id === gekozen; })) gekozen = lijst.length ? lijst[0].id : '';
   sel.innerHTML = lijst.map(function (x) {
     return '<option value="' + txt(x.id) + '"' + (x.id === gekozen ? ' selected' : '') + '>' + txt(x.call) +
-      (x.naam ? ' ' + txt(x.naam) : '') + ' · ' + txt(x.tekst) + '</option>';
+      (x.naam ? ' ' + txt(x.naam) : '') + ' · ' + txt(x.tekst) + (x.post ? ' · post' : '') + '</option>';
   }).join('') + '<option value=""' + (gekozen ? '' : ' selected') + '>Andere roepnaam…</option>';
   kijkKeuze();
 }
@@ -70,6 +71,7 @@ function kijkKeuze() {
   var v = $('.bbs-kies select').value, inp = $('.bbs-kies input');
   inp.style.display = v ? 'none' : '';
   $('.bbs-kies [data-weg]').style.display = v ? '' : 'none';
+  $('.bbs-kies [data-wijzig]').style.display = v ? '' : 'none';
   $('.bbs-kies .info').textContent = v ? '' : 'Een nieuwe roepnaam wordt na het verbinden in de lijst bewaard (op de huidige frequentie).';
   try { if (v) localStorage.setItem('ax25chat-bbs', v); } catch (e) {}
   tekenStand();
@@ -185,7 +187,7 @@ var bron = (window.axLive ? axLive() : new EventSource('/api/live'));
 bron.addEventListener('bbs', function (e) {
   var d = JSON.parse(e.data);
   if (d.gewist) { $('.term').textContent = ''; }
-  st.stand = d.stand; st.tegen = d.tegen; st.schrijft = d.schrijft; tekenStand(); regel(d.regel);
+  st.stand = d.stand; st.tegen = d.tegen; st.schrijft = d.schrijft; st.bezig = d.bezig; tekenStand(); regel(d.regel);
 });
 bron.addEventListener('bbslijst', function (e) { lijst = JSON.parse(e.data); tekenLijst(); });
 bron.addEventListener('bbsbericht', function (e) {
@@ -210,6 +212,12 @@ document.addEventListener('click', function (e) {
   if (l) { leesLog(l.dataset.log); }
   if (lw && confirm('Dit sessielog verwijderen?')) {
     post({actie: 'logweg', naam: lw.dataset.logweg}).then(function (x) { if (!x.fout && open_log === lw.dataset.logweg) $('.logvak').hidden = true; });
+  }
+  if (e.target.closest('[data-wijzig]') && x) {            // de gekozen BBS in het formulier zetten om te wijzigen
+    var fn = $('.bbs-nieuw');
+    fn.call.value = x.call; fn.naam.value = x.naam; fn.na.value = x.na || ''; fn.post.checked = !!x.post;
+    if ([].some.call(fn.hz.options, function (o) { return +o.value === x.hz; })) fn.hz.value = String(x.hz);
+    fn.closest('details').open = true; fn.na.focus();
   }
   if (e.target.closest('[data-schrijf]')) { schrijfVenster(); }
   if (e.target.closest('[data-schrijfdicht]')) { $('.berichtvak').hidden = true; }
@@ -259,9 +267,9 @@ $('.invoer').addEventListener('submit', function (e) {
 });
 $('.bbs-nieuw').addEventListener('submit', function (e) {
   e.preventDefault(); var f = e.target;
-  post({actie: 'toevoegen', call: f.call.value, hz: +f.hz.value, naam: f.naam.value}).then(function (x) {
+  post({actie: 'toevoegen', call: f.call.value, hz: +f.hz.value, naam: f.naam.value, na: f.na.value, post: f.post.checked}).then(function (x) {
     if (!x.fout) { gekozen = f.call.value.trim().toUpperCase() + '@' + (+f.hz.value); $('.bbs-kies select').value = ''; lijst = x.lijst || lijst;
-      f.call.value = ''; f.naam.value = ''; f.closest('details').open = false; tekenLijst(); }
+      f.call.value = ''; f.naam.value = ''; f.na.value = ''; f.post.checked = false; f.closest('details').open = false; tekenLijst(); }
   });
 });
 })();
@@ -296,15 +304,21 @@ eerst naar de frequentie die erbij hoort.</p>
 <div class="bbs-stand"></div>
 <form class="bbs-kies" autocomplete="off"><select aria-label="BBS"></select>
 <input type="text" placeholder="Roepnaam, bijv. PD4R-12" maxlength="9" aria-label="Roepnaam">
-<button type="submit">Verbinden</button><button type="button" class="licht" data-weg title="Uit de lijst halen">Verwijderen</button>
+<button type="submit">Verbinden</button><button type="button" class="licht" data-wijzig title="Naam, commando's na verbinden en post ophalen wijzigen">Wijzigen</button>
+<button type="button" class="licht" data-weg title="Uit de lijst halen">Verwijderen</button>
 <p class="info"></p></form>
-<details><summary>BBS toevoegen</summary>
+<details><summary>BBS toevoegen of wijzigen</summary>
 <form class="bbs-nieuw" autocomplete="off">
 <div class="rij"><div><label>Roepnaam <small>met SSID, bijv. PD4R-1</small></label><input type="text" name="call" maxlength="9"
  style="text-transform:uppercase" required></div>
 <div><label>Naam <small>mag leeg</small></label><input type="text" name="naam" maxlength="30"></div></div>
 <label>Frequentie <small>mode en snelheid komen van de frequentie (tabblad Radio)</small></label>{keuze}
-<div class="balk"><button type="submit">Toevoegen</button></div></form></details></section>
+<label>Commando's na verbinden <small>mag leeg; meer dan één met ; ertussen. Bijv. BBS als je via de node binnenkomt</small></label>
+<input type="text" name="na" maxlength="60" style="text-transform:uppercase" placeholder="bijv. BBS">
+<label class="vink"><input type="checkbox" name="post"><span>Post automatisch ophalen
+<small>Na het verbinden vraagt AX25Chat je berichten op (LM) en leest de nieuwe (hoogstens 5)</small></span></label>
+<div class="balk"><button type="submit">Opslaan</button></div>
+<p class="uitleg" style="margin:6px 0 0">Zelfde roepnaam en frequentie als een BBS in je lijst: die wordt dan bijgewerkt.</p></form></details></section>
 <section><div class="term" aria-live="polite"></div>
 <div class="snel"><span class="knoppen" style="display:contents"></span>
 <button type="button" class="licht" data-openbericht hidden title="Het laatst gelezen bericht rustig lezen">Bericht openen</button>

@@ -11,6 +11,9 @@ AX25Chat is geen BBS: het is een terminal naar een BBS. Er is steeds één verbi
   tot HERVERBIND_MAX keer opnieuw, met HERVERBIND_WACHT seconden ertussen. Aan/uit in station.json 'bbs_herverbinden'.
 - Bericht schrijven: AX25Chat stuurt zelf SP/SB, het onderwerp, de tekst en /EX, en wacht steeds op de vraag van
   de BBS (Title/Subject, Text). Werkt met BPQ, FBB, JNOS en dergelijke.
+- Post automatisch opvragen: per BBS in de lijst commando's die na het verbinden vanzelf gaan (bijv. BBS, als je
+  via een node binnenkomt) en een vinkje 'post': dan vraagt AX25Chat met LM je eigen berichten op en leest de
+  nieuwe (status N) met R.
 - Mijn BBS'en: een eigen lijst (roepnaam, frequentie uit de frequentielijst, naam) in station.json.
   Mode en snelheid komen van de frequentie (Mijn frequenties of de voorkeuzelijst), net als bij Station.
 """
@@ -43,6 +46,11 @@ VRAAG_TEKST = re.compile(r"text|message|tekst|bericht|/ex", re.I)
 FOUT_ANTWOORD = re.compile(r"error|invalid|unknown|not allowed|onbekend|fout|\?\s*$", re.I)
 KLAAR_ANTWOORD = re.compile(r">\s*$|saved|stored|queued|opgeslagen|msg\s*#?\s*\d+", re.I)
 TIJD_VRAAG = 60                   # zoveel seconden wachten op de vraag van de BBS
+PROMPT = re.compile(r"(>|\}[^\r\n]*)\s*$")                 # BBS-prompt (de PD4R>) of node-prompt (PD4R-12} ...)
+NODE_PROMPT = re.compile(r"\}[^\r\n]*$")
+NIEUW_IN_LIJST = re.compile(r"^\s*(\d+)\s.*\b[PBT]N\b", re.M)    # BPQ/FBB: nummer ... PN (persoonlijk, nog niet gelezen)
+MAX_NA = 60                       # tekens 'commando's na verbinden'
+MAX_AUTO_LEZEN = 5                # zoveel nieuwe berichten hoogstens vanzelf lezen
 LOGMAP = os.path.join(radio.MAP, "bbs-log")
 MAX_LOGS = 100                    # zoveel sessielogs bewaren; de oudste gaan weg
 LOGNAAM_RE = re.compile(r"^\d{4}-\d{2}-\d{2}_\d{6}_[A-Z0-9-]{1,9}\.txt$")
@@ -125,7 +133,8 @@ def lijst():
         except (TypeError, ValueError, KeyError, AttributeError):
             continue
         if CALL_RE.match(call):
-            uit.append({"call": call, "hz": hz, "naam": str(x.get("naam") or "")[:30]})
+            uit.append({"call": call, "hz": hz, "naam": str(x.get("naam") or "")[:30],
+                        "na": str(x.get("na") or "")[:MAX_NA], "post": bool(x.get("post"))})
     for x in uit:
         x["id"] = f'{x["call"]}@{x["hz"]}'           # dezelfde roepnaam kan op meer frequenties staan (node op 2 m en 70 cm)
         e = rig.instelling(x["hz"]) if x["hz"] else None
@@ -161,7 +170,22 @@ def zet_herverbinden(aan):
     radio.schrijf(radio.STATION_FILE, s)
 
 
-def voeg_toe(call, hz, naam):
+def _bewaar(x):
+    return {k: x[k] for k in ("call", "hz", "naam", "na", "post")}
+
+
+def na_commandos(na):
+    """'BBS; L' -> ['BBS', 'L']."""
+    return [c.strip() for c in str(na or "").split(";") if c.strip()][:5]
+
+
+def zoek(call, hz):
+    """De BBS uit de lijst met deze roepnaam en frequentie, of None."""
+    call = agw.schoon_call(call)
+    return next((x for x in lijst() if x["call"] == call and x["hz"] == hz), None)
+
+
+def voeg_toe(call, hz, naam, na="", post=False):
     """Geeft (fouten, melding)."""
     call = agw.schoon_call(call)
     if not CALL_RE.match(call):
@@ -173,11 +197,12 @@ def voeg_toe(call, hz, naam):
     if hz and hz not in rig.frequentie_keuzes():
         return ["Kies een frequentie uit de lijst."], None
     naam = re.sub(r"[^\w \-./]", "", str(naam or "").strip())[:30]
+    na = "; ".join(na_commandos(re.sub(r"[^\w ;\-/@.?]", "", str(na or "")).upper()))[:MAX_NA]
     oud = [x for x in lijst() if (x["call"], x["hz"]) != (call, hz)]      # zelfde roepnaam én frequentie: vervangen
     if len(oud) >= MAX_BBS:
         return [f"Hoogstens {MAX_BBS} BBS'en; haal er eerst een weg."], None
     s = radio.station()
-    s["bbs"] = [{"call": x["call"], "hz": x["hz"], "naam": x["naam"]} for x in oud] + [{"call": call, "hz": hz, "naam": naam}]
+    s["bbs"] = [_bewaar(x) for x in oud] + [{"call": call, "hz": hz, "naam": naam, "na": na, "post": bool(post)}]
     radio.schrijf(radio.STATION_FILE, s)
     return [], f"{call} toegevoegd."
 
@@ -186,7 +211,7 @@ def haal_weg(call, hz=None):
     """Haalt deze BBS weg; zonder hz alle regels met deze roepnaam."""
     call = str(call).upper()
     s = radio.station()
-    s["bbs"] = [{"call": x["call"], "hz": x["hz"], "naam": x["naam"]} for x in lijst()
+    s["bbs"] = [_bewaar(x) for x in lijst()
                 if not (x["call"] == call and (hz is None or x["hz"] == hz))]
     radio.schrijf(radio.STATION_FILE, s)
 
@@ -241,6 +266,9 @@ class Sessie:
         self.ontvangen_n = 0            # hoeveel tekens er in totaal ontvangen zijn
         self.nieuw = threading.Condition(self.lock)
         self.schrijft = ""              # aan wie er nu een bericht wordt verstuurd
+        self.na = []                    # commando's die na het verbinden vanzelf gaan
+        self.post = False               # na het verbinden post opvragen
+        self.bezig = ""                 # wat AX25Chat nu zelf doet (commando's na verbinden, post ophalen)
         self.link = link or agw.AgwLink(self._pakket, self._bij_verbinding, adres, log)
         threading.Thread(target=self._klok, daemon=True).start()
 
@@ -365,8 +393,16 @@ class Sessie:
             if stand == "verbinden" and zelfde(van, tegen) or stand == "verbroken":
                 with self.lock:
                     self.pogingen, self.opnieuw_om = 0, 0
+                    automaat = stand == "verbinden" and (self.na or self.post) and not self.bezig
+                    if stand == "verbroken":
+                        self.na, self.post = [], False
+                    if automaat:
+                        self.bezig = "post ophalen" if self.post else "commando's na verbinden"
+                        n = self.ontvangen_n
                 self._zet("verbonden", f"Verbonden met {van}." if stand == "verbinden"
                           else f"{van} heeft verbinding met je gemaakt.", tegen=van)
+                if automaat:
+                    threading.Thread(target=self._na_verbinden, args=(n,), daemon=True).start()
             elif not zelfde(van, tegen):
                 self.link.verbreek(aan, van)          # al een andere verbinding: deze niet aannemen
         elif soort == "D" and zelfde(van, tegen) and stand in ("verbonden", "verbreken"):
@@ -430,14 +466,14 @@ class Sessie:
     def stand_info(self):
         with self.lock:
             return {"stand": self.stand, "tegen": self.tegen, "mij": self.mijn(), "opnieuw_om": self.opnieuw_om,
-                    "schrijft": self.schrijft}
+                    "schrijft": self.schrijft, "bezig": self.bezig}
 
     def overzicht(self):
         with self.lock:
             return dict(self.stand_info(), regels=list(self.regels), lijst=lijst(), logs=logs(), lognaam=self.lognaam,
                         herverbinden=herverbinden_aan())
 
-    def verbind(self, call, hz=0, via=()):
+    def verbind(self, call, hz=0, via=(), na=(), post=False):
         """Geeft een foutmelding, of '' als het verbinden begonnen is."""
         call = agw.schoon_call(call)
         if not CALL_RE.match(call):
@@ -455,6 +491,7 @@ class Sessie:
             if self.stand != "verbroken":
                 return f"Er is al een verbinding met {self.tegen}. Verbreek die eerst."
             self.stand, self.tegen, self.sinds, self.via = "verbinden", call, time.time(), tuple(via or ())
+            self.na, self.post = list(na or ()), bool(post)
         if hz and hz != self.lees_station().get("frequentie"):
             self._zet("verbinden", f"Set naar {rig.mhz(hz)}...", tegen=call)
             threading.Thread(target=self._wissel_en_verbind, args=(call, hz, via), daemon=True).start()
@@ -521,6 +558,60 @@ class Sessie:
         self._zet("verbreken", f"Verbinding met {tegen} verbreken...")
         return ""
 
+    # -- na het verbinden: commando's en post ophalen --
+
+    def _na_verbinden(self, n):
+        try:
+            self._wacht_op(PROMPT, n, 30)                  # welkomsttekst en prompt afwachten (anders toch verder)
+            for c in self.na:
+                if self.stand != "verbonden":
+                    return
+                n = self.ontvangen_n
+                self._regel("info", f"Vanzelf: {c}")
+                if self.stuur(c):
+                    return
+                if self._wacht_op(PROMPT, n, 45) != "ok":
+                    self._regel("info", f"Geen prompt na {c}. Verder met de hand.")
+                    return
+            if self.post:
+                self._post_ophalen()
+        except Exception as e:                            # mag de sessie nooit laten hangen
+            self._regel("info", f"Vanzelf ophalen gestopt: {e}")
+        finally:
+            with self.lock:
+                self.bezig = ""
+            self.meld("bbs", dict(self.stand_info(), regel=None))
+
+    def _post_ophalen(self):
+        with self.lock:
+            staart = self.ontvangen[-300:]
+        if NODE_PROMPT.search(staart.rstrip()):
+            self._regel("info", "Dit is de node, niet de BBS: zet bij deze BBS 'BBS' bij Commando's na verbinden.")
+            return
+        n = self.ontvangen_n
+        self._regel("info", "Post opvragen: LM (lijst van berichten aan jou).")
+        if self.stuur("LM") or self._wacht_op(PROMPT, n, 60) != "ok":
+            self._regel("info", "Geen antwoord op LM. Verder met de hand.")
+            return
+        with self.lock:
+            lijst_tekst = self.ontvangen[-min(len(self.ontvangen), self.ontvangen_n - n):]
+        nummers = list(dict.fromkeys(int(m) for m in NIEUW_IN_LIJST.findall(lijst_tekst.replace("\r", "\n"))))
+        if not nummers:
+            self._regel("info", "Geen nieuwe post.")
+            return
+        lezen = sorted(nummers)[:MAX_AUTO_LEZEN]
+        self._regel("info", f"{len(nummers)} nieuw(e) bericht(en): {', '.join(map(str, nummers))}. Lezen: "
+                            f"{', '.join(map(str, lezen))}.")
+        for nr in lezen:
+            if self.stand != "verbonden":
+                return
+            n = self.ontvangen_n
+            if self.stuur(f"R {nr}") or self._wacht_op(PROMPT, n, 120) != "ok":
+                self._regel("info", f"Bericht {nr} kwam niet helemaal door. Verder met de hand.")
+                return
+        rest = len(nummers) - len(lezen)
+        self._regel("info", "Klaar met post ophalen." + (f" Nog {rest} nieuw(e): lees ze met R." if rest else ""))
+
     # -- bericht schrijven --
 
     def schrijf_bericht(self, soort, aan, onderwerp, tekst):
@@ -544,6 +635,8 @@ class Sessie:
                 return "Er is geen verbinding."
             if self.schrijft:
                 return f"Er wordt al een bericht aan {self.schrijft} verstuurd."
+            if self.bezig:
+                return f"Even wachten: AX25Chat is bezig met {self.bezig}."
             self.schrijft = aan
         threading.Thread(target=self._schrijf, args=(soort, aan, onderwerp, regels), daemon=True).start()
         return ""

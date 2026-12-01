@@ -120,6 +120,9 @@ TNC of via geluid), of een set met APRS-berichten. Spreek een frequentie af.
 | G18 | Bericht schrijven | Verbonden met de BBS van PD4R: Bericht schrijven, Aan PD3PAM, SP, onderwerp *Test*, twee regels tekst, Versturen | In de terminal: `> SP PD3PAM`, de vraag om de titel, `> Test`, de vraag om de tekst, de regels, `> /EX`; daarna *Bericht aan PD3PAM verstuurd* en het venster gaat dicht. Met L staat het bericht in de lijst | ☐ |
 | G19 | Bericht openen en antwoorden | R en het nummer van G18; Bericht openen; Antwoorden | Alleen het bericht in een eigen vak; Antwoorden vult Aan (afzender) en *Re: Test* in | ☐ |
 | G20 | Versturen mislukt | Bulletin (SB) aan ALL@NLD op een BBS die dat niet toestaat, of de verbinding verbreken tijdens het versturen | Melding in de terminal dat het niet verstuurd is; de tekst blijft in het venster | ☐ |
+| G21 | Via de node naar de BBS | PD4R-12 kiezen, Wijzigen: Commando's na verbinden `BBS`, Opslaan. Verbinden | Na de node-prompt gaat vanzelf `> BBS`; daarna de BBS-prompt en de knoppen L, R, S, K, B | ☐ |
+| G22 | Post ophalen | Bij PD4R-12 ook *Post automatisch ophalen* aan; laat Dennis (of jezelf via G18) een bericht aan je sturen. Verbinden | `> BBS`, `> LM`, *1 nieuw(e) bericht(en)…*, `> R nn` met het bericht, *Klaar met post ophalen*; Bericht openen toont het | ☐ |
+| G23 | Geen post, of node zonder BBS | Nog eens verbinden (alles gelezen); daarna `BBS` weghalen bij Commando's na verbinden | *Geen nieuwe post.*; zonder BBS: melding dat je `BBS` moet invullen, geen LM naar de node | ☐ |
 
 ## H. APRS-baken
 
