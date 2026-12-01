@@ -259,6 +259,7 @@ class Chat:
                                           log=log, met_pad=True)
         self.wek = threading.Event()
         self.gepauzeerd = False                           # True: niets versturen (de set is even weg voor het baken)
+        self.eigen_gehoord = []                           # f(van, pad, tekst): eigen frame terug, bijv. via een digipeater
 
     def start(self):
         threading.Thread(target=self._herhaler, daemon=True, name="herhaler").start()
@@ -394,8 +395,13 @@ class Chat:
     def ontvangen(self, van, aan, pad, info):
         """Door de KISS-verbinding aangeroepen voor elk gehoord UI-frame."""
         tekst = info.decode("utf-8", "replace") if isinstance(info, (bytes, bytearray)) else str(info)
-        if self.is_mij(van):
-            return                                        # mijn eigen frame, terug via een digipeater
+        if self.is_mij(van):                              # mijn eigen frame, terug via een digipeater
+            for f in list(self.eigen_gehoord):
+                try:
+                    f(van, pad, tekst)
+                except Exception as fout:
+                    self.log(f"[-] eigen frame: {fout}")
+            return
         self._meld("monitor", self.opslag.monitor_toe(van, aan, pad, tekst))
         pos = aprs.lees_positie(info if isinstance(info, (bytes, bytearray)) else tekst, aan)
         self.opslag.gehoord_toe(van)

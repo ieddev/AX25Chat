@@ -131,6 +131,8 @@ TNC of via geluid), of een set met APRS-berichten. Spreek een frequentie af.
 | H9 | HF-baken vanaf 20 m | IC-7300, Station 14,1025 USB-D 300, baken HF; Nu een baken zenden | Set gaat even naar 10,1476 USB-D, zendt, en na ~15 s terug naar 14,1025 | ☐ |
 | H10 | HF-baken weigert | IC-9700 met baken HF; of Station op 144,925 (1200 baud) met baken HF | Status *kan niet op HF* resp. *300 baud*; set blijft staan | ☐ |
 | H11 | Interval op HF | Baken HF, elke 30 minuten, een uur laten staan | Twee bakens, niet vaker | ☐ |
+| H12 | Wachten tot Direwolf zendt | IC-9700 met CAT, Station 144,925, baken 2 m met pad; Nu een baken zenden | Set gaat naar 144,800, zendt, gaat pas daarna terug; bij Laatste baken *Door Direwolf gezonden om …* | ☐ |
+| H13 | Digipeater gehoord | Als H12, binnen bereik van een digipeater | *herhaald door* (roepnaam digipeater); binnen een minuut op aprs.fi | ☐ |
 
 ## I. Kaart
 

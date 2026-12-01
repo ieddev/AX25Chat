@@ -483,9 +483,13 @@ het ook op **HF 30 m** (10,1476 MHz, 300 baud), zie [APRS-baken op HF](#aprs-bak
   20 of 30 minuten; met **Vaker tijdens het rijden** hoe harder je rijdt hoe vaker (tot elke 3 minuten bij
   90 km/h) en ook na een bocht. Stilstaand zendt hij niets, tenzij je **Ook stilstaand eens per uur** aanzet.
 - **Altijd op 144,800**: staat de set (Station) op een andere frequentie, bijv. 144,925 om te chatten, dan zet
-  de Pi hem voor het baken even op 144,800 FM-D, zendt (Direwolf wacht zelf tot het kanaal vrij is) en zet hem
-  na een paar seconden terug op de frequentie en mode van ervoor. Chatberichten die in die seconden verstuurd
-  moeten worden, wachten even en gaan daarna op je eigen frequentie de lucht in. Dit kan alleen:
+  de Pi hem voor het baken even op 144,800 FM-D, zendt en zet hem daarna terug op de frequentie en mode van
+  ervoor. Direwolf wacht eerst tot het kanaal vrij is; dat kan op het drukke 144,800 even duren. AX25Chat wacht
+  daarom tot Direwolf meldt dat hij het baken echt zendt, plus de zendtijd, en luistert met een pad nog tot
+  5 seconden of een digipeater het herhaalt. Pas dan gaat de set terug (meestal na 3 tot 8 seconden). Krijgt
+  Direwolf een minuut lang geen vrij kanaal, dan gaat de set zonder baken terug en staat in de status
+  *Baken niet gezonden*. Chatberichten die in die tijd verstuurd moeten worden, wachten even en gaan daarna op je
+  eigen frequentie de lucht in. Dit kan alleen:
   - met **CAT** (de Pi moet de set kunnen bedienen). Zie hieronder voor sets zonder CAT;
   - met een set die op **2 m** kan (de IC-7300 niet: kies dan bij *Waar zenden* **HF 30 m**);
   - als op je eigen frequentie ook **1200 baud** gebruikt wordt. Op 9600 baud (bijv. 438,175) of 300 baud (HF)
@@ -503,6 +507,19 @@ het ook op **HF 30 m** (10,1476 MHz, 300 baud), zie [APRS-baken op HF](#aprs-bak
 - **Symbool** (auto, camper, fiets, huis …), **commentaar** (max. 40 tekens) en **pad** (standaard
   `WIDE1-1,WIDE2-1`) kun je zelf kiezen. Elk baken staat ook in de Monitor.
 - **Nu een baken zenden** zendt er meteen een (handig om te testen; kijk daarna op aprs.fi).
+- **Laatste baken**: onder de status staat wat er met het laatste baken gebeurde:
+  - *Door Direwolf gezonden om 11:02:13*: het baken is echt de lucht in gegaan (Direwolf meldt dat via zijn
+    AGW-poort). Staat dit er niet, dan is de AGW-poort niet bereikbaar en wacht AX25Chat zoals vroeger een vaste
+    tijd (6 s, op HF 15 s).
+  - *herhaald door PI1APA*: een digipeater heeft je baken herhaald en jouw set heeft dat gehoord. Dan is het
+    baken zeker goed ontvangen; via de digipeater komt het meestal ook bij een iGate en op aprs.fi. Zette de
+    digipeater zijn roepnaam niet in het pad, dan staat er *een digipeater*.
+  - *(Nog) geen digipeater gehoord*: het baken is gezonden, maar je hoorde geen herhaling. Dat kan: de digipeater
+    hoorde je niet (te ver, antenne), of jouw set hoort de digipeater niet. Staat Station zelf op 144,800, dan kan
+    de herhaling ook later nog binnenkomen (pagina verversen). Een iGate die je direct hoort, herhaalt niets; kijk
+    dan op aprs.fi.
+  - *Direwolf heeft dit baken niet gezonden*: het kanaal bleef een minuut bezet. Het volgende baken probeert het
+    opnieuw.
 
 Het is een gedeeld kanaal: zend niet vaker dan nodig.
 
@@ -523,8 +540,9 @@ kilometers en komt het bij HF-iGates terecht, ook als er in de buurt geen 2 m-di
   Een `WIDE`-pad zoals op 2 m geeft op HF alleen extra verkeer. Wil je toch één hop, vul dan bijv. `WIDE1-1` in
   (hoogstens één). Het pad voor 2 m (*Pad*) blijft apart bewaard.
 - **Even naar 10,1476 en terug**: staat Station op een andere HF-frequentie, bijv. 14,1025 voor packet op 20 m, dan
-  zet AX25Chat de set (met **CAT**) even op 10,1476 USB-D, zendt het baken, wacht 15 seconden (300 baud is traag, en
-  Direwolf wacht tot het kanaal vrij is) en zet hem terug. Dat kan alleen:
+  zet AX25Chat de set (met **CAT**) even op 10,1476 USB-D, zendt het baken, wacht tot Direwolf het echt gezonden
+  heeft (hij wacht eerst op een vrij kanaal; 300 baud is traag, een baken duurt 3 tot 4 seconden) en zet hem
+  terug. Dat kan alleen:
   - met **CAT**; zonder CAT zet je de set en Station zelf op **10,1476** (USB-D);
   - met een set die **HF** kan. De **IC-9700** (en andere sets voor alleen 2 m/70 cm) kan het niet: het baken wacht
     dan met *kan niet op HF*;
@@ -573,7 +591,8 @@ Laat persoonlijke dingen zoals je telefoonnummer of adres weg: alles wat je zend
 
 Hoort een iGate je baken (direct of via een digipeater), dan sta je meestal **binnen een minuut** op aprs.fi.
 Zoek op je roepnaam met SSID, bijv. `PD3PAM-9`. Zie je na een paar minuten niets, dan heeft geen iGate je
-gehoord: probeer een hogere plek of een betere antenne, of kijk of het baken in de Monitor staat. Onder
+gehoord: probeer een hogere plek of een betere antenne, of kijk bij **Laatste baken** (tabblad Radio) of
+Direwolf het baken echt gezonden heeft en of een digipeater het herhaalde. Onder
 *raw packets* op aprs.fi zie je precies welke pakketten zijn aangekomen en via welke digipeater.
 
 ### SSID: het nummer achter je roepnaam
