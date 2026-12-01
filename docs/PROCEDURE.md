@@ -318,6 +318,26 @@ set niet per ongeluk gaat zenden). Hamlib weigert dat bij sets die RTS/CTS-hands
 Bij die sets laat AX25Chat RTS nu met rust, net zoals rigctld ze later opent. Daarnaast staat 19200 baud er nu bij
 en wordt 4800 (de standaard van de set) als eerste geprobeerd.
 
+**Op Windows niet gevonden tot en met win-v0.14.** Bij een FT-991A op Windows 11 stonden de twee COM-poorten wel in
+het zoeklog, maar met *niet via USB*, en daarna stond er *er was geen poort om CAT op te proberen*. Windows gaf bij
+het opvragen van de USB-ouder van de poorten (in één keer voor alle apparaten) voor die twee poorten en voor de
+microfoon geen antwoord. Vanaf win-v0.15:
+
+- Wat Windows in één keer niet beantwoordt, vraagt AX25Chat daarna per apparaat nog eens op.
+- Blijft het USB-hubje toch onbekend, dan probeert AX25Chat CAT toch op de poort, als die aan zijn naam in Windows
+  (`USB\VID_...` of `FTDIBUS\VID_...`) als USB-poort te herkennen is. Een poort zonder USB (zoals `COM1` op het
+  moederbord) blijft overgeslagen. De *Enhanced* en *Standard COM Port* van één chip komen samen in één groep:
+  CAT op de Enhanced, de Standard blijft de PTT-poort en wordt nooit geopend.
+- Is er dan precies één USB-geluidskaart zonder poorten, dan neemt AX25Chat die als geluidskaart van de set. Het
+  voorstel zegt dat erbij (*erbij gekozen omdat het de enige USB-geluidskaart is*), en in het zoeklog staat
+  *hub onbekend: geluidskaart erbij gegokt*. Klopt het niet, kies de geluidskaart dan bij **Handmatig**.
+- Een microfoon zonder USB-ouder met dezelfde naam als een gevonden USB-geluidskaart (bijv. *3- USB Audio CODEC*)
+  hoort bij die kaart; Direwolf krijgt dan de goede ingang.
+
+Wordt de set nog steeds niet gevonden: sluit eerst andere programma's die de COM-poort gebruiken (JTDX, WSJT-X,
+een logprogramma), want een COM-poort kan maar door één programma tegelijk open zijn. In JTDX of WSJT-X zie je ook
+op welke COM-poort en met welke snelheid de CAT daar werkt; die gegevens kun je bij **Handmatig** invullen.
+
 ### Zoeklog: als je set niet gevonden wordt
 
 Elke keer dat je op **Zoek mijn set** tikt, schrijft AX25Chat een zoeklog. Daarin staat:

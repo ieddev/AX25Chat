@@ -518,6 +518,9 @@ def voorstellen(groepen, gevonden):
             continue
         if not v["geluidskaart"]:
             v["_uitleg"] += " Let op: geen geluidskaart bij deze poort gevonden; kies die hieronder bij Handmatig."
+        elif g.get("gegokt"):
+            v["_uitleg"] += (f" De geluidskaart ({g['kaart']}) is erbij gekozen omdat het de enige USB-geluidskaart is; "
+                             f"Windows vertelde niet aan welk USB-hubje de poorten hangen. Klopt het niet, kies hem bij Handmatig.")
         uit.append(v)
     return uit
 
@@ -596,7 +599,8 @@ def zoeklog_tekst(groepen, proeven, gevonden, meld, vs, versie="", seconden=0.0)
         regels.append("Geen enkele set, DigiRig of USB-geluidskaart gevonden.")
     for g in groepen:
         regels.append(f"{g['naam']} (soort {g['soort']}): geluidskaart {g['kaart'] or '-'}"
-                      f"{' (' + g['kaart_tekst'] + ')' if g['kaart_tekst'] else ''}, hub {g['hub'] or '-'}")
+                      f"{' (' + g['kaart_tekst'] + ')' if g['kaart_tekst'] else ''}, hub {g['hub'] or '-'}"
+                      + (" (hub onbekend: geluidskaart erbij gegokt)" if g.get("gegokt") else ""))
         for p, soort in g["poorten"]:
             kand = rig.kandidaten(usb.naam(p), soort)
             regels.append(f"  {soort:8} {usb.korte_naam(p)}")
