@@ -21,6 +21,8 @@ CSS = """
 .snel button b{margin-right:4px}.snel .soort{align-self:center;font-size:13px;color:var(--zacht);margin-right:2px}
 .invoer{display:flex;gap:8px}.invoer input{flex:1;min-width:0;font-family:ui-monospace,Menlo,Consolas,monospace}
 button:disabled{opacity:.45;cursor:default}
+.vink{display:flex;gap:10px;align-items:flex-start;margin:12px 0 0;font-weight:normal}.vink input{width:auto;flex:none;margin:3px 0 0;transform:scale(1.3)}
+.vink small{display:block;color:var(--zacht)}
 .logs{list-style:none;padding:0;margin:8px 0}.logs li{display:flex;align-items:center;gap:8px;padding:6px 0;border-top:1px solid var(--lijn)}
 .logs li span{flex:1;min-width:0}.logs li small{color:var(--zacht)}.logs button{padding:6px 10px;font-size:14px}
 .logvak a.licht{background:transparent;color:var(--blauw);border:1px solid var(--lijn)}
@@ -128,7 +130,7 @@ function leesLog(naam) {
 }
 function haal() {
   fetch('/api/bbs').then(function (r) { return r.json(); }).then(function (d) {
-    st = d; lijst = d.lijst; logs = d.logs || []; lognu = d.lognaam || ''; tekenLijst(); tekenLogs();
+    st = d; lijst = d.lijst; logs = d.logs || []; $('[data-opnieuw]').checked = d.herverbinden !== false; lognu = d.lognaam || ''; tekenLijst(); tekenLogs();
     d.regels.forEach(regel); $('.term').scrollTop = 1e9;
   }).catch(function () {});
 }
@@ -141,6 +143,7 @@ bron.addEventListener('bbs', function (e) {
   st.stand = d.stand; st.tegen = d.tegen; tekenStand(); regel(d.regel);
 });
 bron.addEventListener('bbslijst', function (e) { lijst = JSON.parse(e.data); tekenLijst(); });
+bron.addEventListener('bbsopnieuw', function (e) { $('[data-opnieuw]').checked = JSON.parse(e.data); });
 bron.addEventListener('bbslogs', function (e) {
   var d = JSON.parse(e.data); logs = d.logs; lognu = d.nu || ''; tekenLogs();
 });
@@ -179,6 +182,7 @@ document.addEventListener('click', function (e) {
     if (k.dataset.direct) { zend(c); } else { inv.value = c + ' '; inv.focus(); }
   }
 });
+$('[data-opnieuw]').addEventListener('change', function () { post({actie: 'herverbinden', aan: this.checked}); });
 $('.bbs-kies select').addEventListener('change', function () { gekozen = this.value; kijkKeuze(); if (!gekozen) $('.bbs-kies input').focus(); });
 $('.bbs-kies').addEventListener('submit', function (e) {
   e.preventDefault();
@@ -243,6 +247,8 @@ eerst naar de frequentie die erbij hoort.</p>
 <div class="snel"><span class="knoppen" style="display:contents"></span><button type="button" class="licht" data-leeg style="margin-left:auto" title="Scherm leegmaken">Scherm wissen</button></div>
 <form class="invoer" autocomplete="off"><input type="text" maxlength="250" placeholder="Typ een commando of tekst"
  aria-label="Invoer" enterkeyhint="send"><button type="submit">Zenden</button></form>
+<label class="vink"><input type="checkbox" data-opnieuw checked><span>Automatisch opnieuw verbinden als de verbinding wegvalt
+<small>3 pogingen, een halve minuut ertussen</small></span></label>
 <p class="uitleg verbinding" style="margin:8px 0 0"></p></section>
 <section><details><summary>Sessielogs <span class="logs-aantal"></span></summary>
 <p class="uitleg">Elke verbinding wordt bewaard: alles wat de BBS stuurde en wat jij stuurde. De laatste 100 blijven staan.</p>

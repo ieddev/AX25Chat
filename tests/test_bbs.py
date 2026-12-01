@@ -198,6 +198,78 @@ class TestSessie(Basis):
         self.assertEqual(self.link.gestuurd[-1], ("C", "PD3PAM-9", "PD4R-1"))
 
 
+class TestHerverbinden(Basis):
+    def maak(self):
+        self.link, self.events = NepAgw(), []
+        s = bbs.Sessie(radio.station, lambda soort, d: self.events.append((soort, d)), wissel=lambda hz: ([], False),
+                       link=self.link, log=lambda t: None)
+        s._bij_verbinding(True)
+        s.verbind("PD4R-12")
+        s._pakket("C", "PD4R-12", "PD3PAM-7", b"*** CONNECTED With Station PD4R-12\r")
+        return s
+
+    def weg(self, s):
+        s._pakket("d", "PD4R-12", "PD3PAM-7", b"*** DISCONNECTED RETRYOUT With PD4R-12\r")
+
+    def nu_proberen(self, s):
+        s.opnieuw_om = time.time() - 1
+        s._tik()
+
+    def test_opnieuw_en_gelukt(self):
+        s = self.maak()
+        log = s.lognaam
+        self.weg(s)
+        self.assertEqual((s.stand, s.pogingen), ("verbinden", 1))
+        self.assertIn("poging 1 van 3", s.regels[-1]["tekst"])
+        n = len(self.link.gestuurd)
+        s._tik()                                                    # nog niet de tijd
+        self.assertEqual(len(self.link.gestuurd), n)
+        self.nu_proberen(s)
+        self.assertEqual(self.link.gestuurd[-1], ("C", "PD3PAM-7", "PD4R-12"))
+        s._pakket("C", "PD4R-12", "PD3PAM-7", b"*** CONNECTED With Station PD4R-12\r")
+        self.assertEqual((s.stand, s.pogingen, s.lognaam), ("verbonden", 0, log))      # zelfde sessielog
+
+    def test_drie_keer_dan_stoppen(self):
+        s = self.maak()
+        self.weg(s)
+        for i in range(2, 4):
+            self.nu_proberen(s)
+            self.weg(s)
+            self.assertIn(f"poging {i} van 3", s.regels[-1]["tekst"])
+        self.nu_proberen(s)
+        self.weg(s)
+        self.assertEqual(s.stand, "verbroken")
+        self.assertIn("Ook na 3 keer", s.regels[-1]["tekst"])
+        self.assertEqual(s.lognaam, "")
+
+    def test_afbreken_tijdens_wachten(self):
+        s = self.maak()
+        self.weg(s)
+        s.verbreek()
+        self.assertEqual((s.stand, s.opnieuw_om), ("verbroken", 0))
+        n = len(self.link.gestuurd)
+        s._tik()
+        self.assertEqual(len(self.link.gestuurd), n)
+
+    def test_uit_of_netjes_verbroken(self):
+        s = self.maak()
+        s._pakket("d", "PD4R-12", "PD3PAM-7", b"*** DISCONNECTED From Station PD4R-12\r")     # BBS meldt af (B)
+        self.assertEqual(s.stand, "verbroken")
+        bbs.zet_herverbinden(False)
+        self.assertFalse(bbs.herverbinden_aan())
+        s = self.maak()
+        self.weg(s)
+        self.assertEqual(s.stand, "verbroken")
+
+    def test_eerste_keer_geen_antwoord_niet_opnieuw(self):
+        self.link, self.events = NepAgw(), []
+        s = bbs.Sessie(radio.station, lambda soort, d: None, link=self.link, log=lambda t: None)
+        s._bij_verbinding(True)
+        s.verbind("PD4R-12")
+        self.weg(s)
+        self.assertEqual(s.stand, "verbroken")
+
+
 class TestSessielog(Basis):
     def maak(self):
         self.link, self.events = NepAgw(), []
