@@ -845,6 +845,10 @@ class Handler(BaseHTTPRequestHandler):
             fout = BBS.verbreek()
         elif actie == "wis":
             fout = BBS.wis() or ""
+        elif actie == "herverbinden":
+            bbs.zet_herverbinden(bool(d.get("aan")))
+            CHAT._meld("bbsopnieuw", bbs.herverbinden_aan())
+            fout = ""
         elif actie == "logweg":
             if d.get("naam") == BBS.lognaam:
                 fout = "Dit log hoort bij de verbinding van nu; verbreek eerst."

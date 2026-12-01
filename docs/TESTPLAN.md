@@ -114,6 +114,9 @@ TNC of via geluid), of een set met APRS-berichten. Spreek een frequentie af.
 | G12 | Nieuwe roepnaam | Keuzelijst: *Andere roepnaam…*, PD4R-12 invullen, Verbinden | Na het verbinden staat PD4R-12 in de keuzelijst; na herladen van de pagina staat de laatst gekozen BBS al gekozen | ☐ |
 | G13 | Sessielog | Verbinden met PD4R-12, BBS, L, daarna B. Onder de terminal: *Sessielogs* | Bovenaan PD4R-12 met datum en tijd (tijdens de verbinding *nu bezig*); Lezen toont alle tekst met `> BBS` en `> L`; Kopiëren en Opslaan werken (PC: venster Opslaan als) | ☐ |
 | G14 | Sessielog verwijderen | Bij een oud log: Verwijderen | Log is weg uit de lijst; het log van de verbinding van nu heeft geen knop Verwijderen | ☐ |
+| G15 | Opnieuw verbinden | Verbonden met PD4R-12, dan de antenne eraf (of de set van de node weg) | *Verbinding met PD4R-12 verloren… Over 30 s opnieuw verbinden (poging 1 van 3)*; antenne terug: na de volgende poging weer *Verbonden met PD4R-12* | ☐ |
+| G16 | Opgeven of afbreken | Zelfde, maar antenne eraf laten. Daarna nog eens, en tijdens het wachten Afbreken | Na poging 3: *Ook na 3 keer…*, *Niet verbonden*. Met Afbreken stopt het meteen | ☐ |
+| G17 | Uit, of netjes afmelden | Vinkje weg en G15 nog eens; daarna vinkje aan en afmelden met B | Geen nieuwe poging; na B ook niet | ☐ |
 
 ## H. APRS-baken
 
