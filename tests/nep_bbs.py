@@ -85,7 +85,7 @@ def main(poort, call, als_node=False):
         elif cmd == "K" and arg.strip().isdigit() and int(arg) in post:
             del post[int(arg)]
             zeg(van, f"Bericht {int(arg)} gewist.\r{PROMPT}")
-        elif cmd == "S":
+        elif cmd in ("S", "SP", "SB"):
             schrijven[van] = ["onderwerp", "", []]
             zeg(van, "Onderwerp:\r")
         elif cmd == "B" and van in waar:              # terug naar de node

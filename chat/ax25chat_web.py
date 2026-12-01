@@ -845,6 +845,8 @@ class Handler(BaseHTTPRequestHandler):
             fout = BBS.verbreek()
         elif actie == "wis":
             fout = BBS.wis() or ""
+        elif actie == "bericht":
+            fout = BBS.schrijf_bericht(d.get("soort"), d.get("aan"), d.get("onderwerp"), d.get("tekst"))
         elif actie == "herverbinden":
             bbs.zet_herverbinden(bool(d.get("aan")))
             CHAT._meld("bbsopnieuw", bbs.herverbinden_aan())
