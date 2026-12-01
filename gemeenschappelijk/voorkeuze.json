@@ -1,0 +1,31 @@
+{
+  "uitleg": "Voorkeuzelijst van AX25Chat. Pas dit bestand gerust aan: frequenties weghalen, toevoegen of een groep erbij. 'mhz' met komma of punt, hoogstens 4 cijfers achter de komma. 'mode': FM-D, USB-D, LSB-D, FM of leeg (automatisch). 'baud': 300, 1200, 9600 of leeg (automatisch: HF 300, anders 1200). Weg met dit bestand = weer de standaardlijst.",
+  "groepen": [
+    {"naam": "2 m", "frequenties": [
+      {"mhz": "144,800", "mode": "", "baud": "1200", "naam": "APRS"},
+      {"mhz": "144,850", "mode": "", "baud": "", "naam": ""},
+      {"mhz": "144,8625", "mode": "", "baud": "", "naam": ""},
+      {"mhz": "144,875", "mode": "", "baud": "", "naam": ""},
+      {"mhz": "144,8875", "mode": "", "baud": "", "naam": ""},
+      {"mhz": "144,900", "mode": "", "baud": "", "naam": "standaard"},
+      {"mhz": "144,9125", "mode": "", "baud": "", "naam": ""},
+      {"mhz": "144,925", "mode": "", "baud": "", "naam": ""},
+      {"mhz": "144,9375", "mode": "", "baud": "", "naam": ""},
+      {"mhz": "144,950", "mode": "", "baud": "", "naam": ""}
+    ]},
+    {"naam": "70 cm", "frequenties": [
+      {"mhz": "438,175", "mode": "FM-D", "baud": "9600", "naam": ""}
+    ]},
+    {"naam": "HF (300 baud, USB-D)", "frequenties": [
+      {"mhz": "14,1025", "mode": "USB-D", "baud": "300", "naam": "20 m packet"},
+      {"mhz": "10,1476", "mode": "USB-D", "baud": "300", "naam": "30 m HF-APRS"},
+      {"mhz": "7,0476", "mode": "USB-D", "baud": "300", "naam": "40 m packet"},
+      {"mhz": "3,6103", "mode": "USB-D", "baud": "300", "naam": "80 m packet"}
+    ]},
+    {"naam": "CB 27 MHz (alleen luisteren)", "frequenties": [
+      {"mhz": "27,235", "mode": "FM-D", "baud": "1200", "naam": "CB kanaal 24"},
+      {"mhz": "27,245", "mode": "FM-D", "baud": "1200", "naam": "CB kanaal 25"},
+      {"mhz": "27,395", "mode": "FM-D", "baud": "1200", "naam": "CB kanaal 39"}
+    ]}
+  ]
+}

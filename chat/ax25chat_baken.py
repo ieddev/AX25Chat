@@ -323,9 +323,16 @@ class Baken:
             return None
         return {"lat": b["lat"], "lon": b["lon"], "kmh": None, "koers": None}
 
+    def klok_verzet(self):
+        """De klok van de Pi is net gelijkgezet: een tijd 'in de toekomst' van het vorige baken zou anders lang wachten."""
+        if self.laatst > self.klok():
+            self.laatst = 0
+
     def stap(self):
         """Eén keer kijken of er gebakend moet worden. Geeft de verzonden info of ''."""
         b, nu = instellingen(), self.klok()
+        if self.laatst > nu:                  # klok is teruggezet (gelijkgezet met de telefoon)
+            self.laatst = 0
         if not b.get("aan") and not self.nu_gevraagd:
             self.stand = "Baken staat uit."
             return ""
