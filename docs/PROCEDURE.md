@@ -454,6 +454,27 @@ frequentie, de mode en de snelheid. Je kunt ook een roepnaam invullen die niet i
 na het verbinden in de lijst bewaard, zodat je hem de volgende keer kunt kiezen. Met **Verwijderen** haal je de
 gekozen BBS uit de lijst.
 
+### Commando's na verbinden en post automatisch ophalen
+
+Bij **BBS toevoegen of wijzigen** staan twee extra keuzes. Om een BBS uit je lijst aan te passen: kies hem in de
+keuzelijst en tik op **Wijzigen**; het formulier staat dan ingevuld. **Opslaan** werkt hem bij (zelfde roepnaam en
+frequentie).
+
+- **Commando's na verbinden**: wat AX25Chat na het verbinden vanzelf stuurt, telkens na de prompt van de node of
+  BBS. Meer dan één commando scheid je met `;`. Het bekendste voorbeeld: kom je via een node binnen, zoals
+  PD4R-12, zet dan `BBS` hier; dan sta je na het verbinden meteen in de BBS. Ook na automatisch opnieuw
+  verbinden gaan deze commando's weer vanzelf.
+- **Post automatisch ophalen**: na het verbinden (en na de commando's hierboven) stuurt AX25Chat `LM` (de lijst
+  van berichten aan jou). Berichten die je nog niet gelezen hebt (in de lijst `PN`: persoonlijk, nieuw) leest het
+  vanzelf met `R` en het nummer, de oudste eerst, hoogstens 5 per keer. Zijn het er meer, dan staat er hoeveel
+  nog en lees je de rest met de hand. Daarna verschijnt **Bericht openen** voor het laatste bericht; alle berichten
+  staan in de terminal en in het sessielog.
+
+In de keuzelijst staat achter zo'n BBS `· post`. Zolang AX25Chat zelf bezig is, staat bovenaan *bezig met post
+ophalen…* en kun je even niets typen; **Verbreken** werkt wel. Kom je met post ophalen bij de node uit in plaats
+van de BBS (je ziet de node-prompt met `}`), dan zegt AX25Chat dat je `BBS` bij *Commando's na verbinden* moet
+zetten. Dit werkt met BBS'en die `LM` kennen, zoals BPQ en FBB; kent jouw BBS dat niet, zet het vinkje dan uit.
+
 ### Bericht schrijven en lezen
 
 **Bericht schrijven.** Ben je verbonden met de BBS (prompt eindigt op `>`), tik dan op **Bericht schrijven**

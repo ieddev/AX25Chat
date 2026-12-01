@@ -343,6 +343,77 @@ class TestBerichtSchrijven(Basis):
         self.assertEqual(self.events[-1], ("bbsbericht", {"ok": False, "aan": "PD4R"}))
 
 
+class TestPostOphalen(Basis):
+    def maak(self, na, post):
+        self.link, self.events = NepAgw(), []
+        s = bbs.Sessie(radio.station, lambda soort, d: self.events.append((soort, d)), wissel=lambda hz: ([], False),
+                       link=self.link, log=lambda t: None)
+        s._bij_verbinding(True)
+        s.verbind("PD4R-12", na=na, post=post)
+        s._pakket("C", "PD4R-12", "PD3PAM-7", b"*** CONNECTED With Station PD4R-12\r")
+        return s
+
+    def zenders(self):
+        return [x[3] for x in self.link.gestuurd if x[0] == "D"]
+
+    def wacht_tot(self, tekst, tijd=3):
+        eind = time.time() + tijd
+        while time.time() < eind and tekst not in self.zenders():
+            time.sleep(0.02)
+        self.assertIn(tekst, self.zenders())
+
+    def node(self, s, tekst):
+        s._pakket("D", "PD4R-12", "PD3PAM-7", tekst.encode())
+
+    def klaar(self, s):
+        eind = time.time() + 3
+        while time.time() < eind and s.bezig:
+            time.sleep(0.02)
+        self.assertEqual(s.bezig, "")
+
+    def test_via_node_naar_bbs_en_post(self):
+        s = self.maak(["BBS"], True)
+        self.assertEqual(s.bezig, "post ophalen")
+        self.assertTrue(s.schrijf_bericht("SP", "PD4R", "o", "t"))                  # even wachten
+        self.node(s, "Welkom op de node\rPD4R-12:PD4R} BBS CHAT CONNECT BYE\r")
+        self.wacht_tot("BBS\r")
+        self.node(s, "[BPQ-6.0.24]\rHallo PD3PAM\rde PD4R>\r")
+        self.wacht_tot("LM\r")
+        self.node(s, "12     01-Dec PN     412 PD3PAM PD4R   Test\r"
+                     "9      28-Nov PY     100 PD3PAM PD4R   Oud\r"
+                     "14     01-Dec PN      80 PD3PAM PA1ABC Hoi\rde PD4R>\r")
+        self.wacht_tot("R 12\r")
+        self.node(s, "From: PD4R To: PD3PAM\rTitle: Test\r\rHoi\r[End of Message #12 from PD4R]\rde PD4R>\r")
+        self.wacht_tot("R 14\r")
+        self.assertNotIn("R 9\r", self.zenders())                                   # al gelezen
+        self.node(s, "From: PA1ABC\rTitle: Hoi\r\rtest\rde PD4R>\r")
+        self.klaar(s)
+        self.assertIn("Klaar met post ophalen", s.regels[-1]["tekst"])
+
+    def test_geen_nieuwe_post(self):
+        s = self.maak([], True)
+        self.node(s, "Hallo\rde PD4R>\r")
+        self.wacht_tot("LM\r")
+        self.node(s, "No messages found\rde PD4R>\r")
+        self.klaar(s)
+        self.assertEqual(s.regels[-1]["tekst"], "Geen nieuwe post.")
+
+    def test_node_zonder_bbs_commando(self):
+        s = self.maak([], True)
+        self.node(s, "PD4R-12:PD4R} BBS CHAT CONNECT BYE\r")
+        self.klaar(s)
+        self.assertNotIn("LM\r", self.zenders())
+        self.assertIn("Commando's na verbinden", s.regels[-1]["tekst"])
+
+    def test_lijst_met_na_en_post(self):
+        self.assertEqual(bbs.voeg_toe("PD4R-12", 0, "Node", "bbs ;  ; l", True)[0], [])
+        x = bbs.zoek("pd4r-12", 0)
+        self.assertEqual((x["na"], x["post"]), ("BBS; L", True))
+        self.assertEqual(bbs.na_commandos(x["na"]), ["BBS", "L"])
+        bbs.voeg_toe("PD4R-1", 0, "")
+        self.assertEqual(bbs.zoek("PD4R-12", 0)["na"], "BBS; L")                     # blijft bewaard
+
+
 class TestSessielog(Basis):
     def maak(self):
         self.link, self.events = NepAgw(), []
