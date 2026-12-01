@@ -165,6 +165,9 @@ TNC of via geluid), of een set met APRS-berichten. Spreek een frequentie af.
 | J9 | GPS van de telefoon | App: Instellingen → positie naar de Pi aan; Pi: baken *Positie uit* = telefoon, aan | App: *Positie naar de Pi gestuurd*; Pi: status baken met de positie; baken in de Monitor en op aprs.fi | ☐ |
 | J10 | GPS op de achtergrond | Scherm uit, een stuk rijden | Bakens tijdens het rijden (vaker bij hogere snelheid); jij beweegt op het tabblad Kaart | ☐ |
 | J11 | Frequentie wisselen | Knop *Frequentie*, kies een eigen frequentie (★) | Set gaat erop (CAT), bovenaan staat de nieuwe frequentie; webpagina Radio → Station toont hem ook | ☐ |
+| J12 | Gesprekkenlijst | Chat met 4+ stations, dan Chat → **Gesprekken (n) ▾** | Bovenaan alleen CQ, Monitor, open gesprek en Gesprekken; lijst nieuwste eerst met tijd en laatste bericht; tik opent | ☐ |
+| J13 | Ongelezen | Ander gesprek open laten; iemand stuurt je een bericht | Rode ● achter *Gesprekken* en achter dat station in de lijst; na openen weg | ☐ |
+| J14 | Verwijderen | In de lijst ✕ achter een station → Verwijderen | Gesprek weg uit de app én van de webpagina | ☐ |
 
 ## K. PC: telefoon en nieuwe versie
 

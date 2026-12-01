@@ -452,19 +452,31 @@ class MainActivity : Activity() {
         verbindingStand?.text = if (Chat.verbonden) "Verbonden met " + Pi.naam(this) + " (" + Pi.adres(this) + ")"
             else Chat.verbindingFout.ifEmpty { "Verbinden met " + Pi.adres(this) + "…" }
 
+        // Vaste knoppen: CQ, Monitor, het open gesprek en 'Gesprekken (n)'. De rest zit in de lijst Gesprekken,
+        // zodat de rij niet volloopt als je veel stations gewerkt hebt.
+        if (tab == "chat" && Chat.zichtbaar && Chat.actief != Chat.MONITOR) Chat.markeerGelezen(this, Chat.actief)
+        val alle = Chat.gesprekken().filter { it != "CQ" && it != Chat.MONITOR }
+        val elders = alle.any { it != Chat.actief && Chat.ongelezen(this, it) }
+        val knoppen = mutableListOf("CQ", Chat.MONITOR)
+        if (Chat.actief != "CQ" && Chat.actief != Chat.MONITOR) knoppen.add(Chat.actief)
+        knoppen.add("+")
         gesprekBalk.removeAllViews()
-        for (g in Chat.gesprekken() + "+") {
+        for (g in knoppen) {
             gesprekBalk.addView(Button(this).apply {
-                text = when (g) { "+" -> "+ Nieuw"; Chat.MONITOR -> "Monitor"; else -> g }
+                val stip = if (g == "+") elders else g != Chat.actief && g != Chat.MONITOR && Chat.ongelezen(this@MainActivity, g)
+                text = when (g) {
+                    "+" -> "Gesprekken" + (if (alle.isNotEmpty()) " (${alle.size})" else "") + " ▾"
+                    Chat.MONITOR -> "Monitor"; else -> g
+                } + if (stip) "  ●" else ""
                 isAllCaps = false; textSize = 14f
                 val aan = g == Chat.actief
-                setTextColor(if (aan) BLAUW else TEKST)
+                setTextColor(if (stip) ROOD else if (aan) BLAUW else TEKST)
                 background = rond(if (aan) BLAUW_Z else VLAK, if (aan) BLAUW else LIJN, 8)
                 setPadding(dp(12), 0, dp(12), 0)
                 setOnClickListener {
-                    if (g == "+") nieuwGesprek() else { Chat.actief = g; tekenChat() }
+                    if (g == "+") toonGesprekken() else { Chat.actief = g; tekenChat() }
                 }
-            }, LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, dp(40)).apply { marginEnd = dp(6) })
+            }, LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, dp(44)).apply { marginEnd = dp(6) })
         }
 
         val a = Chat.actief
@@ -569,6 +581,62 @@ class MainActivity : Activity() {
         }
     }
 
+    /**
+     * De lijst Gesprekken: bovenaan 'Nieuw gesprek', daaronder elk tegenstation met tijd en het laatste bericht,
+     * nieuwste eerst; ● = ongelezen. Tik opent het gesprek, ✕ verwijdert het (na een vraag).
+     */
+    private fun toonGesprekken() {
+        val vak = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; setPadding(dp(8), dp(4), dp(8), dp(8)) }
+        val scherm = android.app.AlertDialog.Builder(this)
+            .setTitle("Gesprekken")
+            .setView(ScrollView(this).apply { addView(vak) })
+            .setNegativeButton("Sluiten", null)
+            .create()
+        vak.addView(Button(this).apply {
+            text = "+ Nieuw gesprek"; isAllCaps = false; textSize = 15f
+            setTextColor(BLAUW); background = rond(BLAUW_Z, BLAUW, 8)
+            setOnClickListener { scherm.dismiss(); nieuwGesprek() }
+        }, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(48)).apply { bottomMargin = dp(8) })
+        val laatste = Chat.overzicht().filter { it.gesprek != "CQ" }
+        if (laatste.isEmpty()) vak.addView(leeg("Nog geen gesprekken. Start er een met Nieuw gesprek, of typ een roepnaam bij Aan."))
+        val vandaag = SimpleDateFormat("yyyyMMdd", Locale("nl", "NL")).format(Date())
+        for (b in laatste) {
+            val g = b.gesprek
+            val nieuw = Chat.ongelezen(this, g)
+            val rij = LinearLayout(this).apply {
+                gravity = Gravity.CENTER_VERTICAL; setPadding(dp(12), dp(10), dp(4), dp(10))
+                background = rond(if (g == Chat.actief) BLAUW_Z else VLAK, LIJN, 8)
+                setOnClickListener { scherm.dismiss(); Chat.actief = g; tekenChat() }
+            }
+            val tekst = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
+            val boven = LinearLayout(this).apply { gravity = Gravity.CENTER_VERTICAL }
+            boven.addView(TextView(this).apply {
+                text = g + if (nieuw) "  ●" else ""; textSize = 16f; typeface = Typeface.DEFAULT_BOLD
+                setTextColor(if (nieuw) ROOD else TEKST)
+            }, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
+            val wanneer = Date((b.tijd * 1000).toLong())
+            boven.addView(TextView(this).apply {
+                text = if (SimpleDateFormat("yyyyMMdd", Locale("nl", "NL")).format(wanneer) == vandaag) tijd(b.tijd)
+                    else SimpleDateFormat("d MMM", Locale("nl", "NL")).format(wanneer)
+                textSize = 12f; setTextColor(GRIJS)
+            })
+            tekst.addView(boven)
+            tekst.addView(TextView(this).apply {
+                text = (if (b.richting == "uit") "Jij: " else "") + b.tekst
+                textSize = 13f; setTextColor(GRIJS); setSingleLine(); ellipsize = android.text.TextUtils.TruncateAt.END
+            })
+            rij.addView(tekst, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
+            rij.addView(Button(this).apply {
+                text = "✕"; textSize = 16f; setTextColor(GRIJS); background = null
+                contentDescription = "Gesprek met $g verwijderen"
+                setOnClickListener { scherm.dismiss(); wis(g, verwijderen = true) }
+            }, LinearLayout.LayoutParams(dp(48), dp(48)))
+            vak.addView(rij, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT)
+                .apply { bottomMargin = dp(6) })
+        }
+        scherm.show()
+    }
+
     private fun nieuwGesprek() {
         val veld = EditText(this).apply {
             hint = "bijv. PA1ABC-9"; filters = arrayOf(InputFilter.AllCaps(), InputFilter.LengthFilter(9)); setSingleLine()
@@ -620,16 +688,17 @@ class MainActivity : Activity() {
         }
     }
 
-    private fun wis() {
-        val g = Chat.actief
+    private fun wis(g: String = Chat.actief, verwijderen: Boolean = false) {
         val naam = when (g) { Chat.MONITOR -> "de Monitor"; "CQ" -> "CQ (iedereen)"; else -> "het gesprek met $g" }
         android.app.AlertDialog.Builder(this)
-            .setMessage("Berichten van $naam wissen? Ook op ${Pi.naam(this)}.")
-            .setPositiveButton("Wissen") { _, _ ->
+            .setMessage(if (verwijderen) "Gesprek met $g verwijderen? De berichten worden ook op ${Pi.naam(this)} gewist."
+                else "Berichten van $naam wissen? Ook op ${Pi.naam(this)}.")
+            .setPositiveButton(if (verwijderen) "Verwijderen" else "Wissen") { _, _ ->
                 thread {
                     try {
                         Pi.stuur(this, "/api/wis", JSONObject().put("gesprek", g))
                         Chat.wisLokaal(g)
+                        if (verwijderen && Chat.actief == g) runOnUiThread { Chat.actief = "CQ"; tekenChat() }
                     } catch (_: Exception) {
                         runOnUiThread { Toast.makeText(this, "Geen verbinding met " + Pi.naam(this), Toast.LENGTH_SHORT).show() }
                     }
