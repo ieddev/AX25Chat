@@ -85,7 +85,7 @@ function teken() {
         var st = STAND.hasOwnProperty(x.status) ? STAND[x.status] : x.status;
         b += '<div class="bel ' + x.richting + (x.status === 'mislukt' || x.status === 'gestopt' ? ' mislukt' : '') + '">' +
           (x.richting === 'in' && actief === 'CQ' ? '<div class="van">' + txt(x.van) + '</div>' : '') + txt(x.tekst) +
-          '<div class="meta">' + tijd(x.tijd) + (st ? ' · ' + st : '') +
+          '<div class="meta">' + tijd(x.tijd) + (st ? ' · ' + st : '') + (x.via ? ' · ' + txt(x.via) : '') +
           (x.status === 'mislukt' || x.status === 'gestopt' ? '<button type="button" class="licht" data-opnieuw="' + x.id + '">Opnieuw</button>' : '') +
           (x.richting === 'uit' && x.nummer != null && (x.status === 'wacht' || x.status === 'verzonden') ?
             '<button type="button" class="licht" data-stop="' + x.id + '">Stop</button>' : '') + '</div></div>';

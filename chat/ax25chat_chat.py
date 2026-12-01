@@ -118,6 +118,9 @@ CREATE TABLE IF NOT EXISTS locators (call TEXT PRIMARY KEY, tijd REAL, locator T
 CREATE TABLE IF NOT EXISTS gehoord (call TEXT PRIMARY KEY, tijd REAL);
 CREATE INDEX IF NOT EXISTS berichten_gewijzigd ON berichten(gewijzigd);
 """)
+            kolommen = [r[1] for r in self.db.execute("PRAGMA table_info(berichten)")]
+            if "via" not in kolommen:                     # nieuw: hoe een bericht binnenkwam (digipeater, iGate)
+                self.db.execute("ALTER TABLE berichten ADD COLUMN via TEXT DEFAULT ''")
 
     def _rij(self, r):
         return dict(r) if r else None
@@ -403,12 +406,19 @@ class Chat:
                     self.log(f"[-] eigen frame: {fout}")
             return
         self._meld("monitor", self.opslag.monitor_toe(van, aan, pad, tekst))
-        pos = aprs.lees_positie(info if isinstance(info, (bytes, bytearray)) else tekst, aan)
         self.opslag.gehoord_toe(van)
+        igate = ""
+        binnen = aprs.derde_partij(tekst)                 # doorgegeven frame, bijv. een bericht van internet via een iGate
+        if binnen:
+            igate, (van, aan, pad, tekst) = van, binnen
+            info = tekst
+            if self.is_mij(van):
+                return                                    # mijn eigen bericht, door een iGate teruggezet
+        pos = aprs.lees_positie(info if isinstance(info, (bytes, bytearray)) else tekst, aan)
         if pos:
-            self._meld("station", self.opslag.station_toe(van, pad, pos))
+            self._meld("station", self.opslag.station_toe(van, [igate + "*"] if igate else pad, pos))
         b = lees_bericht(tekst)
-        if not pos and not b:                             # bijv. het baken van een node: staat er een locator in?
+        if not pos and not b and not igate:               # bijv. het baken van een node: staat er een locator in?
             loc = locator.zoek(tekst)
             if loc:
                 self.opslag.locator_toe(van, loc, " ".join(tekst.split()))
@@ -431,7 +441,8 @@ class Chat:
             if self.opslag.al_ontvangen(van, b["nummer"], b["tekst"]):
                 return                                    # herhaling: wel opnieuw bevestigd, niet dubbel tonen
         self._meld("bericht", self.opslag.voeg_toe(richting="in", van=van.upper(), aan="CQ" if cq else b["aan"].upper(),
-                                                  tekst=b["tekst"], nummer=b["nummer"], status="ontvangen"))
+                                                  tekst=b["tekst"], nummer=b["nummer"], status="ontvangen",
+                                                  via=aprs.route(pad, igate)))
 
 
 def open_chat(map_, lees_station, log=print):
