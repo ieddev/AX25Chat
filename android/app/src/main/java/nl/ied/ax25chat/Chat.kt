@@ -9,6 +9,8 @@ import org.json.JSONObject
 data class Bericht(
     val id: Long, val tijd: Double, val richting: String, val van: String, val aan: String,
     val tekst: String, val nummer: String?, val status: String,
+    /** Hoe het bericht binnenkwam: '' (rechtstreeks), 'via PI1APA' of 'via internet (iGate PD0XYZ)'. */
+    val via: String = "",
 ) {
     /** Het gesprek waar dit bericht bij hoort: 'CQ' of de roepnaam van het tegenstation. */
     val gesprek: String get() = if (aan == "CQ") "CQ" else if (richting == "uit") aan else van
@@ -17,6 +19,7 @@ data class Bericht(
         fun van(j: JSONObject) = Bericht(
             j.optLong("id"), j.optDouble("tijd"), j.optString("richting"), j.optString("van"), j.optString("aan"),
             j.optString("tekst"), if (j.isNull("nummer")) null else j.optString("nummer"), j.optString("status"),
+            j.optString("via"),
         )
     }
 }

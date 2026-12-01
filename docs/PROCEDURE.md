@@ -386,6 +386,20 @@ frequentie af (bijv. 144,800 of een van de kanalen 144,850 - 144,950).
 **Digipeaterpad** (tabblad Radio, Station): leeg = alleen rechtstreeks. Vul `WIDE1-1` in om via een
 digipeater verder te komen. Op 144,800 doen de APRS-digipeaters dat; op de andere kanalen meestal niet.
 
+**Hoe kwam een bericht binnen?** Onder een ontvangen bericht staat, naast de tijd, hoe het bij je kwam:
+
+- niets: **rechtstreeks** van het tegenstation;
+- *via PI1APA*: een **digipeater** heeft het herhaald (*via een digipeater* als die zijn roepnaam niet in het pad
+  zette);
+- *via internet (iGate PD0XYZ-10)*: het bericht is via internet (APRS-IS) gestuurd, bijv. vanaf aprs.fi of een
+  APRS-app op een telefoon, en een **iGate** bij jou in de buurt heeft het op 144,800 de lucht in gestuurd. Het
+  bericht staat bij de echte afzender (niet bij het iGate) en AX25Chat bevestigt het aan die afzender; het iGate
+  stuurt die bevestiging weer door naar internet. In de Monitor zie je zo'n bericht zoals het binnenkwam: van het
+  iGate, met `}` ervoor.
+
+Zo kan iemand die niet in de buurt is je toch een APRS-bericht sturen, zolang je op 144,800 luistert en een iGate
+je kan horen. Ook de app toont dit onder het bericht.
+
 ## BBS (connected mode)
 
 Op het tabblad **BBS** maak je verbinding met een bestaande BBS of een ander packetstation, bijvoorbeeld

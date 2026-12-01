@@ -88,6 +88,23 @@ class NepLink:
         return True
 
 
+class TestDerdePartij(unittest.TestCase):
+    def test_derde_partij(self):
+        self.assertEqual(aprs.derde_partij("}PA2INT-7>APDR16,TCPIP,PD0XYZ-10*::PD3PAM-7 :Hoi{3"),
+                         ("PA2INT-7", "APDR16", ["TCPIP", "PD0XYZ-10*"], ":PD3PAM-7 :Hoi{3"))
+        self.assertEqual(aprs.derde_partij(b"}PA1ABC>APRS:=5212.00N/00612.00E>")[3], "=5212.00N/00612.00E>")
+        self.assertIsNone(aprs.derde_partij(":PD3PAM-7 :Hoi"))
+        self.assertIsNone(aprs.derde_partij("}rommel zonder kop"))
+
+    def test_route(self):
+        self.assertEqual(aprs.route([]), "")
+        self.assertEqual(aprs.route(["WIDE1-1", "WIDE2-1"]), "")
+        self.assertEqual(aprs.route(["PI1APA*", "WIDE2-1"]), "via PI1APA")
+        self.assertEqual(aprs.route(["WIDE1*", "WIDE2-1"]), "via een digipeater")
+        self.assertEqual(aprs.route(["TCPIP", "PD0XYZ*"], "PD0XYZ"), "via internet (iGate PD0XYZ)")
+        self.assertEqual(aprs.route(["PI1APA*"], "PD0XYZ"), "via PD0XYZ")
+
+
 class TestStations(unittest.TestCase):
     def setUp(self):
         self.map = tempfile.mkdtemp()

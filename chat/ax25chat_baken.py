@@ -29,6 +29,7 @@ import threading
 import time
 
 import ax25chat_agw as agw
+import ax25chat_aprs as aprs
 import ax25chat_ax25 as ax25
 import ax25chat_radio as radio
 import ax25chat_rig as rig
@@ -118,14 +119,7 @@ def zendtijd(lengte, baud, txdelay_ms):
     return (txdelay_ms or 300) / 1000 + (lengte + 6) * 8 * 1.1 / (baud or 1200) + 0.1 + 0.5
 
 
-def digipeater(pad):
-    """Wie het frame herhaald heeft, uit het pad van de herhaling (bijv. ['PI1APA*', 'WIDE1*', 'WIDE2-1']).
-    '' als er niets herhaald is; 'een digipeater' als die zijn roepnaam niet in het pad zette."""
-    gedaan = [p.rstrip("*") for p in pad if p.endswith("*")]
-    if not gedaan:
-        return ""
-    namen = [p for p in gedaan if not re.match(r"^(WIDE|TRACE|RELAY|TEMP)\d*(-\d+)?$", p)]
-    return namen[-1] if namen else "een digipeater"
+digipeater = aprs.digipeater                     # wie het baken herhaalde
 
 
 def nmea_ok(regel):
