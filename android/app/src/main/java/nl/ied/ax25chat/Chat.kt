@@ -122,6 +122,43 @@ object Chat {
         return lijst + MONITOR
     }
 
+    /** Het nieuwste bericht van elk gesprek (zonder Monitor), nieuwste gesprek eerst; voor de lijst Gesprekken. */
+    @Synchronized
+    fun overzicht(): List<Bericht> = berichten.values.groupBy { it.gesprek }
+        .map { (_, l) -> l.maxByOrNull { it.tijd }!! }.sortedByDescending { it.tijd }
+
+    // ---------------------------------------------------------------- gelezen / ongelezen
+    // Per gesprek onthoudt de app tot welk tijdstip je het gelezen hebt (SharedPreferences, alleen op deze telefoon).
+    private var gezien: JSONObject? = null
+    private var gezienBasis = 0.0          // berichten van vóór de eerste keer openen van deze versie tellen als gelezen
+
+    private fun gezien(ctx: Context): JSONObject {
+        gezien?.let { return it }
+        val p = ctx.getSharedPreferences("ax25chat", Context.MODE_PRIVATE)
+        gezienBasis = p.getFloat("gezien_basis", 0f).toDouble()
+        if (gezienBasis == 0.0) {
+            gezienBasis = System.currentTimeMillis() / 1000.0
+            p.edit().putFloat("gezien_basis", gezienBasis.toFloat()).apply()
+        }
+        return (try { JSONObject(p.getString("gezien", "{}") ?: "{}") } catch (_: Exception) { JSONObject() }).also { gezien = it }
+    }
+
+    /** Ongelezen: een binnengekomen bericht in dit gesprek dat nieuwer is dan wat je er het laatst van zag. */
+    @Synchronized
+    fun ongelezen(ctx: Context, g: String): Boolean {
+        val tot = maxOf(gezien(ctx).optDouble(g, 0.0), gezienBasis)
+        return berichten.values.any { it.gesprek == g && it.richting != "uit" && it.tijd > tot }
+    }
+
+    @Synchronized
+    fun markeerGelezen(ctx: Context, g: String) {
+        val laatste = berichten.values.filter { it.gesprek == g }.maxOfOrNull { it.tijd } ?: return
+        val z = gezien(ctx)
+        if (z.optDouble(g, 0.0) >= laatste) return
+        z.put(g, laatste)
+        ctx.getSharedPreferences("ax25chat", Context.MODE_PRIVATE).edit().putString("gezien", z.toString()).apply()
+    }
+
     @Synchronized
     fun vanGesprek(g: String): List<Bericht> = berichten.values.filter { it.gesprek == g }.sortedBy { it.id }
 

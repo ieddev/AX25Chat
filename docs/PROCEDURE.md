@@ -743,13 +743,29 @@ Alles over de app staat ook in een eigen handleiding om te printen: [AX25Chat-Ap
 
 | Tabblad | Wat |
 |---|---|
-| **Chat** | Gesprekken bovenaan (CQ, per station, Monitor), *+ Nieuw* voor een ander station. Stuur, Stop en Opnieuw werken zoals op de webpagina. Bovenaan zie je of de app verbonden is met de Pi of PC. |
+| **Chat** | Bovenaan vaste knoppen: **CQ**, **Monitor**, het gesprek dat open staat en **Gesprekken (n) ▾** (zie *Gesprekken in de app* hieronder). Stuur, Stop en Opnieuw werken zoals op de webpagina. Bovenaan zie je of de app verbonden is met de Pi of PC. |
 | **Kaart** | De kaart van AX25Chat (zie Kaart hierboven). *Bericht sturen* bij een station opent de chat in de app. |
 | **BBS** | Het tabblad BBS van AX25Chat: keuzelijst, terminal en snelknoppen. |
 | **Frequentie** (knop bovenaan) | Kies een frequentie uit Mijn frequenties (★) of de voorkeuzelijst (2 m, 70 cm, HF); de Pi of PC zet de set erop (met CAT) en Direwolf op de goede snelheid, net als bij Station op de webpagina. Zonder CAT zet je de set zelf goed. Bovenaan, onder je roepnaam, staan de huidige frequentie, mode en snelheid (bijv. *144,925 · FM-D · 1200 Bd*); die wisselen vanzelf mee, ook als je de frequentie op de webpagina verandert. Met een Pi of PC van vóór deze versie staat er alleen de frequentie. |
 | **Instellingen** | Adres van AX25Chat (Pi of PC), meldingen aan of uit, *Weergave* (licht/donker), *GPS van de telefoon*, de webpagina van AX25Chat openen, *Over AX25Chat…*, stoppen. |
 | **Weergave** | Bij Instellingen: **Systeem volgen** (standaard: licht of donker zoals Android is ingesteld), **Licht** of **Donker**. De app wisselt meteen van kleur en blijft op Instellingen staan. De tabbladen Kaart en BBS in de app volgen dezelfde keuze; de kaarttegels zelf blijven licht. Los daarvan kies je op de webpagina in de browser met het rondje rechts in de balk (zie *De webpagina gebruiken*). |
 | **Over AX25Chat** | Knop *Over AX25Chat…* bij Instellingen, of tik bovenin op de naam **AX25Chat**. Je ziet de versie van de app, waarmee hij verbonden is (Pi of PC), de makers, het e-mailadres voor vragen, de link naar GitHub, de licentie (EUPL-1.2) en de onderdelen van anderen (Direwolf, Hamlib, Leaflet, PDOK). Links openen in je mail-app of browser. |
+
+**Gesprekken in de app:** heb je veel stations gewerkt, dan worden het geen rij vol knoppen meer. Bovenaan staan
+altijd dezelfde knoppen: **CQ**, **Monitor**, het station waarmee je nu chat, en **Gesprekken (n) ▾** (n = aantal
+gesprekken). Tik op *Gesprekken* voor de lijst:
+
+- Bovenaan **+ Nieuw gesprek**: vul de roepnaam in (met SSID als die er een heeft, bijv. PA1ABC-9). Je kunt ook
+  meteen een roepnaam typen in het veld *Aan* onderaan.
+- Daaronder elk station, het nieuwste gesprek eerst, met de tijd (of datum) en het laatste bericht (*Jij:* = door
+  jou gestuurd). Tik op een regel om het gesprek te openen.
+- Een rood **●** betekent: er is een bericht binnengekomen dat je nog niet gelezen hebt. Staat er een ● achter
+  *Gesprekken*, dan zit er in de lijst een ongelezen gesprek; achter *CQ* betekent het een nieuwe CQ. Wat je gelezen
+  hebt onthoudt de app op je telefoon (de webpagina houdt dat zelf bij).
+- **✕** achter een station verwijdert het gesprek na een vraag. De berichten worden ook op de Pi of PC gewist (net
+  als *Wissen* in het gesprek), dus ook op de webpagina verdwijnt het gesprek. Een bericht dat nog wacht op
+  bevestiging blijft staan tot het bevestigd of gestopt is.
+- Komt er een bericht van een station dat niet in de lijst staat, dan verschijnt het gesprek vanzelf weer.
 
 **GPS van de telefoon voor het baken:**
 
