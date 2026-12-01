@@ -174,5 +174,70 @@ class TestWindowsNiveau(unittest.TestCase):
         self.assertEqual(radio.advies_niveau(15)[0], "let")
 
 
+
+# Een FT-991A op Windows 11 (zoeklog 30-11): Windows gaf voor de CP2105-poorten en de microfoon geen USB-ouder.
+FT991A = [
+    {"klasse": "AudioEndpoint", "naam": "Luidsprekers (3- USB Audio CODEC )", "id": "SWD\\MMDEVAPI\\{0.0.0.00000000}.{BD}",
+     "usb": "USB\\VID_08BB&PID_29B3\\7&2d2f6eb9&0&2", "pad": "PCIROOT(0)#PCI(1A00)#USBROOT(0)#USB(1)#USB(2)#USB(2)"},
+    {"klasse": "Ports", "naam": "Silicon Labs Dual CP210x USB to UART Bridge: Enhanced COM Port (COM3)",
+     "id": "USB\\VID_10C4&PID_EA70&MI_00\\8&38DE0271&0&0000", "usb": "", "pad": ""},
+    {"klasse": "Ports", "naam": "Silicon Labs Dual CP210x USB to UART Bridge: Standard COM Port (COM4)",
+     "id": "USB\\VID_10C4&PID_EA70&MI_01\\8&38DE0271&0&0001", "usb": "", "pad": ""},
+    {"klasse": "Ports", "naam": "Communicatiepoort (COM1)", "id": "ACPI\\PNP0501\\1", "usb": "", "pad": ""},
+    {"klasse": "AudioEndpoint", "naam": "Microfoon (3- USB Audio CODEC )", "id": "SWD\\MMDEVAPI\\{0.0.1.00000000}.{6A}",
+     "usb": "", "pad": ""},
+    {"klasse": "AudioEndpoint", "naam": "Digitale uitvoer (High Definition Audio Device)",
+     "id": "SWD\\MMDEVAPI\\{0.0.0.00000000}.{96}", "usb": "", "pad": ""},
+]
+
+
+class TestFT991AZonderOuder(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        cls.json = os.path.join(tempfile.mkdtemp(prefix="ax25chat-win-"), "pnp.json")
+        with open(cls.json, "w", encoding="utf-8") as f:
+            json.dump(FT991A, f)
+        os.environ["AX25CHAT_WIN_USB_JSON"] = cls.json
+        import ax25chat_usb
+        cls.usb = importlib.reload(ax25chat_usb)
+
+    @classmethod
+    def tearDownClass(cls):
+        os.environ.pop("AX25CHAT_WIN_USB_JSON", None)
+        importlib.reload(cls.usb)
+
+    def test_een_yaesu_met_geluid(self):
+        groepen = self.usb.inventaris()
+        self.assertEqual(len(groepen), 1)
+        g = groepen[0]
+        self.assertEqual(g["soort"], "yaesu")
+        self.assertEqual(dict(g["poorten"]), {"COM3": "yaesu", "COM4": "ptt"})   # COM1 (ACPI) niet
+        self.assertEqual(g["kaart"], "3- USB Audio CODEC")
+        self.assertTrue(g.get("gegokt"))
+
+    def test_cat_op_enhanced_ptt_op_standard(self):
+        g = self.usb.inventaris()[0]
+        self.assertEqual([p for p, _ in self.usb.cat_poorten(g)], ["COM3"])
+        self.assertEqual(self.usb.ptt_poort(g), "COM4")
+        import ax25chat_rig as rig
+        self.assertIn(1035, rig.kandidaten(self.usb.naam("COM3"), "yaesu"))       # FT-991/991A wordt geprobeerd
+        self.assertEqual(rig.kandidaten(self.usb.naam("COM4"), "ptt"), [])
+
+    def test_microfoon_toch_gevonden(self):
+        self.usb.inventaris()
+        self.assertEqual(self.usb.win_adevice("3- USB Audio CODEC"),
+                         'ADEVICE "Microfoon (3- USB Audio CODEC )" "Luidsprekers (3- USB Audio CODE"')   # max. 31 tekens
+
+    def test_voorstel_met_cat(self):
+        import ax25chat_radio as radio
+        os.environ["AX25CHAT_DW_HAMLIB"] = "1"
+        try:
+            v = radio.voorstellen(self.usb.inventaris(), [("COM3", 1035, 4800, 144800000)])
+        finally:
+            os.environ.pop("AX25CHAT_DW_HAMLIB", None)
+        self.assertEqual(len(v), 1)
+        self.assertEqual((v[0]["cat_poort"], v[0]["ptt_methode"], v[0]["geluidskaart"]), ("COM3", "CAT", "3- USB Audio CODEC"))
+        self.assertIn("enige USB-geluidskaart", v[0]["_uitleg"])
+
 if __name__ == "__main__":
     unittest.main()

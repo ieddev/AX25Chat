@@ -36,6 +36,7 @@ en een tweede ontvanger op dezelfde frequentie.
 | B8 | Zoeklog | Na B7: Radio → Zoek mijn set → *Zoeklog* | Staat open; USB-apparaten, elke CAT-poging met het antwoord van Hamlib | ☐ |
 | B9 | Zoeklog delen | Kopiëren, Opslaan en Mailen naar de maker (Pi via telefoon, Linux- en Windows-venster) | Klembord gevuld, `zoeklog.txt` bewaard, mailprogramma opent met ieddev@gmail.com | ☐ |
 | B10 | FT-991 / FT-991A | Zoek mijn set (CAT RATE 4800, CAT RTS ON) | "Yaesu FT-991 / FT-991A", CAT op de Enhanced COM Port, niet op de Standard COM Port | ☐ |
+| B11 | FT-991A op Windows (win-v0.15) | Zoek mijn set; JTDX/WSJT-X dicht | Zoeklog: COM-poorten met USB-pad (of *hub onbekend*), CAT-pogingen op de Enhanced COM Port, voorstel met de USB Audio CODEC | ☐ |
 
 ## C. Frequentie en CAT
 

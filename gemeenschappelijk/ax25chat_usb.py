@@ -165,7 +165,13 @@ def inventaris():
                         "poorten": [(p, soort_poort(p, tekst)) for p in eigen]})
     for p, pa in poorten:
         if p not in gebruikt:
-            groepen.append({"hub": hub(pa), "kaart": "", "kaart_tekst": "", "poorten": [(p, soort_poort(p))]})
+            h = hub(pa)
+            zelfde = next((g for g in groepen if h and g["hub"] == h and not g["kaart"]), None)
+            if zelfde:                                    # meer poorten aan één hubje zonder geluidskaart
+                zelfde["poorten"].append((p, soort_poort(p)))
+            else:
+                groepen.append({"hub": h, "kaart": "", "kaart_tekst": "", "poorten": [(p, soort_poort(p))]})
+    _koppel_onbekend(groepen)
     for g in groepen:
         soorten = [s for _, s in g["poorten"]]
         g["soort"] = next((s for s in ("icom", "yaesu", "digirig") if s in soorten),
@@ -176,6 +182,19 @@ def inventaris():
     return groepen
 
 
+def _koppel_onbekend(groepen):
+    """Windows gaf van een USB-poort niet aan welk hubje hij hangt (zie _nagemaakt_pad). Is er dan precies één
+    USB-geluidskaart zonder poorten, en precies één groep poorten zonder geluidskaart, dan horen die vrijwel zeker
+    bij dezelfde set (FT-991A: CP2105 + USB Audio CODEC). Ze worden samengevoegd, met 'gegokt' erbij."""
+    zonder_kaart = [g for g in groepen if not g["kaart"] and g["poorten"]]
+    alleen_kaart = [g for g in groepen if g["kaart"] and not g["poorten"]]
+    if len(zonder_kaart) == 1 and len(alleen_kaart) == 1 and zonder_kaart[0]["hub"].startswith(ONBEKEND + "#"):
+        p, k = zonder_kaart[0], alleen_kaart[0]
+        p.update(kaart=k["kaart"], kaart_tekst=k["kaart_tekst"], gegokt=True)
+        p["poorten"] = [(pad, soort_poort(pad, k["kaart_tekst"])) for pad, _ in p["poorten"]]
+        groepen.remove(k)
+
+
 # ---------------------------------------------------------------------------
 # Windows
 # ---------------------------------------------------------------------------
@@ -184,6 +203,8 @@ def inventaris():
 # USB-pad, bijv. PCIROOT(0)#PCI(1400)#USBROOT(0)#USB(3)#USB(2). Alles in één keer, als JSON.
 # Snel: de ouders worden per niveau in één keer opgevraagd (niet per apparaat), want elke Get-PnpDeviceProperty
 # kost op Windows een flinke fractie van een seconde. Met veel apparaten duurde het per apparaat soms minuten.
+# Wat de bulkvraag niet beantwoordt, wordt daarna wel los gevraagd: bij een FT-991A (Windows 11) kwam er voor de
+# CP210x-poorten (USB\VID_10C4&PID_EA70&MI_00) en de microfoon geen ouder terug, waardoor ze 'niet via USB' leken.
 PS_SCRIPT = r"""
 $ErrorActionPreference = 'SilentlyContinue'
 $usbpat = '^USB\\VID_[0-9A-F]{4}&PID_[0-9A-F]{4}\\'
@@ -191,8 +212,14 @@ $dev = @(Get-PnpDevice -PresentOnly -Class AudioEndpoint, Ports)
 $ouder = @{}
 $todo = @($dev | ForEach-Object { [string]$_.InstanceId } | Where-Object { $_ -notmatch $usbpat })
 for ($i = 0; $i -lt 8 -and $todo.Count -gt 0; $i++) {
+  $antw = @(Get-PnpDeviceProperty -InstanceId $todo -KeyName DEVPKEY_Device_Parent)
+  $gehad = @{}
+  foreach ($p in $antw) { $gehad[[string]$p.InstanceId] = 1 }
+  foreach ($t in $todo) {      # niet beantwoord in de bulkvraag: los opnieuw (FT-991A: CP210x met MI_00/MI_01)
+    if (-not $gehad.ContainsKey($t)) { $antw += @(Get-PnpDeviceProperty -InstanceId $t -KeyName DEVPKEY_Device_Parent) }
+  }
   $volgende = @()
-  foreach ($p in @(Get-PnpDeviceProperty -InstanceId $todo -KeyName DEVPKEY_Device_Parent)) {
+  foreach ($p in $antw) {
     $o = [string]$p.Data
     $ouder[[string]$p.InstanceId] = $o
     if ($o -and $o -notmatch $usbpat -and -not $ouder.ContainsKey($o)) { $volgende += $o }
@@ -210,6 +237,13 @@ $ids = @($usb.Values | Where-Object { $_ } | Select-Object -Unique)
 if ($ids.Count -gt 0) {
   foreach ($p in @(Get-PnpDeviceProperty -InstanceId $ids -KeyName DEVPKEY_Device_LocationPaths)) {
     $pad[[string]$p.InstanceId] = [string]($p.Data | Select-Object -First 1)
+  }
+  foreach ($i in $ids) {
+    if (-not $pad.ContainsKey($i)) {
+      foreach ($p in @(Get-PnpDeviceProperty -InstanceId $i -KeyName DEVPKEY_Device_LocationPaths)) {
+        $pad[[string]$p.InstanceId] = [string]($p.Data | Select-Object -First 1)
+      }
+    }
   }
 }
 $uit = @()
@@ -265,10 +299,15 @@ def _windows_ps():
     return data
 
 
+ONBEKEND = "onbekend"     # begin van een nagemaakt pad als Windows het echte niet gaf (zie _windows)
+
+
 def win_hub(pad):
     """Het hubje boven een USB-pad, of '' als het apparaat direct aan de PC hangt (net als hub_van op Linux)."""
     if "#" not in (pad or ""):
         return ""
+    if pad.startswith(ONBEKEND + "#"):
+        return pad.rsplit("#", 1)[0]
     ouder = pad.rsplit("#", 1)[0]
     return ouder if ouder.rsplit("#", 1)[-1].startswith("USB(") else ""
 
@@ -300,21 +339,48 @@ def _windows(vers=False):
     ruw = _windows_ruw(vers)
     _NAMEN.clear()
     _WIN_KAARTEN.clear()
+    los = []                                                # geluid zonder bekende USB-ouder
     for x in ruw:
-        if not x.get("usb"):
-            continue                                        # niet via USB (ingebouwde geluidskaart, COM1)
         if x.get("klasse") == "Ports":
             m = re.search(r"\((COM\d+)\)", x.get("naam", ""))
-            if m:
-                _NAMEN[m.group(1)] = _byid_naam(x, x["usb"])
-                poorten.append((m.group(1), x.get("pad", "")))
+            usb_id, pad = x.get("usb", ""), x.get("pad", "")
+            if not usb_id and _win_usb_id(x.get("id", "")):
+                # Windows gaf de USB-ouder niet, maar de poort is wél USB (FT-991A: USB\VID_10C4&PID_EA70&MI_00\8&..&0000).
+                # Niet overslaan: CAT erop proberen. De twee poorten van één chip horen bij elkaar (zelfde voorvoegsel).
+                usb_id, pad = x["id"], _nagemaakt_pad(x["id"])
+            if m and usb_id:
+                _NAMEN[m.group(1)] = _byid_naam(x, usb_id)
+                poorten.append((m.group(1), pad))
         elif x.get("klasse") == "AudioEndpoint":
+            if not x.get("usb"):
+                los.append(x)
+                continue                                    # niet via USB (ingebouwde geluidskaart)
             kid = _tussen_haakjes(x.get("naam"))
-            richting = "in" if re.search(r"\{0\.0\.1\.", x.get("id", "")) else "uit"
             kaarten.setdefault(x["usb"], {"id": kid, "pad": x.get("pad", "")})
-            _WIN_KAARTEN.setdefault(kid, {})[richting] = x.get("naam", "")
+            _WIN_KAARTEN.setdefault(kid, {})[_richting(x)] = x.get("naam", "")
+    for x in los:                                           # bijv. de microfoon van een USB-kaart waarvan alleen
+        kid = _tussen_haakjes(x.get("naam"))                # de luidspreker een ouder kreeg: zelfde naam = zelfde kaart
+        if kid in _WIN_KAARTEN:
+            _WIN_KAARTEN[kid].setdefault(_richting(x), x.get("naam", ""))
     lijst = [(i, k["id"], k["id"], k["pad"]) for i, k in enumerate(kaarten.values())]
     return lijst, sorted(poorten, key=lambda p: int(p[0][3:])), win_hub
+
+
+def _richting(x):
+    return "in" if re.search(r"\{0\.0\.1\.", x.get("id", "")) else "uit"
+
+
+def _win_usb_id(instance_id):
+    """Is dit (aan de InstanceId te zien) een USB-apparaat? USB\\VID_..., FTDIBUS\\VID_... ja; ACPI\\PNP0501 (COM1) nee."""
+    return bool(re.match(r"^(USB|FTDIBUS)\\.*VID_[0-9A-F]{4}", instance_id or "", re.I))
+
+
+def _nagemaakt_pad(instance_id):
+    """Een pad voor een USB-poort waarvan Windows het echte pad niet gaf. De interfaces van één chip delen het begin
+    van hun laatste deel (8&38DE0271&0&0000 en 8&38DE0271&0&0001), zodat ze in één groep komen."""
+    laatste = instance_id.split("\\")[-1]
+    samen = laatste.rsplit("&", 1)[0] if re.search(r"&MI_\d\d", instance_id, re.I) and "&" in laatste else laatste
+    return f"{ONBEKEND}#USB({samen})#USB({laatste})"
 
 
 def win_adevice(kaart):

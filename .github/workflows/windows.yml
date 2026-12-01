@@ -80,6 +80,16 @@ jobs:
           print(len(data), "apparaten:", json.dumps(data, indent=1)[:3000])
           PY
 
+      - name: Ouders in één keer of los opvragen (diagnose, FT-991A-zoeklog 30-11)
+        shell: powershell
+        run: |
+          $ids = @(Get-PnpDevice -PresentOnly | Where-Object { $_.InstanceId -notmatch '^USB\\VID' } |
+                   Select-Object -First 15 | ForEach-Object { [string]$_.InstanceId })
+          $bulk = @(Get-PnpDeviceProperty -InstanceId $ids -KeyName DEVPKEY_Device_Parent -ErrorAction SilentlyContinue)
+          $los = 0
+          foreach ($i in $ids) { if (Get-PnpDeviceProperty -InstanceId $i -KeyName DEVPKEY_Device_Parent -ErrorAction SilentlyContinue) { $los++ } }
+          "gevraagd: $($ids.Count), antwoorden in een keer: $($bulk.Count), los: $los"
+
       - name: Python-pakketten
         run: python -m pip install --upgrade pip pyinstaller pywebview pillow
 
