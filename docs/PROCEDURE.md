@@ -897,7 +897,8 @@ Wat anders is dan op de Pi:
   starten en daarna eens per dag, zolang hij draait. Is er een nieuwe, dan staat er midden in de blauwe balk
   **Nieuwe versie beschikbaar · Bijwerken**, tussen je roepnaam en de frequentie in. Is het venster of scherm te smal
   (telefoon, klein venster), dan komt de melding als lichte strook onder de balk, zodat hij nooit over de frequentie
-  valt. Tik erop: je komt bij *Bijwerken* op het tabblad Status, waar de
+  valt. De melding verschijnt vanzelf, ook als de pagina al openstaat: een paar seconden na het starten, zonder
+  verversen. Tik erop: je komt bij *Bijwerken* op het tabblad Status, waar de
   wijzigingen staan en de knop **Nu bijwerken**. AX25Chat werkt nooit vanzelf bij; dat doe jij. Zonder internet
   gebeurt er niets en zie je ook geen foutmelding. (Linux kijkt met `git fetch` naar GitHub; Windows kijkt naar de
   nieuwste release `win-v…`.)

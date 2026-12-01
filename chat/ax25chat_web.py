@@ -199,6 +199,12 @@ PAGINA_JS = """(function () {
     bron.addEventListener('open', function () {           // na een onderbreking: misschien iets gemist
       fetch('/api/frequenties').then(function (r) { return r.json(); }).then(zetStand).catch(function () {});
     });
+    // Nieuwe versie gevonden terwijl de pagina al openstaat: melding meteen in de balk zetten
+    bron.addEventListener('nieuweversie', function (ev) {
+      var d = JSON.parse(ev.data);
+      if (!d.html || document.querySelector('header a.nieuwversie')) return;
+      stand.insertAdjacentHTML('beforebegin', d.html);
+    });
   }
   var begin = Date.now();
   document.querySelectorAll('[data-deel]').forEach(function (el) {
@@ -1053,6 +1059,7 @@ def main(argv=None):
               "".join(f"  (telefoon/app: {ip}:{args.poort})" for ip in ([] if systeem.IS_PI else telefoon.adressen())),
               flush=True)
     if not systeem.IS_PI:
+        pcbijwerken.BIJ_NIEUW.append(lambda h: CHAT._meld("nieuweversie", {"html": h}))   # live in de balk
         pcbijwerken.start_automatisch()          # bovenin melden als er een nieuwe versie is
     if KLAAR:
         KLAAR(f"http://localhost:{args.poort}/")
