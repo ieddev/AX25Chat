@@ -33,6 +33,7 @@ from urllib.parse import parse_qs, quote, urlparse
 import queue
 
 import ax25chat_baken as baken
+import ax25chat_tekstbaken as tekstbaken
 import ax25chat_bbs as bbs
 import ax25chat_bbspagina as bbspagina
 import ax25chat_bijwerken as bijwerken
@@ -63,6 +64,7 @@ TELEFOON_FOUT = ""                         # PC: waarom Bereikbaar vanaf telefoo
 CHAT = None                                # ax25chat_chat.Chat, gestart in main()
 BBS = None                                 # ax25chat_bbs.Sessie (connected mode), gestart in main()
 BAKEN = None                               # ax25chat_baken.Baken (APRS-positie), gestart in main()
+TEKSTBAKEN = None                          # ax25chat_tekstbaken.TekstBaken (ID-baken), gestart in main()
 
 CSS = """
 :root{--bg:#f6f7f9;--kaart:#fff;--tekst:#1b1f24;--zacht:#5b6470;--lijn:#dde1e6;--rood:#b3261e;--rood-z:#fbe9e7;
@@ -134,6 +136,7 @@ white-space:nowrap;vertical-align:top}table.over td{padding:3px 0}ul.over{margin
 PAGINAS = [("chat", "Chat"), ("bbs", "BBS"), ("kaart", "Kaart"), ("radio", "Radio"), ("status", "Status")]
 # Dropdownmenu's in de balk: (id van het segment, naam, ingesprongen onder Set)
 MENU = {"radio": [("station", "Station", 0), ("frequenties", "Mijn frequenties", 0), ("baken", "APRS-baken", 0),
+                  ("tekstbaken", "Tekstbaken", 0),
                   ("kaarten", "Kaart", 0), ("set", "Set", 0), ("zoek", "Zoek mijn set", 1), ("sets", "Mijn sets", 1),
                   ("luister", "Luistertest", 1), ("test", "Testuitzending", 1), ("handmatig", "Handmatig instellen", 1)],
         "status": [("diensten", "Diensten", 0), ("hotspot", "Wifi-hotspot", 0), ("bijwerken", "Bijwerken", 0),
@@ -934,6 +937,15 @@ class Handler(BaseHTTPRequestHandler):
                 melding = ("Baken verzonden: " + info) if info else BAKEN.stand
                 return self._terug("/radio", ("ok:" if info else "fout:") + melding, "baken")
             return self._terug("/radio", "ok:" + melding, "baken")
+        if pad == "tekstbaken":
+            fouten, melding = tekstbaken.verwerk(f)
+            if fouten:
+                return self._terug("/radio", "fout:" + "; ".join(fouten), "tekstbaken")
+            if f.get("actie") == "nu" and TEKSTBAKEN:
+                info = TEKSTBAKEN.nu()
+                return self._terug("/radio", ("ok:Tekstbaken verzonden: " + info) if info else ("fout:" + TEKSTBAKEN.stand),
+                                   "tekstbaken")
+            return self._terug("/radio", "ok:" + melding, "tekstbaken")
         if pad == "kaartbron":
             fout = kaart.zet_kaartbron(f.get("kaartbron", ""))
             return self._terug("/radio", ("fout:" + fout) if fout else "ok:Opgeslagen. Open het tabblad Kaart om het te zien.",
@@ -1116,6 +1128,10 @@ def main(argv=None):
     BAKEN = baken.Baken(CHAT, log=lambda t: print(t, flush=True),
                         verbonden=lambda: BBS.tegen if BBS.stand != "verbroken" else "")
     radio.NA_EIGEN.append(lambda verborgen: baken.html(verborgen, BAKEN))
+    global TEKSTBAKEN
+    TEKSTBAKEN = tekstbaken.TekstBaken(CHAT, BAKEN, log=lambda t: print(t, flush=True),
+                                       verbonden=lambda: BBS.tegen if BBS.stand != "verbroken" else "")
+    radio.NA_EIGEN.append(lambda verborgen: tekstbaken.html(verborgen, TEKSTBAKEN))
     radio.NA_EIGEN.append(lambda verborgen: kaart.html_beheer(verborgen, _vaste_positie()))
     SERVER, LOKAAL = _maak_server()
     if LOKAAL:

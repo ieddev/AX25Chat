@@ -704,6 +704,44 @@ dan haalt AX25Chat het weg (ook bij een BBS-roepnaam). Dat is nodig, want Direwo
 letterlijk: verbond je als PD3PAM-0, dan herkende hij de UA van de node (gericht aan PD3PAM) niet als antwoord
 en bleef hij SABM sturen tot *Failed to connect after 10 tries*.
 
+## Tekstbaken (laten zien dat je er bent)
+
+In de Monitor zie je nodes en BBS'en regelmatig een regel tekst sturen, bijvoorbeeld
+`PD5A-12>ID:PD5A VAN UIT APELDOORN`. Dat is een **ID-baken**: een kort UI-frame dat om de zoveel minuten (vaak
+elke 10 tot 30 minuten) automatisch de lucht in gaat, zodat wie op die frequentie luistert ziet dat het station
+er is. Met het **tekstbaken** doet AX25Chat dat ook voor jou, los van het APRS-baken (dat je positie op 144,800
+zendt). Je vindt het op het tabblad **Radio**, onder het APRS-baken (in het menu Radio: **Tekstbaken**).
+
+- **Tekstbaken aan**: aan of uit. **Nu zenden** zendt er meteen een, ook als het uit staat (handig om te testen).
+- **Tekst**: hoogstens 80 tekens, alleen gewone letters, cijfers en leestekens (geen é, ë of emoji: niet elke
+  packetterminal kan die lezen). Leeg = *PD3PAM - chat via AX25Chat* (met jouw roepnaam). Bijvoorbeeld:
+  *PD3PAM mobiel bij Deventer, chat via AX25Chat* of *PD3PAM QRV 144,925 - stuur gerust een bericht*.
+- **Frequentie**: **Waar Station staat** (standaard) zendt op de frequentie waar je op dat moment werkt. Of kies
+  een vaste frequentie uit de lijst (voorkeuzelijst en Mijn frequenties), bijv. 144,925. Staat Station op een
+  andere frequentie, dan zet AX25Chat de set even naar de gekozen frequentie, zendt, en zet hem terug (net als
+  het APRS-baken). Dat kan alleen met CAT en als op beide frequenties dezelfde snelheid gebruikt wordt (bijv.
+  allebei 1200 baud). Anders wacht het tekstbaken tot Station op de gekozen frequentie staat; dat staat dan in de
+  melding boven het formulier. CB-kanalen staan niet in de lijst: daar zendt AX25Chat nooit.
+- **Hoe vaak**: elke 10, 15, 20, 30 (standaard), 45, 60 of 120 minuten. Het kanaal is van iedereen: elke
+  30 minuten is ruim genoeg. Vaker dan elke 10 minuten kan niet.
+- **Pad**: meestal leeg (alleen rechtstreeks). Wil je dat een digipeater of node het herhaalt, vul dan de
+  roepnaam in (hoogstens twee, bijv. `PD4R-12`). Gebruik geen WIDE-pad: dat is voor APRS op 144,800.
+
+Zo gaat het de lucht in: **afzender** is je roepnaam zoals bij BBS en node (dus zonder de APRS-SSID, bijv.
+PD3PAM en niet PD3PAM-9), **bestemming** is `ID`, net als bij de nodes. Wie in een terminal of in AX25Chat
+monitort, ziet dus `PD3PAM>ID:PD3PAM mobiel bij Deventer, chat via AX25Chat`. In je eigen Monitor verschijnt de
+regel ook, en onder het formulier staat **Laatste om ...** met tijd en frequentie.
+
+Goed om te weten:
+
+- Tijdens een **BBS- of nodeverbinding** (tabblad BBS) pauzeert het tekstbaken; na het verbreken gaat het verder.
+- Het tekstbaken en het APRS-baken zenden **nooit tegelijk**. Is het APRS-baken net bezig, dan wacht het
+  tekstbaken een paar seconden. Zolang de set even op een andere frequentie staat, wachten chatberichten.
+- Na het aanzetten zendt het eerste tekstbaken binnen een minuut (na het opstarten van AX25Chat na ongeveer 40
+  seconden); daarna volgens *Hoe vaak*.
+- Antwoordt iemand niet op je tekstbaken? Een ID-baken is alleen een melding, geen oproep. Wil je contact, roep
+  dan CQ (tabblad Chat) of stuur een bericht.
+
 ## Kaart (gehoorde stations)
 
 Op het tabblad **Kaart** zie je de stations die je Pi hoort met een APRS-positie: mobiele stations, digipeaters,

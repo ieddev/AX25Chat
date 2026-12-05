@@ -96,7 +96,7 @@ def _lees(pad):
         return None
 
 
-TIJDELIJK = None        # Hz: de set staat even ergens anders (het APRS-baken op 144,800 of 10,1476); de bewaker volgt dat
+TIJDELIJK = None        # Hz: de set staat even ergens anders (APRS-baken op 144,800/10,1476, of het tekstbaken); de bewaker volgt dat
 
 
 def doelfrequentie():
@@ -366,8 +366,9 @@ def doelmode(r, doel=None):
     """De mode waarin de set moet staan: die van de frequentie (Mijn frequenties of voorkeuzelijst), anders de keuze bij
     Station, anders automatisch op basis van de frequentie. Met doel: de mode bij die frequentie (0 = zelf ingesteld)."""
     if doel is None:
-        if TIJDELIJK:
-            return "PKTUSB" if is_hf(TIJDELIJK) else "PKTFM"
+        if TIJDELIJK:                         # uitstapje van een baken: de mode van die frequentie, anders data
+            x = instelling(TIJDELIJK)
+            return x["mode"] if x and x["mode"] else ("PKTUSB" if is_hf(TIJDELIJK) else "PKTFM")
         doel = doelfrequentie()
     x = instelling(doel) if doel else None
     if x and x["mode"]:
