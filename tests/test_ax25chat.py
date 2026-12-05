@@ -402,7 +402,7 @@ class TestWebpagina(unittest.TestCase):
         import ax25chat_web as web
         tekst = radio.html_radio("<input type=hidden name=csrf value=x>")
         for i, _, _ in web.MENU["radio"]:
-            if i not in ("baken", "kaarten"):             # die voegt de webserver zelf toe
+            if i not in ("baken", "tekstbaken", "kaarten"):   # die voegt de webserver zelf toe
                 self.assertIn(f'id="{i}"', tekst.replace("id='set'", 'id="set"'))
         self.assertIn("data-deel='gehoord'", tekst)
         self.assertIn('<option value="115200" >115200 baud</option>', tekst)     # CAT-snelheid bij Handmatig instellen

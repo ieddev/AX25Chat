@@ -42,6 +42,10 @@ de hand in: daarmee kun je het baken niet naast het chatten aanzetten. Het baken
 op 144,800 zet en bij Station ook 144,800 kiest (je chat dan ook op 144,800). Zie
 [docs/PROCEDURE.md](docs/PROCEDURE.md#aprs-baken-je-positie-op-de-kaart).
 
+**Tekstbaken:** naast het APRS-baken kan AX25Chat om de zoveel minuten een korte tekst zenden, zoals nodes en BBS'en
+doen (bijv. `PD3PAM>ID:PD3PAM mobiel bij Deventer`), op de frequentie van Station of een vaste frequentie zoals
+144,925. Zie [docs/PROCEDURE.md](docs/PROCEDURE.md#tekstbaken-laten-zien-dat-je-er-bent).
+
 ## Frequenties
 
 Bij **Station** (tabblad Radio) kies je de frequentie uit een vaste **voorkeuzelijst** met bekende

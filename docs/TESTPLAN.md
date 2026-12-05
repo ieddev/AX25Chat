@@ -144,6 +144,17 @@ TNC of via geluid), of een set met APRS-berichten. Spreek een frequentie af.
 | H12 | Wachten tot Direwolf zendt | IC-9700 met CAT, Station 144,925, baken 2 m met pad; Nu een baken zenden | Set gaat naar 144,800, zendt, gaat pas daarna terug; bij Laatste baken *Door Direwolf gezonden om …* | ☐ |
 | H13 | Digipeater gehoord | Als H12, binnen bereik van een digipeater | *herhaald door* (roepnaam digipeater); binnen een minuut op aprs.fi | ☐ |
 
+## H2. Tekstbaken
+
+| # | Test | Stappen | Verwacht | ✓ |
+|---|------|---------|----------|---|
+| T1 | Op de eigen frequentie | Station 144,925; Radio → Tekstbaken: tekst invullen, frequentie *Waar Station staat*, opslaan; Nu zenden | Melding *Tekstbaken verzonden*; in de Monitor `PD3PAM>ID:...`; een tweede station (of PD4R) ziet de regel | ☐ |
+| T2 | Interval | Tekstbaken aan, elke 10 minuten, half uur laten staan | Drie tekstbakens, niet vaker; melding *het volgende om ongeveer ...* | ☐ |
+| T3 | Even naar een andere frequentie | IC-9700 met CAT, Station 144,900, tekstbaken op 144,925; Nu zenden | Set gaat naar 144,925, zendt, en gaat terug naar 144,900 | ☐ |
+| T4 | Andere snelheid of geen CAT | Station 438,175 (9600) met tekstbaken op 144,925; of een set zonder CAT | Melding *Wacht: ... baud* resp. *geen CAT*; er wordt niets gezonden | ☐ |
+| T5 | BBS-verbinding | Verbinden met PD4R-12 terwijl het tekstbaken aan staat | Melding *Gepauzeerd*; na verbreken weer *Tekstbaken staat aan* | ☐ |
+| T6 | Samen met het APRS-baken | Beide bakens aan, beide Nu zenden kort na elkaar | Ze zenden na elkaar, nooit tegelijk; de set komt steeds terug op Station | ☐ |
+
 ## I. Kaart
 
 | # | Wat | Hoe | Verwacht | OK |
