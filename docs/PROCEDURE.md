@@ -168,7 +168,7 @@ Haal je een frequentie weg die nu bij Station gekozen is, dan meldt Station dat 
 ### De webpagina gebruiken: menu, meldingen en laden
 
 - **Menu**: tik in de balk op **Radio** of **Status**. Er klapt een lijstje open met de onderdelen van die pagina
-  (Radio: Station, Mijn frequenties, APRS-baken, Kaart, Set met daaronder Zoek mijn set, Mijn sets,
+  (Radio: Station, Mijn frequenties, APRS-baken, Tekstbaken, Kaart, Set met daaronder Zoek mijn set, Mijn sets,
   Luistertest, Testuitzending en Handmatig instellen; Status: Diensten, Wifi-hotspot, Bijwerken, Log van Direwolf,
   Raspberry Pi). Tik op een onderdeel en de pagina springt er meteen naartoe. Tik ergens anders of druk op Esc om
   het lijstje te sluiten. Dit werkt op de PC en op de telefoon (op de telefoon is het lijstje schermbreed).
