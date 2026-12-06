@@ -59,6 +59,7 @@ OVERSCHAKEL_SEC = 1.5                            # na het wisselen van frequenti
 ZEND_SEC = 6                                     # zonder melding van Direwolf (geen AGW-poort): zo lang op 144,800 blijven
 ZEND_SEC_HF = 15                                 # idem op HF: 300 baud is traag (een baken duurt al 3-4 s)
 MAX_ZEND_SEC = 65                                # Direwolf geeft het na 60 s bezet kanaal op en gooit het frame weg
+TERUG_POGINGEN = 10                              # na het uitstapje: zo vaak (1-2 s ertussen) proberen terug te zetten
 ECHO_SEC = 5                                     # na het zenden zo lang luisteren of een digipeater het herhaalt
 ECHO_GELDIG = 60                                 # een herhaling die later binnenkomt telt niet meer
 GPS_VERS = 30                                    # een GPS-positie ouder dan 30 s telt niet
@@ -525,17 +526,46 @@ class Baken:
         finally:
             rig.TIJDELIJK = None
             try:
-                if terug_hz:
-                    rig.zet_set(r)
-                elif voor.get("frequentie"):                     # Station: zelf ingesteld, maar wel CAT
-                    rig.opdracht(f"F {voor['frequentie']}")
-                    if voor.get("mode"):
-                        rig.zet_mode(r, rig._FAMILIE.get(voor["mode"], voor["mode"]))
+                self.terugzetten(r, terug_hz, voor, doel)
+            except Exception as fout:                  # nooit de chat op pauze laten staan
+                self.log(f"[-] Set terugzetten na het uitstapje: {fout}")
             finally:
                 self.chat.gepauzeerd = False
                 self.weg = False
                 if hasattr(self.chat, "wek"):
                     self.chat.wek.set()                              # wachtende chatberichten nu versturen
+
+    def terugzetten(self, r, terug_hz, voor, doel):
+        """Na het uitstapje de set terug naar Station (of waar hij stond). Blijft het even proberen: vlak na het
+        zenden kan de PTT nog aan staan (Direwolf laat hem via CAT los, dat duurt even), en dan weigert zet_set.
+        Zo bleef een FT-991A op 144,800 staan. Controleert daarna of de set echt terug is."""
+        naar = terug_hz or voor.get("frequentie")
+        if not naar:
+            return
+        fout = ""
+        for _ in range(TERUG_POGINGEN):
+            if terug_hz:
+                meld = rig.zet_set(r)
+            else:                                              # Station: zelf ingesteld, maar wel CAT
+                ok, uit = rig.opdracht(f"F {voor['frequentie']}")
+                meld = [] if ok else ["Frequentie zetten lukte niet: " + " ".join(uit)]
+                if ok and voor.get("mode"):
+                    rig.zet_mode(r, rig._FAMILIE.get(voor["mode"], voor["mode"]))
+            zendt = any("zendt nu" in m for m in meld)
+            mis = [m for m in meld if m.startswith("Frequentie zetten lukte niet") or "zendt nu" in m]
+            if not mis:
+                st = rig.status()
+                if "fout" in st or abs(st["frequentie"] - naar) <= 100:
+                    if fout:
+                        rig.log(f"Na het baken terug naar {rig.mhz(naar)} (na: {fout})")
+                    return
+                fout = f"set stond nog op {rig.mhz(st['frequentie'])}"
+            else:
+                fout = "; ".join(mis)
+            self.wacht(1 if zendt else 2)
+        tekst = f"Na het baken lukte terugzetten van {rig.mhz(doel)} naar {rig.mhz(naar)} niet: {fout}"
+        rig.log(tekst)
+        self.log("[-] " + tekst)
 
     def nu(self):
         self.nu_gevraagd = True

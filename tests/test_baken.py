@@ -197,6 +197,23 @@ class TestBaken(unittest.TestCase):
         self.assertFalse(self.chat.gepauzeerd)
         self.assertFalse(self.b.weg)
 
+    def test_terug_als_ptt_nog_aan(self):
+        # Vlak na het zenden staat de PTT (via CAT) soms nog aan: zet_set weigert dan. Blijven proberen tot het lukt.
+        self.met_cat()
+        self.zet(144925000)
+        pogingen = []
+
+        def zet_set(r, freq=None):
+            if rig.doelfrequentie() == 144925000 and len(pogingen) < 2:
+                pogingen.append(1)
+                return ["De set zendt nu; probeer het zo opnieuw."]
+            self.set_log.append(("set", rig.doelfrequentie(), rig.doelmode(r)))
+            return []
+        rig.zet_set = zet_set
+        self.assertTrue(self.b.stap())
+        self.assertEqual(len(pogingen), 2)
+        self.assertEqual(self.set_log[-1][:2], ("set", 144925000))            # toch terug op 144,925
+
     def test_niet_bij_andere_snelheid(self):
         self.met_cat(modem=9600)
         self.zet(438175000)
