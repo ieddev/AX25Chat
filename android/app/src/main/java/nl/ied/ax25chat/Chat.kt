@@ -37,6 +37,8 @@ object Chat {
     var laatst = 0.0
     @Volatile var verbonden = false
     @Volatile var zichtbaar = false          // MainActivity staat op het scherm: dan geen melding nodig
+    /** MainActivity zet hier 'venster dicht' neer; de dienst roept het aan als hij stopt (ook als de app op de achtergrond staat). */
+    @Volatile var sluitVenster: (() -> Unit)? = null
     var actief = "CQ"
     @Volatile var frequentie = ""            // bijv. '144,925 · FM-D · 1200 Bd', van /api/frequenties
 

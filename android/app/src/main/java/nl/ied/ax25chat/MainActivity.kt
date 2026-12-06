@@ -196,6 +196,7 @@ class MainActivity : Activity() {
     override fun onResume() {
         super.onResume()
         Chat.zichtbaar = true
+        Chat.sluitVenster = { runOnUiThread { finishAndRemoveTask() } }
         LiveService.start(this)             // ook na 'zelf gestopt zonder verbinding': app openen = weer luisteren
         Chat.luister(ververs)
         tekenChat()

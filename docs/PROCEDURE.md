@@ -1048,7 +1048,8 @@ verbinding vanzelf met luisteren. Die tijd kies je in Instellingen onder *Stoppe
 hotspot is na 1 à 2 minuten terug) of een korte wandeling buiten bereik. Zolang de app op het scherm staat, telt de
 tijd niet. Is de app gestopt, dan:
 
-- verdwijnt de vaste melding *AX25Chat luistert*, en stopt ook de GPS;
+- verdwijnt de vaste melding *AX25Chat luistert*, stopt de GPS en gaat de app helemaal dicht (ook uit de lijst
+  met recente apps);
 - komt er een gewone melding *AX25Chat is gestopt* (die kun je wegvegen); tik erop om opnieuw te verbinden;
 - blijven de meldingen van berichten staan, want die heb je misschien nog niet gelezen;
 - start het luisteren weer zodra je de app opent (ook via een melding van een bericht).

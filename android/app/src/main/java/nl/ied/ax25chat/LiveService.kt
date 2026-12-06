@@ -59,6 +59,7 @@ class LiveService : Service() {
             helemaalStoppen()
             getSystemService(NotificationManager::class.java).cancelAll()
             Chat.zetFout("Gestopt met luisteren. Open de app om weer te verbinden.")
+            appDicht()
             return START_NOT_STICKY
         }
         kanalen(this)
@@ -120,6 +121,20 @@ class LiveService : Service() {
                 .setAutoCancel(true)
                 .setContentIntent(open(null))
                 .build())
+        appDicht()
+    }
+
+    /**
+     * De hele app dicht: het venster uit de lijst met recente apps en daarna het proces zelf, zodat er echt niets meer
+     * draait (ook de wifi-volger niet). Staat de app op dat moment op het scherm, dan blijft hij open; hij verbindt dan
+     * gewoon opnieuw.
+     */
+    private fun appDicht() {
+        if (Chat.zichtbaar) return
+        Chat.sluitVenster?.invoke()
+        android.os.Handler(Looper.getMainLooper()).postDelayed({
+            if (!Chat.zichtbaar) android.os.Process.killProcess(android.os.Process.myPid())
+        }, 1500)
     }
 
     /**
