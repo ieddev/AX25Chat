@@ -83,6 +83,14 @@ object Pi {
         ctx.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit().putBoolean("gps", aan).apply()
     }
 
+    /** Na hoeveel minuten zonder verbinding de app zelf stopt met luisteren (0 = nooit). Standaard 10. */
+    fun stopNa(ctx: Context): Int =
+        ctx.getSharedPreferences(PREFS, Context.MODE_PRIVATE).getInt("stop_na", 10)
+
+    fun zetStopNa(ctx: Context, minuten: Int) {
+        ctx.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit().putInt("stop_na", minuten).apply()
+    }
+
     fun basis(ctx: Context) = "http://" + adres(ctx)
 
     /** Eén keer bij het starten: volg de wifi en bind de app eraan. */

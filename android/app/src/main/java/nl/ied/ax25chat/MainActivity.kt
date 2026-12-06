@@ -161,7 +161,6 @@ class MainActivity : Activity() {
             checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED) {
             requestPermissions(arrayOf(Manifest.permission.POST_NOTIFICATIONS), 1)
         }
-        LiveService.start(this)
         val vorig = savedInstanceState?.getString("tab")     // na wisselen licht/donker: terug naar hetzelfde tabblad
         if (vorig != null) kiesTab(vorig) else { openGesprek(intent); kiesTab(tab) }
     }
@@ -197,6 +196,7 @@ class MainActivity : Activity() {
     override fun onResume() {
         super.onResume()
         Chat.zichtbaar = true
+        LiveService.start(this)             // ook na 'zelf gestopt zonder verbinding': app openen = weer luisteren
         Chat.luister(ververs)
         tekenChat()
     }
@@ -353,10 +353,27 @@ class MainActivity : Activity() {
         })
 
         s.addView(label("Stoppen"))
+        s.addView(TextView(this).apply { text = "Zelf stoppen als er zo lang geen verbinding is:"; textSize = 14f })
+        val stopKeuzes = listOf(5 to "5 min", 10 to "10 min", 30 to "30 min", 0 to "Nooit")
+        s.addView(RadioGroup(this).apply {
+            orientation = RadioGroup.HORIZONTAL
+            for ((m, t) in stopKeuzes) addView(RadioButton(this@MainActivity).apply {
+                id = View.generateViewId(); text = t; tag = m; isChecked = Pi.stopNa(this@MainActivity) == m
+                setPadding(0, 0, dp(12), 0)
+            })
+            setOnCheckedChangeListener { g, id ->
+                val m = g.findViewById<RadioButton>(id)?.tag as? Int ?: return@setOnCheckedChangeListener
+                Pi.zetStopNa(this@MainActivity, m)
+            }
+        })
+        s.addView(uitleg("Staat de Pi of PC uit, of ben je buiten bereik, dan stopt de app na deze tijd vanzelf met " +
+            "luisteren om de accu te sparen. Zolang de app op het scherm staat, telt de tijd niet. Open de app om weer te verbinden."))
         s.addView(Button(this).apply {
-            text = "Stoppen met luisteren"; isAllCaps = false
+            text = "Stoppen met luisteren en app sluiten"; isAllCaps = false
             setOnClickListener { LiveService.stop(this@MainActivity); finishAndRemoveTask() }
         })
+        s.addView(uitleg("Stopt het luisteren en de GPS, haalt alle meldingen van AX25Chat weg (de berichten zelf blijven " +
+            "bewaard) en sluit de app. Open de app om weer te verbinden."))
         s.addView(uitleg("Versie " + packageManager.getPackageInfo(packageName, 0).versionName))
         return ScrollView(this).apply { addView(s) }
     }

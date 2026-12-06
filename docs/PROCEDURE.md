@@ -1037,9 +1037,25 @@ Na een herstart van de telefoon start de GPS pas weer als je de app een keer ope
 jou of aan CQ, ook met het scherm uit. Android vereist daarvoor een vaste melding *AX25Chat luistert*. Die kun je
 verbergen: houd hem ingedrukt en zet *Verbinding met AX25Chat* uit; de meldingen voor berichten blijven werken. Ga je
 buiten bereik van de wifi of herstart de Pi of PC, dan probeert de app het na 3 seconden opnieuw (na vijf mislukte
-pogingen elke 10 seconden), en meteen zodra de wifi terugkomt. Waarom er geen verbinding is en wanneer de volgende
-poging komt, zie je in Instellingen onder het adres en in de vaste melding. Wil je helemaal stoppen:
-Instellingen, *Stoppen met luisteren*.
+pogingen elke 10 seconden, na 2 minuten zonder verbinding elke 30 seconden), en meteen zodra de wifi terugkomt.
+Waarom er geen verbinding is en wanneer de volgende poging komt, zie je in Instellingen onder het adres en in de
+vaste melding.
+
+**Zelf stoppen zonder verbinding (accu sparen):** staat de Pi of PC uit, of ben je ver buiten bereik, dan heeft
+blijven proberen geen zin en kost het alleen accu (zeker met de GPS aan). Daarom stopt de app na een tijd zonder
+verbinding vanzelf met luisteren. Die tijd kies je in Instellingen onder *Stoppen*: **5 min**, **10 min**
+(standaard), **30 min** of **Nooit**. Tien minuten is lang genoeg voor een herstart van de Pi (een Pi Zero met
+hotspot is na 1 à 2 minuten terug) of een korte wandeling buiten bereik. Zolang de app op het scherm staat, telt de
+tijd niet. Is de app gestopt, dan:
+
+- verdwijnt de vaste melding *AX25Chat luistert*, en stopt ook de GPS;
+- komt er een gewone melding *AX25Chat is gestopt* (die kun je wegvegen); tik erop om opnieuw te verbinden;
+- blijven de meldingen van berichten staan, want die heb je misschien nog niet gelezen;
+- start het luisteren weer zodra je de app opent (ook via een melding van een bericht).
+
+**Stoppen met luisteren en app sluiten** (Instellingen, onderaan): stopt het luisteren en de GPS, haalt alle
+meldingen van AX25Chat weg (ook die van berichten; de berichten zelf blijven in de app en op de Pi of PC) en sluit
+de app. Open de app om weer te verbinden.
 
 **Voor de beheerder van de repository: een nieuwe versie uitbrengen.** GitHub bouwt de APK zelf (Actions,
 *Android-app*). Eenmalig: zet bij *Settings → Secrets and variables → Actions* twee secrets:
