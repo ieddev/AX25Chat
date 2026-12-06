@@ -437,8 +437,10 @@ geen set met CAT gevonden, dan staat het daar meteen open. Er zijn drie knoppen:
 - **Opslaan**: bewaart het als `zoeklog.txt` (in de browser als download; in het eigen venster op de PC kies je
   zelf waar).
 - **Mailen naar de maker**: opent je mailprogramma met een mail aan ieddev@gmail.com. Is het log kort genoeg, dan
-  staat het er al in; anders plak je het erin (Kopiëren) of voeg je `zoeklog.txt` toe. Vul in welke set je hebt
-  en hoe hij is aangesloten.
+  staat het er al in; anders plak je het erin (Kopiëren) of voeg je `zoeklog.txt` toe. Vul in welke set je hebt,
+  hoe hij is aangesloten en wat er (nog) misgaat. Vanaf win-v0.27 zeggen het onderwerp en de eerste zin van de
+  mail wat Zoek mijn set vond: *set gevonden (Yaesu FT-991 / FT-991A)* met de COM-poort, *CAT-poort bezet*,
+  *set gevonden zonder CAT*, of *Zoek mijn set vindt mijn set niet*.
 
 Het zoeklog staat ook als bestand op de Pi of PC, in de map `logboek`: op de Pi `~/ax25chat/logboek/zoeklog.txt`,
 op Linux `~/.local/share/ax25chat/logboek/zoeklog.txt` en op Windows `%APPDATA%\AX25Chat\logboek\zoeklog.txt`.
