@@ -200,6 +200,10 @@ TNC of via geluid), of een set met APRS-berichten. Spreek een frequentie af.
 | J12 | Gesprekkenlijst | Chat met 4+ stations, dan Chat → **Gesprekken (n) ▾** | Bovenaan alleen CQ, Monitor, open gesprek en Gesprekken; lijst nieuwste eerst met tijd en laatste bericht; tik opent | ☐ |
 | J13 | Ongelezen | Ander gesprek open laten; iemand stuurt je een bericht | Rode ● achter *Gesprekken* en achter dat station in de lijst; na openen weg | ☐ |
 | J14 | Verwijderen | In de lijst ✕ achter een station → Verwijderen | Gesprek weg uit de app én van de webpagina | ☐ |
+| J15 | Stoppen met luisteren | Een paar berichtmeldingen laten staan, dan Instellingen → **Stoppen met luisteren en app sluiten** | App dicht; vaste melding *AX25Chat luistert* én de berichtmeldingen weg; GPS-symbool van Android weg | ☐ |
+| J16 | Zelf stoppen zonder verbinding | Instellingen → *Stoppen* op 5 min; app naar de achtergrond; Pi of PC uitzetten; 5 minuten wachten | Vaste melding weg; melding *AX25Chat is gestopt* (wegvegen kan); berichtmeldingen blijven staan | ☐ |
+| J17 | Weer starten | Na J16: tik op *AX25Chat is gestopt* of open de app (Pi of PC weer aan) | App verbindt weer; *AX25Chat luistert* terug; melding *gestopt* weg | ☐ |
+| J18 | App op het scherm | Pi of PC uit, app 6 minuten open laten op Chat | App blijft proberen (zelf stoppen telt niet zolang de app op het scherm staat) | ☐ |
 
 ## K. PC: telefoon en nieuwe versie
 
