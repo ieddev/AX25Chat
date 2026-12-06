@@ -13,6 +13,8 @@ import os
 import shutil
 import sys
 import tempfile
+import subprocess
+import time
 import unittest
 
 HIER = os.path.dirname(os.path.abspath(__file__))
@@ -29,6 +31,7 @@ sys.path.insert(0, os.path.join(HIER, "..", "chat"))
 import ax25chat_ax25 as ax25    # noqa: E402
 import ax25chat_radio as radio  # noqa: E402
 import ax25chat_rig as rig      # noqa: E402
+import ax25chat_systeem as systeem  # noqa: E402
 import ax25chat_usb as usb      # noqa: E402
 
 # (kaartnummer, id, beschrijving, tweede regel, usb-apparaat van de kaart, [(by-id-naam, tty, usb-apparaat)])
@@ -151,11 +154,102 @@ class TestRig(unittest.TestCase):
             gevonden, _ = rig.zoek([(pad, "yaesu")], proeven=proeven)
             self.assertEqual(gevonden, [(pad, 1035, 4800, 14074000)])
             self.assertIn(1035, rig.HANDSHAKE_HW)
-            self.assertTrue(any("Communication timed out" in x["uitleg"] for x in proeven))   # eerst FT-818 e.d.
-            self.assertEqual(proeven[-1]["model"], 1035)
+            self.assertEqual([x["model"] for x in proeven], [1035])          # FT-991A eerst (vóór FT-818 e.d.)
             self.assertIn(19200, dict((m, b) for m, _, _, b in rig.MODELLEN)[1035])
         finally:
             rig.RIGCTL = oud
+
+    def _nep_rigctl(self, script):
+        nep = os.path.join(TMP, "nep-rigctl")
+        with open(nep, "w") as f:
+            f.write("#!/bin/sh\n" + script)
+        os.chmod(nep, 0o755)
+        return nep
+
+    def test_ft991_zonder_handshake(self):
+        # Antwoordt de set alleen zonder RTS/CTS-handshake (met RTS aan), dan wordt dat gevonden en onthouden.
+        nep = self._nep_rigctl("case \"$*\" in *'-m 1035 '*'-s 38400 '*serial_handshake=None,rts_state=ON*)"
+                               " echo 144800000; echo ID0670; exit 0 ;; esac\n"
+                               "echo 'rig_open: error = Communication timed out' >&2; exit 1\n")
+        oud, rig.RIGCTL = rig.RIGCTL, nep
+        try:
+            proeven = []
+            pad = "/dev/serial/by-id/usb-Silicon_Labs_CP2105_Dual_USB_to_UART_Bridge_Controller_00A1B2C3-if00-port0"
+            gevonden, _ = rig.zoek([(pad, "yaesu")], proeven=proeven)
+            self.assertEqual(gevonden, [(pad, 1035, 38400, 144800000, "geen")])
+            self.assertEqual(len(proeven), 4 + 2)            # eerst alle snelheden met handshake, dan zonder
+            v = radio.voorstellen([{"poorten": [(pad, "yaesu")], "kaart": "CODEC", "naam": "Yaesu", "soort": "yaesu"}],
+                                  gevonden)[0]
+            self.assertEqual(v["cat_handshake"], "geen")
+            self.assertEqual(v["cat_mode"], "PKTFM")
+            rig.schrijf_env(dict(v, ptt_methode="CAT"))
+            with open(rig.ENV_FILE) as f:
+                self.assertIn("CONF=serial_handshake=None,rts_state=ON", f.read())
+            self.assertIn("-C", radio._pc_rigctld())
+            rig.schrijf_env(dict(v, ptt_methode="CAT", cat_handshake=""))
+            self.assertNotIn("-C", radio._pc_rigctld())
+        finally:
+            rig.RIGCTL = oud
+            if os.path.exists(rig.ENV_FILE):
+                os.remove(rig.ENV_FILE)
+
+    def test_ftdx3000_aan_id(self):
+        # Een FTDX3000 antwoordt op het FT-991-model; zijn ID (0462) maakt er een FTDX3000 van (alleen HF).
+        nep = self._nep_rigctl("case \"$*\" in *'-m 1035 '*'-s 4800 '*) echo 14105000; echo ID0462; exit 0 ;; esac\n"
+                               "exit 1\n")
+        oud, rig.RIGCTL = rig.RIGCTL, nep
+        try:
+            pad = "/dev/serial/by-id/usb-Silicon_Labs_CP2105_Dual_USB_to_UART_Bridge_Controller_00A1B2C3-if00-port0"
+            proeven = []
+            gevonden, _ = rig.zoek([(pad, "yaesu")], proeven=proeven)
+            self.assertEqual(gevonden, [(pad, 1037, 4800, 14105000)])
+            self.assertIn("FTDX3000", proeven[-1]["uitleg"])
+            self.assertIn(1037, rig.ALLEEN_HF)
+            v = radio.voorstellen([{"poorten": [(pad, "yaesu")], "kaart": "", "naam": "Yaesu", "soort": "yaesu"}],
+                                  gevonden)[0]
+            self.assertEqual((v["set_naam"], v["cat_mode"], v["modem"]), ("Yaesu FTDX3000", "PKTUSB", "300"))
+        finally:
+            rig.RIGCTL = oud
+
+    def test_poort_bezet(self):
+        # Heeft een ander programma (HRD, een andere rigctld ...) de CAT-poort open, dan niet proberen maar melden.
+        pad = "/dev/serial/by-id/usb-Silicon_Labs_CP2105_Dual_USB_to_UART_Bridge_Controller_00A1B2C3-if00-port0"
+        oud = systeem.poort_bezet
+        systeem.poort_bezet = lambda p: ["Ham Radio Deluxe (HRD)"] if p == pad else None
+        try:
+            proeven = []
+            gevonden, meld = rig.zoek([(pad, "yaesu")], proeven=proeven)
+            self.assertEqual(gevonden, [])
+            self.assertEqual(len(proeven), 1)
+            self.assertIn("bezet", proeven[0]["uitleg"])
+            self.assertIn("Ham Radio Deluxe", meld[0])
+            v = radio.voorstellen([{"poorten": [(pad, "yaesu")], "kaart": "CODEC", "naam": "Yaesu", "soort": "yaesu"}],
+                                  gevonden, meld)[0]
+            self.assertIn("Ham Radio Deluxe", v["_uitleg"])
+            r = {"ptt_methode": "CAT", "cat_model": 1035, "cat_poort": pad}
+            self.assertIn("Ham Radio Deluxe", rig.bezet_uitleg(r))
+            systeem.poort_bezet = lambda p: None
+            self.assertEqual(rig.bezet_uitleg(r), "")
+            self.assertIn("bezet", rig.bezet_uitleg(r, "serial_open: Unable to open COM5 - Permission denied"))
+        finally:
+            systeem.poort_bezet = oud
+
+    def test_poort_bezet_linux(self):
+        # Echt: een proces dat de poort openheeft, wordt met naam gevonden (via /proc).
+        pad = os.path.join(TMP, "nep-poort")
+        open(pad, "w").close()
+        p = subprocess.Popen(["sh", "-c", f"exec 3<'{pad}'; exec sleep 30"])
+        try:
+            for _ in range(50):
+                if systeem.poort_bezet(pad):
+                    break
+                time.sleep(0.05)
+            self.assertTrue(any("sleep" in x for x in systeem.poort_bezet(pad)))
+            self.assertIn("is bezet door", systeem.bezet_tekst("COM5", ["Ham Radio Deluxe (HRD)"]))
+        finally:
+            p.kill()
+            p.wait()
+        self.assertIsNone(systeem.poort_bezet(pad))
 
     def test_ic7300_niet_op_2m(self):
         meld = rig.zet_set({"cat_model": 3073, "ptt_methode": "CAT", "cat_poort": "x"}, 144900000)

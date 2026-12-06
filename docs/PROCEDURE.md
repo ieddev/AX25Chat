@@ -239,7 +239,8 @@ dan is dat bijna altijd RF in de kabel of de voeding.
 | IC-9700 | CAT op poort A, geluid van de set | *MENU > SET > Connectors > USB SEND* op **OFF** (PTT gaat via CAT) |
 | IC-7300 | CAT, geluid van de set, modem 300 baud | Alleen HF: kies een HF-frequentie uit de voorkeuzelijst, of zet je eigen bij Mijn frequenties (bijv. 14,105 USB-D 300). APRS-baken: kies *HF 30 m* |
 | FT-818 + SCU-17 | CAT op poort A, geluid van de SCU-17 | Vermogen is niet uit te lezen; max 6 W |
-| FT-991 / FT-991A | CAT op de *Enhanced COM Port* (poort A), geluid van de set | Nog niet getest door PD3PAM; zie [Instellingen op de FT-991](#instellingen-op-de-ft-991--ft-991a) |
+| FT-991 / FT-991A | CAT op de *Enhanced COM Port* (poort A), geluid van de set | Chatten getest door PD3F (12-2026). Sluit eerst Ham Radio Deluxe e.d.; zie [Instellingen op de FT-991](#instellingen-op-de-ft-991--ft-991a) |
+| FTDX3000 | CAT op de *Enhanced COM Port*, modem 300 baud | Alleen HF en 6 m: APRS-baken op *HF 30 m*. Menu 037 CAT SELECT op USB; zie [FTDX3000](#instellingen-op-de-ftdx3000) |
 | GM-340 + DigiRig | DigiRig, PTT via RTS | Kanaal met de packetfrequentie vooraf programmeren. Geen CAT: APRS-baken alleen als de set zelf op 144,800 staat |
 | UV-5R + DigiRig | DigiRig, PTT via RTS | TXDELAY 300-400 ms (Handmatig instellen), lage zendstand, squelch laag. Geen CAT: APRS-baken alleen als de set zelf op 144,800 staat |
 
@@ -303,9 +304,11 @@ Hamlib hetzelfde model (1035) en hebben in de set één USB-chip (CP2105) met tw
 |---|---|---|
 | **031 CAT RATE** | **4800** (standaard), of 9600 / 19200 / 38400 | Zoek mijn set probeert deze vier, 4800 eerst |
 | **032 CAT TOT** | 10 ms (standaard) of langer | Wachttijd van de set tussen de tekens |
-| **033 CAT RTS** | **ON** (standaard) | De FT-991 gebruikt RTS/CTS-handshake op de CAT-poort; Hamlib verwacht dat |
-| DATA IN SELECT | **REAR** | Zodat de set het geluid via USB neemt en niet van de microfoon |
-| DATA PTT SELECT | **RTS** (alleen bij PTT via RTS op poort B) | Bij PTT via CAT doet deze instelling niet mee |
+| **033 CAT RTS** | **ENABLE** (standaard) | De FT-991 gebruikt RTS/CTS-handshake op de CAT-poort; Hamlib verwacht dat. Staat hij op DISABLE, dan vindt Zoek mijn set hem meestal ook (zie *Handshake* hieronder) |
+| DATA IN SELECT (070) | **REAR** | Zodat de set het geluid via USB neemt en niet van de microfoon |
+| DATA PTT SELECT (071) | **RTS** (alleen bij PTT via RTS op poort B) | Bij PTT via CAT doet deze instelling niet mee |
+| FM PKT PTT SELECT (076) | **RTS** (alleen bij PTT via RTS op poort B) | Voor FM-packet (1200 baud) heeft de FT-991A eigen menu's |
+| FM PKT PORT SELECT (077) | **USB** | Geluid voor FM-packet via USB |
 | Mode | **DATA-FM** (FM-packet) of **DATA-USB** | AX25Chat zet dat zelf via CAT (FM-D / USB-D) |
 
 De menunummers kunnen per firmware een paar plaatsen verschillen; zoek dan op de naam. Op Windows hoort de
@@ -334,9 +337,88 @@ microfoon geen antwoord. Vanaf win-v0.15:
 - Een microfoon zonder USB-ouder met dezelfde naam als een gevonden USB-geluidskaart (bijv. *3- USB Audio CODEC*)
   hoort bij die kaart; Direwolf krijgt dan de goede ingang.
 
-Wordt de set nog steeds niet gevonden: sluit eerst andere programma's die de COM-poort gebruiken (JTDX, WSJT-X,
-een logprogramma), want een COM-poort kan maar door één programma tegelijk open zijn. In JTDX of WSJT-X zie je ook
-op welke COM-poort en met welke snelheid de CAT daar werkt; die gegevens kun je bij **Handmatig** invullen.
+Wordt de set nog steeds niet gevonden: sluit eerst andere programma's die de COM-poort gebruiken (Ham Radio Deluxe,
+JTDX, WSJT-X, een logprogramma), want een COM-poort kan maar door één programma tegelijk open zijn. Vanaf win-v0.25
+ziet AX25Chat dat zelf: zie [CAT-poort bezet door een ander programma](#cat-poort-bezet-door-een-ander-programma).
+In JTDX of WSJT-X zie je ook op welke COM-poort en met welke snelheid de CAT daar werkt; die gegevens kun je bij
+**Handmatig** invullen.
+
+**Handshake (vanaf win-v0.25).** Hamlib praat met de FT-991 met RTS/CTS-handshake: de set moet CTS geven voordat
+er iets gestuurd wordt. Lukt dat niet (bijvoorbeeld door menu 033 CAT RTS of de driver), dan antwoordt de set nooit.
+Zoek mijn set probeert daarom bij de FT-991, FTDX3000 en de Kenwood-sets met handshake eerst alle snelheden gewoon,
+en daarna nog eens **zonder handshake, met RTS vast aan**. Lukt het alleen zo, dan staat dat in het voorstel
+(*Dat lukte alleen zonder handshake*) en in het zoeklog, en start AX25Chat rigctld voortaan ook zo. Je ziet en
+verandert het bij **Handmatig instellen → Handshake**: *Standaard van het model* of *Geen handshake, RTS aan*.
+Verander het alleen als de set niet antwoordt.
+
+**FT-991A of FTDX3000?** Beide Yaesu's praten dezelfde CAT-taal. Zoek mijn set probeert het FT-991-model en vraagt
+de set daarna wie hij is (CAT-opdracht `ID;`: 0570 of 0670 = FT-991/991A, 0462 = FTDX3000). Zo wordt een
+FTDX3000 als FTDX3000 herkend, zonder extra proeven. In het zoeklog staat dan bijvoorbeeld *de set noemt zich
+ID0462: dat is een Yaesu FTDX3000*.
+
+### Instellingen op de FTDX3000
+
+Nog niet getest (PD3F gaat hem proberen). Hamlib-model 1037. Net als bij de FT-991A zit er een USB-chip (CP2105) met
+twee poorten in: de **Enhanced COM Port** is de CAT, de **Standard COM Port** is voor zenden via RTS en wordt door
+Zoek mijn set nooit geopend.
+
+| Menu | Instelling | Waarom |
+|---|---|---|
+| **037 CAT SELECT** | **USB** | Anders luistert de set naar de RS-232-aansluiting achter en niet naar USB |
+| **038 CAT RATE** | **4800** (standaard) of 9600 / 19200 / 38400 | Zoek mijn set probeert deze vier, 4800 eerst |
+| **039 CAT TOT** | 10 ms of langer | Wachttijd van de set tussen de tekens |
+| **040 CAT RTS** | **ENABLE** | Zoals bij de FT-991A; lukt het niet, dan probeert Zoek mijn set het zonder handshake |
+| 075 DATA IN SELECT | **DATA** (geluid via de DATA-aansluiting achter) of **USB** | Waar het geluid van AX25Chat binnenkomt |
+
+- **Geen 2 m.** De FTDX3000 is een HF/6 m-set. AX25Chat zet hem op 300 baud (USB-D) en weigert 2 m-frequenties
+  (net als bij de IC-7300). Voor APRS kies je bij het baken **Waar zenden → HF 30 m**.
+- **Geluid.** Komt er bij Zoek mijn set geen *USB Audio CODEC* bij de set, dan heeft hij geen geluid via USB. Gebruik
+  dan een losse geluidskaart (DigiRig, SignaLink, SCU-17) op de DATA-aansluiting achter en kies die geluidskaart bij
+  **Handmatig instellen**. Zenden gaat gewoon via CAT.
+
+### CAT-poort bezet door een ander programma
+
+Een COM-poort kan maar door **één programma tegelijk** open zijn. Staat Ham Radio Deluxe (HRD), WSJT-X, JTDX,
+flrig, OmniRig, een logprogramma of een andere *rigctld* open, dan kan AX25Chat niet bij de CAT van de set. Chatten
+werkt dan vaak wél (zenden gaat via de tweede poort of VOX), maar de set springt niet naar 144,800 voor het
+APRS-baken en wordt niet teruggezet als je aan de knop draait.
+
+AX25Chat kijkt daar vanaf win-v0.25 zelf naar:
+
+- **Bij Zoek mijn set** kijkt hij eerst of de CAT-poort vrij is. Is hij bezet, dan probeert hij niets op die poort
+  en zegt hij welk programma het waarschijnlijk is, bijvoorbeeld: *COM5 is bezet door Ham Radio Deluxe (HRD). Sluit
+  dat programma (kijk ook rechtsonder bij de klok) en probeer het opnieuw.* In het zoeklog staat *overgeslagen:
+  poort bezet*.
+- **Tijdens gebruik**: antwoordt de set niet via CAT (tabblad Radio → Set), dan kijkt AX25Chat of de poort bezet is
+  en noemt hij het programma. Na het sluiten van dat programma probeert AX25Chat het vanzelf opnieuw (rigctld start
+  elke 5 seconden opnieuw); je hoeft niets te doen.
+
+Hoe weet AX25Chat welk programma het is? Op Linux en de Pi ziet hij precies welk proces de poort openheeft. Windows
+vertelt dat niet; daar noemt AX25Chat de bekende CAT-programma's die op dat moment draaien (HRD, WSJT-X, JTDX,
+flrig, OmniRig, Log4OM, N1MM, een andere rigctld ...). Staat er niets bij, dan is het een programma dat AX25Chat
+niet kent: kijk rechtsonder bij de klok en in Taakbeheer.
+
+**Ham Radio Deluxe sluiten.** Sluit HRD helemaal (ook *HRD Logbook* en *DM-780* als die de set via HRD gebruiken).
+HRD start soms mee met Windows: kijk dan rechtsonder bij de klok (pijltje ^), rechtsklik op het HRD-icoon en kies
+afsluiten. Wil je HRD en AX25Chat tegelijk gebruiken: dat kan niet op dezelfde COM-poort.
+
+**Waar zie je in HRD de COM-poort en de snelheid?** Niet nodig voor AX25Chat (Zoek mijn set vindt het zelf), maar
+handig om te vergelijken. Open in HRD het venster **Connect**: dat verschijnt bij het starten van HRD Rig Control,
+of als je bovenin op **Disconnect** klikt. Op het tabblad **New** (of bij je opgeslagen set onder **Presets**) staan:
+
+- **Radio**: bijv. *FT-991A*;
+- **COM Port**: bijv. *COM5*. Dat is de *Enhanced COM Port* van de set;
+- **Speed**: bijv. *38400*. Dat moet gelijk zijn aan menu 031 (FT-991A) of 038 (FTDX3000) op de set;
+- **CTS / DTR / RTS**: vinkjes voor de handshake. Werkt HRD alleen zonder vinkje bij CTS, dan is *Geen handshake,
+  RTS aan* bij AX25Chat waarschijnlijk ook nodig (Zoek mijn set probeert dat vanzelf).
+
+Sluit HRD daarna, en doe in AX25Chat **Zoek mijn set**.
+
+**Zelf kijken welke COM-poorten de set heeft**: druk op Windows-toets + X, kies **Apparaatbeheer**, open
+**Poorten (COM & LPT)**. Bij een FT-991A of FTDX3000 staan daar twee regels, bijvoorbeeld *Silicon Labs Dual CP2105
+USB to UART Bridge: Enhanced COM Port (COM5)* en *... Standard COM Port (COM6)*. Staan ze er niet, of staat er bij
+*Andere apparaten* een *CP2105* met een geel uitroepteken, dan ontbreekt de driver: installeer de *Virtual COM Port
+Driver* van de site van Yaesu (of de *CP210x*-driver van Silicon Labs).
 
 ### Zoeklog: als je set niet gevonden wordt
 
@@ -1187,6 +1269,7 @@ Wat anders is dan op de Pi en op Linux:
 | Hotspot niet te zien | Wacht een minuut na het opstarten; de bewaker zet hem vanzelf aan. Nog niet? `sudo systemctl status ax25chat-ap` |
 | Pagina laadt niet | Ben je met de hotspot verbonden? Gebruik `http://` (niet https) |
 | Zoek mijn set vindt niets | Set aan? USB-kabel goed? Bij een Icom: *CI-V USB Port* op *Unlink from [REMOTE]*. Nog steeds niet: stuur het [zoeklog](#zoeklog-als-je-set-niet-gevonden-wordt) naar de maker |
+| *COM5 is bezet door ...* / set springt niet naar 144,800 | Een ander programma (Ham Radio Deluxe, WSJT-X, flrig ...) heeft de CAT-poort open. Sluit het (ook rechtsonder bij de klok) en doe Zoek mijn set opnieuw. Zie [CAT-poort bezet](#cat-poort-bezet-door-een-ander-programma) |
 | Set gaat niet zenden | Tabblad Status → log van Direwolf. Kijk bij Handmatig instellen naar de besturing (CAT, RTS, VOX) |
 | Niets ontvangen | Luistertest doen; ontvangstniveau omhoog; staat de set op de goede frequentie? |
 | App: *geen verbinding met de Pi* (of *de PC*, *AX25Chat*) | Ben je met de wifi van de Pi verbonden (en *Verbonden blijven* gekozen)? Klopt het adres bij Instellingen? Thuis: het adres van de Pi op je eigen wifi. Met een PC: staat *Bereikbaar vanaf telefoon* aan (Status → Telefoon en app) en staat `:8080` achter het adres? |

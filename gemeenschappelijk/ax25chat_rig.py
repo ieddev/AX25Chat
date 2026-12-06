@@ -59,6 +59,7 @@ MODELLEN = [
     (3044, "Icom", "IC-910", [19200, 9600]),
     (3071, "Icom", "ID-5100", [19200, 9600]),
     (1035, "Yaesu", "FT-991 / FT-991A", [4800, 38400, 9600, 19200]),   # menu 031 CAT RATE, standaard 4800
+    (1037, "Yaesu", "FTDX3000", [4800, 38400, 9600, 19200]),           # menu 038 CAT RATE; 037 CAT SELECT = USB
     (1041, "Yaesu", "FT-818", [38400, 9600, 4800]),
     (1020, "Yaesu", "FT-817", [38400, 9600, 4800]),
     (1022, "Yaesu", "FT-857", [38400, 9600, 4800]),
@@ -75,9 +76,17 @@ MODEL_NAAM = {m: f"{merk} {naam}" for m, merk, naam, _ in MODELLEN}
 # Sets waarvoor Hamlib RTS/CTS-handshake gebruikt (serial_handshake HARDWARE). Daar weigert Hamlib rts_state=OFF met
 # "cannot set RTS with hardware handshake" (Invalid configuration): zo werd bijv. een FT-991 nooit gevonden.
 # Bij deze sets bij het zoeken RTS met rust laten, net zoals rigctld ze later opent.
-HANDSHAKE_HW = {1035, 2014, 2034, 2007}      # FT-991/991A, TS-2000, TM-D710, TS-790
+HANDSHAKE_HW = {1035, 1037, 2014, 2034, 2007}      # FT-991/991A, FTDX3000, TS-2000, TM-D710, TS-790
+# Lukt het met die handshake niet (de set zet CTS niet, bijv. door menu CAT RTS of de driver), dan nog een keer zonder
+# handshake, met RTS vast aan (een FT-991A met CAT RTS op ENABLE luistert alleen als RTS aan staat).
+# Werkt dat, dan krijgt rigctld dezelfde instelling mee (radio_instellingen.json: cat_handshake 'geen').
+CONF_GEEN_HANDSHAKE = "serial_handshake=None,rts_state=ON"
+# Yaesu-sets met het 'newcat'-protocol (FA; ID; ...): het antwoord op ID; zegt welk model het echt is. Zo wordt een
+# FTDX3000 die op het FT-991-model antwoordt (of andersom) toch goed herkend.
+YAESU_ID = {"0570": 1035, "0670": 1035, "0462": 1037}
+YAESU_NEWCAT = {1035, 1037}
 CAT_SNELHEDEN = [4800, 9600, 19200, 38400, 57600, 115200]
-ALLEEN_HF = {3073}
+ALLEEN_HF = {3073, 1037}                       # IC-7300, FTDX3000: HF en 6 m, geen 2 m
 GEEN_HF = {3081, 3044, 3071, 2034, 2035, 2042, 2007}   # alleen 2 m / 70 cm: IC-9700, IC-910, ID-5100, TM-D710, TM-V71, TH-D74, TS-790
 # Standaard CI-V-adres per Icom (hamlib-nummer). Nodig voor het vangnet in zet_mode().
 ICOM_ADRES = {3081: 0xA2, 3073: 0x94, 3085: 0xA4, 3070: 0x88, 3068: 0x7C, 3044: 0x60, 3071: 0x8C}
@@ -432,7 +441,8 @@ def schrijf_env(r):
     if cat_actief(r):
         tmp = ENV_FILE + ".tmp"
         with open(tmp, "w", encoding="utf-8") as f:
-            f.write(f"MODEL={int(r['cat_model'])}\nPOORT={r['cat_poort']}\nBAUD={int(r.get('cat_baud') or 19200)}\n")
+            f.write(f"MODEL={int(r['cat_model'])}\nPOORT={r['cat_poort']}\nBAUD={int(r.get('cat_baud') or 19200)}\n"
+                    + (f"CONF={CONF_GEEN_HANDSHAKE}\n" if r.get("cat_handshake") == "geen" else ""))
         os.replace(tmp, ENV_FILE)
     elif os.path.exists(ENV_FILE):
         os.remove(ENV_FILE)
@@ -641,8 +651,10 @@ def kandidaten(poortnaam, soort=""):
         kern = naam.split()[0].lower()
         if kern in n or kern.replace("-", "") in n:
             return [m]
-    if "cp2105" in n:                                     # Yaesu SCU-17 (FT-817/818) of FT-991 (Enhanced COM)
-        return [1041, 1020, 1035, 1022, 1023]
+    if "cp2105" in n:                     # FT-991A / FTDX3000 (Enhanced COM) of Yaesu SCU-17 (FT-817/818/857/897)
+        # Een FTDX3000 antwoordt ook op het FT-991-model; aan zijn ID (0462) wordt hij dan als FTDX3000 herkend.
+        # Zo kost hij geen extra proeven (elke mislukte kost tot 4 s, en het zoeken stopt na 90 s).
+        return [1035, 1041, 1020, 1022, 1023]
     if "silicon_labs" in n or "cp210" in n:               # Icom-sets met ingebouwde USB
         return [3081, 3073, 3085, 3070, 3068, 3044]
     return [m for m, *_ in MODELLEN]
@@ -664,30 +676,88 @@ def _rigctl_fout(tekst):
     return regels[-1][:200] if regels else ""
 
 
-def probeer_uitleg(model, poort, baud, timeout=4):
-    """Als probeer(), maar geeft (hz of None, uitleg) voor het zoeklog."""
-    conf = "timeout=500,retry=0,dtr_state=OFF" if model in HANDSHAKE_HW else \
+def _conf(model, handshake=""):
+    """De -C-instelling voor rigctl bij het zoeken. handshake 'geen': zonder RTS/CTS-handshake, RTS aan."""
+    if handshake == "geen":
+        return "timeout=500,retry=0," + CONF_GEEN_HANDSHAKE + ",dtr_state=OFF"
+    return "timeout=500,retry=0,dtr_state=OFF" if model in HANDSHAKE_HW else \
         "timeout=500,retry=0,rts_state=OFF,dtr_state=OFF"
+
+
+def probeer_uitleg(model, poort, baud, timeout=4, handshake=""):
+    """Als probeer(), maar geeft (hz of None, uitleg) voor het zoeklog."""
+    return probeer_model(model, poort, baud, timeout, handshake)[:2]
+
+
+def probeer_model(model, poort, baud, timeout=4, handshake=""):
+    """Als probeer_uitleg(), plus het model dat de set zelf opgeeft (Yaesu: antwoord op ID;), anders model zelf.
+    Geeft (hz of None, uitleg, model)."""
+    cmd = [RIGCTL, "-m", str(model), "-r", hamlib_poort(poort), "-s", str(baud), "-C", _conf(model, handshake), "f"]
+    if model in YAESU_NEWCAT:
+        cmd.append("_")                                   # get_info: bij newcat het antwoord op ID; (bijv. ID0670)
     try:
-        r = subprocess.run([RIGCTL, "-m", str(model), "-r", hamlib_poort(poort), "-s", str(baud), "-C", conf, "f"],
-                           capture_output=True, text=True, timeout=timeout)
+        r = subprocess.run(cmd, capture_output=True, text=True, timeout=timeout,
+                           creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))
     except OSError as fout:
-        return None, f"rigctl starten lukte niet ({RIGCTL}): {fout}"
+        return None, f"rigctl starten lukte niet ({RIGCTL}): {fout}", model
     except subprocess.TimeoutExpired:
-        return None, f"geen antwoord binnen {timeout} s"
+        return None, f"geen antwoord binnen {timeout} s", model
     if r.returncode != 0:
-        return None, f"fout {r.returncode}: " + (_rigctl_fout(r.stderr) or _rigctl_fout(r.stdout) or "geen uitleg")
+        fout = _rigctl_fout(r.stderr) or _rigctl_fout(r.stdout) or "geen uitleg"
+        return None, f"fout {r.returncode}: " + fout, model
+    regels = r.stdout.strip().splitlines()
     try:
-        hz = int(float(r.stdout.strip().splitlines()[0]))
+        hz = int(float(regels[0]))
     except (ValueError, IndexError):
-        return None, "onverwacht antwoord: " + (_rigctl_fout(r.stdout) or "leeg")
+        return None, "onverwacht antwoord: " + (_rigctl_fout(r.stdout) or "leeg"), model
     if not 1000000 <= hz <= 10000000000:
-        return None, f"onwaarschijnlijke frequentie {hz} Hz"
-    return hz, f"gevonden, set staat op {mhz(hz)}"
+        return None, f"onwaarschijnlijke frequentie {hz} Hz", model
+    uitleg = f"gevonden, set staat op {mhz(hz)}"
+    m = re.search(r"ID(\d{4})", " ".join(regels[1:]))
+    if m and model in YAESU_NEWCAT:
+        echt = YAESU_ID.get(m.group(1))
+        if echt and echt != model:
+            uitleg += f"; de set noemt zich ID{m.group(1)}: dat is een {MODEL_NAAM[echt]}"
+            model = echt
+        elif not echt:
+            uitleg += f"; de set noemt zich ID{m.group(1)} (onbekend model; als {MODEL_NAAM[model]} gebruikt)"
+    if handshake == "geen":
+        uitleg += " (zonder handshake, RTS aan)"
+    return hz, uitleg, model
+
+
+def _bezet(pad):
+    """poort_bezet() die nooit het zoeken laat mislukken."""
+    try:
+        return systeem.poort_bezet(pad)
+    except Exception:
+        return None
+
+
+# Wat rigctld (of rigctl) meldt als een ander programma de poort al openheeft
+BEZET_RE = re.compile(r"access is denied|toegang geweigerd|permission denied|device or resource busy|"
+                      r"resource busy|in use", re.I)
+
+
+def bezet_uitleg(r, logtekst=""):
+    """Tekst als de CAT-poort bezet is door een ander programma (HRD, WSJT-X, een andere rigctld ...), anders ''.
+    logtekst: de laatste regels van rigctld; staat daar 'toegang geweigerd', dan is de poort bezet, ook als onze
+    eigen rigctld nog draait (Windows zegt niet wie de poort openheeft)."""
+    pad = r.get("cat_poort") or ""
+    if not cat_actief(r):
+        return ""
+    bezet = _bezet(pad)
+    if bezet is None and BEZET_RE.search(logtekst or ""):
+        try:
+            bezet = systeem.cat_programmas() if usb.WINDOWS else []
+        except Exception:
+            bezet = []
+    return systeem.bezet_tekst(pad, bezet) if bezet is not None else ""
 
 
 def zoek(poorten, max_seconden=90, proeven=None):
-    """poorten: [(pad, soort)]. Geeft (gevonden [(pad, model, baud, freq)], [meldingen]).
+    """poorten: [(pad, soort)]. Geeft (gevonden [(pad, model, baud, freq)] of, als het alleen zonder handshake lukte,
+    (pad, model, baud, freq, 'geen'), [meldingen]).
     proeven: lijst waar elke poging in komt (voor het zoeklog): {pad, model, baud, hz, uitleg, seconden};
     een poort zonder kandidaten krijgt één regel met model 0."""
     gevonden, meld, begin = [], [], time.time()
@@ -698,21 +768,37 @@ def zoek(poorten, max_seconden=90, proeven=None):
         if not lijst:
             proeven.append({"pad": pad, "model": 0, "baud": 0, "hz": None, "seconden": 0,
                             "uitleg": f"overgeslagen: {soort or 'PTT-poort'} (geen CAT)"})
-        for model in lijst:
-            for baud in snelheden.get(model, [19200, 9600]):
-                if time.time() - begin > max_seconden:
-                    meld.append("Zoeken gestopt na anderhalve minuut; kies de set eventueel zelf in de lijst.")
-                    proeven.append({"pad": pad, "model": model, "baud": baud, "hz": None, "seconden": 0,
-                                    "uitleg": "niet meer geprobeerd: tijd op"})
-                    return gevonden, meld
-                t = time.time()
-                hz, uitleg = probeer_uitleg(model, pad, baud)
-                proeven.append({"pad": pad, "model": model, "baud": baud, "hz": hz, "uitleg": uitleg,
-                                "seconden": round(time.time() - t, 1)})
-                if hz:
-                    gevonden.append((pad, model, baud, hz))
-                    break
-            if gevonden and gevonden[-1][0] == pad:
+            continue
+        bezet = _bezet(pad)
+        if bezet is not None:
+            # Een ander programma (HRD, WSJT-X, een andere rigctld ...) heeft de poort open: proberen heeft geen zin.
+            tekst = systeem.bezet_tekst(pad, bezet)
+            proeven.append({"pad": pad, "model": 0, "baud": 0, "hz": None, "seconden": 0,
+                            "uitleg": "overgeslagen: poort bezet" + (f" ({', '.join(bezet)} draait)" if bezet else "")})
+            meld.append(tekst)
+            continue
+        # Eerst gewoon; sets met RTS/CTS-handshake daarna nog eens zonder handshake (RTS aan).
+        rondes = [(m, b, h) for m in lijst for h in (("", "geen") if m in HANDSHAKE_HW else ("",))
+                  for b in snelheden.get(m, [19200, 9600])]
+        for model, baud, handshake in rondes:
+            if time.time() - begin > max_seconden:
+                meld.append("Zoeken gestopt na anderhalve minuut; kies de set eventueel zelf in de lijst.")
+                proeven.append({"pad": pad, "model": model, "baud": baud, "hz": None, "seconden": 0,
+                                "uitleg": "niet meer geprobeerd: tijd op"})
+                return gevonden, meld
+            t = time.time()
+            hz, uitleg, echt = probeer_model(model, pad, baud, handshake=handshake)
+            if not hz and re.search(r"denied|toegang|permission|in use|busy", uitleg, re.I):
+                bezet = _bezet(pad)                       # tijdens het zoeken geopend door een ander programma
+                if bezet is not None:
+                    uitleg += " (poort bezet)"
+            proeven.append({"pad": pad, "model": model, "baud": baud, "hz": hz, "uitleg": uitleg,
+                            "seconden": round(time.time() - t, 1)})
+            if hz:
+                gevonden.append((pad, echt, baud, hz) + ((handshake,) if handshake else ()))
+                break
+            if bezet is not None:
+                meld.append(systeem.bezet_tekst(pad, bezet))
                 break
     return gevonden, meld
 
@@ -733,8 +819,16 @@ def wacht_en_zet(max_s=25):
             log(tekst)
             return tekst
         time.sleep(1)
-    log("rigctld antwoordt niet: is de set aan en klopt de CAT-poort?")
-    return "rigctld antwoordt niet"
+    bezet = bezet_uitleg(r, _rigctld_log())
+    log(bezet or "rigctld antwoordt niet: is de set aan en klopt de CAT-poort?")
+    return bezet or "rigctld antwoordt niet"
+
+
+def _rigctld_log():
+    try:
+        return systeem.logboek("ax25chat-rigctld", regels=15) or ""
+    except Exception:
+        return ""
 
 
 
