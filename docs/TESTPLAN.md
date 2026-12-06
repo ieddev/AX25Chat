@@ -42,6 +42,7 @@ en een tweede ontvanger op dezelfde frequentie.
 | B14 | HRD openen terwijl AX25Chat loopt | Radio → Set | *Geen verbinding met de set via CAT: COM.. is bezet door ...* (als HRD de poort kreeg) | ☐ |
 | B15 | FTDX3000 (win-v0.25) | Menu 037 CAT SELECT USB; Zoek mijn set | "Yaesu FTDX3000" (zoeklog: *ID0462*), modem 300, geen 2 m | ☐ |
 | B16 | Handshake | FT-991A menu 033 CAT RTS DISABLE; Zoek mijn set | Gevonden; eventueel *alleen zonder handshake*; Handmatig → Handshake toont de keuze | ☐ |
+| B17 | FT-991A terug na baken (win-v0.26) | Station 144,925, baken 2 m, Nu zenden | Set naar 144,800, zendt, binnen ~10 s terug op 144,925 (Laatste acties) | ☐ |
 
 ## C. Frequentie en CAT
 

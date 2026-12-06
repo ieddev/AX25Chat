@@ -650,7 +650,11 @@ het ook op **HF 30 m** (10,1476 MHz, 300 baud), zie [APRS-baken op HF](#aprs-bak
   5 seconden of een digipeater het herhaalt. Pas dan gaat de set terug (meestal na 3 tot 8 seconden). Krijgt
   Direwolf een minuut lang geen vrij kanaal, dan gaat de set zonder baken terug en staat in de status
   *Baken niet gezonden*. Chatberichten die in die tijd verstuurd moeten worden, wachten even en gaan daarna op je
-  eigen frequentie de lucht in. Dit kan alleen:
+  eigen frequentie de lucht in. **Terugzetten** (vanaf win-v0.26): vlak na het zenden kan de PTT nog even aan
+  staan (zeker bij zenden via CAT, zoals bij de FT-991A), en dan weigert de set een nieuwe frequentie. AX25Chat
+  probeert het daarom tot ongeveer 20 seconden lang opnieuw, en kijkt daarna of de set echt terug is. Lukt het niet,
+  dan staat dat bij **Radio → Set → Laatste acties** (*Na het baken lukte terugzetten ... niet*), en zet de bewaker
+  hem binnen een minuut alsnog terug. Dit kan alleen:
   - met **CAT** (de Pi moet de set kunnen bedienen). Zie hieronder voor sets zonder CAT;
   - met een set die op **2 m** kan (de IC-7300 niet: kies dan bij *Waar zenden* **HF 30 m**);
   - als op je eigen frequentie ook **1200 baud** gebruikt wordt. Op 9600 baud (bijv. 438,175) of 300 baud (HF)
