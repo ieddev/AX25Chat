@@ -42,7 +42,7 @@ DIENSTEN = [(RIGD, "CAT-besturing van de set (rigctld)"), (DW, "Direwolf (modem)
 
 STANDAARD = {"set_naam": "", "geluidskaart": "", "ptt_methode": "VOX", "ptt_poort": "",
              "cat_model": 0, "cat_poort": "", "cat_baud": 0, "cat_watt": None, "cat_mode": "PKTFM",
-             "modem": "auto", "txdelay_ms": 300}
+             "cat_handshake": "", "modem": "auto", "txdelay_ms": 300}
 METHODES = [("CAT", "CAT: AX25Chat bestuurt de set (Icom, Yaesu)"), ("RTS", "RTS: alleen PTT (DigiRig, SCU-17 poort B)"),
             ("DTR", "DTR: alleen PTT"), ("VOX", "VOX van de set (geen PTT-aansluiting)")]
 ROEPNAAM_RE = re.compile(r"^[A-Z0-9]{3,6}(-([0-9]|1[0-5]))?$")
@@ -486,18 +486,27 @@ def testuitzending(roepnaam, lang=False, wacht=None):
 # Zoek mijn set
 # ---------------------------------------------------------------------------
 
-def voorstellen(groepen, gevonden):
-    """Per USB-groep een voorstel voor de instellingen. gevonden: [(pad, model, baud, hz)] van rig.zoek."""
+def voorstellen(groepen, gevonden, meld=()):
+    """Per USB-groep een voorstel voor de instellingen. gevonden: [(pad, model, baud, hz[, handshake])] van rig.zoek.
+    meld: de meldingen van rig.zoek (daar staat in of een poort bezet was door een ander programma)."""
     uit = []
     for g in groepen:
         cat = next((x for x in gevonden if x[0] in [p for p, _ in g["poorten"]]), None)
-        basis = {"geluidskaart": g["kaart"], "ptt_poort": "", "cat_model": 0, "cat_poort": "", "cat_baud": 0}
+        basis = {"geluidskaart": g["kaart"], "ptt_poort": "", "cat_model": 0, "cat_poort": "", "cat_baud": 0,
+                 "cat_handshake": ""}
+        bezet = [m for m in meld if any(m.startswith(p + " ") for p, _ in g["poorten"])]
         if cat:
-            pad, model, baud, hz = cat
+            pad, model, baud, hz = cat[:4]
+            handshake = cat[4] if len(cat) > 4 else ""
             hf = rig.is_hf(hz) or model in rig.ALLEEN_HF
             v = dict(basis, set_naam=rig.MODEL_NAAM.get(model, g["naam"]), ptt_methode="CAT", cat_model=model,
                      cat_poort=pad, cat_baud=baud, cat_mode="PKTUSB" if hf else "PKTFM", modem="300" if hf else "1200",
-                     _uitleg=f"CAT gevonden op {baud} baud, de set staat op {rig.mhz(hz)}.")
+                     cat_handshake=handshake,
+                     _uitleg=f"CAT gevonden op {baud} baud, de set staat op {rig.mhz(hz)}."
+                     + (" Dat lukte alleen zonder handshake (RTS aan); zo wordt hij ook gebruikt." if handshake else ""))
+            if model in rig.ALLEEN_HF:
+                v["_uitleg"] += (f" De {rig.MODEL_NAAM[model]} heeft geen 2 m: gebruik hem op HF (300 baud), "
+                                 f"en voor APRS het baken op HF (30 m).")
             if usb.WINDOWS and not dw_heeft_hamlib():     # oude Direwolf voor Windows: geen PTT via CAT
                 ander = next((p for p, _ in g["poorten"] if p != pad), "")
                 v["ptt_poort"] = ander
@@ -509,8 +518,12 @@ def voorstellen(groepen, gevonden):
                      _uitleg="DigiRig: PTT via RTS, geen CAT. Stel de frequentie (het kanaal) op de set zelf in.")
         elif g["soort"] in ("icom", "yaesu"):
             v = dict(basis, set_naam=g["naam"], ptt_methode="RTS", ptt_poort=usb.ptt_poort(g), modem="auto",
-                     _uitleg="De set is herkend, maar antwoordt niet op CAT. Staat hij aan? Voorstel: PTT via RTS. "
-                             "Zoek later nog eens om CAT te gebruiken.")
+                     _uitleg=(" ".join(bezet) + " Voorstel tot dan: alleen PTT via RTS, zonder CAT (de set springt "
+                              "dan niet vanzelf naar een andere frequentie). Zoek daarna opnieuw.") if bezet else
+                     "De set is herkend, maar antwoordt niet op CAT. Staat hij aan? Voorstel: PTT via RTS. "
+                     "Zoek later nog eens om CAT te gebruiken." + (
+                         " Yaesu: kijk ook naar de CAT-snelheid (FT-991A menu 031, FTDX3000 menu 038) en bij de "
+                         "FTDX3000 menu 037 CAT SELECT = USB." if g["soort"] == "yaesu" else ""))
         elif g["soort"] == "geluid":
             v = dict(basis, set_naam=g["naam"], ptt_methode="VOX", modem="1200",
                      _uitleg="Alleen een USB-geluidskaart, geen PTT-aansluiting: zet VOX aan op de set.")
@@ -556,7 +569,7 @@ def zoek_mijn_set(roepnaam, versie=""):
                 maak_direwolf(roepnaam, r)
                 dienst("restart", RIGD)
                 dienst("restart", DW)
-        vs = voorstellen(groepen, gevonden)
+        vs = voorstellen(groepen, gevonden, meld)
         return vs, meld
     finally:
         try:
@@ -612,8 +625,9 @@ def zoeklog_tekst(groepen, proeven, gevonden, meld, vs, versie="", seconden=0.0)
         model = f"{x['model']} {rig.MODEL_NAAM.get(x['model'], '')}".strip() if x["model"] else "-"
         regels.append(f"{os.path.basename(x['pad'])} · {model} · {x['baud'] or '-'} baud · {x['seconden']} s · {x['uitleg']}")
     regels += ["", "== Uitkomst =="]
-    for pad, model, baud, hz in gevonden:
-        regels.append(f"CAT gevonden: {rig.MODEL_NAAM.get(model, model)} op {pad}, {baud} baud, {rig.mhz(hz)}")
+    for pad, model, baud, hz, *hs in gevonden:
+        regels.append(f"CAT gevonden: {rig.MODEL_NAAM.get(model, model)} op {pad}, {baud} baud, {rig.mhz(hz)}"
+                      + (" (zonder handshake, RTS aan)" if hs else ""))
     if not gevonden:
         regels.append("Geen set antwoordde op CAT.")
     for v in vs:
@@ -685,7 +699,7 @@ Het staat ook in <span class="mono">{e(ZOEKLOG)}</span>.</p>
 
 
 VOORSTEL_VELDEN = ("set_naam", "geluidskaart", "ptt_methode", "ptt_poort", "cat_model", "cat_poort", "cat_baud",
-                   "cat_mode", "modem")
+                   "cat_mode", "cat_handshake", "modem")
 
 
 def html_voorstellen(vs, meld, verborgen):
@@ -735,8 +749,10 @@ def kies_voorstel(f):
         return ["Deze poort is niet (meer) gevonden; zoek opnieuw."], []
     if r["geluidskaart"] and r["geluidskaart"] not in [k for _, k, _ in usb.geluidskaarten()]:
         return ["Deze geluidskaart is niet (meer) gevonden; zoek opnieuw."], []
+    if r["cat_handshake"] not in ("", "geen"):
+        r["cat_handshake"] = ""
     if r["ptt_methode"] != "CAT":
-        r.update(cat_model=0, cat_poort="", cat_baud=0)
+        r.update(cat_model=0, cat_poort="", cat_baud=0, cat_handshake="")
     fout = bewaar_profiel(f.get("profiel") or r["set_naam"], r)
     if fout:
         return [fout], []
@@ -773,6 +789,7 @@ def verwerk_handmatig(f):
         except ValueError:
             fouten.append("CAT: kies een set, en vul het vermogen in als getal (watt).")
         r["cat_poort"] = (f.get("cat_poort") or "").strip()
+        r["cat_handshake"] = "geen" if f.get("cat_handshake") == "geen" else ""
         if not r.get("cat_model") or not r["cat_poort"]:
             fouten.append("CAT: kies je set en de CAT-poort (of gebruik Zoek mijn set).")
         if r.get("cat_watt") is not None and not 0.1 <= r["cat_watt"] <= 200:
@@ -980,7 +997,9 @@ def html_set_live(r=None):
     doel = rig.doelfrequentie()
     st = rig.status()
     if "fout" in st:
-        live = f"<div class='melding fout'>Geen verbinding met de set via CAT: {e(st['fout'])}. Staat de set aan en klopt de CAT-poort?</div>"
+        bezet = rig.bezet_uitleg(r, systeem.logboek(RIGD, regels=15) or "")
+        live = (f"<div class='melding fout'>Geen verbinding met de set via CAT: {e(bezet)}</div>" if bezet else
+                f"<div class='melding fout'>Geen verbinding met de set via CAT: {e(st['fout'])}. Staat de set aan en klopt de CAT-poort?</div>")
     else:
         freq_goed = not doel or abs(st["frequentie"] - doel) <= 100
         mode_goed = rig.mode_goed(r, st.get("mode"))
@@ -1039,6 +1058,8 @@ en rigctld opnieuw gestart.</p>
 <label>Set</label><select name="cat_model">{_opties([(m, f"{merk} {naam}") for m, merk, naam, _ in rig.MODELLEN], r.get('cat_model') or '', '- kies je set -')}</select>
 <div class="rij"><div><label>CAT-poort</label><select name="cat_poort">{_opties(poorten, r.get('cat_poort') or '', '- kies -')}</select></div>
 <div><label>Snelheid</label><select name="cat_baud">{_opties([(b, f"{b} baud") for b in rig.CAT_SNELHEDEN], r.get('cat_baud') or '', 'standaard van het model')}</select></div></div>
+<label>Handshake <small>alleen veranderen als de set (bijv. Yaesu FT-991A) niet antwoordt</small></label>
+<select name="cat_handshake">{_opties([("", "Standaard van het model"), ("geen", "Geen handshake, RTS aan")], r.get('cat_handshake') or '')}</select>
 <label>Zendvermogen <small>in watt; leeg = niet aanpassen. Blijf binnen je vergunning.</small></label>
 <input type="text" name="cat_watt" value="{e(verm)}" inputmode="decimal" placeholder="leeg = zoals de set staat"></div>
 <div id="rts_deel"><label>PTT-poort</label><select name="ptt_poort">{_opties(poorten, r.get('ptt_poort') or '', '- kies -')}</select>
@@ -1217,7 +1238,7 @@ def _pc_rigctld():
     if not env.get("MODEL") or not env.get("POORT"):
         return None
     return [RIGCTLD, "-m", env["MODEL"], "-r", rig.hamlib_poort(env["POORT"]), "-s", env.get("BAUD") or "19200",
-            "-T", "127.0.0.1", "-t", str(rig.POORT)]
+            "-T", "127.0.0.1", "-t", str(rig.POORT)] + (["-C", env["CONF"]] if env.get("CONF") else [])
 
 
 def _pc_direwolf():

@@ -15,7 +15,9 @@ De soort komt uit AX25CHAT_SOORT; zonder die variabele is het "pi" op Linux en "
 Alleen standaard-Python.
 """
 
+import glob
 import os
+import re
 import subprocess
 import sys
 import threading
@@ -358,3 +360,146 @@ def _pc_logboek(naam, regels=None, sinds=None, uren=None, met_tijd=False):
     if not met_tijd:
         lijst = [x.split(": ", 1)[1] if ": " in x else x for x in lijst]
     return "\n".join(lijst) + ("\n" if lijst else "")
+
+
+# ---------------------------------------------------------------------------
+# Wie houdt een seriële poort bezet? (Ham Radio Deluxe, een andere rigctld, WSJT-X ...)
+# ---------------------------------------------------------------------------
+#
+# Een COM-poort kan maar door één programma tegelijk geopend zijn. Staat Ham Radio Deluxe (of een ander
+# CAT-programma) open, dan kan AX25Chat niet bij de set: de set lijkt dan niet te antwoorden. Daarom kijken
+# we vóór het zoeken (en als rigctld niet antwoordt) of de poort bezet is, en zo ja door wie.
+
+# Bekende programma's die een CAT- of PTT-poort openhouden: procesnaam (kleine letters, zonder .exe) -> naam.
+CAT_PROGRAMMAS = {
+    "hamradiodeluxe": "Ham Radio Deluxe (HRD)", "hrdrigcontrol": "Ham Radio Deluxe (HRD)",
+    "rigctld": "rigctld (Hamlib) van een ander programma", "rigctl": "rigctl (Hamlib)",
+    "flrig": "flrig", "omnirig": "OmniRig", "wsjtx": "WSJT-X", "jtdx": "JTDX", "js8call": "JS8Call",
+    "fldigi": "fldigi", "n1mmlogger.net": "N1MM Logger+", "l4ong": "Log4OM", "log4omcommunicator": "Log4OM",
+    "commander": "DXLab Commander", "rms express": "Winlink Express", "vara": "VARA HF", "varafm": "VARA FM",
+    "mixw": "MixW", "mixw4": "MixW", "logger32": "Logger32", "swisslog": "Swisslog", "mshv": "MSHV",
+    "ft8call": "FT8Call", "sdrconsole": "SDR Console", "hdsdr": "HDSDR", "direwolf": "Direwolf van een ander programma",
+    "ucxlog": "UcxLog", "dxlog": "DXLog", "wintelex": "Wintelex", "chirp": "CHIRP", "rt systems": "RT Systems",
+}
+
+
+def eigen_pids():
+    """De PID's van AX25Chat zelf en van zijn eigen Direwolf/rigctld (die tellen niet als 'ander programma')."""
+    pids = {os.getpid()}
+    for d in _DIENSTEN.values():
+        p = d.get("proc")
+        if p and p.poll() is None:
+            pids.add(p.pid)
+    return pids
+
+
+def _eigen_gebruikt(pad):
+    """Heeft onze eigen rigctld (of Direwolf, voor PTT) deze poort nu open?"""
+    for d in _DIENSTEN.values():
+        p = d.get("proc")
+        if p and p.poll() is None and any(str(a).rstrip("\\").endswith(pad) for a in (p.args or [])):
+            return True
+    return False
+
+
+def _win_poort_open(pad):
+    """Windows: 'vrij', 'bezet' (toegang geweigerd: een ander programma heeft hem open) of 'weg'."""
+    import ctypes
+    from ctypes import wintypes
+    k32 = ctypes.WinDLL("kernel32", use_last_error=True)
+    k32.CreateFileW.restype = wintypes.HANDLE
+    k32.CreateFileW.argtypes = [wintypes.LPCWSTR, wintypes.DWORD, wintypes.DWORD, wintypes.LPVOID,
+                                wintypes.DWORD, wintypes.DWORD, wintypes.HANDLE]
+    h = k32.CreateFileW("\\\\.\\" + pad, 0xC0000000, 0, None, 3, 0, None)    # GENERIC_READ|WRITE, OPEN_EXISTING
+    if h in (None, wintypes.HANDLE(-1).value):
+        fout = ctypes.get_last_error()
+        return "bezet" if fout == 5 else "weg" if fout == 2 else "vrij"   # 5 = ACCESS_DENIED, 2 = niet gevonden
+    k32.CloseHandle(h)
+    return "vrij"
+
+
+def _win_programmas():
+    """Draaiende programma's: [(pid, naam zonder .exe)] via tasklist."""
+    try:
+        r = subprocess.run(["tasklist", "/fo", "csv", "/nh"], capture_output=True, text=True, timeout=15,
+                           creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))
+    except (OSError, subprocess.SubprocessError):
+        return []
+    uit = []
+    for regel in r.stdout.splitlines():
+        delen = [x.strip('"') for x in regel.split('","')]
+        if len(delen) >= 2 and delen[1].isdigit():
+            uit.append((int(delen[1]), re.sub(r"\.exe$", "", delen[0].strip('"'), flags=re.I)))
+    return uit
+
+
+def _linux_gebruikers(pad):
+    """Linux: [(pid, naam)] van processen die deze poort open hebben (via /proc/<pid>/fd)."""
+    try:
+        doel = os.path.realpath(pad)
+    except OSError:
+        return []
+    uit = []
+    for map_ in glob.glob("/proc/[0-9]*"):
+        try:
+            for fd in os.listdir(os.path.join(map_, "fd")):
+                if os.path.realpath(os.path.join(map_, "fd", fd)) == doel:
+                    with open(os.path.join(map_, "comm"), encoding="utf-8", errors="replace") as f:
+                        naam = f.read().strip()
+                    with open(os.path.join(map_, "cmdline"), "rb") as f:
+                        cmd = f.read().split(b"\0")
+                    if naam == "rigctld" and b"127.0.0.1" in cmd and b"-T" in cmd:
+                        break                              # onze eigen rigctld (dienst ax25chat-rigctld)
+                    uit.append((int(os.path.basename(map_)), naam))
+                    break
+        except (OSError, ValueError):
+            continue                                       # proces van een ander (geen rechten) of al weg
+    return uit
+
+
+def cat_programmas():
+    """Windows: namen van bekende CAT-programma's die nu draaien (zonder AX25Chat zelf en zijn eigen rigctld)."""
+    eigen, namen = eigen_pids(), []
+    for pid, naam in _win_programmas():
+        n = CAT_PROGRAMMAS.get(naam.lower())
+        if n and pid not in eigen and n not in namen:
+            namen.append(n)
+    return namen
+
+
+def poort_bezet(pad):
+    """Is deze seriële poort bezet door een ander programma? Geeft None (vrij of niet te zien) of een lijst met
+    namen van programma's die het kunnen zijn (leeg = bezet, maar niet te zien door wie)."""
+    if not pad:
+        return None
+    eigen = eigen_pids()
+    if sys.platform == "win32":
+        if not re.fullmatch(r"COM\d+", pad, re.I):
+            return None
+        if _eigen_gebruikt(pad):
+            return None                                    # onze eigen rigctld heeft hem open: dat hoort zo
+        try:
+            if _win_poort_open(pad) != "bezet":
+                return None
+        except (OSError, AttributeError, ValueError):
+            return None
+        return cat_programmas()                           # Windows vertelt niet wie: de bekende die nu draaien
+    gebruikers = [(pid, naam) for pid, naam in _linux_gebruikers(pad) if pid not in eigen]
+    if not gebruikers:
+        return None
+    namen = []
+    for pid, naam in gebruikers:
+        n = f"{CAT_PROGRAMMAS.get(naam.lower(), naam)} (proces {pid})"
+        if n not in namen:
+            namen.append(n)
+    return namen
+
+
+def bezet_tekst(pad, namen):
+    """Uitleg voor de gebruiker als poort_bezet() een lijst gaf."""
+    if namen:
+        wie = namen[0] if len(namen) == 1 else ", ".join(namen[:-1]) + " of " + namen[-1]
+        return (f"{pad} is bezet door {wie}. Een COM-poort kan maar door één programma tegelijk gebruikt worden: "
+                f"sluit dat programma (kijk ook rechtsonder bij de klok) en probeer het opnieuw.")
+    return (f"{pad} is bezet door een ander programma (bijvoorbeeld Ham Radio Deluxe, WSJT-X, flrig of een logboek). "
+            f"Sluit dat programma (kijk ook rechtsonder bij de klok) en probeer het opnieuw.")

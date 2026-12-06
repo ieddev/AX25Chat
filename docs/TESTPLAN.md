@@ -37,6 +37,11 @@ en een tweede ontvanger op dezelfde frequentie.
 | B9 | Zoeklog delen | Kopiëren, Opslaan en Mailen naar de maker (Pi via telefoon, Linux- en Windows-venster) | Klembord gevuld, `zoeklog.txt` bewaard, mailprogramma opent met ieddev@gmail.com | ☐ |
 | B10 | FT-991 / FT-991A | Zoek mijn set (CAT RATE 4800, CAT RTS ON) | "Yaesu FT-991 / FT-991A", CAT op de Enhanced COM Port, niet op de Standard COM Port | ☐ |
 | B11 | FT-991A op Windows (win-v0.15) | Zoek mijn set; JTDX/WSJT-X dicht | Zoeklog: COM-poorten met USB-pad (of *hub onbekend*), CAT-pogingen op de Enhanced COM Port, voorstel met de USB Audio CODEC | ☐ |
+| B12 | FT-991A met HRD open (win-v0.25) | HRD verbonden met de set; Zoek mijn set | Melding *COM.. is bezet door Ham Radio Deluxe (HRD)*; zoeklog *overgeslagen: poort bezet*; voorstel PTT via RTS. HRD sluiten, opnieuw zoeken: CAT gevonden | ☐ |
+| B13 | FT-991A, APRS-baken (win-v0.25) | CAT gevonden; baken op 2 m | Set springt naar 144,800 en terug | ☐ |
+| B14 | HRD openen terwijl AX25Chat loopt | Radio → Set | *Geen verbinding met de set via CAT: COM.. is bezet door ...* (als HRD de poort kreeg) | ☐ |
+| B15 | FTDX3000 (win-v0.25) | Menu 037 CAT SELECT USB; Zoek mijn set | "Yaesu FTDX3000" (zoeklog: *ID0462*), modem 300, geen 2 m | ☐ |
+| B16 | Handshake | FT-991A menu 033 CAT RTS DISABLE; Zoek mijn set | Gevonden; eventueel *alleen zonder handshake*; Handmatig → Handshake toont de keuze | ☐ |
 
 ## C. Frequentie en CAT
 
