@@ -652,12 +652,30 @@ def lees_zoeklog():
         return ""
 
 
+def zoeklog_uitkomst(tekst):
+    """(onderwerp, eerste zin) voor de mail, uit de uitkomst in het zoeklog: gevonden of niet, of de poort bezet was."""
+    gevonden = re.findall(r"^CAT gevonden: (.+?) op (\S+?),", tekst, re.M)
+    bezet = re.search(r"^(\S+) is bezet door", tekst, re.M)
+    if gevonden:
+        wat = ", ".join(f"{naam} op {poort}" for naam, poort in gevonden)
+        return (f"AX25Chat: zoeklog, set gevonden ({gevonden[0][0]})",
+                f"Zoek mijn set heeft mijn set gevonden via CAT: {wat}.")
+    if bezet:
+        return ("AX25Chat: Zoek mijn set, CAT-poort bezet",
+                f"Zoek mijn set vond geen set via CAT: {bezet.group(1)} was bezet door een ander programma.")
+    if "Voorstel: " in tekst:
+        return ("AX25Chat: zoeklog, set gevonden zonder CAT",
+                "Zoek mijn set vond mijn set, maar niet via CAT (de set antwoordde niet).")
+    return "AX25Chat: Zoek mijn set vindt mijn set niet", "Zoek mijn set vindt mijn set niet."
+
+
 def zoeklog_mailto(tekst):
     """mailto-link naar de maker. Een mailto mag niet te lang zijn (Windows/mailprogramma's kappen af rond 2000 tekens):
     is het log langer, dan staat er alleen een verzoek om het (gekopieerde of opgeslagen) log erbij te doen."""
     from urllib.parse import quote
-    onderwerp = "AX25Chat: Zoek mijn set vindt mijn set niet"
-    inleiding = ("Hallo Gert,\n\nZoek mijn set vindt mijn set niet.\nMijn set (merk, type): \nAangesloten via: \n\n")
+    onderwerp, uitkomst = zoeklog_uitkomst(tekst)
+    inleiding = (f"Hallo Gert,\n\n{uitkomst}\nMijn set (merk, type): \nAangesloten via: \n"
+                 f"Wat gaat er (nog) mis: \n\n")
     if len(quote(tekst)) < 1500:
         body = inleiding + "Het zoeklog:\n\n" + tekst
     else:
