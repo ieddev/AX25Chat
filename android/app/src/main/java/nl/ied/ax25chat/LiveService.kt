@@ -34,8 +34,8 @@ import java.util.Locale
  * (Instellingen en de vaste melding).
  *
  * Is er een tijd lang (Instellingen, standaard 10 minuten) geen verbinding terwijl de app niet op het scherm staat, dan
- * stopt de dienst zelf, om de accu te sparen (Pi of PC staat uit, of je bent ver buiten bereik). Er blijft dan een
- * gewone melding 'AX25Chat is gestopt' staan; die of de app openen start het luisteren weer.
+ * stopt de dienst zelf, om de accu te sparen (Pi of PC staat uit, of je bent ver buiten bereik), en gaat de app
+ * helemaal dicht. De app openen start het luisteren weer.
  *
  * Staat 'GPS van de telefoon' aan, dan stuurt de dienst ook elke 10 seconden de positie naar AX25Chat (/api/positie),
  * voor het APRS-baken (bron 'GPS van de telefoon' in AX25Chat) en de kaart.
@@ -63,7 +63,6 @@ class LiveService : Service() {
             return START_NOT_STICKY
         }
         kanalen(this)
-        getSystemService(NotificationManager::class.java).cancel(GESTOPT_ID)
         val vast = vasteMelding("Verbinden met " + Pi.naam(this) + "…")
         var gps = gpsMag(this)
         if (Build.VERSION.SDK_INT >= 34) {
@@ -104,23 +103,13 @@ class LiveService : Service() {
     }
 
     /**
-     * Te lang geen verbinding: zelf stoppen. Berichtmeldingen blijven staan (ongelezen berichten), de vaste melding
-     * wordt een gewone melding die je kunt wegvegen; tikken opent de app, en die verbindt opnieuw.
+     * Te lang geen verbinding: zelf stoppen, zonder melding achter te laten (een melding houdt een icoon in de
+     * statusbalk, en dan lijkt de app nog te draaien). Berichtmeldingen blijven staan (ongelezen berichten). App
+     * openen verbindt weer.
      */
     private fun stopZonderVerbinding(minuten: Int) {
-        val tekst = "Geen verbinding met " + Pi.naam(this) + " (" + Pi.adres(this) + ") in " + minuten +
-            " minuten. Gestopt om de accu te sparen. Tik om opnieuw te verbinden."
         helemaalStoppen()
         Chat.zetFout("Gestopt: " + minuten + " minuten geen verbinding. Open de app om opnieuw te verbinden.")
-        getSystemService(NotificationManager::class.java).notify(GESTOPT_ID,
-            Notification.Builder(this, KANAAL_GESTOPT)
-                .setSmallIcon(R.drawable.ic_melding)
-                .setContentTitle("AX25Chat is gestopt")
-                .setContentText(tekst)
-                .setStyle(Notification.BigTextStyle().bigText(tekst))
-                .setAutoCancel(true)
-                .setContentIntent(open(null))
-                .build())
         appDicht()
     }
 
@@ -338,8 +327,6 @@ class LiveService : Service() {
         private const val VAST_ID = 1
         private const val KANAAL_VAST = "verbinding"
         private const val KANAAL_BERICHT = "berichten"
-        private const val KANAAL_GESTOPT = "gestopt"
-        private const val GESTOPT_ID = 2
 
         fun kanalen(ctx: Context) {
             val nm = ctx.getSystemService(NotificationManager::class.java)
@@ -347,8 +334,7 @@ class LiveService : Service() {
                 NotificationManager.IMPORTANCE_MIN).apply { description = "Vaste melding zolang AX25Chat luistert" })
             nm.createNotificationChannel(NotificationChannel(KANAAL_BERICHT, "Berichten",
                 NotificationManager.IMPORTANCE_HIGH).apply { description = "Nieuwe berichten aan jou en aan CQ" })
-            nm.createNotificationChannel(NotificationChannel(KANAAL_GESTOPT, "AX25Chat gestopt",
-                NotificationManager.IMPORTANCE_LOW).apply { description = "AX25Chat stopte zelf omdat er te lang geen verbinding was" })
+            nm.deleteNotificationChannel("gestopt")      // melding 'AX25Chat is gestopt' van app 0.12, bestaat niet meer
         }
 
         /** GPS aangezet in de app, en Android geeft toestemming? */
