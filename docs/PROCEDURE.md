@@ -712,6 +712,11 @@ Op het tabblad **Radio** staat **APRS-baken**. Het baken zendt je positie op 144
 Europa, FM-D 1200 baud), zodat je via digipeaters en iGates op kaarten als aprs.fi verschijnt. Met een HF-set kan
 het ook op **HF 30 m** (10,1476 MHz, 300 baud), zie [APRS-baken op HF](#aprs-baken-op-hf-30-m).
 
+> **Kort: Station en het baken.** **Station** is je chatfrequentie: daar staat de set en daar luister je. Het baken
+> springt (met CAT) even naar **144,800**, zendt, en zet de set daarna terug op Station. APRS van anderen (posities
+> en berichten op 144,800) hoor je dus **alleen als Station zelf op 144,800 staat**. Chat je op bijv. 144,925, dan
+> hoor je alleen wat daar gebeurt, en zie je op de kaart vooral de stations van die frequentie.
+
 - **Waar zenden**: **2 m** (144,800, standaard) of **HF 30 m** (10,1476 USB-D, 300 baud). Alles hieronder geldt
   voor 2 m; wat op HF anders is, staat bij *APRS-baken op HF*.
 
