@@ -69,7 +69,8 @@ de Pi zit dan niet meer op je thuis-wifi.
    Wordt je set niet (goed) gevonden? Stuur het **zoeklog** naar de maker, zie
    [Zoeklog](#zoeklog-als-je-set-niet-gevonden-wordt).
 5. **Luistertest**: open de ruisonderdrukking (squelch) van de set en tik op *Luister 5 seconden*.
-   Het advies zegt of het ontvangstniveau goed is.
+   Het advies zegt of het ontvangstniveau te zacht, goed of overstuurd is, en waar je het regelt; zie
+   [Ontvangstniveau afstellen](#ontvangstniveau-afstellen-luistertest).
 6. **Testuitzending**: tik op *Opslaan + testuitzending*. De set moet kort gaan zenden. Luister op een
    tweede ontvanger: schoon packet-geluid, niet vervormd. Pas het zendniveau aan en test opnieuw.
 7. Optioneel: **APRS-baken** (je positie op de kaart), zie [APRS-baken](#aprs-baken-je-positie-op-de-kaart).
@@ -244,6 +245,52 @@ dan is dat bijna altijd RF in de kabel of de voeding.
 | FTX-1 (Field / Optima) | CAT op de *Enhanced COM Port*, geluid van de set | Nog niet getest (PA2CV gaat hem proberen). USB-C aan de zijkant; zie [FTX-1](#instellingen-op-de-ftx-1) |
 | GM-340 + DigiRig | DigiRig, PTT via RTS | Kanaal met de packetfrequentie vooraf programmeren. Geen CAT: APRS-baken alleen als de set zelf op 144,800 staat |
 | UV-5R + DigiRig | DigiRig, PTT via RTS | TXDELAY 300-400 ms (Handmatig instellen), lage zendstand, squelch laag. Geen CAT: APRS-baken alleen als de set zelf op 144,800 staat |
+
+### Ontvangstniveau afstellen (luistertest)
+
+Zenden gaat goed maar je ontvangt niets? Dan staat het ontvangstniveau vaak verkeerd. Open de ruisonderdrukking
+(squelch) van de set, zodat je ruis hoort, en tik op Radio → **Luistertest** → *Luister 5 seconden*. AX25Chat geeft
+een van deze uitslagen:
+
+| Uitslag | Piek | Wat doen |
+|---|---|---|
+| (Bijna) geen geluid | onder 0,5% | Klopt de geluidskaart? Volume van de set open, squelch open |
+| **Te zacht** | onder 20% | Volume van de set iets hoger, of het ontvangstniveau (Capture) hoger |
+| **Goed** | 20 tot 80% (ideaal rond 50%) | Squelch weer terugzetten, klaar |
+| Aan de harde kant | 80 tot 99% | Iets lager zetten |
+| **Overstuurd** | 100% | Volume van de set of het ontvangstniveau lager |
+
+Een piek van 50% komt ongeveer overeen met *audio level 50* in het log van Direwolf; dat is wat Direwolf aanraadt.
+Doe de luistertest opnieuw na elke aanpassing.
+
+**Waar regel je het?**
+
+- **Set zonder CAT (Baofeng UV-5R, Motorola GM-340, met een DigiRig):** het geluid komt van de luidspreker-/
+  oortelefoonuitgang van de set. Die geeft veel meer geluid dan de DigiRig nodig heeft, daarom moet het
+  ontvangstniveau (Capture) vaak verrassend laag. De volumeknop van een UV-5R is bovendien heel steil: een klein
+  stukje draaien gaat van te zacht naar overstuurd. Zet de volumeknop laag en regel fijn met Capture.
+  Getest door PD3PAM (7-12-2026): UV-5R met volumeknop laag en Capture 9 geeft een piek van 55% (goed).
+- **Icom (IC-7300, IC-9700):** het niveau van de USB-uitgang staat in het menu van de set (*Connectors > USB AF
+  Output Level* of *AF Output Level*). De Icom USB Audio CODEC heeft geen opnameschuif.
+- **Yaesu (FT-991A, FTDX3000, FTX-1):** het niveau van de data-uitgang staat in het menu (*DATA OUT LEVEL* /
+  *RX DATA LEVEL*, per model anders), of met Capture als de geluidskaart dat heeft.
+
+**Pi en Linux-PC: het ontvangstniveau (Capture)**
+
+- Makkelijkst: de schuif **Ontvangstniveau** op Radio → *Geluidsniveau en testuitzending*, daarna *Alleen opslaan*.
+  AX25Chat bewaart die waarde en zet hem terug bij elke start van Direwolf. Gebruik je deze schuif, dan wint hij
+  het van alsamixer.
+- Zelf in `alsamixer` (in een terminal of via ssh):
+  1. `alsamixer`, druk **F6** en kies de geluidskaart van de set (bij een DigiRig *USB PnP Sound Device* of
+     *USB Audio Device*, bij een Icom *USB Audio CODEC*).
+  2. Druk **F4** (Capture) en zet *Mic* / *Capture* met de pijltjes omhoog of omlaag.
+  3. Druk **F3** (Playback) en zet *Mic* daar op **mute** (`M`, er staat dan *MM*): anders gaat het ontvangen geluid
+     meteen weer naar de uitgang, en dus naar de set.
+  4. **Esc**, en bewaar het zodat het na een herstart blijft: `sudo alsactl store`.
+
+**Windows:** daar is geen alsamixer. Ga naar *Instellingen, Systeem, Geluid, Invoer*, kies de geluidskaart van de set
+en zet het volume. De luistertest op Windows toont het niveau zoals Direwolf het meet: rond 50 is goed, onder 25 te
+zacht, boven 90 te hard.
 
 ### Instellingen op de IC-7300
 
@@ -1324,8 +1371,9 @@ Wat anders is dan op de Pi en op Linux:
 - **Geluidsniveaus** stel je in bij Windows: *Instellingen, Systeem, Geluid*. Kies bij *Uitvoer* de geluidskaart
   van de set voor het zendniveau (begin rond 50%) en bij *Invoer* voor het ontvangstniveau. AX25Chat heeft hier
   geen schuifjes.
-- **Luistertest:** AX25Chat vraagt Direwolf om het ontvangstniveau (0 tot 100). Rond 50 is goed. Open even de
-  ruisonderdrukking (squelch) van de set en tik op de knop; het duurt hooguit 10 seconden.
+- **Luistertest:** AX25Chat vraagt Direwolf om het ontvangstniveau (0 tot 100). Rond 50 is goed, onder 25 te zacht,
+  boven 90 te hard; het advies zegt waar je het regelt (volumeknop van de set of het opnameniveau in Windows). Open
+  even de ruisonderdrukking (squelch) van de set en tik op de knop; het duurt hooguit 10 seconden.
 - **GPS-muis** voor het baken werkt op Windows nog niet. Gebruik een vaste positie of de GPS van je telefoon (app).
 - **Zenden met een Icom via USB:** vanaf win-v0.9 gaat dit net als op Linux via CAT: Direwolf vraagt rigctld de
   set op zenden te zetten. Daarvoor zit in AX25Chat een eigen Direwolf, gebouwd mét Hamlib (de gewone Direwolf voor
@@ -1379,7 +1427,7 @@ Wat anders is dan op de Pi en op Linux:
 | Zoek mijn set vindt niets | Set aan? USB-kabel goed? Bij een Icom: *CI-V USB Port* op *Unlink from [REMOTE]*. Nog steeds niet: stuur het [zoeklog](#zoeklog-als-je-set-niet-gevonden-wordt) naar de maker |
 | *COM5 is bezet door ...* / set springt niet naar 144,800 | Een ander programma (Ham Radio Deluxe, WSJT-X, flrig ...) heeft de CAT-poort open. Sluit het (ook rechtsonder bij de klok) en doe Zoek mijn set opnieuw. Zie [CAT-poort bezet](#cat-poort-bezet-door-een-ander-programma) |
 | Set gaat niet zenden | Tabblad Status → log van Direwolf. Kijk bij Handmatig instellen naar de besturing (CAT, RTS, VOX) |
-| Niets ontvangen | Luistertest doen; ontvangstniveau omhoog; staat de set op de goede frequentie? |
+| Niets ontvangen | Luistertest doen: *te zacht* of *overstuurd*? Zie [Ontvangstniveau afstellen](#ontvangstniveau-afstellen-luistertest). Staat de set op de goede frequentie? |
 | App: *geen verbinding met de Pi* (of *de PC*, *AX25Chat*) | Ben je met de wifi van de Pi verbonden (en *Verbonden blijven* gekozen)? Klopt het adres bij Instellingen? Thuis: het adres van de Pi op je eigen wifi. Met een PC: staat *Bereikbaar vanaf telefoon* aan (Status → Telefoon en app) en staat `:8080` achter het adres? |
 | App installeert niet over de oude heen | Een test-APK uit Actions heeft een andere sleutel dan een release. Verwijder de app en installeer opnieuw (berichten staan op de Pi). |
 | Kaart blijft grijs | Op het tabblad Radio de offline kaart downloaden (met internet), of bij *Kaart* kiezen voor *Automatisch* of *Alleen online* als je internet hebt. Stations staan er ook zonder op. |

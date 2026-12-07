@@ -68,7 +68,11 @@ en een tweede ontvanger op dezelfde frequentie.
 
 | # | Set | Hoe | Verwacht | OK |
 |---|---|---|---|---|
-| D1 | elke set | Squelch open, Luister 5 seconden | "Er komt geluid van de set binnen" | ☐ |
+| D1 | elke set | Squelch open, niveau goed, Luister 5 seconden | "Het ontvangstniveau is goed" (piek 20-80%) | ☐ |
+| D1a | UV-5R + DigiRig (Pi/Linux) | Volumeknop bijna dicht, squelch open | "te zacht", tip volumeknop / schuif Ontvangstniveau (Capture) | ☐ |
+| D1b | UV-5R + DigiRig (Pi/Linux) | Volumeknop half open | "overstuurd", tip volumeknop terug | ☐ |
+| D1c | IC-7300 | Niveau te laag | "te zacht", tip AF Output Level | ☐ |
+| D1d | Windows, elke set | Invoervolume Windows laag | "Ontvangstniveau N: te zacht", tip Windows Invoer | ☐ |
 | D2 | elke set | Volume dicht of verkeerde geluidskaart | "Er komt (bijna) geen geluid binnen" | ☐ |
 | D3 | elke set | Opslaan + testuitzending | Set zendt kort; tweede ontvanger hoort packet | ☐ |
 | D4 | elke set | Lang (6 s) | Set zendt ongeveer 6 seconden | ☐ |

@@ -385,16 +385,52 @@ def meet_geluid(data):
     return round(piek, 1), round(20 * math.log10(rms), 1) if rms > 0 else -120.0
 
 
-def advies_luister(piek, dbfs):
+# Grenzen voor de luistertest (piek in %). Direwolf meet 'audio level' als top-tot-top t.o.v. volle schaal:
+# piek 50% is ongeveer niveau 50, en dat is wat Direwolf aanraadt. 20-80% is prima, daaronder te zacht.
+PIEK_ZACHT = 20
+PIEK_HARD = 80
+
+
+def set_zonder_cat(r):
+    """Baofeng, GM-340 en dergelijke: geen CAT, het geluid komt van de volumeknop of de luidsprekeruitgang."""
+    return not (r or {}).get("cat_model")
+
+
+def tip_niveau(r, omhoog):
+    """Waar je het ontvangstniveau regelt, per soort set en per systeem."""
+    r = r or {}
+    richting = "hoger" if omhoog else "lager"
+    pc = "het opnameniveau in Windows (Instellingen, Systeem, Geluid, Invoer: de geluidskaart van de set)" \
+        if usb.WINDOWS else "de schuif Ontvangstniveau hieronder (in alsamixer: Capture; daarna Alleen opslaan)"
+    if set_zonder_cat(r):
+        knop = ("Draai de volumeknop van de set iets open; die is bij een Baofeng heel steil, dus in kleine stapjes."
+                if omhoog else "Draai de volumeknop van de set iets terug; die is bij een Baofeng heel steil.")
+        return f"{knop} Of zet {pc} {richting}."
+    naam = (r.get("set_naam") or "").lower()
+    if "icom" in naam or re.search(r"\bic-?\d", naam):
+        set_tip = "op de set het niveau van de USB-uitgang (Icom: AF Output Level / USB AF Output Level in het Connectors-menu)"
+    elif "yaesu" in naam or re.search(r"\bft", naam):
+        set_tip = "op de set het niveau van de data-uitgang (Yaesu: DATA OUT LEVEL of RX DATA LEVEL in het menu)"
+    else:
+        set_tip = "op de set het niveau van de data- of USB-uitgang (in het menu)"
+    return f"Zet {pc} {richting}, of {set_tip}."
+
+
+def advies_luister(piek, dbfs, r=None):
+    """Drie standen: te zacht, goed, overstuurd (plus: niets en aan de harde kant)."""
     if piek < 0.5:
         return "fout", ("Er komt (bijna) geen geluid binnen. Staat de ruisonderdrukking (squelch) even open, het volume "
-                        "van de set omhoog, en klopt de geluidskaart? Zet het ontvangstniveau hieronder hoger.")
+                        "van de set omhoog, en klopt de geluidskaart? " + tip_niveau(r, True))
     if piek >= 99:
-        return "let", ("Het geluid is overstuurd (de piek raakt het maximum). Zet het ontvangstniveau hieronder lager, "
-                       "of het volume van de set (bij een Baofeng/GM-340 met DigiRig).")
-    if dbfs < -45:
-        return "let", "Er komt geluid binnen, maar heel zacht. Zet het ontvangstniveau wat hoger."
-    return "ok", "Er komt geluid van de set binnen. Goed zo; zet de ruisonderdrukking (squelch) daarna weer terug."
+        return "let", "Het geluid is overstuurd (de piek raakt het maximum). " + tip_niveau(r, False)
+    if piek < PIEK_ZACHT:
+        return "let", (f"Er komt geluid binnen, maar te zacht: Direwolf kan zo weinig decoderen. Goed is een piek van "
+                       f"ongeveer 30 tot 70%. " + tip_niveau(r, True))
+    if piek > PIEK_HARD:
+        return "let", (f"Er komt geluid binnen, maar aan de harde kant. Goed is een piek van ongeveer 30 tot 70%. "
+                       + tip_niveau(r, False))
+    return "ok", ("Het ontvangstniveau is goed (piek tussen 20 en 80%, ideaal rond 50%). Zet de ruisonderdrukking "
+                  "(squelch) daarna weer terug.")
 
 
 def niveau_uit_log(tekst):
@@ -403,21 +439,21 @@ def niveau_uit_log(tekst):
     return int(m[-1]) if m else None
 
 
-def advies_niveau(niveau):
+def advies_niveau(niveau, r=None):
     """Advies bij het ontvangstniveau dat Direwolf zelf meet (0-100; rond 50 is goed)."""
     if niveau is None:
         return "fout", "Direwolf meldde geen geluidsniveau. Draait Direwolf (tabblad Status)?"
     if niveau < 5:
         return "fout", (f"Ontvangstniveau {niveau}: er komt (bijna) geen geluid binnen. Klopt de geluidskaart, staat de "
-                        "set aan en is de ruisonderdrukking (squelch) even open?")
+                        "set aan en is de ruisonderdrukking (squelch) even open? " + tip_niveau(r, True))
     if niveau < 25:
-        return "let", f"Ontvangstniveau {niveau}: te zacht. Zet het opnameniveau in Windows (Geluid, Opnemen) hoger; rond 50 is goed."
+        return "let", f"Ontvangstniveau {niveau}: te zacht; rond 50 is goed. " + tip_niveau(r, True)
     if niveau > 90:
-        return "let", f"Ontvangstniveau {niveau}: te hard. Zet het opnameniveau in Windows lager; rond 50 is goed."
-    return "ok", f"Ontvangstniveau {niveau}: goed. Zet de ruisonderdrukking (squelch) daarna weer terug."
+        return "let", f"Ontvangstniveau {niveau}: te hard; rond 50 is goed. " + tip_niveau(r, False)
+    return "ok", f"Ontvangstniveau {niveau}: goed (rond 50 is ideaal). Zet de ruisonderdrukking (squelch) daarna weer terug."
 
 
-def luistertest_direwolf(seconden=12):
+def luistertest_direwolf(seconden=12, r=None):
     """Windows (geen arecord): wacht op de volgende niveaumelding van Direwolf (die draait met -a 10)."""
     if dienst_status(DW) != "active":
         return "fout", "Direwolf draait niet. Kies de geluidskaart en sla op.", None, None
@@ -427,7 +463,7 @@ def luistertest_direwolf(seconden=12):
     while time.time() < eind and niveau is None:
         time.sleep(1)
         niveau = niveau_uit_log(systeem.logboek(DW, sinds=begin))
-    soort, tekst = advies_niveau(niveau)
+    soort, tekst = advies_niveau(niveau, r)
     return soort, tekst, None, None
 
 
@@ -439,7 +475,7 @@ def luistertest(r=None, seconden=5):
     if not kaart:
         return "fout", "Kies eerst de geluidskaart van de set.", None, None
     if usb.WINDOWS:
-        return luistertest_direwolf()
+        return luistertest_direwolf(r=r)
     dienst("stop", DW)
     try:
         data, fout = systeem.neem_op(kaart, seconden)
@@ -448,7 +484,7 @@ def luistertest(r=None, seconden=5):
     if not data:
         return "fout", f"Opnemen lukte niet ({fout[:200] or 'geen geluid'}). Klopt de geluidskaart?", None, None
     piek, dbfs = meet_geluid(data)
-    soort, tekst = advies_luister(piek, dbfs)
+    soort, tekst = advies_luister(piek, dbfs, r)
     return soort, tekst, piek, dbfs
 
 
