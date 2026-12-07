@@ -211,6 +211,75 @@ class TestRig(unittest.TestCase):
         finally:
             rig.RIGCTL = oud
 
+    def test_ftx1_aan_id(self):
+        # Een FTX-1 antwoordt op het FT-991-model (38400, zonder handshake); zijn ID (0840) maakt er een FTX-1 van.
+        # Hamlib kent hem (4.7+): rigctld krijgt 1051, zonder 'geen'-handshake (de FTX-1 heeft geen RTS/CTS).
+        nep = self._nep_rigctl("case \"$*\" in *'-m 1035 '*'-s 38400 '*serial_handshake=None*)"
+                               " echo 144800000; echo ID0840; exit 0 ;; esac\n"
+                               "echo 'rig_open: error = Communication timed out' >&2; exit 1\n")
+        oud, rig.RIGCTL, rig._HAMLIB_MODELLEN = rig.RIGCTL, nep, {1035, 1037, 1051}
+        pad = "/dev/serial/by-id/usb-Silicon_Labs_CP2105_Dual_USB_to_UART_Bridge_Controller_00A1B2C3-if00-port0"
+        try:
+            self.assertEqual(rig.kandidaten(usb.naam(pad), "yaesu")[:2], [1035, 1051])
+            proeven = []
+            gevonden, _ = rig.zoek([(pad, "yaesu")], proeven=proeven)
+            self.assertEqual(gevonden, [(pad, 1051, 38400, 144800000)])
+            self.assertIn("FTX-1", proeven[-1]["uitleg"])
+            self.assertNotIn(1051, rig.ALLEEN_HF)
+            v = radio.voorstellen([{"poorten": [(pad, "yaesu")], "kaart": "CODEC", "naam": "Yaesu", "soort": "yaesu"}],
+                                  gevonden)[0]
+            self.assertEqual((v["set_naam"], v["cat_mode"], v["cat_handshake"]), ("Yaesu FTX-1", "PKTFM", ""))
+            rig.schrijf_env(dict(v, ptt_methode="CAT"))
+            self.assertEqual(radio._pc_rigctld()[1:3], ["-m", "1051"])
+            self.assertNotIn("-C", radio._pc_rigctld())
+        finally:
+            rig.RIGCTL, rig._HAMLIB_MODELLEN = oud, None
+            if os.path.exists(rig.ENV_FILE):
+                os.remove(rig.ENV_FILE)
+
+    def test_ftx1_oude_hamlib(self):
+        # Pi/Linux met Hamlib 4.5/4.6 (apt): kent de FTX-1 niet. Dan geen eigen FTX-1-proef, en rigctld draait als
+        # FT-991 (1035), met de handshake waarmee het zoeken lukte.
+        nep = self._nep_rigctl("case \"$*\" in *'-m 1035 '*'-s 38400 '*serial_handshake=None*)"
+                               " echo 144800000; echo ID0840; exit 0 ;; esac\n"
+                               "echo 'rig_open: error = Communication timed out' >&2; exit 1\n")
+        oud, rig.RIGCTL, rig._HAMLIB_MODELLEN = rig.RIGCTL, nep, {1035, 1037, 1041}
+        pad = "/dev/serial/by-id/usb-Silicon_Labs_CP2105_Dual_USB_to_UART_Bridge_Controller_00A1B2C3-if00-port0"
+        try:
+            self.assertNotIn(1051, rig.kandidaten(usb.naam(pad), "yaesu"))
+            self.assertEqual(rig.hamlib_model(1051), 1035)
+            self.assertEqual(rig.hamlib_model(1037), 1037)
+            proeven = []
+            gevonden, _ = rig.zoek([(pad, "yaesu")], proeven=proeven)
+            self.assertEqual(gevonden, [(pad, 1051, 38400, 144800000, "geen")])
+            self.assertIn("kent die nog niet", proeven[-1]["uitleg"])
+            v = radio.voorstellen([{"poorten": [(pad, "yaesu")], "kaart": "CODEC", "naam": "Yaesu", "soort": "yaesu"}],
+                                  gevonden)[0]
+            rig.schrijf_env(dict(v, ptt_methode="CAT"))
+            with open(rig.ENV_FILE) as f:
+                tekst = f.read()
+            self.assertIn("MODEL=1035", tekst)
+            self.assertIn("CONF=serial_handshake=None,rts_state=ON", tekst)
+        finally:
+            rig.RIGCTL, rig._HAMLIB_MODELLEN = oud, None
+            if os.path.exists(rig.ENV_FILE):
+                os.remove(rig.ENV_FILE)
+
+    def test_ftx1_eigen_proef(self):
+        # Lukt het FT-991-model niet, dan nog één proef als FTX-1 op 38400 (Hamlib 4.7+).
+        nep = self._nep_rigctl("case \"$*\" in *'-m 1051 '*'-s 38400 '*) echo 432500000; echo ID0840; exit 0 ;; esac\n"
+                               "echo 'rig_open: error = Communication timed out' >&2; exit 1\n")
+        oud, rig.RIGCTL, rig._HAMLIB_MODELLEN = rig.RIGCTL, nep, {1035, 1051}
+        pad = "/dev/serial/by-id/usb-Silicon_Labs_CP2105_Dual_USB_to_UART_Bridge_Controller_00A1B2C3-if00-port0"
+        try:
+            proeven = []
+            gevonden, _ = rig.zoek([(pad, "yaesu")], proeven=proeven)
+            self.assertEqual(gevonden, [(pad, 1051, 38400, 432500000)])
+            self.assertEqual([(x["model"], x["baud"]) for x in proeven][-1], (1051, 38400))
+            self.assertEqual(len(proeven), 8 + 1)           # FT-991: 4 snelheden met en 4 zonder handshake
+        finally:
+            rig.RIGCTL, rig._HAMLIB_MODELLEN = oud, None
+
     def test_poort_bezet(self):
         # Heeft een ander programma (HRD, een andere rigctld ...) de CAT-poort open, dan niet proberen maar melden.
         pad = "/dev/serial/by-id/usb-Silicon_Labs_CP2105_Dual_USB_to_UART_Bridge_Controller_00A1B2C3-if00-port0"
