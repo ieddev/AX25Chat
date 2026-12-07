@@ -244,7 +244,24 @@ dan is dat bijna altijd RF in de kabel of de voeding.
 | FTDX3000 | CAT op de *Enhanced COM Port*, modem 300 baud | Alleen HF en 6 m: APRS-baken op *HF 30 m*. Menu 037 CAT SELECT op USB; zie [FTDX3000](#instellingen-op-de-ftdx3000) |
 | FTX-1 (Field / Optima) | CAT op de *Enhanced COM Port*, geluid van de set | Nog niet getest (PA2CV gaat hem proberen). USB-C aan de zijkant; zie [FTX-1](#instellingen-op-de-ftx-1) |
 | GM-340 + DigiRig | DigiRig, PTT via RTS | Kanaal met de packetfrequentie vooraf programmeren. Geen CAT: APRS-baken alleen als de set zelf op 144,800 staat |
-| UV-5R + DigiRig | DigiRig, PTT via RTS | TXDELAY 300-400 ms (Handmatig instellen), lage zendstand, squelch laag. Geen CAT: APRS-baken alleen als de set zelf op 144,800 staat |
+| UV-5R + DigiRig | DigiRig, PTT via RTS | TXDELAY 300-400 ms (Handmatig instellen), lage zendstand, squelch laag, SAVE/TDR/VOX/R-CTCS/R-DCS uit; zie [UV-5R](#instellingen-op-de-baofeng-uv-5r). Geen CAT: APRS-baken alleen als de set zelf op 144,800 staat |
+
+### Instellingen op de Baofeng UV-5R
+
+Getest door PD3PAM (7-12-2026, met DigiRig). Zenden ging meteen, ontvangen pas na deze instellingen. Licht het
+display van de Baofeng niet op als een ander station zendt, dan gaat de squelch niet open en krijgt de Pi geen geluid.
+
+| Menu | Instelling | Waarom |
+|---|---|---|
+| 3 SAVE | **OFF** | In spaarstand luistert de set met tussenpozen en mist hij (het begin van) een pakket |
+| 7 TDR | **OFF** | Dual watch springt heen en weer tussen A en B |
+| 4 VOX | **OFF** | De DigiRig regelt het zenden (PTT via RTS) |
+| 11 R-CTCS / 12 R-DCS | **OFF** | Met een toon op ontvangst gaat de squelch voor packet niet open |
+| 0 SQL | **1** (laag) | Zwakke stations komen dan ook binnen |
+
+Gebruik de set bij voorkeur op **VFO** (knop VFO/MR) met de frequentie ingetikt. Een geheugenkanaal dat met CHIRP is
+geprogrammeerd, kan een toon bevatten. Het volume stel je in zoals hieronder bij
+[Ontvangstniveau afstellen](#ontvangstniveau-afstellen-luistertest): knop laag, fijn regelen met Capture.
 
 ### Ontvangstniveau afstellen (luistertest)
 
@@ -1427,7 +1444,7 @@ Wat anders is dan op de Pi en op Linux:
 | Zoek mijn set vindt niets | Set aan? USB-kabel goed? Bij een Icom: *CI-V USB Port* op *Unlink from [REMOTE]*. Nog steeds niet: stuur het [zoeklog](#zoeklog-als-je-set-niet-gevonden-wordt) naar de maker |
 | *COM5 is bezet door ...* / set springt niet naar 144,800 | Een ander programma (Ham Radio Deluxe, WSJT-X, flrig ...) heeft de CAT-poort open. Sluit het (ook rechtsonder bij de klok) en doe Zoek mijn set opnieuw. Zie [CAT-poort bezet](#cat-poort-bezet-door-een-ander-programma) |
 | Set gaat niet zenden | Tabblad Status → log van Direwolf. Kijk bij Handmatig instellen naar de besturing (CAT, RTS, VOX) |
-| Niets ontvangen | Luistertest doen: *te zacht* of *overstuurd*? Zie [Ontvangstniveau afstellen](#ontvangstniveau-afstellen-luistertest). Staat de set op de goede frequentie? |
+| Niets ontvangen | Licht het display van de set op als een ander zendt? Zo niet: squelch/toon, bij een Baofeng SAVE uit, zie [UV-5R](#instellingen-op-de-baofeng-uv-5r). Luistertest doen: *te zacht* of *overstuurd*? Zie [Ontvangstniveau afstellen](#ontvangstniveau-afstellen-luistertest). Staat de set op de goede frequentie? |
 | App: *geen verbinding met de Pi* (of *de PC*, *AX25Chat*) | Ben je met de wifi van de Pi verbonden (en *Verbonden blijven* gekozen)? Klopt het adres bij Instellingen? Thuis: het adres van de Pi op je eigen wifi. Met een PC: staat *Bereikbaar vanaf telefoon* aan (Status → Telefoon en app) en staat `:8080` achter het adres? |
 | App installeert niet over de oude heen | Een test-APK uit Actions heeft een andere sleutel dan een release. Verwijder de app en installeer opnieuw (berichten staan op de Pi). |
 | Kaart blijft grijs | Op het tabblad Radio de offline kaart downloaden (met internet), of bij *Kaart* kiezen voor *Automatisch* of *Alleen online* als je internet hebt. Stations staan er ook zonder op. |
