@@ -241,6 +241,7 @@ dan is dat bijna altijd RF in de kabel of de voeding.
 | FT-818 + SCU-17 | CAT op poort A, geluid van de SCU-17 | Vermogen is niet uit te lezen; max 6 W |
 | FT-991 / FT-991A | CAT op de *Enhanced COM Port* (poort A), geluid van de set | Chatten getest door PD3F (12-2026). Sluit eerst Ham Radio Deluxe e.d.; zie [Instellingen op de FT-991](#instellingen-op-de-ft-991--ft-991a) |
 | FTDX3000 | CAT op de *Enhanced COM Port*, modem 300 baud | Alleen HF en 6 m: APRS-baken op *HF 30 m*. Menu 037 CAT SELECT op USB; zie [FTDX3000](#instellingen-op-de-ftdx3000) |
+| FTX-1 (Field / Optima) | CAT op de *Enhanced COM Port*, geluid van de set | Nog niet getest (PA2CV gaat hem proberen). USB-C aan de zijkant; zie [FTX-1](#instellingen-op-de-ftx-1) |
 | GM-340 + DigiRig | DigiRig, PTT via RTS | Kanaal met de packetfrequentie vooraf programmeren. Geen CAT: APRS-baken alleen als de set zelf op 144,800 staat |
 | UV-5R + DigiRig | DigiRig, PTT via RTS | TXDELAY 300-400 ms (Handmatig instellen), lage zendstand, squelch laag. Geen CAT: APRS-baken alleen als de set zelf op 144,800 staat |
 
@@ -375,6 +376,46 @@ Zoek mijn set nooit geopend.
 - **Geluid.** Komt er bij Zoek mijn set geen *USB Audio CODEC* bij de set, dan heeft hij geen geluid via USB. Gebruik
   dan een losse geluidskaart (DigiRig, SignaLink, SCU-17) op de DATA-aansluiting achter en kies die geluidskaart bij
   **Handmatig instellen**. Zenden gaat gewoon via CAT.
+
+### Instellingen op de FTX-1
+
+Nog niet getest (vanaf win-v0.29; PA2CV gaat hem proberen). Dit volgt de CAT-handleiding van Yaesu en Hamlib.
+De FTX-1 (met de Field Head, of als Optima met de SPA-1) gaat met een **USB-C-kabel aan de zijkant** naar de PC of
+de Pi. Op Windows eerst de *Virtual COM Port Driver* van Yaesu installeren (dezelfde CP210x-driver als bij de
+FT-991A). Daarna staan er in Apparaatbeheer twee COM-poorten:
+
+- **Enhanced COM Port** (CAT-1): de CAT. Zoek mijn set probeert alleen deze poort.
+- **Standard COM Port** (CAT-2): voor zenden via RTS/DTR. Die opent Zoek mijn set nooit.
+
+Zenden gaat bij AX25Chat via CAT, net als bij de FT-991A.
+
+| Menu | Instelling | Waarom |
+|---|---|---|
+| OPERATION SETTING → GENERAL → **CAT-1 RATE** | **38400** (standaard) | Zoek mijn set probeert 4800 en 38400 (en 9600, 19200) |
+| OPERATION SETTING → GENERAL → CAT-1 TIME OUT TIMER | 10 ms of langer (standaard is goed) | Wachttijd van de set tussen de tekens |
+| RADIO SETTING → MODE DATA → **RPTT SELECT** | **OFF** (standaard) | Anders kan de set gaan zenden zodra een programma een COM-poort opent. AX25Chat zendt via CAT |
+| RADIO SETTING → MODE FM → **RPTT SELECT** | **OFF** (standaard) | Idem, voor FM |
+| RADIO SETTING → MODE DATA → **MOD SOURCE** | **USB** (staat er geen USB bij: REAR) | Anders zoekt de set het geluid bij de microfoon |
+| RADIO SETTING → MODE DATA → USB MOD GAIN | **50** als begin | Hoe hard het geluid van AX25Chat binnenkomt; afstellen zoals bij de IC-9700 (zwaai/ALC) |
+| RADIO SETTING → MODE DATA → USB OUT LEVEL | **50** als begin | Ontvangstniveau naar AX25Chat; goed tussen ongeveer 30 en 70 in Status → Log |
+
+De exacte menunamen kunnen per firmware iets verschillen; zoek dan naar de woorden *CAT-1*, *RPTT* en *MOD SOURCE*.
+
+- **Hoe herkent AX25Chat hem?** Net als de FTDX3000: Zoek mijn set probeert het FT-991-model en vraagt de set wie hij
+  is (`ID;`). De FTX-1 zegt **0840**; in het zoeklog staat dan *de set noemt zich ID0840: dat is een Yaesu FTX-1*.
+  Lukt het FT-991-model niet, dan volgt nog één proef als FTX-1 op 38400 baud.
+- **Hamlib.** De FTX-1 zit in Hamlib vanaf versie **4.7** (model 1051). De Windows-versie van AX25Chat heeft 4.7.2,
+  dus daar wordt hij als FTX-1 aangestuurd. Op de Pi en op Linux komt Hamlib uit de pakketbron en is vaak nog 4.5 of
+  4.6: die kent de FTX-1 niet. AX25Chat stuurt hem daar als **FT-991** aan (dezelfde CAT-opdrachten voor frequentie,
+  DATA-FM/DATA-U en zenden). In het zoeklog staat dan *de Hamlib op dit toestel kent die nog niet; rigctld gebruikt
+  het Yaesu FT-991 / FT-991A-model*. Welke Hamlib je hebt: `rigctl --version`.
+- **Mode.** Op 2 m en 70 cm zet AX25Chat hem op **DATA-FM** (1200 baud), op HF op **DATA-U** (300 baud). De FTX-1
+  kan alle banden, dus het APRS-baken op 2 m werkt ook.
+- **Main en Sub.** AX25Chat stelt de hoofdontvanger (VFO A / MAIN) in. Gebruik die voor packet.
+- **Eigen APRS van de set.** De FTX-1 heeft zelf een APRS-modem en GPS. Zet het eigen APRS-baken van de set uit als
+  AX25Chat het baken doet, anders zend je twee bakens.
+- **Wordt hij niet gevonden?** Stuur het zoeklog (Radio → Zoek mijn set → Zoeklog → Mailen). Daarin staat hoe de
+  USB-poorten heten en wat de set op elke proef antwoordde.
 
 ### CAT-poort bezet door een ander programma
 

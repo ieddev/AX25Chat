@@ -43,6 +43,9 @@ en een tweede ontvanger op dezelfde frequentie.
 | B15 | FTDX3000 (win-v0.25) | Menu 037 CAT SELECT USB; Zoek mijn set | "Yaesu FTDX3000" (zoeklog: *ID0462*), modem 300, geen 2 m | ☐ |
 | B16 | Handshake | FT-991A menu 033 CAT RTS DISABLE; Zoek mijn set | Gevonden; eventueel *alleen zonder handshake*; Handmatig → Handshake toont de keuze | ☐ |
 | B17 | FT-991A terug na baken (win-v0.26) | Station 144,925, baken 2 m, Nu zenden | Set naar 144,800, zendt, binnen ~10 s terug op 144,925 (Laatste acties) | ☐ |
+| B18 | FTX-1 op Windows (win-v0.29) | USB-C zijkant, driver van Yaesu, CAT-1 RATE 38400, RPTT SELECT OFF; Zoek mijn set | "Yaesu FTX-1" (zoeklog: *ID0840*), CAT op de Enhanced COM Port, geluid van de set, mode DATA-FM op 2 m | ☐ |
+| B19 | FTX-1 op de Pi / Linux | Idem, met Hamlib uit de pakketbron (`rigctl --version` 4.5/4.6) | "Yaesu FTX-1"; zoeklog *kent die nog niet; rigctld gebruikt het Yaesu FT-991 / FT-991A-model*; frequentie en zenden werken | ☐ |
+| B20 | FTX-1 zenden en baken | Chat + APRS-baken op 2 m | Set zendt via CAT, springt naar 144,800 en terug; eigen APRS-baken van de set uit | ☐ |
 
 ## C. Frequentie en CAT
 

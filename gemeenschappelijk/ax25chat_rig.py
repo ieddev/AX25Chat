@@ -60,6 +60,7 @@ MODELLEN = [
     (3071, "Icom", "ID-5100", [19200, 9600]),
     (1035, "Yaesu", "FT-991 / FT-991A", [4800, 38400, 9600, 19200]),   # menu 031 CAT RATE, standaard 4800
     (1037, "Yaesu", "FTDX3000", [4800, 38400, 9600, 19200]),           # menu 038 CAT RATE; 037 CAT SELECT = USB
+    (1051, "Yaesu", "FTX-1", [38400, 4800, 115200, 9600, 19200]),       # CAT-1 RATE, standaard 38400; Hamlib 4.7 of nieuwer
     (1041, "Yaesu", "FT-818", [38400, 9600, 4800]),
     (1020, "Yaesu", "FT-817", [38400, 9600, 4800]),
     (1022, "Yaesu", "FT-857", [38400, 9600, 4800]),
@@ -83,8 +84,14 @@ HANDSHAKE_HW = {1035, 1037, 2014, 2034, 2007}      # FT-991/991A, FTDX3000, TS-2
 CONF_GEEN_HANDSHAKE = "serial_handshake=None,rts_state=ON"
 # Yaesu-sets met het 'newcat'-protocol (FA; ID; ...): het antwoord op ID; zegt welk model het echt is. Zo wordt een
 # FTDX3000 die op het FT-991-model antwoordt (of andersom) toch goed herkend.
-YAESU_ID = {"0570": 1035, "0670": 1035, "0462": 1037}
-YAESU_NEWCAT = {1035, 1037}
+# FTX-1: ID0840 (Field Head en Optima/SPA-1 hetzelfde).
+YAESU_ID = {"0570": 1035, "0670": 1035, "0462": 1037, "0840": 1051}
+YAESU_NEWCAT = {1035, 1037, 1051}
+# Sets die pas in een nieuwe Hamlib zitten, met een oudere set die (bijna) hetzelfde CAT-protocol spreekt.
+# De FTX-1 zit in Hamlib vanaf 4.7.0 (model 1051); de Windows-versie heeft 4.7.2, maar Raspberry Pi OS en veel
+# Linux-versies hebben via apt nog 4.5/4.6. Daar regelt rigctld de FTX-1 als FT-991 (frequentie FA, mode MD met
+# dezelfde letters voor DATA-FM/DATA-U, zenden TX1): genoeg voor AX25Chat.
+VERVANGER = {1051: 1035}
 CAT_SNELHEDEN = [4800, 9600, 19200, 38400, 57600, 115200]
 ALLEEN_HF = {3073, 1037}                       # IC-7300, FTDX3000: HF en 6 m, geen 2 m
 GEEN_HF = {3081, 3044, 3071, 2034, 2035, 2042, 2007}   # alleen 2 m / 70 cm: IC-9700, IC-910, ID-5100, TM-D710, TM-V71, TH-D74, TS-790
@@ -441,7 +448,7 @@ def schrijf_env(r):
     if cat_actief(r):
         tmp = ENV_FILE + ".tmp"
         with open(tmp, "w", encoding="utf-8") as f:
-            f.write(f"MODEL={int(r['cat_model'])}\nPOORT={r['cat_poort']}\nBAUD={int(r.get('cat_baud') or 19200)}\n"
+            f.write(f"MODEL={hamlib_model(r['cat_model'])}\nPOORT={r['cat_poort']}\nBAUD={int(r.get('cat_baud') or 19200)}\n"
                     + (f"CONF={CONF_GEEN_HANDSHAKE}\n" if r.get("cat_handshake") == "geen" else ""))
         os.replace(tmp, ENV_FILE)
     elif os.path.exists(ENV_FILE):
@@ -651,13 +658,47 @@ def kandidaten(poortnaam, soort=""):
         kern = naam.split()[0].lower()
         if kern in n or kern.replace("-", "") in n:
             return [m]
-    if "cp2105" in n:                     # FT-991A / FTDX3000 (Enhanced COM) of Yaesu SCU-17 (FT-817/818/857/897)
-        # Een FTDX3000 antwoordt ook op het FT-991-model; aan zijn ID (0462) wordt hij dan als FTDX3000 herkend.
-        # Zo kost hij geen extra proeven (elke mislukte kost tot 4 s, en het zoeken stopt na 90 s).
-        return [1035, 1041, 1020, 1022, 1023]
+    if "cp2105" in n:            # FT-991A / FTDX3000 / FTX-1 (Enhanced COM) of Yaesu SCU-17 (FT-817/818/857/897)
+        # Een FTDX3000 of FTX-1 antwoordt ook op het FT-991-model; aan zijn ID (0462, 0840) wordt hij dan herkend.
+        # Zo kost hij geen extra proeven (elke mislukte kost tot 4 s, en het zoeken stopt na 90 s). Alleen de FTX-1
+        # krijgt daarna nog één eigen proef op zijn standaardsnelheid (ZOEK_SNELHEDEN), voor als het FT-991-model niet
+        # lukt; als de Hamlib hier hem niet kent, heeft dat geen zin.
+        return [1035] + ([1051] if hamlib_kent(1051) else []) + [1041, 1020, 1022, 1023]
     if "silicon_labs" in n or "cp210" in n:               # Icom-sets met ingebouwde USB
         return [3081, 3073, 3085, 3070, 3068, 3044]
     return [m for m, *_ in MODELLEN]
+
+
+_HAMLIB_MODELLEN = None
+
+
+def hamlib_modellen():
+    """De modelnummers die de geïnstalleerde Hamlib kent (rigctl -l), eenmaal opgevraagd. Lege set = onbekend."""
+    global _HAMLIB_MODELLEN
+    if _HAMLIB_MODELLEN is None:
+        try:
+            r = subprocess.run([RIGCTL, "-l"], capture_output=True, text=True, timeout=10,
+                               creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))
+            _HAMLIB_MODELLEN = {int(m) for m in re.findall(r"^\s*(\d{1,6})\s", r.stdout or "", re.M)}
+        except (OSError, subprocess.TimeoutExpired):
+            _HAMLIB_MODELLEN = set()
+    return _HAMLIB_MODELLEN
+
+
+def hamlib_kent(model):
+    """Kent de geïnstalleerde Hamlib dit model? Bij twijfel (rigctl -l gaf niets): ja."""
+    bekend = hamlib_modellen()
+    return not bekend or int(model) in bekend
+
+
+def hamlib_model(model):
+    """Het model dat rigctl/rigctld echt krijgt: model zelf, of de VERVANGER als deze Hamlib het model niet kent."""
+    model = int(model or 0)
+    return VERVANGER[model] if model in VERVANGER and not hamlib_kent(model) else model
+
+
+# Snelheden bij Zoek mijn set als die anders zijn dan in MODELLEN (daar staan ze voor Handmatig).
+ZOEK_SNELHEDEN = {1051: [38400]}
 
 
 def hamlib_poort(poort):
@@ -692,7 +733,7 @@ def probeer_uitleg(model, poort, baud, timeout=4, handshake=""):
 def probeer_model(model, poort, baud, timeout=4, handshake=""):
     """Als probeer_uitleg(), plus het model dat de set zelf opgeeft (Yaesu: antwoord op ID;), anders model zelf.
     Geeft (hz of None, uitleg, model)."""
-    cmd = [RIGCTL, "-m", str(model), "-r", hamlib_poort(poort), "-s", str(baud), "-C", _conf(model, handshake), "f"]
+    cmd = [RIGCTL, "-m", str(hamlib_model(model)), "-r", hamlib_poort(poort), "-s", str(baud), "-C", _conf(model, handshake), "f"]
     if model in YAESU_NEWCAT:
         cmd.append("_")                                   # get_info: bij newcat het antwoord op ID; (bijv. ID0670)
     try:
@@ -718,6 +759,9 @@ def probeer_model(model, poort, baud, timeout=4, handshake=""):
         echt = YAESU_ID.get(m.group(1))
         if echt and echt != model:
             uitleg += f"; de set noemt zich ID{m.group(1)}: dat is een {MODEL_NAAM[echt]}"
+            if hamlib_model(echt) != echt:
+                uitleg += (f" (de Hamlib op dit toestel kent die nog niet; rigctld gebruikt het "
+                           f"{MODEL_NAAM[hamlib_model(echt)]}-model)")
             model = echt
         elif not echt:
             uitleg += f"; de set noemt zich ID{m.group(1)} (onbekend model; als {MODEL_NAAM[model]} gebruikt)"
@@ -762,7 +806,7 @@ def zoek(poorten, max_seconden=90, proeven=None):
     een poort zonder kandidaten krijgt één regel met model 0."""
     gevonden, meld, begin = [], [], time.time()
     proeven = [] if proeven is None else proeven
-    snelheden = {m: b for m, _, _, b in MODELLEN}
+    snelheden = {**{m: b for m, _, _, b in MODELLEN}, **ZOEK_SNELHEDEN}
     for pad, soort in poorten:
         lijst = kandidaten(usb.naam(pad), soort)
         if not lijst:
@@ -795,6 +839,10 @@ def zoek(poorten, max_seconden=90, proeven=None):
             proeven.append({"pad": pad, "model": model, "baud": baud, "hz": hz, "uitleg": uitleg,
                             "seconden": round(time.time() - t, 1)})
             if hz:
+                # Alleen zonder handshake gelukt met het FT-991-model, maar de set blijkt een FTX-1 (die Hamlib zonder
+                # handshake opent): dan geen 'geen' bewaren, tenzij rigctld hem toch als FT-991 moet openen.
+                if handshake and hamlib_model(echt) not in HANDSHAKE_HW:
+                    handshake = ""
                 gevonden.append((pad, echt, baud, hz) + ((handshake,) if handshake else ()))
                 break
             if bezet is not None:
