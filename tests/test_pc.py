@@ -95,6 +95,15 @@ class TestPc(unittest.TestCase):
     def test_direwolf_draait(self):
         self.assertTrue(self.wacht_op(lambda: json.loads(self.haal("/status.json"))["direwolf"] == "active"))
 
+    def test_direwolf_melding_live(self):
+        """De chatpagina heeft een plek voor de Direwolf-melding; /api/live stuurt meteen de stand (leeg = draait)."""
+        self.assertTrue(self.wacht_op(lambda: json.loads(self.haal("/status.json"))["direwolf"] == "active"))
+        self.assertIn("id='dwmelding'></div>", self.haal("/"))
+        with urllib.request.urlopen(f"http://127.0.0.1:{self.poort}/api/live", timeout=10) as r:
+            regels = [r.readline().decode() for _ in range(4)]
+        self.assertIn("event: direwolf\n", regels)
+        self.assertIn('data: {"html": ""}\n', regels)
+
     def test_status_zonder_inloggen_en_zonder_pi(self):
         html = self.haal("/status")                   # geen 401: lokaal hoeft niet ingelogd te worden
         self.assertIn("Diensten", html)
