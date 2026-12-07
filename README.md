@@ -11,15 +11,15 @@ telefoon / laptop ──wifi──► RASPBERRY PI (hotspot 10.42.0.1) ──USB
 ```
 
 Onderweg met een Baofeng UV-5R, een DigiRig, een Pi Zero 2W en je telefoon, of in de shack met een
-IC-9700, IC-7300 of FT-818. Eén set tegelijk, één gebruiker per Pi. Op de amateurband gaat niets
+IC-9700, IC-7300, FT-818, FT-991A, FTDX3000 of FTX-1. Eén set tegelijk, één gebruiker per Pi. Op de amateurband gaat niets
 versleuteld: berichten gaan als gewone, leesbare tekst.
 
 ![Opstelling onderweg: Yaesu FTM-200D met een datakabel aan een DigiRig, de DigiRig met een USB-kabel aan een Raspberry Pi Zero met AX25Chat, en de telefoon via wifi aan de Pi](docs/opstelling-ftm200d.svg)
 
-**Stand van zaken:** stap 1 (de Pi en de set: hotspot, Direwolf, CAT, Zoek mijn set) en stap 2 (chatten:
-berichten met bevestiging, CQ roepen, monitor) zijn klaar om te testen. Stap 3 (webapp voor telefoon en
-laptop, later ook een Android-app) volgt. Connected mode is begonnen: op het tabblad BBS verbind je met een
-bestaande BBS (AX25Chat is zelf geen BBS).
+**Stand van zaken:** de Pi (hotspot, Direwolf, CAT, Zoek mijn set), chatten (berichten met bevestiging, CQ,
+monitor), de BBS-terminal, het APRS-baken, het tekstbaken, de kaart, de Android-app en de versies voor Linux en
+Windows werken en worden door gebruikers getest. Op het tabblad BBS verbind je met een bestaande BBS of node
+(AX25Chat is zelf geen BBS).
 
 ## Hoe het chatten werkt
 
@@ -39,8 +39,15 @@ Een bericht aan een station wordt herhaald tot de bevestiging binnen is (hoogste
 144,925 om te chatten), dan zet de Pi hem even op 144,800 en daarna terug. Dat kan alleen als de Pi de set via **CAT**
 kan bedienen. Een set zonder CAT, zoals de **Baofeng UV-5R** of de **Motorola GM-340** met een DigiRig, stel je met
 de hand in: daarmee kun je het baken niet naast het chatten aanzetten. Het baken zendt dan alleen als je de set zelf
-op 144,800 zet en bij Station ook 144,800 kiest (je chat dan ook op 144,800). Zie
+op 144,800 zet en bij Station ook 144,800 kiest (je chat dan ook op 144,800). Let op: **Station** is je
+chatfrequentie. APRS van anderen (posities en berichten op 144,800) hoor je alleen als Station zelf op 144,800 staat.
+Met een HF-set kan het baken ook op **HF 30 m** (10,1476 MHz, 300 baud). Zie
 [docs/PROCEDURE.md](docs/PROCEDURE.md#aprs-baken-je-positie-op-de-kaart).
+
+**BBS en node:** op het tabblad BBS verbind je met een BBS of node, rechtstreeks of **via een digipeater**. Er zijn
+snelknoppen per soort (node, BBS, chat), een venster om een **bericht te schrijven** en te lezen, **post automatisch
+ophalen**, **automatisch opnieuw verbinden** als de verbinding wegvalt, en van elke verbinding een **sessielog**. Zie
+[docs/PROCEDURE.md](docs/PROCEDURE.md#bbs-connected-mode).
 
 **Tekstbaken:** naast het APRS-baken kan AX25Chat om de zoveel minuten een korte tekst zenden, zoals nodes en BBS'en
 doen (bijv. `PD3PAM>ID:PD3PAM mobiel bij Deventer`), op de frequentie van Station of een vaste frequentie zoals
@@ -81,7 +88,9 @@ dan klopt hij altijd. Op 2 m en 70 cm (FM) hoef je niets af te stemmen. Uitleg i
 
 Op het tabblad **Kaart** staan de stations die je hoort met een APRS-positie, op een offline kaart van
 Nederland (PDOK). Nodes en BBS'en zonder APRS-positie staan er ook op als hun locator bekend is (uit hun baken,
-of zelf ingevuld), met een eigen symbool op het midden van het locatorvak. Die download je eenmalig met internet op het tabblad Radio; daarna werkt hij zonder internet.
+of zelf ingevuld), met een eigen symbool op het midden van het locatorvak. De kaart download je eenmalig met internet op het tabblad Radio; daarna werkt hij zonder internet.
+Onder de kaart staat **Onlangs gehoord**: iedereen die je hoorde, ook zonder positie, rechtstreeks of via welke
+digipeater, met frequentie en afstand.
 
 **Android-app:** voor dagelijks gebruik (chat met meldingen, kaart, BBS), met de Pi of met AX25Chat op een
 Linux- of Windows-PC. Download de APK bij
@@ -122,7 +131,7 @@ Staat er een nieuwe versie op GitHub, dan meldt AX25Chat dat bovenin: **Nieuwe v
 **Op Windows** (testfase): download `AX25Chat-setup-<versie>.exe` bij de nieuwste `win-v`-release. Zie *AX25Chat op Windows* in de procedure.
 
 De volledige procedure, met per set waar je op moet letten, staat in [docs/PROCEDURE.md](docs/PROCEDURE.md).
-Om te printen of offline te lezen is er per variant een handleiding (stand 28-11-2026):
+Om te printen of offline te lezen is er per variant een handleiding (stand 07-12-2026):
 
 | Handleiding | Voor |
 |---|---|
