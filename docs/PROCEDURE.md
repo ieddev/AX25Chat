@@ -463,6 +463,15 @@ Open **http://10.42.0.1** (tabblad **Chat**, zonder inloggen).
 - **Wissen** (rechtsboven in elk scherm): maakt dat scherm leeg. Alleen de berichten gaan weg; je instellingen,
   Station en Mijn frequenties blijven staan. Een bericht dat nog verzonden of herhaald wordt, blijft staan.
 
+**Melding over Direwolf bovenaan Chat**: Direwolf (het modem) komt soms pas een poosje na AX25Chat op, vooral
+op een PC: eerst moet de CAT-verbinding met de set er zijn, en op Windows start Direwolf soms een keer opnieuw.
+Daarom staat er de eerste minuut na het starten een **oranje** melding *Direwolf start nog op*. Zodra Direwolf
+draait, verdwijnt die melding vanzelf, zonder dat je de pagina hoeft te verversen. Draait Direwolf na die minuut
+nog steeds niet, of stopt hij later, dan wordt het de **rode** melding *Direwolf draait niet* (kijk dan bij
+**Status**: Diensten en het log van Direwolf). Komt Direwolf daarna alsnog op (hij wordt steeds opnieuw
+gestart), dan verdwijnt ook de rode melding vanzelf. AX25Chat kijkt elke paar seconden zolang er een pagina of
+de app openstaat.
+
 Het tegenstation kan AX25Chat gebruiken, maar ook APRSdroid, een Kenwood TH-D74/TM-D710, een Yaesu met
 APRS of een ander APRS-programma: die zien je bericht als gewoon APRS-bericht. Spreek dan wel dezelfde
 frequentie af (bijv. 144,800 of een van de kanalen 144,850 - 144,950).

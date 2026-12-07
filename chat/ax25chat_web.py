@@ -210,6 +210,14 @@ PAGINA_JS = """(function () {
       stand.insertAdjacentHTML('beforebegin', d.html);
     });
   }
+  // Melding 'Direwolf start nog op / draait niet' (chatpagina): live bijwerken, verdwijnt vanzelf
+  var dw = document.getElementById('dwmelding');
+  if (dw && window.EventSource) {
+    axLive().addEventListener('direwolf', function (ev) {
+      var d = JSON.parse(ev.data);
+      if (dw.innerHTML !== d.html) dw.innerHTML = d.html;
+    });
+  }
   var begin = Date.now();
   document.querySelectorAll('[data-deel]').forEach(function (el) {
     fetch('/deel/' + el.getAttribute('data-deel'), {credentials: 'same-origin'})
@@ -394,9 +402,51 @@ def html_chat():
     stap = ("" if klaar else
             "<div class='melding let'>Nog niet ingesteld: ga naar <a href='/radio'>Radio</a>, vul je roepnaam in en "
             "gebruik <b>Zoek mijn set</b>.</div>")
-    if radio.dienst_status(radio.DW) not in ("active", "onbekend", "niet nodig"):
-        stap += "<div class='melding fout'>Direwolf draait niet: er wordt niets verzonden of ontvangen. Zie tabblad Status.</div>"
+    stap += f"<div id='dwmelding'>{html_direwolf()}</div>"
     return chatpagina.html(stap)
+
+
+# ---------------------------------------------------------------------------
+# Melding 'Direwolf draait niet' op de chatpagina, live bijgewerkt
+# ---------------------------------------------------------------------------
+#
+# Direwolf komt soms pas na een poosje op (eerst rigctld en de set, op Windows soms een keer opnieuw starten).
+# Daarom: de eerste minuut na het starten van AX25Chat een oranje 'start nog op', pas daarna rood. Een draad
+# kijkt elke paar seconden en stuurt bij een verandering het event 'direwolf' over /api/live, zodat de melding
+# vanzelf verdwijnt (of verschijnt) zonder dat de pagina ververst hoeft te worden.
+
+GESTART = time.time()
+DW_GEDULD = 60          # seconden na het starten van AX25Chat waarin Direwolf mag opstarten
+
+
+def html_direwolf():
+    """Melding over Direwolf voor de chatpagina; leeg als Direwolf draait."""
+    st = radio.dienst_status(radio.DW)
+    if st in ("active", "onbekend", "niet nodig"):
+        return ""
+    if st in ("activating", "reloading") or time.time() - GESTART < DW_GEDULD:
+        return ("<div class='melding let'>Direwolf start nog op. Deze melding verdwijnt vanzelf zodra Direwolf "
+                "draait.</div>")
+    return ("<div class='melding fout'>Direwolf draait niet: er wordt niets verzonden of ontvangen. "
+            "Zie tabblad Status.</div>")
+
+
+def bewaak_direwolf():
+    vorige = None
+    while True:
+        time.sleep(3 if not systeem.IS_PI else 5)
+        with CHAT.llock:
+            iemand = bool(CHAT.luisteraars)
+        if not iemand:                       # niemand kijkt: niets na te vragen (scheelt systemctl op de Pi)
+            vorige = None
+            continue
+        try:
+            h = html_direwolf()
+        except Exception:
+            continue
+        if h != vorige:
+            vorige = h
+            CHAT._meld("direwolf", {"html": h})
 
 
 def html_status():
@@ -784,6 +834,10 @@ class Handler(BaseHTTPRequestHandler):
         CHAT.luister(nieuw)
         try:
             self.wfile.write(b"retry: 3000\n\n")
+            try:                             # meteen de stand van Direwolf (ook na een onderbreking)
+                self.wfile.write(("event: direwolf\ndata: " + json.dumps({"html": html_direwolf()}) + "\n\n").encode())
+            except Exception:
+                pass
             self.wfile.flush()
             while True:
                 try:
@@ -1140,6 +1194,7 @@ def main(argv=None):
         print(f"AX25Chat op http://0.0.0.0:{args.poort}" +
               "".join(f"  (telefoon/app: {ip}:{args.poort})" for ip in ([] if systeem.IS_PI else telefoon.adressen())),
               flush=True)
+    threading.Thread(target=bewaak_direwolf, daemon=True).start()
     if not systeem.IS_PI:
         pcbijwerken.BIJ_NIEUW.append(lambda h: CHAT._meld("nieuweversie", {"html": h}))   # live in de balk
         pcbijwerken.start_automatisch()          # bovenin melden als er een nieuwe versie is

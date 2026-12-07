@@ -219,6 +219,8 @@ TNC of via geluid), of een set met APRS-berichten. Spreek een frequentie af.
 | K8 | Zonder internet | Internet uit, AX25Chat starten | Geen balk en geen foutmelding | ☐ |
 | K9 | Windows: firewall | Windows 0.8: Status → Telefoon en app → aanzetten | Windows vraagt toestemming; *Ja*: regel *AX25Chat (telefoon, poort 8080)*, app verbindt. *Nee*: melding in AX25Chat | ☐ |
 | K10 | Windows: bijwerken | Windows 0.7: Status → Bijwerken → Nu bijwerken | Installer 0.8 start; daarna staat Telefoon en app op Status en Over… toont 0.8 | ☐ |
+| K11 | Direwolf start traag | PC met IC-7300 (CAT): AX25Chat starten, Chat open laten, **niet** verversen | Eerst oranje *Direwolf start nog op*; zodra Status *draait* toont, is de melding vanzelf weg | ☐ |
+| K12 | Direwolf echt stuk | Geluidskaart van de set loskoppelen, AX25Chat starten, ruim een minuut wachten | Oranje melding wordt rood *Direwolf draait niet*; kabel terug → melding verdwijnt vanzelf | ☐ |
 
 ## L. Klok van de Pi
 
