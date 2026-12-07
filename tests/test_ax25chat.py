@@ -559,8 +559,18 @@ class TestRadio(unittest.TestCase):
         self.assertEqual(radio.advies_luister(*radio.meet_geluid(stil))[0], "fout")
         hard = array.array("h", [32767, -32768] * 2400).tobytes()
         self.assertEqual(radio.advies_luister(*radio.meet_geluid(hard))[0], "let")
-        ruis = array.array("h", [(i * 7919) % 6000 - 3000 for i in range(4800)]).tobytes()
+        ruis = array.array("h", [(i * 7919) % 30000 - 15000 for i in range(4800)]).tobytes()
         self.assertEqual(radio.advies_luister(*radio.meet_geluid(ruis))[0], "ok")
+        # piek 3,6% (UV-5R met DigiRig, volume te laag): te zacht, met tip over de volumeknop
+        zacht = array.array("h", [(i * 7919) % 2400 - 1200 for i in range(4800)]).tobytes()
+        soort, tekst = radio.advies_luister(*radio.meet_geluid(zacht), {"set_naam": "UV-5R"})
+        self.assertEqual(soort, "let")
+        self.assertIn("te zacht", tekst)
+        self.assertIn("volumeknop", tekst)
+        soort, tekst = radio.advies_luister(3.6, -40.5, {"set_naam": "Icom IC-7300", "cat_model": 3073})
+        self.assertIn("AF Output Level", tekst)
+        self.assertEqual(radio.advies_luister(90, -10)[0], "let")
+        self.assertEqual(radio.advies_luister(55.3, -15.6)[0], "ok")
 
     def test_html_radio(self):
         tekst = radio.html_radio("<input type=hidden name=csrf value=x>")
