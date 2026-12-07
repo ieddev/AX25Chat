@@ -132,6 +132,10 @@ TNC of via geluid), of een set met APRS-berichten. Spreek een frequentie af.
 | G21 | Via de node naar de BBS | PD4R-12 kiezen, Wijzigen: Commando's na verbinden `BBS`, Opslaan. Verbinden | Na de node-prompt gaat vanzelf `> BBS`; daarna de BBS-prompt en de knoppen L, R, S, K, B | ☐ |
 | G22 | Post ophalen | Bij PD4R-12 ook *Post automatisch ophalen* aan; laat Dennis (of jezelf via G18) een bericht aan je sturen. Verbinden | `> BBS`, `> LM`, *1 nieuw(e) bericht(en)…*, `> R nn` met het bericht, *Klaar met post ophalen*; Bericht openen toont het | ☐ |
 | G23 | Geen post, of node zonder BBS | Nog eens verbinden (alles gelezen); daarna `BBS` weghalen bij Commando's na verbinden | *Geen nieuwe post.*; zonder BBS: melding dat je `BBS` moet invullen, geen LM naar de node | ☐ |
+| G24 | Via in de lijst | Kaart → Onlangs gehoord: zoek een station dat PD4R-12 hoort (of vraag Dennis). BBS: PD4R-12 kiezen, Wijzigen, Via: die roepnaam, Opslaan. Verbinden | Keuzelijst: *PD4R-12 … via PD0ABC*; bovenaan *Verbinden met PD4R-12 via PD0ABC...*; in de Monitor het pad met die roepnaam; daarna *Verbonden met PD4R-12* | ☐ |
+| G25 | Via handmatig | Andere roepnaam…: `PD4R-1 via PD0ABC` (BBS die nog niet in de lijst staat), Verbinden | Verbinden via PD0ABC; daarna staat PD4R-1 met *via PD0ABC* in de keuzelijst | ☐ |
+| G26 | Via weer leeg | PD4R-12 Wijzigen, Via leegmaken, Opslaan, Verbinden | *via* is weg uit de keuzelijst; rechtstreeks verbonden | ☐ |
+| G27 | Foute invoer | Via: `A,B,C` of de roepnaam van de BBS zelf, Opslaan | Melding, er wordt niets bewaard | ☐ |
 
 ## H. APRS-baken
 

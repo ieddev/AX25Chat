@@ -123,8 +123,27 @@ def _ruim_logs_op():
 # Mijn BBS'en
 # ---------------------------------------------------------------------------
 
+MAX_VIA = 2
+
+
+def via_lijst(tekst):
+    """'PD0ABC, pd1xyz-2' -> (['PD0ABC', 'PD1XYZ-2'], fout of ''). Hoogstens MAX_VIA digipeaters (elke hop maakt het
+    trager en minder betrouwbaar)."""
+    via = [agw.schoon_call(v) for v in re.split(r"[ ,]+", str(tekst or "").strip().upper()) if v]
+    if len(via) > MAX_VIA or not all(CALL_RE.match(v) for v in via):
+        return [], f"Via: leeg, of hoogstens {MAX_VIA} roepnamen van digipeaters met een komma ertussen, bijv. PD0ABC."
+    return via, ""
+
+
+def splits_doel(tekst):
+    """'PD4R-12 via PD0ABC' (of 'PD4R-12 v PD0ABC,PD1XYZ') -> ('PD4R-12', ['PD0ABC'], fout of '')."""
+    delen = re.split(r"\s+(?:VIA|V)\s+", str(tekst or "").strip().upper(), maxsplit=1)
+    via, fout = via_lijst(delen[1]) if len(delen) > 1 else ([], "")
+    return agw.schoon_call(delen[0]), via, fout
+
+
 def lijst():
-    """[{'call', 'hz', 'naam', 'tekst'}]; hz 0 = frequentie niet wisselen."""
+    """[{'call', 'hz', 'naam', 'via', 'tekst'}]; hz 0 = frequentie niet wisselen; via: digipeaters, bijv. ['PD0ABC']."""
     s = radio.station()
     uit = []
     for x in s.get("bbs") or []:
@@ -134,6 +153,7 @@ def lijst():
             continue
         if CALL_RE.match(call):
             uit.append({"call": call, "hz": hz, "naam": str(x.get("naam") or "")[:30],
+                        "via": via_lijst(",".join(x.get("via") or []) if isinstance(x.get("via"), list) else x.get("via"))[0],
                         "na": str(x.get("na") or "")[:MAX_NA], "post": bool(x.get("post"))})
     for x in uit:
         x["id"] = f'{x["call"]}@{x["hz"]}'           # dezelfde roepnaam kan op meer frequenties staan (node op 2 m en 70 cm)
@@ -171,7 +191,7 @@ def zet_herverbinden(aan):
 
 
 def _bewaar(x):
-    return {k: x[k] for k in ("call", "hz", "naam", "na", "post")}
+    return {k: x[k] for k in ("call", "hz", "naam", "via", "na", "post")}
 
 
 def na_commandos(na):
@@ -185,11 +205,16 @@ def zoek(call, hz):
     return next((x for x in lijst() if x["call"] == call and x["hz"] == hz), None)
 
 
-def voeg_toe(call, hz, naam, na="", post=False):
-    """Geeft (fouten, melding)."""
+def voeg_toe(call, hz, naam, na="", post=False, via=""):
+    """Geeft (fouten, melding). via: digipeaters als tekst ('PD0ABC,PD1XYZ') of lijst."""
     call = agw.schoon_call(call)
     if not CALL_RE.match(call):
         return ["Roepnaam van de BBS: bijv. PD4R-1."], None
+    via, fout = via_lijst(",".join(via) if isinstance(via, (list, tuple)) else via)
+    if fout:
+        return [fout], None
+    if call in via:
+        return ["Via: niet de roepnaam van de BBS zelf."], None
     try:
         hz = int(hz or 0)
     except (TypeError, ValueError):
@@ -202,7 +227,8 @@ def voeg_toe(call, hz, naam, na="", post=False):
     if len(oud) >= MAX_BBS:
         return [f"Hoogstens {MAX_BBS} BBS'en; haal er eerst een weg."], None
     s = radio.station()
-    s["bbs"] = [_bewaar(x) for x in oud] + [{"call": call, "hz": hz, "naam": naam, "na": na, "post": bool(post)}]
+    s["bbs"] = [_bewaar(x) for x in oud] + [{"call": call, "hz": hz, "naam": naam, "via": via, "na": na,
+                                               "post": bool(post)}]
     radio.schrijf(radio.STATION_FILE, s)
     return [], f"{call} toegevoegd."
 
@@ -483,6 +509,11 @@ class Sessie:
             return "Stel eerst je roepnaam in (Radio, Station)."
         if zelfde(call, mijn):
             return "Dat is je eigen roepnaam."
+        via = [agw.schoon_call(v) for v in via or () if v]
+        if len(via) > MAX_VIA or not all(CALL_RE.match(v) for v in via):
+            return f"Via: hoogstens {MAX_VIA} roepnamen van digipeaters, bijv. PD0ABC."
+        if call in via or any(zelfde(v, mijn) for v in via):
+            return "Via: niet de BBS zelf en niet je eigen roepnaam."
         if rig.zend_verbod(hz or None):                 # CB 27 MHz: alleen luisteren
             return rig.zend_verbod(hz or None)
         if self.bezet():
