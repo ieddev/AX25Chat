@@ -41,7 +41,7 @@ class NepAgw:
         return self._s("x", mijn)
 
     def verbind(self, mijn, naar, via=()):
-        return self._s("C", mijn, naar)
+        return self._s("v", mijn, naar, tuple(via)) if via else self._s("C", mijn, naar)
 
     def tekst(self, mijn, naar, data):
         return self._s("D", mijn, naar, data)
@@ -110,6 +110,49 @@ class TestLijst(Basis):
         bbs.haal_weg("pd4r-2")
         self.assertEqual([x["call"] for x in bbs.lijst()], ["PD4R-1"])
         self.assertEqual(radio.station()["eigen"][0]["hz"], 144775000)                # Mijn frequenties blijft
+
+
+class TestVia(Basis):
+    """Verbinden via een digipeater: PD4R-12 via PD0ABC."""
+
+    def test_splits_doel(self):
+        self.assertEqual(bbs.splits_doel("pd4r-12"), ("PD4R-12", [], ""))
+        self.assertEqual(bbs.splits_doel(" pd4r-12  via pd0abc "), ("PD4R-12", ["PD0ABC"], ""))
+        self.assertEqual(bbs.splits_doel("PD4R-12 v PD0ABC,PD1XYZ-2"), ("PD4R-12", ["PD0ABC", "PD1XYZ-2"], ""))
+        self.assertEqual(bbs.splits_doel("PD4R-12 VIA PD0ABC-0")[1], ["PD0ABC"])
+        self.assertTrue(bbs.splits_doel("PD4R-12 via A,B,C")[2])                      # meer dan twee
+        self.assertTrue(bbs.splits_doel("PD4R-12 via geen call!")[2])
+
+    def test_lijst_met_via(self):
+        self.assertEqual(bbs.voeg_toe("PD4R-12", 0, "Node", via="pd0abc")[0], [])
+        self.assertEqual(bbs.lijst()[0]["via"], ["PD0ABC"])
+        self.assertEqual(radio.station()["bbs"][0]["via"], ["PD0ABC"])
+        self.assertTrue(bbs.voeg_toe("PD4R-12", 0, "", via="PD4R-12")[0])             # niet de BBS zelf
+        self.assertTrue(bbs.voeg_toe("PD4R-12", 0, "", via="A,B,C")[0])
+        self.assertEqual(bbs.voeg_toe("PD4R-12", 0, "Node", via="")[0], [])          # weer rechtstreeks
+        self.assertEqual(bbs.lijst()[0]["via"], [])
+        s = radio.station()                                                           # oude station.json zonder via
+        s["bbs"] = [{"call": "PD4R-1", "hz": 0, "naam": "", "na": "", "post": False}]
+        radio.schrijf(radio.STATION_FILE, s)
+        self.assertEqual(bbs.lijst()[0]["via"], [])
+
+    def test_verbinden_via(self):
+        link = NepAgw()
+        s = bbs.Sessie(radio.station, lambda soort, d: None, wissel=lambda hz: ([], False), link=link, log=lambda t: None)
+        s._bij_verbinding(True)
+        self.assertTrue(s.verbind("PD4R-12", via=["PD3PAM-7"]))                     # eigen roepnaam
+        self.assertTrue(s.verbind("PD4R-12", via=["PD4R-12"]))
+        self.assertEqual(s.verbind("PD4R-12", via=["pd0abc"]), "")
+        self.assertEqual(link.gestuurd[-1], ("v", "PD3PAM-7", "PD4R-12", ("PD0ABC",)))
+        self.assertIn("via PD0ABC", s.regels[-1]["tekst"])
+
+    def test_agw_pakket(self):
+        verstuurd = []
+        link = agw.AgwLink.__new__(agw.AgwLink)
+        link.stuur = lambda soort, van, naar, data=b"", pid=0: verstuurd.append((soort, van, naar, data)) or True
+        link.verbind("PD3PAM-7", "PD4R-12", ["PD0ABC"])
+        self.assertEqual(verstuurd[0][0], "v")
+        self.assertEqual(verstuurd[0][3], b"\x01PD0ABC\0\0\0\0")
 
 
 class TestSessie(Basis):

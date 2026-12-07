@@ -63,7 +63,7 @@ function tekenLijst() {
   if (!lijst.some(function (x) { return x.id === gekozen; })) gekozen = lijst.length ? lijst[0].id : '';
   sel.innerHTML = lijst.map(function (x) {
     return '<option value="' + txt(x.id) + '"' + (x.id === gekozen ? ' selected' : '') + '>' + txt(x.call) +
-      (x.naam ? ' ' + txt(x.naam) : '') + ' · ' + txt(x.tekst) + (x.post ? ' · post' : '') + '</option>';
+      (x.naam ? ' ' + txt(x.naam) : '') + (x.via && x.via.length ? ' via ' + txt(x.via.join(',')) : '') + ' · ' + txt(x.tekst) + (x.post ? ' · post' : '') + '</option>';
   }).join('') + '<option value=""' + (gekozen ? '' : ' selected') + '>Andere roepnaam…</option>';
   kijkKeuze();
 }
@@ -72,7 +72,7 @@ function kijkKeuze() {
   inp.style.display = v ? 'none' : '';
   $('.bbs-kies [data-weg]').style.display = v ? '' : 'none';
   $('.bbs-kies [data-wijzig]').style.display = v ? '' : 'none';
-  $('.bbs-kies .info').textContent = v ? '' : 'Een nieuwe roepnaam wordt na het verbinden in de lijst bewaard (op de huidige frequentie).';
+  $('.bbs-kies .info').textContent = v ? '' : 'Een nieuwe roepnaam wordt na het verbinden in de lijst bewaard (op de huidige frequentie). Via een digipeater: PD4R-12 via PD0ABC.';
   try { if (v) localStorage.setItem('ax25chat-bbs', v); } catch (e) {}
   tekenStand();
 }
@@ -215,7 +215,7 @@ document.addEventListener('click', function (e) {
   }
   if (e.target.closest('[data-wijzig]') && x) {            // de gekozen BBS in het formulier zetten om te wijzigen
     var fn = $('.bbs-nieuw');
-    fn.call.value = x.call; fn.naam.value = x.naam; fn.na.value = x.na || ''; fn.post.checked = !!x.post;
+    fn.call.value = x.call; fn.naam.value = x.naam; fn.via.value = (x.via || []).join(','); fn.na.value = x.na || ''; fn.post.checked = !!x.post;
     if ([].some.call(fn.hz.options, function (o) { return +o.value === x.hz; })) fn.hz.value = String(x.hz);
     fn.closest('details').open = true; fn.na.focus();
   }
@@ -258,8 +258,9 @@ $('.bbs-kies').addEventListener('submit', function (e) {
   e.preventDefault();
   var c = $('.bbs-kies select').value, x = lijst.filter(function (b) { return b.id === c; })[0];
   if (x) { post({actie: 'verbind', call: x.call, hz: x.hz}); return; }
-  var n = $('.bbs-kies input').value.trim().toUpperCase();
-  if (n) post({actie: 'verbind', call: n, onthoud: true}).then(function (r) { if (!r.fout) { gekozen = n + '@0'; $('.bbs-kies input').value = ''; } });
+  var n = $('.bbs-kies input').value.trim().toUpperCase().replace(/\s+/g, ' ');
+  if (n) post({actie: 'verbind', call: n, onthoud: true}).then(function (r) {
+    if (!r.fout) { gekozen = n.split(' ')[0].replace(/-0$/, '') + '@0'; $('.bbs-kies input').value = ''; } });
 });
 $('.invoer').addEventListener('submit', function (e) {
   e.preventDefault(); var inv = $('.invoer input'), t = inv.value;
@@ -267,9 +268,9 @@ $('.invoer').addEventListener('submit', function (e) {
 });
 $('.bbs-nieuw').addEventListener('submit', function (e) {
   e.preventDefault(); var f = e.target;
-  post({actie: 'toevoegen', call: f.call.value, hz: +f.hz.value, naam: f.naam.value, na: f.na.value, post: f.post.checked}).then(function (x) {
+  post({actie: 'toevoegen', call: f.call.value, hz: +f.hz.value, naam: f.naam.value, via: f.via.value, na: f.na.value, post: f.post.checked}).then(function (x) {
     if (!x.fout) { gekozen = f.call.value.trim().toUpperCase() + '@' + (+f.hz.value); $('.bbs-kies select').value = ''; lijst = x.lijst || lijst;
-      f.call.value = ''; f.naam.value = ''; f.na.value = ''; f.post.checked = false; f.closest('details').open = false; tekenLijst(); }
+      f.call.value = ''; f.naam.value = ''; f.via.value = ''; f.na.value = ''; f.post.checked = false; f.closest('details').open = false; tekenLijst(); }
   });
 });
 })();
@@ -303,7 +304,8 @@ def html(melding_boven=""):
 eerst naar de frequentie die erbij hoort.</p>
 <div class="bbs-stand"></div>
 <form class="bbs-kies" autocomplete="off"><select aria-label="BBS"></select>
-<input type="text" placeholder="Roepnaam, bijv. PD4R-12" maxlength="9" aria-label="Roepnaam">
+<input type="text" placeholder="Roepnaam, bijv. PD4R-12" maxlength="40" aria-label="Roepnaam"
+ style="text-transform:uppercase" autocapitalize="characters">
 <button type="submit">Verbinden</button><button type="button" class="licht" data-wijzig title="Naam, commando's na verbinden en post ophalen wijzigen">Wijzigen</button>
 <button type="button" class="licht" data-weg title="Uit de lijst halen">Verwijderen</button>
 <p class="info"></p></form>
@@ -312,6 +314,8 @@ eerst naar de frequentie die erbij hoort.</p>
 <div class="rij"><div><label>Roepnaam <small>met SSID, bijv. PD4R-1</small></label><input type="text" name="call" maxlength="9"
  style="text-transform:uppercase" required></div>
 <div><label>Naam <small>mag leeg</small></label><input type="text" name="naam" maxlength="30"></div></div>
+<label>Via <small>meestal leeg; alleen als je de BBS niet rechtstreeks hoort: roepnaam van een digipeater, bijv. PD0ABC (hoogstens twee, met een komma)</small></label>
+<input type="text" name="via" maxlength="21" style="text-transform:uppercase" autocapitalize="characters" placeholder="(rechtstreeks)">
 <label>Frequentie <small>mode en snelheid komen van de frequentie (tabblad Radio)</small></label>{keuze}
 <label>Commando's na verbinden <small>mag leeg; meer dan één met ; ertussen. Bijv. BBS als je via de node binnenkomt</small></label>
 <input type="text" name="na" maxlength="60" style="text-transform:uppercase" placeholder="bijv. BBS">

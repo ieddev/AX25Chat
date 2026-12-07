@@ -588,6 +588,36 @@ frequentie, de mode en de snelheid. Je kunt ook een roepnaam invullen die niet i
 na het verbinden in de lijst bewaard, zodat je hem de volgende keer kunt kiezen. Met **Verwijderen** haal je de
 gekozen BBS uit de lijst.
 
+### Verbinden via een digipeater
+
+Hoor je een BBS of node niet rechtstreeks, dan kun je verbinden **via** een ander station dat hem wel hoort: een
+digipeater. Die ontvangt jouw pakketjes en zendt ze meteen opnieuw uit op dezelfde frequentie, en de antwoorden
+van de BBS komen op dezelfde manier terug. Het is een soort estafette.
+
+- **In je lijst**: bij **BBS toevoegen of wijzigen** vul je bij **Via** de roepnaam van de digipeater in, bijv.
+  `PD0ABC`. Hoogstens twee, met een komma ertussen (`PD0ABC,PD1XYZ`). Leeg = rechtstreeks (zo staat het meestal).
+  In de keuzelijst staat dan bijv. `PD4R-12 Node via PD0ABC`. Haal je de roepnaam bij Via weg en sla je op, dan
+  verbind je weer rechtstreeks.
+- **Even handmatig**: kies **Andere roepnaam…** en typ `PD4R-12 via PD0ABC` (of kort `PD4R-12 v PD0ABC`).
+  Staat die BBS nog niet in je lijst, dan wordt hij met het via-pad bewaard.
+
+Bovenaan staat dan *Verbinden met PD4R-12 via PD0ABC...*. Ook automatisch opnieuw verbinden gaat via dezelfde
+digipeater.
+
+Welke roepnaam vul je in? Kijk bij **Kaart → Onlangs gehoord**: staat de BBS of node daar met *via PD0ABC*,
+dan hoorde jouw set hem via dat station. Dat station is dan een goede kandidaat. Gebruik de echte roepnaam van een
+station, niet `WIDE1-1` of `WIDE2-1`: die zijn bedoeld voor APRS, niet voor een verbinding met een BBS.
+
+Goed om te weten:
+
+- Elke digipeater maakt de verbinding trager en minder betrouwbaar: elk pakketje moet twee keer de lucht in, en
+  gaat er onderweg een verloren, dan moet het hele stuk opnieuw. Eén digipeater gaat meestal prima, twee is al
+  krap.
+- Kan het, verbind dan liever met een **node** in de buurt (zoals PD4R-12) en vanaf daar verder met **CONNECT**.
+  Een node bevestigt elk stuk zelf; dat is sneller dan een lange keten digipeaters.
+- Het station bij Via moet wel als digipeater aanstaan. Lukt het niet, vraag de eigenaar dan of zijn station
+  pakketjes herhaalt.
+
 ### Commando's na verbinden en post automatisch ophalen
 
 Bij **BBS toevoegen of wijzigen** staan twee extra keuzes. Om een BBS uit je lijst aan te passen: kies hem in de

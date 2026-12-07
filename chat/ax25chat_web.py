@@ -917,7 +917,8 @@ class Handler(BaseHTTPRequestHandler):
                 bbs.haal_weg(str(d.get("call", "")), hz)
                 fouten = []
             else:
-                fouten, _ = bbs.voeg_toe(d.get("call"), d.get("hz"), d.get("naam"), d.get("na"), d.get("post"))
+                fouten, _ = bbs.voeg_toe(d.get("call"), d.get("hz"), d.get("naam"), d.get("na"), d.get("post"),
+                                         d.get("via"))
             if fouten:
                 return self._json({"fout": "; ".join(fouten)})
             CHAT._meld("bbslijst", bbs.lijst())
@@ -927,11 +928,14 @@ class Handler(BaseHTTPRequestHandler):
                 hz = int(d.get("hz") or 0)
             except (TypeError, ValueError):
                 hz = 0
-            x = bbs.zoek(d.get("call"), hz) or {}
-            fout = BBS.verbind(d.get("call"), hz, na=bbs.na_commandos(x.get("na")), post=x.get("post"))
-            call = str(d.get("call") or "").strip().upper()
+            call, via, fout = bbs.splits_doel(d.get("call"))       # handmatig mag 'PD4R-12 via PD0ABC'
+            x = bbs.zoek(call, hz) or {}
+            if x and not via:                                       # uit de lijst: het via-pad dat erbij bewaard is
+                via = x["via"]
+            if not fout:
+                fout = BBS.verbind(call, hz, via=via, na=bbs.na_commandos(x.get("na")), post=x.get("post"))
             if not fout and d.get("onthoud") and call not in [x["call"] for x in bbs.lijst()]:
-                if not bbs.voeg_toe(call, 0, "")[0]:                  # nieuwe roepnaam: in de keuzelijst bewaren
+                if not bbs.voeg_toe(call, 0, "", via=via)[0]:         # nieuwe roepnaam: in de keuzelijst bewaren
                     CHAT._meld("bbslijst", bbs.lijst())
         elif actie == "stuur":
             fout = BBS.stuur(d.get("tekst"))
