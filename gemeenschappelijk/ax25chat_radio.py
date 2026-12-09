@@ -43,7 +43,8 @@ DIENSTEN = [(RIGD, "CAT-besturing van de set (rigctld)"), (DW, "Direwolf (modem)
 
 STANDAARD = {"set_naam": "", "geluidskaart": "", "ptt_methode": "VOX", "ptt_poort": "",
              "cat_model": 0, "cat_poort": "", "cat_baud": 0, "cat_watt": None, "cat_mode": "PKTFM",
-             "cat_handshake": "", "modem": "auto", "txdelay_ms": 300}
+             "cat_handshake": "", "modem": "auto", "txdelay_ms": 300,
+             "aansluiting": "", "set_type": ""}     # set zonder CAT: welke set hangt aan DigiRig/geluidskaart
 METHODES = [("CAT", "CAT: AX25Chat bestuurt de set (Icom, Yaesu)"), ("RTS", "RTS: alleen PTT (DigiRig, SCU-17 poort B)"),
             ("DTR", "DTR: alleen PTT"), ("VOX", "VOX van de set (geen PTT-aansluiting)")]
 ROEPNAAM_RE = re.compile(r"^[A-Z0-9]{3,6}(-([0-9]|1[0-5]))?$")
@@ -553,6 +554,7 @@ def voorstellen(groepen, gevonden, meld=()):
                                  " Op Windows kan zenden via CAT nog niet: zet de set op VOX (DATA VOX).")
         elif g["soort"] == "digirig":
             v = dict(basis, set_naam="DigiRig", ptt_methode="RTS", ptt_poort=usb.ptt_poort(g), modem="1200",
+                     aansluiting="digirig",
                      _uitleg="DigiRig: PTT via RTS, geen CAT. Stel de frequentie (het kanaal) op de set zelf in.")
         elif g["soort"] in ("icom", "yaesu"):
             v = dict(basis, set_naam=g["naam"], ptt_methode="RTS", ptt_poort=usb.ptt_poort(g), modem="auto",
@@ -564,7 +566,7 @@ def voorstellen(groepen, gevonden, meld=()):
                          " Yaesu: kijk ook naar de CAT-snelheid (FT-991A menu 031, FTDX3000 menu 038) en bij de "
                          "FTDX3000 menu 037 CAT SELECT = USB." if g["soort"] == "yaesu" else ""))
         elif g["soort"] == "geluid":
-            v = dict(basis, set_naam=g["naam"], ptt_methode="VOX", modem="1200",
+            v = dict(basis, set_naam=g["naam"], ptt_methode="VOX", modem="1200", aansluiting="geluidskaart",
                      _uitleg="Alleen een USB-geluidskaart, geen PTT-aansluiting: zet VOX aan op de set.")
         else:
             continue
@@ -811,7 +813,7 @@ Het staat ook in <span class="mono">{e(ZOEKLOG)}</span>.</p>
 
 
 VOORSTEL_VELDEN = ("set_naam", "geluidskaart", "ptt_methode", "ptt_poort", "cat_model", "cat_poort", "cat_baud",
-                   "cat_mode", "cat_handshake", "modem")
+                   "cat_mode", "cat_handshake", "modem", "aansluiting")
 
 
 def html_voorstellen(vs, meld, verborgen):
@@ -837,11 +839,79 @@ def html_voorstellen(vs, meld, verborgen):
         rijen += (f"<div class='voorstel'><h3>{e(v['set_naam'])}</h3><p class='uitleg'>{e(v['_uitleg'])}</p>{tips}"
                   f"<p class='mono'>{e(' · '.join(details))}</p>"
                   f"<form method='post' action='/set_kies' style='margin:0'>{verborgen}{velden}"
+                  f"{html_welke_set(v.get('aansluiting'))}"
                   f"<label>Naam voor dit profiel <small>bijv. 'UV-5R onderweg'</small></label>"
                   f"<input type='text' name='profiel' value='{e(v['set_naam'])}' maxlength='40'>"
                   f"<div class='balk'><button type='submit'>2 Gebruiken en bewaren</button></div></form></div>")
     return ("<div class='melding ok'>Gevonden. Kies de set die je wilt gebruiken; hij wordt ook bewaard als profiel.</div>"
             + "".join(f"<div class='melding let'>{e(m)}</div>" for m in meld) + rijen)
+
+
+def html_welke_set(aansluiting, set_type="", bekend=True):
+    """'Welke set hangt eraan?' bij een set zonder CAT: keuzelijst uit de setprofielen plus vrij invullen. Met
+    bekend=True ook de sets waarvan iemand al werkende instellingen met deze aansluiting deelde, met hun tips."""
+    if aansluiting not in setprofielen.AANSLUITINGEN:
+        return ""
+    try:
+        sets = setprofielen.sets_keuze() if setprofielen.aan() else []
+        prof = setprofielen.zonder_cat(aansluiting) if setprofielen.aan() else []
+    except Exception:
+        sets, prof = [], []
+    met = sorted({setprofielen.setnaam(s) for _, s in prof}, key=str.lower)
+    gekozen = (set_type or "").lower()
+    optie = lambda n: f"<option value='{e(n)}'{' selected' if n.lower() == gekozen else ''}>{e(n)}</option>"
+    opties = "<option value=''>weet ik niet / staat er niet bij</option>"
+    if met:
+        opties += ("<optgroup label='Met werkende instellingen'>" + "".join(optie(n) for n in met) +
+                   "</optgroup><optgroup label='Andere sets'>" + "".join(optie(n) for n in sets if n not in met) +
+                   "</optgroup>")
+    else:
+        opties += "".join(optie(n) for n in sets)
+    getypt = "" if any(n.lower() == gekozen for n in sets) else (set_type or "")
+    uitleg = ""
+    if bekend and prof:
+        rijen = ""
+        for p, s in prof:
+            tips = "".join(f"<li>{e(x.strip())}</li>" for x in (s.get("tips") or "").splitlines() if x.strip())
+            rijen += (f"<li><b>{e(setprofielen.setnaam(s))}</b>: PTT {e(p.get('ptt_methode', ''))}, TXDELAY "
+                      f"{int(p.get('txdelay_ms') or 300)} ms, modem {e(p.get('modem') or 'automatisch')}"
+                      f"{f'<ul>{tips}</ul>' if tips else ''}</li>")
+        uitleg = (f"<details><summary>Sets met een {e(setprofielen.AANSLUITINGEN[aansluiting])} die bij anderen werken "
+                  f"({len(prof)})</summary><ul class='uitleg'>{rijen}</ul></details>")
+    return (f"<label>Welke set hangt eraan? <small>AX25Chat ziet alleen de {e(setprofielen.AANSLUITINGEN[aansluiting])}, "
+            f"niet de set. Kies je set, dan neemt AX25Chat werkende instellingen van anderen over (als die er zijn).</small></label>"
+            f"<select name='set_kies'>{opties}</select>"
+            f"<label>Of typ de naam <small>als hij er niet bij staat, bijv. 'Baofeng UV-82'</small></label>"
+            f"<input type='text' name='set_type' value='{e(getypt)}' maxlength='60'>{uitleg}")
+
+
+def lees_welke_set(f, r):
+    """De gekozen of getypte set in r['set_type'] zetten. Geeft het setprofiel voor die set (of None)."""
+    naam = (f.get("set_type") or "").strip() or (f.get("set_kies") or "").strip()
+    r["set_type"] = re.sub(r"\s+", " ", naam).strip()[:60]
+    if r["set_type"] and r.get("aansluiting") and setprofielen.aan():
+        try:
+            return setprofielen.profiel_zonder_cat(r["set_type"], r["aansluiting"])
+        except Exception:
+            return None
+    return None
+
+
+def aansluiting(r):
+    """Hoe een set zonder CAT aangesloten is: 'digirig', 'geluidskaart' (VOX) of 'anders' (PTT-kabel op RTS/DTR).
+    '' bij CAT, of bij RTS op een Icom/Yaesu (die hebben CAT; dat profiel hoort bij Zoek mijn set)."""
+    if r.get("ptt_methode") == "VOX":
+        return "geluidskaart" if r.get("geluidskaart") else ""
+    if r.get("ptt_methode") not in ("RTS", "DTR") or not r.get("ptt_poort"):
+        return ""
+    if r.get("aansluiting") in ("digirig", "anders"):
+        return r["aansluiting"]
+    try:
+        beschrijving = next((t for _, k, t in usb.geluidskaarten() if k == r.get("geluidskaart")), "")
+        soort = usb.soort_poort(r["ptt_poort"], beschrijving)
+    except Exception:
+        return ""
+    return {"digirig": "digirig", "serieel": "anders"}.get(soort, "")
 
 
 def kies_voorstel(f):
@@ -868,6 +938,18 @@ def kies_voorstel(f):
         r["cat_handshake"] = ""
     if r["ptt_methode"] != "CAT":
         r.update(cat_model=0, cat_poort="", cat_baud=0, cat_handshake="")
+    if r["aansluiting"] not in setprofielen.AANSLUITINGEN or r["ptt_methode"] == "CAT":
+        r["aansluiting"] = ""
+    p = lees_welke_set(f, r) if r["aansluiting"] else None
+    if not r["aansluiting"]:
+        r["set_type"] = ""
+    if p:                                   # werkende instellingen van een ander met dezelfde set en aansluiting
+        if p.get("modem") in ("auto", "300", "1200", "9600"):
+            r["modem"] = p["modem"]
+        try:
+            r["txdelay_ms"] = max(50, min(1000, int(p.get("txdelay_ms") or r["txdelay_ms"])))
+        except (TypeError, ValueError):
+            pass
     fout = bewaar_profiel(f.get("profiel") or r["set_naam"], r)
     if fout:
         return [fout], []
@@ -1221,11 +1303,12 @@ def melding_nu(r=None):
     letter = ""
     if usb.WINDOWS and r.get("ptt_poort") and r.get("ptt_poort") != r.get("cat_poort"):
         letter = usb.poortletter(usb.naam(r["ptt_poort"])) or "B"      # IC-9700 op Windows: PTT via RTS op poort B
+    aansl = aansluiting(r)
     try:
-        kenmerk = usb.usb_kenmerk(r.get("cat_poort") or "")
+        kenmerk = usb.usb_kenmerk(r.get("cat_poort") or (r.get("ptt_poort") if aansl == "digirig" else "") or "")
     except Exception:
         kenmerk = ""
-    return setprofielen.melding(r, kenmerk, letter, rig.hamlib_versie())
+    return setprofielen.melding(r, kenmerk, letter, rig.hamlib_versie(), aansl)
 
 
 WERKTE_NIET = [
@@ -1258,7 +1341,11 @@ def html_delen(verborgen, r):
     al = (f"<p class='uitleg'>Al gedeeld op {time.strftime('%d-%m-%Y', time.localtime(eerder.get('tijd') or 0))} "
           f"als '{e(eerder.get('uitkomst', ''))}'. Nog eens delen vervangt die melding.</p>") if eerder else ""
     toon = json.dumps(m, ensure_ascii=False, indent=1)
-    return f"""<form method="post" action="/setprofiel_delen" style="margin:10px 0 0">{verborgen}
+    welke = html_welke_set(m["profiel"].get("aansluiting"), r.get("set_type"), bekend=False)
+    if welke:
+        welke = f"<div style='margin-bottom:8px'>{welke}</div>"
+        toon += "\n(set_naam: de set die je hierboven kiest of intypt)"
+    return f"""<form method="post" action="/setprofiel_delen" style="margin:10px 0 0">{verborgen}{welke}
 <p class="uitleg">Deel je antwoord anoniem met de setprofielen op ied.nl, zodat Zoek mijn set deze set bij anderen meteen goed instelt. Er gaat precies dit mee (geen
 roepnaam, geen computernaam, geen serienummer):</p>{al}
 <details><summary>Wat er verstuurd wordt</summary><pre class="mono">{e(toon)}</pre></details>
@@ -1268,7 +1355,13 @@ roepnaam, geen computernaam, geen serienummer):</p>{al}
 
 def verwerk_delen(f):
     """Knop Ja/Nee na de testuitzending. Geeft (gelukt, tekst)."""
-    m, reden = melding_nu()
+    r = instellingen()
+    if aansluiting(r):                      # set zonder CAT: welke set het is, onthouden voor de volgende keer
+        lees_welke_set(f, r)
+        if not r["set_type"]:
+            return False, "Kies eerst welke set er aan de DigiRig of geluidskaart hangt (of typ de naam)."
+        schrijf(RADIO_FILE, r)
+    m, reden = melding_nu(r)
     if not m:
         return False, reden
     return setprofielen.stuur(m, f.get("uitkomst", ""))
