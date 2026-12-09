@@ -206,6 +206,99 @@ class TestPagina(unittest.TestCase):
             shutil.rmtree(map_, ignore_errors=True)
 
 
+class Melder(http.server.BaseHTTPRequestHandler):
+    ontvangen = []
+
+    def do_POST(self):
+        body = json.loads(self.rfile.read(int(self.headers["Content-Length"])))
+        Melder.ontvangen.append((body, dict(self.headers)))
+        antw = json.dumps({"ok": True, "profiel_id": 9, "status": "nieuw", "uitleg": "Dank je."}).encode()
+        self.send_response(200)
+        self.send_header("Content-Type", "application/json")
+        self.end_headers()
+        self.wfile.write(antw)
+
+    def log_message(self, *a):
+        pass
+
+
+RADIO = {"set_naam": "IC-9700", "geluidskaart": "CODEC", "ptt_methode": "CAT", "ptt_poort": "", "cat_model": 3081,
+         "cat_poort": "/dev/serial/by-id/x", "cat_baud": 115200, "cat_mode": "PKTFM", "cat_handshake": "",
+         "modem": "1200", "txdelay_ms": 300}
+
+
+class TestDelen(unittest.TestCase):
+    def setUp(self):
+        self.map = tempfile.mkdtemp(prefix="sp-delen-")
+        self.oud = (sp.STATION_FILE, sp.GEDEELD_FILE, sp.MELDING_URL, sp.ID_FILE)
+        sp.STATION_FILE = os.path.join(self.map, "station.json")
+        sp.GEDEELD_FILE = os.path.join(self.map, "gedeeld.json")
+        sp.ID_FILE = os.path.join(self.map, "id.txt")
+        self.srv = http.server.HTTPServer(("127.0.0.1", 0), Melder)
+        threading.Thread(target=self.srv.serve_forever, daemon=True).start()
+        sp.MELDING_URL = f"http://127.0.0.1:{self.srv.server_port}/melding"
+        Melder.ontvangen = []
+
+    def tearDown(self):
+        self.srv.shutdown()
+        sp.STATION_FILE, sp.GEDEELD_FILE, sp.MELDING_URL, sp.ID_FILE = self.oud
+        shutil.rmtree(self.map, ignore_errors=True)
+
+    def test_serienummer_weg(self):
+        self.assertNotIn("12345678", sp.schoon_usb(ICOM))
+        self.assertIn("IC-9700_A-if00", sp.schoon_usb(ICOM))
+        self.assertNotIn("00A1B2C3", sp.schoon_usb(YAESU))
+        self.assertIn("CP2105", sp.schoon_usb(YAESU))
+        self.assertIn("Bridge_Controller", sp.schoon_usb(ICOM))
+
+    def test_melding_inhoud(self):
+        m, reden = sp.melding(RADIO, ICOM, "", "4.7.2")
+        self.assertEqual(reden, "")
+        self.assertEqual(m["profiel"]["cat_model"], 3081)
+        self.assertEqual(m["profiel"]["ptt_methode"], "CAT")
+        self.assertEqual(m["hamlib"], "4.7.2")
+        self.assertNotIn("12345678", json.dumps(m))
+        self.assertNotIn("uitkomst", m)
+        self.assertEqual(sp.melding(dict(RADIO, ptt_methode="VOX"))[0], None)       # zonder CAT niets te delen
+        self.assertEqual(sp.melding(dict(RADIO, cat_baud=1234))[0], None)
+        self.assertEqual(sp.melding(RADIO, ICOM, "B")[0]["profiel"]["ptt_methode"], "RTS")
+
+    def test_standaard_uit_en_niets_versturen(self):
+        self.assertFalse(sp.delen())
+        m, _ = sp.melding(RADIO, ICOM)
+        gelukt, tekst = sp.stuur(m, "werkt")
+        self.assertFalse(gelukt)
+        self.assertEqual(Melder.ontvangen, [])
+
+    def test_versturen_na_toestemming(self):
+        sp.zet_aan(True, True)
+        self.assertTrue(sp.delen() and sp.aan())
+        m, _ = sp.melding(RADIO, ICOM, "", "4.7.2")
+        self.assertIsNone(sp.gedeeld(m))
+        gelukt, tekst = sp.stuur(m, "werkt")
+        self.assertTrue(gelukt, tekst)
+        body, kop = Melder.ontvangen[0]
+        self.assertEqual(body["uitkomst"], "werkt")
+        self.assertEqual(body["programma"], "AX25Chat")
+        self.assertRegex(body["installatie"], r"^[0-9a-f]{32}$")
+        self.assertEqual(sp.gedeeld(m)["uitkomst"], "werkt")
+        self.assertFalse(sp.stuur(m, "misschien")[0])
+
+    def test_pagina(self):
+        import ax25chat_radio as radio
+        with mock.patch.object(radio, "instellingen", return_value=dict(RADIO)), \
+                mock.patch.object(radio.usb, "usb_kenmerk", return_value=ICOM):
+            self.assertIn("standaard uit", radio.html_delen("", RADIO))
+            radio.verwerk_setprofielen({"actie": "opslaan", "aan": "1", "delen": "1"})
+            html = radio.html_delen("", RADIO)
+            self.assertIn('value="werkt"', html)
+            self.assertNotIn("12345678", html)
+            gelukt, tekst = radio.verwerk_delen({"uitkomst": "werkt"})
+            self.assertTrue(gelukt, tekst)
+            self.assertIn("Al gedeeld", radio.html_delen("", RADIO))
+            self.assertEqual(radio.html_delen("", dict(RADIO, ptt_methode="VOX")), "")
+
+
 class TestZoekMijnSet(unittest.TestCase):
     def test_profiel_eerst(self):
         # De IC-9700 antwoordt alleen op 115200; zonder setprofielen staat 115200 ook vooraan, dus proef met een

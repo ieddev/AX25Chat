@@ -559,16 +559,41 @@ zet hem in de lijst en Zoek mijn set kent hem meteen. De lijst wordt beheerd in 
 - Er wordt **niets over jou of je set verstuurd**. Bij het ophalen gaan alleen de versie van AX25Chat, het soort
   toestel (Pi, Linux of Windows) en een **willekeurig nummer** mee (vanaf win-v0.33). Daarmee kan de maker anoniem
   tellen hoeveel stations de lijst gebruiken. Het nummer maakt AX25Chat één keer (`setprofielen-id.txt` in de
-  gegevensmap) en het zegt niets over wie je bent. Weggooien mag: dan maakt AX25Chat een nieuw nummer. Anoniem je
-  werkende instellingen delen komt later, en alleen als je dat zelf wilt.
+  gegevensmap) en het zegt niets over wie je bent. Weggooien mag: dan maakt AX25Chat een nieuw nummer. Je eigen
+  instellingen delen kan ook, maar alleen als je dat zelf aanzet (zie hieronder).
 
 **Instellen:** Radio → Zoek mijn set → **Setprofielen (gedeelde instellingen per set)**.
 
 | Knop of vinkje | Wat het doet |
 |---|---|
 | **Setprofielen gebruiken** + Opslaan | Aan (standaard): zoals hierboven. Uit: AX25Chat haalt niets op en Zoek mijn set gebruikt alleen wat in AX25Chat zelf staat |
+| **Werkende instellingen delen** + Opslaan | Uit (standaard). Aan: na een testuitzending vraagt AX25Chat *Werkte het?* (zie *Je instellingen delen*) |
 | **Lijst nu bijwerken** | De lijst nu ophalen (ook handig om te zien of ied.nl bereikbaar is) |
 | *Lijst: …* | Welke lijst er gebruikt wordt: *opgehaald van ied.nl* of *meegeleverd met deze versie*, met de datum en het aantal sets en profielen |
+
+#### Je instellingen delen (vanaf win-v0.34)
+
+Werkt jouw set met AX25Chat, dan kun je andere gebruikers met dezelfde set helpen: je meldt anoniem dat deze
+instellingen werken. Na twee meldingen van verschillende stations (of na goedkeuring door de maker) staan ze in de
+lijst, en dan stelt Zoek mijn set die set bij iedereen meteen goed in. Een **nieuwe set** (die AX25Chat nog niet kent en
+die je met *Handmatig instellen* aan de praat kreeg) komt zo ook in de lijst: de maker krijgt er een mailtje van.
+
+1. Zet op Radio → Zoek mijn set → Setprofielen het vinkje **Werkende instellingen delen** aan en tik op **Opslaan**.
+   Zonder dit vinkje verstuurt AX25Chat nooit iets.
+2. Doe bij **Geluidsniveau en testuitzending** een testuitzending.
+3. Onder de uitslag staat **Werkte het?** Open *Wat er verstuurd wordt* om precies te zien wat er meegaat.
+4. Tik op **Ja, het werkt: delen** (de set ging op zenden en het packet-geluid klinkt schoon) of op **Nee, het werkt
+   niet: delen**. Pas dan gaat de melding naar ied.nl. Tik je nergens op, dan gebeurt er niets.
+
+Wat er meegaat: het Hamlib-model, de CAT-snelheid en handshake, hoe er gezonden wordt (CAT, of RTS op poort A/B), mode,
+modem, TXDELAY, de naam van de geluidskaart, de USB-chip van de CAT-poort (**zonder serienummer**), de versie van
+AX25Chat en Hamlib, het soort toestel (Pi, Linux, Windows) en het willekeurige installatienummer. **Nooit** je
+roepnaam, de naam van je computer of een serienummer. Per installatie telt één stem per profiel: deel je later nog
+eens (bijv. eerst *werkt niet*, na een andere instelling *werkt*), dan vervangt dat je vorige melding. AX25Chat
+onthoudt wat je deelde (`setprofielen-gedeeld.json` in de gegevensmap) en zegt *Al gedeeld op …*.
+
+Delen kan alleen bij een set met CAT (AX25Chat bestuurt de set). Een DigiRig of een set op VOX heeft niets wat een
+ander helpt bij Zoek mijn set.
 
 De opgehaalde lijst staat in de gegevensmap als `setprofielen.json` (op de Pi `~/ax25chat`, op Linux
 `~/.local/share/ax25chat`, op Windows `%APPDATA%\AX25Chat`). Weggooien mag: dan gebruikt AX25Chat weer de meegeleverde

@@ -1146,6 +1146,9 @@ versie van AX25Chat en een willekeurig nummer mee, zodat de maker kan tellen hoe
 over jou of je set.</p>
 <p class="mono">Lijst: {e(setprofielen.omschrijving())}</p>{f"<p class='uitleg'>{e(laatste)}</p>" if laatste else ""}
 <label><input type="checkbox" name="aan" value="1"{" checked" if aan else ""}> Setprofielen gebruiken</label>
+<label><input type="checkbox" name="delen" value="1"{" checked" if setprofielen.delen() else ""}> Werkende instellingen delen
+<small>na een testuitzending vraagt AX25Chat "Werkte het?" en laat zien wat er meegaat; pas na jouw klik gaat het anoniem
+naar ied.nl</small></label>
 <div class="balk"><button type="submit" name="actie" value="opslaan" class="licht">Opslaan</button>
 <button type="submit" name="actie" value="bijwerken" class="licht"{"" if aan else " disabled"}>Lijst nu bijwerken</button></div>
 </section></form></details>"""
@@ -1155,8 +1158,55 @@ def verwerk_setprofielen(f):
     """Formulier Setprofielen. Geeft (gelukt, melding)."""
     if f.get("actie") == "bijwerken":
         return setprofielen.bijwerken(timeout=10)
-    setprofielen.zet_aan(f.get("aan") == "1")
-    return True, "Setprofielen staan " + ("aan." if setprofielen.aan() else "uit. Zoek mijn set gebruikt alleen wat AX25Chat zelf kent.")
+    setprofielen.zet_aan(f.get("aan") == "1", f.get("delen") == "1")
+    return True, ("Setprofielen staan " + ("aan." if setprofielen.aan() else "uit. Zoek mijn set gebruikt alleen wat AX25Chat zelf kent.")
+                  + (" Delen staat aan: na een testuitzending kun je je instellingen delen." if setprofielen.delen() else ""))
+
+
+DELEN_PLEK = "<!--setprofielen-delen-->"
+
+
+def melding_nu(r=None):
+    """De melding voor de setprofielen met de huidige instellingen. Geeft (melding of None, reden)."""
+    r = r or instellingen()
+    letter = ""
+    if usb.WINDOWS and r.get("ptt_poort") and r.get("ptt_poort") != r.get("cat_poort"):
+        letter = usb.poortletter(usb.naam(r["ptt_poort"])) or "B"      # IC-9700 op Windows: PTT via RTS op poort B
+    try:
+        kenmerk = usb.usb_kenmerk(r.get("cat_poort") or "")
+    except Exception:
+        kenmerk = ""
+    return setprofielen.melding(r, kenmerk, letter, rig.hamlib_versie())
+
+
+def html_delen(verborgen, r):
+    """Na een testuitzending: 'Werkte het?' en de instellingen anoniem delen (alleen als delen aan staat)."""
+    m, reden = melding_nu(r)
+    if not m:
+        return ""
+    if not setprofielen.delen():
+        return ("<p class='uitleg'>Werkte het? Dan kun je andere gebruikers met dezelfde set helpen door deze instellingen "
+                "anoniem te delen. Zet daarvoor <a href='#setprofielen'>Werkende instellingen delen</a> aan onder "
+                "Zoek mijn set → Setprofielen (staat standaard uit).</p>")
+    eerder = setprofielen.gedeeld(m)
+    al = (f"<p class='uitleg'>Al gedeeld op {time.strftime('%d-%m-%Y', time.localtime(eerder.get('tijd') or 0))} "
+          f"als '{e(eerder.get('uitkomst', ''))}'. Nog eens delen vervangt die melding.</p>") if eerder else ""
+    toon = json.dumps(m, ensure_ascii=False, indent=1)
+    return f"""<form method="post" action="/setprofiel_delen" style="margin:10px 0 0">{verborgen}
+<p class="uitleg"><b>Werkte het?</b> Ging de set op zenden en hoorde je schoon packet-geluid? Deel het antwoord anoniem met
+de setprofielen op ied.nl, zodat Zoek mijn set deze set bij anderen meteen goed instelt. Er gaat precies dit mee (geen
+roepnaam, geen computernaam, geen serienummer):</p>{al}
+<details><summary>Wat er verstuurd wordt</summary><pre class="mono">{e(toon)}</pre></details>
+<div class="balk"><button type="submit" name="uitkomst" value="werkt">Ja, het werkt: delen</button>
+<button type="submit" name="uitkomst" value="mislukt" class="licht">Nee, het werkt niet: delen</button></div></form>"""
+
+
+def verwerk_delen(f):
+    """Knop Ja/Nee na de testuitzending. Geeft (gelukt, tekst)."""
+    m, reden = melding_nu()
+    if not m:
+        return False, reden
+    return setprofielen.stuur(m, f.get("uitkomst", ""))
 
 
 def html_profielen(verborgen, r):
@@ -1238,6 +1288,8 @@ def html_test(verborgen, r, uitslag=""):
                 f'value="{int(waarde)}" style="flex:1" oninput="this.nextElementSibling.textContent=this.value+\'%\'">'
                 f'<b style="min-width:3em">{int(waarde)}%</b></div>')
 
+    if DELEN_PLEK in uitslag:
+        uitslag = uitslag.replace(DELEN_PLEK, html_delen(verborgen, r))
     return f"""<section id="test"><h2>Geluidsniveau en testuitzending</h2>{uitslag}
 <form method="post" action="/radiotest">{verborgen}
 {balk("zend", "Zendniveau", "AX25Chat naar de set: bepaalt de zwaai")}
@@ -1286,6 +1338,7 @@ def verwerk_test(roepnaam, f):
                     'controleer de besturing (PTT) bij Handmatig instellen.</div>')
             if regels:
                 uit += '<pre class="mono">' + e("\n".join(regels)) + "</pre>"
+            uit += DELEN_PLEK          # html_test zet hier de vraag 'Werkte het?' (setprofielen delen)
     elif not fouten:
         uit += '<div class="melding ok">Niveaus opgeslagen en ingesteld.</div>'
     return uit

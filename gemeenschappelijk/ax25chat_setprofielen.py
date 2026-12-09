@@ -12,6 +12,12 @@ Uit te zetten op Radio → Zoek mijn set → Setprofielen (station.json: "setpro
 Bij het ophalen gaat alleen mee: programma en versie, platform (pi/linux/windows) en een willekeurig installatienummer
 (setprofielen-id.txt in de gegevensmap), zodat de beheerder anoniem kan tellen hoeveel stations de lijst gebruiken.
 Geen roepnaam, geen IP-adres in de telling, geen gegevens over de set.
+
+Delen (stap 3): staat standaard UIT (station.json "setprofielen_delen"). Staat het aan, dan vraagt AX25Chat na een
+testuitzending "Werkte het?" en laat precies zien wat er naar ied.nl gaat (melding()). Pas na een klik op Ja of Nee gaat
+het weg (stuur()): het Hamlib-model, de CAT-snelheid, PTT, mode, modem, TXDELAY, de naam van de geluidskaart, de USB-chip
+van de CAT-poort (zonder serienummer), programma/versie/platform/Hamlib-versie en het installatienummer.
+Nooit de roepnaam, de computernaam of een serienummer.
 """
 import json
 import os
@@ -29,6 +35,9 @@ CACHE = os.path.join(systeem.MAP, "setprofielen.json")
 ID_FILE = os.path.join(systeem.MAP, "setprofielen-id.txt")
 MOMENTOPNAME = os.path.join(systeem.CODE, "setprofielen-meegeleverd.json")
 STATION_FILE = os.path.join(systeem.MAP, "station.json")
+GEDEELD_FILE = os.path.join(systeem.MAP, "setprofielen-gedeeld.json")
+MELDING_URL = os.environ.get("AX25CHAT_SETPROFIELEN_MELDING_URL") or re.sub(r"/alle/?$", "/melding", URL)
+BAUD = (1200, 2400, 4800, 9600, 19200, 38400, 57600, 115200)
 ZICHTBAAR = ("bevestigd", "goedgekeurd")
 
 LAATSTE = {"tekst": "", "gelukt": None, "tijd": 0.0}      # uitkomst van het laatste ophalen (voor zoeklog en pagina)
@@ -58,9 +67,16 @@ def _lees_json_los(pad):
         return {}
 
 
-def zet_aan(waarde):
+def delen():
+    """Mag AX25Chat na een test vragen om de instellingen anoniem te delen? Standaard NEE (toestemming nodig)."""
+    return _lees_json_los(STATION_FILE).get("setprofielen_delen") is True
+
+
+def zet_aan(waarde, delen_=None):
     d = _lees_json_los(STATION_FILE)
     d["setprofielen"] = bool(waarde)
+    if delen_ is not None:
+        d["setprofielen_delen"] = bool(delen_)
     os.makedirs(os.path.dirname(STATION_FILE), exist_ok=True)
     tmp = STATION_FILE + ".tmp"
     with open(tmp, "w", encoding="utf-8") as f:
@@ -285,3 +301,87 @@ def omschrijving():
     datum = (data.get("bijgewerkt") or "")[:10]
     return (f"{'opgehaald van ied.nl' if bron == 'opgehaald' else 'meegeleverd met deze versie'}"
             f"{', bijgewerkt ' + datum if datum else ''}: {len(data.get('sets', []))} sets, {aantal} profielen")
+
+
+# ---------------------------------------------------------------------------
+# Delen: na een geslaagde (of mislukte) test, alleen met toestemming
+# ---------------------------------------------------------------------------
+
+def schoon_usb(kenmerk):
+    """Het USB-kenmerk zonder serienummer (dat zou een apparaat herkenbaar maken)."""
+    # ..._00A1B2C3-if00 / IC-9700_12001234_A-if00: een stuk van 8+ letters/cijfers met minstens één cijfer
+    k = re.sub(r"_(?=[A-Za-z]*\d)[0-9A-Za-z]{8,}(?=[_-]|$)", "", kenmerk or "")
+    k = re.sub(r"\b[0-9A-Fa-f]{12,}\b", "", k)                       # losse lange serienummers
+    return re.sub(r"\s+", " ", k).strip()[:200]
+
+
+def melding(r, usb_kenmerk="", ptt_letter="", hamlib=""):
+    """Wat er naar ied.nl zou gaan voor de instellingen r (radio.json). Geeft (melding of None, reden).
+    De uitkomst ('werkt'/'mislukt') vult stuur() in."""
+    if not (r.get("ptt_methode") == "CAT" and r.get("cat_model") and r.get("cat_poort")):
+        return None, "Delen kan alleen bij een set met CAT (Hamlib-model en CAT-poort)."
+    try:
+        model, baud = int(r.get("cat_model") or 0), int(r.get("cat_baud") or 0)
+        tx = max(0, min(2000, int(r.get("txdelay_ms") or 300)))
+    except (TypeError, ValueError):
+        return None, "De CAT-instellingen zijn onvolledig."
+    if baud not in BAUD:
+        return None, f"CAT-snelheid {baud} kan niet gedeeld worden."
+    ptt = "RTS" if ptt_letter else "CAT"
+    mode = (r.get("cat_mode") or "").upper()
+    modem = r.get("modem") or ""
+    v = versie()
+    return {
+        "installatie": installatie(),
+        "programma": "AX25Chat", "versie": v, "platform": platform(), "hamlib": hamlib or "",
+        "usb": schoon_usb(usb_kenmerk), "yaesu_id": "",
+        "profiel": {"cat_model": model, "cat_baud": baud, "cat_handshake": "geen" if r.get("cat_handshake") == "geen" else "",
+                    "ptt_methode": ptt, "ptt_letter": ptt_letter or "",
+                    "cat_mode": mode if mode in ("PKTFM", "PKTUSB", "PKTLSB", "FM") else "",
+                    "modem": modem if modem in ("auto", "300", "1200", "9600") else "",
+                    "txdelay_ms": tx, "geluid": re.sub(r"\s+", " ", str(r.get("geluidskaart") or ""))[:60]},
+    }, ""
+
+
+def _sleutel(m):
+    return json.dumps(m.get("profiel", {}), sort_keys=True) + "|" + m.get("usb", "")
+
+
+def gedeeld(m):
+    """Eerder gedeeld voor precies deze instellingen? Geeft {'uitkomst', 'tijd', 'status'} of None."""
+    d = _lees_json_los(GEDEELD_FILE)
+    x = d.get(_sleutel(m)) if m else None
+    return x if isinstance(x, dict) else None
+
+
+def stuur(m, uitkomst, timeout=8):
+    """De melding versturen (alleen na de klik van de gebruiker). Geeft (gelukt, tekst)."""
+    if not delen():
+        return False, "Delen staat uit (Radio → Zoek mijn set → Setprofielen)."
+    if uitkomst not in ("werkt", "mislukt"):
+        return False, "Ongeldige keuze."
+    body = dict(m, uitkomst=uitkomst)
+    kop = {"User-Agent": AGENT, "Accept": "application/json", "Content-Type": "application/json", **koppen()}
+    try:
+        req = urllib.request.Request(MELDING_URL, data=json.dumps(body).encode("utf-8"), headers=kop, method="POST")
+        with urllib.request.urlopen(req, timeout=timeout) as r:
+            antw = json.loads(r.read().decode("utf-8") or "{}")
+    except urllib.error.HTTPError as fout:
+        try:
+            reden = json.loads(fout.read().decode("utf-8")).get("fout") or ""
+        except (OSError, ValueError, AttributeError):
+            reden = ""
+        return False, f"Delen lukte niet (HTTP {fout.code}{': ' + reden if reden else ''})."
+    except (OSError, ValueError) as fout:
+        return False, f"Delen lukte niet (geen internet? {getattr(fout, 'reason', fout)}). Probeer het later nog eens."
+    if not isinstance(antw, dict) or not antw.get("ok"):
+        return False, "Delen lukte niet: " + str((antw or {}).get("fout") or "onverwacht antwoord")
+    d = _lees_json_los(GEDEELD_FILE)
+    d[_sleutel(m)] = {"uitkomst": uitkomst, "tijd": time.time(), "status": antw.get("status") or ""}
+    try:
+        os.makedirs(os.path.dirname(GEDEELD_FILE), exist_ok=True)
+        with open(GEDEELD_FILE, "w", encoding="utf-8") as f:
+            json.dump(d, f, ensure_ascii=False, indent=1)
+    except OSError:
+        pass
+    return True, antw.get("uitleg") or "Dank je, je melding is ontvangen."
