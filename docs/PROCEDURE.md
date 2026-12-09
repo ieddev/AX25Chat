@@ -470,8 +470,9 @@ Zie je op Radio → Set *Geen verbinding met de set via CAT: geen verbinding met
 **rigctld: ...** eronder open. Daar staat hoe rigctld (het programmaatje dat de CAT-poort bedient) ervoor staat en
 wat hij als laatste in zijn logboek schreef:
 
-- **draait**: hij is net (opnieuw) gestart en opent nog de set, bijvoorbeeld vlak na *Zoek mijn set* of
-  *Toepassen*. Ververs de pagina over een paar seconden.
+- **draait**: rigctld gaat pas luisteren als de set geantwoord heeft. Vlak na *Zoek mijn set*, *Toepassen* of
+  *Herstart* wacht de Radio-pagina daarom zelf tot 20 seconden op rigctld (*De set wordt uitgelezen…*). Zie je de
+  melding daarna toch, ververs de pagina dan nog eens; blijft hij, kijk dan naar de logregels.
 - **start op** of **gestopt met een fout**: hij start om de 5 seconden opnieuw, omdat de set niet antwoordt op die
   poort of snelheid. De logregels zeggen waarom (bijv. *Communication timed out*, *Permission denied*, *Device or
   resource busy*). Kijk ook bij *CAT-poort bezet door een ander programma* hieronder.

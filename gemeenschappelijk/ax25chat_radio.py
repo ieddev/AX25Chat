@@ -1106,6 +1106,22 @@ _RIGD_STAND = {"active": "draait", "activating": "start op", "inactive": "staat 
                "niet nodig": "start niet (geen CAT ingesteld)"}
 
 
+RIGCTLD_OPSTART = 20      # zo lang na het starten mag rigctld de set nog aan het openen zijn
+
+
+def set_status():
+    """rig.status(), maar wacht even als rigctld net (opnieuw) gestart is. rigctld gaat pas luisteren als de set
+    geantwoord heeft (IC-9700: een paar seconden); vlak na Zoek mijn set of Toepassen gaf dat 'Connection refused'."""
+    st = rig.status()
+    while "fout" in st:
+        leeftijd = systeem.dienst_leeftijd(RIGD)
+        if leeftijd is None or leeftijd > RIGCTLD_OPSTART:
+            break
+        time.sleep(1)
+        st = rig.status()
+    return st
+
+
 def rigctld_uitleg(rlog=None):
     """Bij 'geen verbinding met rigctld': hoe staat de dienst ervoor en wat schreef rigctld als laatste.
     Zo is meteen te zien of rigctld steeds opnieuw start (set antwoordt niet) of niet eens start."""
@@ -1131,7 +1147,7 @@ def html_set_live(r=None):
     """Frequentie, mode, S-meter enz. via CAT (een stuk of zes vragen aan rigctld)."""
     r = r or instellingen()
     doel = rig.doelfrequentie()
-    st = rig.status()
+    st = set_status()
     if "fout" in st:
         rlog = systeem.logboek(RIGD, regels=15) or ""
         bezet = rig.bezet_uitleg(r, rlog)
@@ -1418,7 +1434,7 @@ def html_set_kort(r=None):
     naam = e(r.get("set_naam") or "Set")
     if not rig.cat_actief(r):
         return f"<tr><td>{naam}</td><td>{'Zet de set op <b>' + rig.mhz(doel) + '</b>' if doel else 'frequentie zelf ingesteld'} (geen CAT)</td></tr>"
-    st = rig.status()
+    st = set_status()
     if "fout" in st:
         return f"<tr><td>{naam} (CAT)</td><td style='color:var(--rood)'>geen verbinding - tabblad Radio</td></tr>"
     goed = not doel or abs(st["frequentie"] - doel) <= 100
