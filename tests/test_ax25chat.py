@@ -629,5 +629,34 @@ class TestAx25(unittest.TestCase):
         self.assertEqual(ax25.KissDecoder().feed(k), [f + bytes([0xC0, 0xDB])])
 
 
+class TestRigctldOpstart(unittest.TestCase):
+    """rigctld luistert pas als de set geantwoord heeft: vlak na een herstart even wachten i.p.v. 'Connection refused'."""
+
+    def setUp(self):
+        self.oud = (radio.rig.status, radio.systeem.dienst_leeftijd, radio.time.sleep)
+        radio.time.sleep = lambda s: None
+
+    def tearDown(self):
+        radio.rig.status, radio.systeem.dienst_leeftijd, radio.time.sleep = self.oud
+
+    def test_wacht_na_herstart(self):
+        antwoorden = [{"fout": "geen verbinding met rigctld: [Errno 111] Connection refused"}] * 3 + [{"frequentie": 144925000}]
+        radio.rig.status = lambda: antwoorden.pop(0)
+        radio.systeem.dienst_leeftijd = lambda naam: 2.0
+        self.assertEqual(radio.set_status(), {"frequentie": 144925000})
+
+    def test_niet_wachten_als_rigctld_al_lang_draait(self):
+        teller = []
+        radio.rig.status = lambda: teller.append(1) or {"fout": "x"}
+        radio.systeem.dienst_leeftijd = lambda naam: 300.0
+        self.assertIn("fout", radio.set_status())
+        self.assertEqual(len(teller), 1)
+
+    def test_uitleg_met_logregels(self):
+        uit = radio.rigctld_uitleg("rig_open: error = Communication timed out")
+        self.assertIn("Communication timed out", uit)
+        self.assertIn("rigctld", uit)
+
+
 if __name__ == "__main__":
     unittest.main()

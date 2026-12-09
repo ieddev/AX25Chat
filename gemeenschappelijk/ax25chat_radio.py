@@ -1102,15 +1102,58 @@ def html_set(verborgen, r, live=False):
 {('<details style="margin-top:10px"><summary>Laatste acties</summary><table>' + log + '</table></details>') if log else ''}</section>"""
 
 
+_RIGD_STAND = {"active": "draait", "activating": "start op", "inactive": "staat uit", "failed": "gestopt met een fout",
+               "niet nodig": "start niet (geen CAT ingesteld)"}
+
+
+RIGCTLD_OPSTART = 20      # zo lang na het starten mag rigctld de set nog aan het openen zijn
+
+
+def set_status():
+    """rig.status(), maar wacht even als rigctld net (opnieuw) gestart is. rigctld gaat pas luisteren als de set
+    geantwoord heeft (IC-9700: een paar seconden); vlak na Zoek mijn set of Toepassen gaf dat 'Connection refused'."""
+    st = rig.status()
+    while "fout" in st:
+        leeftijd = systeem.dienst_leeftijd(RIGD)
+        if leeftijd is None or leeftijd > RIGCTLD_OPSTART:
+            break
+        time.sleep(1)
+        st = rig.status()
+    return st
+
+
+def rigctld_uitleg(rlog=None):
+    """Bij 'geen verbinding met rigctld': hoe staat de dienst ervoor en wat schreef rigctld als laatste.
+    Zo is meteen te zien of rigctld steeds opnieuw start (set antwoordt niet) of niet eens start."""
+    stand = dienst_status(RIGD)
+    if rlog is None:
+        rlog = systeem.logboek(RIGD, regels=15) or ""
+    regels = [x for x in rlog.splitlines() if x.strip()][-8:]
+    tekst = f"rigctld {_RIGD_STAND.get(stand, stand)}."
+    if stand == "active":
+        tekst += " Net (opnieuw) gestart? Dan opent hij eerst de set; probeer het over een paar seconden nog eens."
+    elif stand in ("failed", "activating"):
+        tekst += (" Hij start om de paar seconden opnieuw. Meestal antwoordt de set niet op die poort of snelheid; "
+                  "kijk naar de regels hieronder.")
+    elif stand == "inactive":
+        tekst += " Start hem op Status → Diensten (Herstart)."
+    pre = ("<pre style='white-space:pre-wrap;font-size:12px;margin:6px 0 0'>" + e("\n".join(regels)) + "</pre>"
+           if regels else " (Nog niets in het logboek van rigctld.)")
+    return (f"<details style='margin-top:6px'><summary>rigctld: {e(_RIGD_STAND.get(stand, stand))}</summary>"
+            f"<p style='margin:6px 0 0'>{e(tekst)}</p>{pre}</details>")
+
+
 def html_set_live(r=None):
     """Frequentie, mode, S-meter enz. via CAT (een stuk of zes vragen aan rigctld)."""
     r = r or instellingen()
     doel = rig.doelfrequentie()
-    st = rig.status()
+    st = set_status()
     if "fout" in st:
-        bezet = rig.bezet_uitleg(r, systeem.logboek(RIGD, regels=15) or "")
+        rlog = systeem.logboek(RIGD, regels=15) or ""
+        bezet = rig.bezet_uitleg(r, rlog)
         live = (f"<div class='melding fout'>Geen verbinding met de set via CAT: {e(bezet)}</div>" if bezet else
                 f"<div class='melding fout'>Geen verbinding met de set via CAT: {e(st['fout'])}. Staat de set aan en klopt de CAT-poort?</div>")
+        live += rigctld_uitleg(rlog)
     else:
         freq_goed = not doel or abs(st["frequentie"] - doel) <= 100
         mode_goed = rig.mode_goed(r, st.get("mode"))
@@ -1391,7 +1434,7 @@ def html_set_kort(r=None):
     naam = e(r.get("set_naam") or "Set")
     if not rig.cat_actief(r):
         return f"<tr><td>{naam}</td><td>{'Zet de set op <b>' + rig.mhz(doel) + '</b>' if doel else 'frequentie zelf ingesteld'} (geen CAT)</td></tr>"
-    st = rig.status()
+    st = set_status()
     if "fout" in st:
         return f"<tr><td>{naam} (CAT)</td><td style='color:var(--rood)'>geen verbinding - tabblad Radio</td></tr>"
     goed = not doel or abs(st["frequentie"] - doel) <= 100

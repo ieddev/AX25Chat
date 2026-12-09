@@ -238,6 +238,8 @@ TNC of via geluid), of een set met APRS-berichten. Spreek een frequentie af.
 | K10 | Windows: bijwerken | Windows 0.7: Status → Bijwerken → Nu bijwerken | Installer 0.8 start; daarna staat Telefoon en app op Status en Over… toont 0.8 | ☐ |
 | K11 | Direwolf start traag | PC met IC-7300 (CAT): AX25Chat starten, Chat open laten, **niet** verversen | Eerst oranje *Direwolf start nog op*; zodra Status *draait* toont, is de melding vanzelf weg | ☐ |
 | K12 | Direwolf echt stuk | Geluidskaart van de set loskoppelen, AX25Chat starten, ruim een minuut wachten | Oranje melding wordt rood *Direwolf draait niet*; kabel terug → melding verdwijnt vanzelf | ☐ |
+| K13 | rigctld net herstart | Linux-PC met IC-9700 (CAT): Zoek mijn set → Toepassen, meteen Radio → Set | *De set wordt uitgelezen…* en daarna frequentie/mode, geen *Connection refused* | ☐ |
+| K14 | rigctld krijgt de set niet | CAT-kabel los, Radio → Set | Melding plus uitklapregel *rigctld: ...* met de laatste logregels | ☐ |
 
 ## L. Klok van de Pi
 

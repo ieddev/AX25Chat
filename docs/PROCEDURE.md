@@ -464,6 +464,23 @@ De exacte menunamen kunnen per firmware iets verschillen; zoek dan naar de woord
 - **Wordt hij niet gevonden?** Stuur het zoeklog (Radio → Zoek mijn set → Zoeklog → Mailen). Daarin staat hoe de
   USB-poorten heten en wat de set op elke proef antwoordde.
 
+### Geen verbinding met de set via CAT (rigctld)
+
+Zie je op Radio → Set *Geen verbinding met de set via CAT: geen verbinding met rigctld*, klap dan het regeltje
+**rigctld: ...** eronder open. Daar staat hoe rigctld (het programmaatje dat de CAT-poort bedient) ervoor staat en
+wat hij als laatste in zijn logboek schreef:
+
+- **draait**: rigctld gaat pas luisteren als de set geantwoord heeft. Vlak na *Zoek mijn set*, *Toepassen* of
+  *Herstart* wacht de Radio-pagina daarom zelf tot 20 seconden op rigctld (*De set wordt uitgelezen…*). Zie je de
+  melding daarna toch, ververs de pagina dan nog eens; blijft hij, kijk dan naar de logregels.
+- **start op** of **gestopt met een fout**: hij start om de 5 seconden opnieuw, omdat de set niet antwoordt op die
+  poort of snelheid. De logregels zeggen waarom (bijv. *Communication timed out*, *Permission denied*, *Device or
+  resource busy*). Kijk ook bij *CAT-poort bezet door een ander programma* hieronder.
+- **staat uit**: start hem op Status → Diensten met *Herstart*.
+
+Op de PC staat hetzelfde logboek ook in een bestand: Linux `~/.local/share/ax25chat/logboek/ax25chat-rigctld.log`,
+Windows `%APPDATA%\AX25Chat\logboek\ax25chat-rigctld.log`.
+
 ### CAT-poort bezet door een ander programma
 
 Een COM-poort kan maar door **één programma tegelijk** open zijn. Staat Ham Radio Deluxe (HRD), WSJT-X, JTDX,
