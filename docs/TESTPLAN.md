@@ -50,6 +50,8 @@ en een tweede ontvanger op dezelfde frequentie.
 | B22 | Setprofiel eerst | IC-9700 of FT-991A (Windows); Zoek mijn set; zoeklog openen | Bij de poort *setprofielen eerst: …*; eerste CAT-poging *(uit setprofiel)*; voorstel met *Instellingen uit een setprofiel* en het blok *Instellingen op de set* | ☐ |
 | B23 | Zonder internet | Pi op eigen hotspot; Zoek mijn set | Binnen ~4 s verder; zoeklog *Setprofielen ophalen lukte niet … bewaarde lijst*; zoeken werkt als altijd | ☐ |
 | B24 | Setprofielen uit | Vinkje *Setprofielen gebruiken* uit, Opslaan; Zoek mijn set | Geen *(uit setprofiel)* in het zoeklog; regel *Setprofielen: uit* | ☐ |
+| B25 | Delen staat uit (win-v0.34) | Vers geïnstalleerd; testuitzending met een CAT-set | Onder de uitslag alleen de uitleg *zet Werkende instellingen delen aan*; geen knoppen; niets verstuurd | ☐ |
+| B26 | Delen na testuitzending | Vinkje *Werkende instellingen delen* aan, Opslaan; testuitzending; *Wat er verstuurd wordt* openen; *Ja, het werkt: delen* | In het voorbeeld geen roepnaam of serienummer; groene melding *Dank je…*; in wp-admin Setprofielen een melding (of nieuw profiel + mailtje); daarna *Al gedeeld op …* | ☐ |
 
 ## C. Frequentie en CAT
 

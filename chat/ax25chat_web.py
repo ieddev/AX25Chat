@@ -1054,6 +1054,9 @@ class Handler(BaseHTTPRequestHandler):
             mis = radio.pas_toe(r)
             return self._terug("/radio", ("fout:Opgeslagen, maar " + "; ".join(mis)) if mis else "ok:Opgeslagen; Direwolf is herstart.",
                                "handmatig")
+        if pad == "setprofiel_delen":
+            gelukt, melding = radio.verwerk_delen(f)
+            return self._terug("/radio", ("ok:" if gelukt else "fout:") + melding, "test")
         if pad == "luistertest":
             uitslag = radio.luistertest()
             return self._stuur(pagina("radio", radio.html_radio(verborgen(), luister=uitslag), bij="luister"))
