@@ -108,9 +108,11 @@ class TestZoekenInDeLijst(unittest.TestCase):
 
 class Server(http.server.BaseHTTPRequestHandler):
     keer = []
+    koppen = []
 
     def do_GET(self):
         Server.keer.append(self.headers.get("If-None-Match"))
+        Server.koppen.append(dict(self.headers))
         if self.headers.get("If-None-Match") == '"sp-5"':
             self.send_response(304)
             self.send_header("ETag", '"sp-5"')
@@ -132,15 +134,17 @@ class TestOphalen(unittest.TestCase):
         self.map = tempfile.mkdtemp(prefix="sp-map-")
         self.oud = (sp.CACHE, sp.STATION_FILE, sp.URL)
         sp.CACHE = os.path.join(self.map, "setprofielen.json")
+        self.oud_id, sp.ID_FILE = sp.ID_FILE, os.path.join(self.map, "setprofielen-id.txt")
         sp.STATION_FILE = os.path.join(self.map, "station.json")
         self.srv = http.server.HTTPServer(("127.0.0.1", 0), Server)
         threading.Thread(target=self.srv.serve_forever, daemon=True).start()
         sp.URL = f"http://127.0.0.1:{self.srv.server_port}/alle"
-        Server.keer = []
+        Server.keer, Server.koppen = [], []
 
     def tearDown(self):
         self.srv.shutdown()
         sp.CACHE, sp.STATION_FILE, sp.URL = self.oud
+        sp.ID_FILE = self.oud_id
         shutil.rmtree(self.map, ignore_errors=True)
 
     def test_ophalen_etag_en_cache(self):
@@ -152,6 +156,11 @@ class TestOphalen(unittest.TestCase):
         self.assertTrue(gelukt)
         self.assertIn("zijn bij", tekst)
         self.assertEqual(Server.keer, [None, '"sp-5"'])
+        k = Server.koppen[0]
+        self.assertTrue(k["X-Setprofielen-Programma"].startswith("AX25Chat"))
+        self.assertIn(k["X-Setprofielen-Platform"], ("pi", "linux", "windows"))
+        self.assertRegex(k["X-Setprofielen-Installatie"], r"^[0-9a-f]{32}$")
+        self.assertEqual(Server.koppen[1]["X-Setprofielen-Installatie"], k["X-Setprofielen-Installatie"])   # blijft gelijk
         self.assertIn("opgehaald van ied.nl", sp.omschrijving())
 
     def test_geen_internet(self):
