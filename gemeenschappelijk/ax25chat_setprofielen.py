@@ -9,7 +9,9 @@ De lijst staat op ied.nl (WordPress-plugin Setprofielen). AX25Chat:
   mode, modem en de tips (menu-instellingen op de set).
 
 Uit te zetten op Radio → Zoek mijn set → Setprofielen (station.json: "setprofielen": false).
-Er wordt niets verstuurd behalve de vraag om de lijst (geen roepnaam, geen gegevens over de set).
+Bij het ophalen gaat alleen mee: programma en versie, platform (pi/linux/windows) en een willekeurig installatienummer
+(setprofielen-id.txt in de gegevensmap), zodat de beheerder anoniem kan tellen hoeveel stations de lijst gebruiken.
+Geen roepnaam, geen IP-adres in de telling, geen gegevens over de set.
 """
 import json
 import os
@@ -24,6 +26,7 @@ import ax25chat_systeem as systeem
 URL = os.environ.get("AX25CHAT_SETPROFIELEN_URL") or "https://ied.nl/wp-json/setprofielen/v1/alle"
 AGENT = "AX25Chat-setprofielen (+https://github.com/ieddev/AX25Chat)"
 CACHE = os.path.join(systeem.MAP, "setprofielen.json")
+ID_FILE = os.path.join(systeem.MAP, "setprofielen-id.txt")
 MOMENTOPNAME = os.path.join(systeem.CODE, "setprofielen-meegeleverd.json")
 STATION_FILE = os.path.join(systeem.MAP, "station.json")
 ZICHTBAAR = ("bevestigd", "goedgekeurd")
@@ -86,12 +89,52 @@ def _mtime(pad):
         return 0
 
 
+def installatie():
+    """Het willekeurige installatienummer (één keer gemaakt). Zegt niets over wie je bent."""
+    try:
+        with open(ID_FILE, encoding="utf-8") as f:
+            nr = f.read().strip()
+        if re.fullmatch(r"[0-9a-f]{32}", nr):
+            return nr
+    except OSError:
+        pass
+    import uuid
+    nr = uuid.uuid4().hex
+    try:
+        os.makedirs(os.path.dirname(ID_FILE), exist_ok=True)
+        with open(ID_FILE, "w", encoding="utf-8") as f:
+            f.write(nr + "\n")
+    except OSError:
+        pass
+    return nr
+
+
+def versie():
+    """'win-v0.33' op Windows, anders het begin van versie.txt (bijv. de git-commit), of ''."""
+    for map_ in (systeem.MAP, systeem.CODE):
+        try:
+            with open(os.path.join(map_, "versie.txt"), encoding="utf-8") as f:
+                eerste = (f.read().split() or [""])[0]
+            eerste = re.sub(r"[^\w.\-]", "", eerste)[:24]
+            return ("win-v" + eerste) if platform() == "windows" and re.match(r"\d", eerste) else eerste
+        except OSError:
+            pass
+    return ""
+
+
+def koppen():
+    """De koppen voor de anonieme telling op de server."""
+    v = versie()
+    return {"X-Setprofielen-Programma": "AX25Chat" + ("/" + v if v else ""),
+            "X-Setprofielen-Platform": platform(), "X-Setprofielen-Installatie": installatie()}
+
+
 def bijwerken(timeout=4):
     """De lijst ophalen van ied.nl (met If-None-Match: niets veranderd = niets downloaden). Geeft (gelukt, tekst)."""
     if not aan():
         return False, "Setprofielen staan uit."
     cache = _lees_json(CACHE)
-    kop = {"User-Agent": AGENT, "Accept": "application/json"}
+    kop = {"User-Agent": AGENT, "Accept": "application/json", **koppen()}
     if cache and cache.get("_etag"):
         kop["If-None-Match"] = cache["_etag"]
     try:

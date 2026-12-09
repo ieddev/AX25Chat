@@ -556,8 +556,11 @@ zet hem in de lijst en Zoek mijn set kent hem meteen. De lijst wordt beheerd in 
   de set wel herkend wordt maar (nog) niet op CAT antwoordt.
 - Profielen die nog niet bevestigd zijn (pas door één station gemeld) krijgt AX25Chat niet. Profielen die pas in een
   nieuwere Hamlib werken (de FTX-1 vanaf 4.7) krijgt hij alleen als zijn Hamlib nieuw genoeg is.
-- Er wordt **niets over jou of je set verstuurd**: AX25Chat vraagt alleen de lijst op. (Anoniem je werkende
-  instellingen delen komt later, en alleen als je dat zelf wilt.)
+- Er wordt **niets over jou of je set verstuurd**. Bij het ophalen gaan alleen de versie van AX25Chat, het soort
+  toestel (Pi, Linux of Windows) en een **willekeurig nummer** mee (vanaf win-v0.33). Daarmee kan de maker anoniem
+  tellen hoeveel stations de lijst gebruiken. Het nummer maakt AX25Chat één keer (`setprofielen-id.txt` in de
+  gegevensmap) en het zegt niets over wie je bent. Weggooien mag: dan maakt AX25Chat een nieuw nummer. Anoniem je
+  werkende instellingen delen komt later, en alleen als je dat zelf wilt.
 
 **Instellen:** Radio → Zoek mijn set → **Setprofielen (gedeelde instellingen per set)**.
 

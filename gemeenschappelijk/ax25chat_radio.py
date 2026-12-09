@@ -1141,8 +1141,9 @@ def html_setprofielen(verborgen):
     return f"""<details id="setprofielen"><summary>Setprofielen (gedeelde instellingen per set)</summary>
 <form method="post" action="/setprofielen">{verborgen}<section style="margin-top:10px">
 <p class="uitleg">Werkende instellingen van andere gebruikers, per set (van ied.nl). Zoek mijn set probeert die als eerste en
-laat de menu-instellingen voor jouw set zien. Er wordt niets over jou of je set verstuurd: AX25Chat haalt alleen de lijst
-op. Zonder internet gebruikt hij de bewaarde lijst.</p>
+laat de menu-instellingen voor jouw set zien. Zonder internet gebruikt hij de bewaarde lijst. Bij het ophalen gaan alleen de
+versie van AX25Chat en een willekeurig nummer mee, zodat de maker kan tellen hoeveel stations de lijst gebruiken; niets
+over jou of je set.</p>
 <p class="mono">Lijst: {e(setprofielen.omschrijving())}</p>{f"<p class='uitleg'>{e(laatste)}</p>" if laatste else ""}
 <label><input type="checkbox" name="aan" value="1"{" checked" if aan else ""}> Setprofielen gebruiken</label>
 <div class="balk"><button type="submit" name="actie" value="opslaan" class="licht">Opslaan</button>
