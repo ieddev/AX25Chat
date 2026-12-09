@@ -226,6 +226,18 @@ RADIO = {"set_naam": "IC-9700", "geluidskaart": "CODEC", "ptt_methode": "CAT", "
          "cat_poort": "/dev/serial/by-id/x", "cat_baud": 115200, "cat_mode": "PKTFM", "cat_handshake": "",
          "modem": "1200", "txdelay_ms": 300}
 
+DIGI_USB = "10c4:ea60 Silicon Labs CP2102 USB to UART Bridge Controller usb-Silicon_Labs_CP2102_USB_to_UART_Bridge_Controller_D1G1R1G0-if00-port0"
+DIGIRIG = {"set_naam": "DigiRig", "geluidskaart": "Device", "ptt_methode": "RTS", "ptt_poort": "/dev/serial/by-id/digirig",
+           "cat_model": 0, "cat_poort": "", "cat_baud": 0, "cat_mode": "PKTFM", "cat_handshake": "", "modem": "1200",
+           "txdelay_ms": 350, "aansluiting": "digirig", "set_id": 0, "set_type": ""}
+DATA_ZONDER = json.loads(json.dumps(DATA))
+DATA_ZONDER["sets"] += [
+    {"id": 6, "merk": "Baofeng", "model": "UV-5R", "hamlib_model": 0, "yaesu_id": [], "alleen_hf": False, "geen_hf": True,
+     "tips": "Squelch op 0", "usb": [], "profielen": [profiel(20, "alle", 0, 0, ptt="RTS", aansluiting="digirig",
+                                                               modem="1200", txdelay_ms=350)]},
+    {"id": 7, "merk": "", "model": "Zelfbouw", "hamlib_model": 0, "yaesu_id": [], "alleen_hf": False, "geen_hf": False,
+     "tips": "", "usb": [], "profielen": []}]
+
 
 class TestDelen(unittest.TestCase):
     def setUp(self):
@@ -296,7 +308,94 @@ class TestDelen(unittest.TestCase):
             gelukt, tekst = radio.verwerk_delen({"uitkomst": "werkt"})
             self.assertTrue(gelukt, tekst)
             self.assertIn("Al gedeeld", radio.html_delen("", RADIO))
-            self.assertEqual(radio.html_delen("", dict(RADIO, ptt_methode="VOX")), "")
+            self.assertEqual(radio.html_delen("", dict(RADIO, ptt_methode="VOX", geluidskaart="")), "")
+            self.assertIn("Welke set hangt eraan?", radio.html_delen("", dict(RADIO, ptt_methode="VOX")))
+
+    def test_zonder_cat_melding(self):
+        r = dict(DIGIRIG, set_type="Baofeng UV-5R")
+        m, reden = sp.melding(r, DIGI_USB, "", "4.7.2", "digirig")
+        self.assertEqual(reden, "")
+        self.assertEqual(m["set_naam"], "Baofeng UV-5R")
+        self.assertNotIn("set_id", m)
+        self.assertEqual(m["profiel"]["cat_model"], 0)
+        self.assertEqual(m["profiel"]["aansluiting"], "digirig")
+        self.assertEqual(m["profiel"]["ptt_methode"], "RTS")
+        self.assertEqual(m["profiel"]["txdelay_ms"], 350)
+        self.assertIn("CP2102", m["usb"])
+        self.assertNotIn("D1G1R1G0", json.dumps(m))                 # serienummer van de DigiRig niet mee
+        m, _ = sp.melding(dict(DIGIRIG, set_type="  Baofeng   UV-82 "), DIGI_USB, "", "", "digirig")
+        self.assertEqual(m["set_naam"], "Baofeng UV-82")
+        m, _ = sp.melding(dict(DIGIRIG, ptt_methode="VOX", ptt_poort=""), "", "", "", "geluidskaart")
+        self.assertEqual((m["usb"], m["profiel"]["ptt_methode"], m["profiel"]["aansluiting"]), ("", "VOX", "geluidskaart"))
+        self.assertIsNone(sp.melding(DIGIRIG, DIGI_USB, "", "", "onzin")[0])
+        sp.zet_aan(True, True)
+        m, _ = sp.melding(DIGIRIG, DIGI_USB, "", "", "digirig")      # geen set gekozen: niet versturen
+        gelukt, tekst = sp.stuur(m, "werkt")
+        self.assertFalse(gelukt)
+        self.assertIn("welke set", tekst)
+        self.assertEqual(Melder.ontvangen, [])
+
+    def test_zonder_cat_pagina(self):
+        import ax25chat_radio as radio
+        sp.zet_aan(True, True)
+        bewaard = {}
+        with mock.patch.object(radio, "instellingen", return_value=dict(radio.STANDAARD, **DIGIRIG)), \
+                mock.patch.object(radio, "schrijf", side_effect=lambda pad, d: bewaard.update(d)), \
+                mock.patch.object(radio.usb, "usb_kenmerk", return_value=DIGI_USB), \
+                mock.patch.object(radio.usb, "geluidskaarten", return_value=[(1, "Device", "C-Media USB Audio Device")]), \
+                mock.patch.object(sp, "lijst", return_value=(DATA_ZONDER, "opgehaald")):
+            r = dict(radio.STANDAARD, **DIGIRIG)
+            self.assertEqual(radio.aansluiting(r), "digirig")
+            self.assertEqual(radio.aansluiting(dict(r, ptt_methode="VOX")), "geluidskaart")
+            self.assertEqual(radio.aansluiting(dict(r, ptt_methode="CAT")), "")
+            html = radio.html_delen("", r)
+            self.assertIn("Welke set hangt eraan?", html)
+            self.assertIn("Baofeng UV-5R", html)
+            self.assertIn("Met werkende instellingen", html)
+            gelukt, tekst = radio.verwerk_delen({"uitkomst": "werkt"})
+            self.assertFalse(gelukt)                                  # eerst de set kiezen
+            gelukt, tekst = radio.verwerk_delen({"uitkomst": "werkt", "set_kies": "Baofeng UV-5R"})
+            self.assertTrue(gelukt, tekst)
+            self.assertEqual(bewaard.get("set_type"), "Baofeng UV-5R")
+            self.assertEqual(Melder.ontvangen[-1][0]["set_naam"], "Baofeng UV-5R")
+            self.assertIn("value='Baofeng UV-5R' selected", radio.html_delen("", dict(r, set_type="Baofeng UV-5R")))
+            gelukt, tekst = radio.verwerk_delen({"uitkomst": "werkt", "set_kies": "", "set_type": "Wouxun KG-UV9D"})
+            self.assertTrue(gelukt, tekst)
+            self.assertEqual(Melder.ontvangen[-1][0]["set_naam"], "Wouxun KG-UV9D")
+            # In het voorstel na Zoek mijn set: de keuzelijst en de sets die bij anderen werken, met hun tips
+            welke = radio.html_welke_set("digirig")
+            self.assertIn("die bij anderen werken", welke)
+            self.assertIn("TXDELAY 350 ms", welke)
+            self.assertIn("Squelch op 0", welke)
+            self.assertEqual(radio.html_welke_set(""), "")
+
+    def test_zonder_cat_voorstel_kiezen(self):
+        """Gebruiken na Zoek mijn set met 'Baofeng UV-5R' gekozen: TXDELAY en modem uit het profiel van een ander."""
+        import ax25chat_radio as radio
+        sp.zet_aan(True, False)
+        toegepast = {}
+        f = {k: str(DIGIRIG.get(k) or "") for k in radio.VOORSTEL_VELDEN}
+        f.update(profiel="UV-5R", set_kies="Baofeng UV-5R", modem="auto")
+        with mock.patch.object(radio, "instellingen", return_value=dict(radio.STANDAARD, txdelay_ms=300)), \
+                mock.patch.object(radio.usb, "seriele_poorten", return_value=[DIGIRIG["ptt_poort"]]), \
+                mock.patch.object(radio.usb, "geluidskaarten", return_value=[(1, "Device", "C-Media USB Audio Device")]), \
+                mock.patch.object(radio, "bewaar_profiel", return_value=""), \
+                mock.patch.object(radio, "pas_toe", side_effect=lambda r: toegepast.update(r) or []), \
+                mock.patch.object(sp, "lijst", return_value=(DATA_ZONDER, "opgehaald")):
+            fouten, _ = radio.kies_voorstel(f)
+        self.assertEqual(fouten, [])
+        self.assertEqual((toegepast["set_type"], toegepast["txdelay_ms"], toegepast["modem"], toegepast["aansluiting"]),
+                         ("Baofeng UV-5R", 350, "1200", "digirig"))
+
+    def test_zonder_cat_lijst(self):
+        self.assertEqual(sp.sets_keuze(DATA_ZONDER)[:2], ["Baofeng UV-5R", "Icom IC-7300"])
+        self.assertNotIn("Zelfbouw", sp.sets_keuze(DATA_ZONDER))         # zonder merk: nog niet
+        self.assertEqual([p["id"] for p, _ in sp.zonder_cat("digirig", DATA_ZONDER, "linux")], [20])
+        self.assertEqual(sp.zonder_cat("geluidskaart", DATA_ZONDER, "linux"), [])
+        self.assertEqual(sp.profiel_zonder_cat("Baofeng UV-5R", "digirig", DATA_ZONDER)["txdelay_ms"], 350)
+        self.assertEqual(sp.profiel_zonder_cat("uv-5r", "digirig", DATA_ZONDER)["id"], 20)
+        self.assertIsNone(sp.profiel_zonder_cat("Icom IC-9700", "digirig", DATA_ZONDER))
+        self.assertEqual(sp.profielen_voor(DIGI_USB, data=DATA_ZONDER), [])     # telt niet mee bij CAT zoeken
 
 
 class TestZoekMijnSet(unittest.TestCase):

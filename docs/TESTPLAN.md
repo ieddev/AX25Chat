@@ -55,6 +55,10 @@ en een tweede ontvanger op dezelfde frequentie.
 | B27 | Tabblad Set en stappen (win-v0.37) | Tabblad Set openen; Radio openen; `/radio#zoek` in de adresbalk | Set toont *Set instellen in 5 stappen*; Radio heeft geen Zoek mijn set meer en opent sneller; `/radio#zoek` springt naar Set → Zoek mijn set | ☐ |
 | B28 | Door de stappen | Zoek mijn set → Gebruiken en bewaren → Luistertest → Opslaan + testuitzending | Voorstellen in het blok Zoek mijn set; na Gebruiken springt de pagina naar Luistertest met melding *Stap 3*; luistertest goed → Testuitzending met *Stap 4*; na de testuitzending blok **5 Werkte het?** in beeld | ☐ |
 | B29 | Geen proeven op een ESP32/webcam (win-v0.38) | DigiRig + webcam + ESP32-bordje (LoRa) aangesloten; Zoek mijn set | Klaar binnen enkele seconden; zoeklog bij het ESP32-bordje *CAT proberen: nee (geen radio: Espressif …)*; alleen het voorstel DigiRig, geen webcam-voorstel | ☐ |
+| B30 | Welke set hangt eraan? (win-v0.39, plugin v0.4.0) | Alleen DigiRig + UV-5R aangesloten; Zoek mijn set | Voorstel DigiRig met keuzelijst *Welke set hangt eraan?*; bovenaan *Met werkende instellingen: Baofeng UV-5R*; *Sets met een DigiRig die bij anderen werken* met TXDELAY en tips | ☐ |
+| B31 | Set kiezen | Baofeng UV-5R kiezen, Gebruiken en bewaren; Handmatig instellen openen | TXDELAY 350 ms en modem 1200 uit het profiel | ☐ |
+| B32 | Delen zonder CAT | Delen aan; testuitzending; bij Werkte het? staat UV-5R al gekozen; *Ja, het werkt: delen* | *Wat er verstuurd wordt* toont `cat_model` 0, `aansluiting` digirig, `set_naam`; in wp-admin telt het UV-5R-profiel 1 op. Zonder set gekozen: melding *Kies eerst welke set …* | ☐ |
+| B33 | Nieuwe set intypen | Kies *weet ik niet*, typ *Wouxun KG-UV9D*; delen | In wp-admin een nieuwe set zonder merk met profiel *nieuw* (mailtje); pas na een merk in de keuzelijst | ☐ |
 
 ## C. Frequentie en CAT
 

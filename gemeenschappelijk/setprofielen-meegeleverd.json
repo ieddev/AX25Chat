@@ -5,6 +5,38 @@
  "bron": "https://ied.nl/",
  "sets": [
   {
+   "id": 22,
+   "merk": "Baofeng",
+   "model": "UV-5R",
+   "hamlib_model": 0,
+   "yaesu_id": [],
+   "alleen_hf": false,
+   "geen_hf": true,
+   "tips": "Geen CAT: zet het kanaal of de frequentie op de set zelf.\nMet een DigiRig: PTT via RTS, VOX op de set uit. TXDELAY 300-400 ms (Handmatig instellen).\nLage zendstand, squelch laag (SQL 1-2). Volume rond de helft; de luistertest zegt of het goed staat.",
+   "usb": [],
+   "profielen": [
+    {
+     "id": 6,
+     "platform": "alle",
+     "cat_model": 0,
+     "cat_baud": 0,
+     "cat_handshake": "",
+     "ptt_methode": "RTS",
+     "ptt_letter": "",
+     "cat_mode": "",
+     "modem": "1200",
+     "txdelay_ms": 350,
+     "geluid": "USB Audio Device",
+     "aansluiting": "digirig",
+     "hamlib_min": "",
+     "status": "goedgekeurd",
+     "werkt": 0,
+     "mislukt": 0,
+     "notitie": "Getest door PD3PAM: UV-5R met DigiRig, PTT via RTS."
+    }
+   ]
+  },
+  {
    "id": 3,
    "merk": "Icom",
    "model": "IC-705",
@@ -233,6 +265,38 @@
    "tips": "",
    "usb": [],
    "profielen": []
+  },
+  {
+   "id": 23,
+   "merk": "Motorola",
+   "model": "GM-340",
+   "hamlib_model": 0,
+   "yaesu_id": [],
+   "alleen_hf": false,
+   "geen_hf": true,
+   "tips": "Geen CAT: programmeer vooraf een kanaal met de packetfrequentie (en een met 144,800 voor APRS).\nMet een DigiRig: PTT via RTS. APRS-baken alleen als de set zelf op 144,800 staat.",
+   "usb": [],
+   "profielen": [
+    {
+     "id": 7,
+     "platform": "alle",
+     "cat_model": 0,
+     "cat_baud": 0,
+     "cat_handshake": "",
+     "ptt_methode": "RTS",
+     "ptt_letter": "",
+     "cat_mode": "",
+     "modem": "1200",
+     "txdelay_ms": 300,
+     "geluid": "USB Audio Device",
+     "aansluiting": "digirig",
+     "hamlib_min": "",
+     "status": "goedgekeurd",
+     "werkt": 0,
+     "mislukt": 0,
+     "notitie": "Getest door PD3PAM: GM-340 met DigiRig, PTT via RTS."
+    }
+   ]
   },
   {
    "id": 12,

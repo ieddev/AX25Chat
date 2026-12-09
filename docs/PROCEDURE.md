@@ -242,7 +242,9 @@ Bovenaan het tabblad **Set** staan de stappen. De stap waar je bent is blauw, de
 elke stap springt de pagina naar de volgende, met een korte melding in dat blok (niet bovenaan het scherm):
 
 1. **Zoek mijn set**: AX25Chat zoekt de set via USB. De voorstellen verschijnen in het blok Zoek mijn set zelf.
-2. **Gebruiken en bewaren** bij het voorstel dat bij jouw set hoort. De pagina springt naar de luistertest.
+2. **Gebruiken en bewaren** bij het voorstel dat bij jouw set hoort. Bij een DigiRig of losse USB-geluidskaart kies
+   je eerst bij **Welke set hangt eraan?** je set (zie *Sets zonder CAT* hieronder). De pagina springt naar de
+   luistertest.
 3. **Luistertest** (als je wilt): komt er geluid van de set binnen? Is het goed, dan springt de pagina door naar de
    testuitzending. Is het niet goed, dan blijf je bij de luistertest met het advies.
 4. **Testuitzending**: AX25Chat zendt een kort testbericht. Lukt dat, dan springt de pagina naar stap 5.
@@ -640,8 +642,26 @@ roepnaam, de naam van je computer of een serienummer. Per installatie telt één
 eens (bijv. eerst *werkt niet*, na een andere instelling *werkt*), dan vervangt dat je vorige melding. AX25Chat
 onthoudt wat je deelde (`setprofielen-gedeeld.json` in de gegevensmap) en zegt *Al gedeeld op …*.
 
-Delen kan alleen bij een set met CAT (AX25Chat bestuurt de set). Een DigiRig of een set op VOX heeft niets wat een
-ander helpt bij Zoek mijn set.
+#### Sets zonder CAT: Welke set hangt eraan? (vanaf win-v0.39)
+
+Bij een **DigiRig**, een **losse USB-geluidskaart** (VOX) of een eigen PTT-kabel ziet AX25Chat alleen dat kastje, niet
+de set erachter (een UV-5R, GM-340, FT-2980 …). Daarom vraagt AX25Chat het je:
+
+- **In het voorstel na Zoek mijn set** staat **Welke set hangt eraan?** Kies je set uit de lijst (die komt uit de
+  setprofielen) of typ de naam als hij er niet bij staat. Bovenaan de lijst staan de sets waarvan andere gebruikers al
+  werkende instellingen met dit kastje deelden; onder *Sets met een DigiRig die bij anderen werken* zie je per set de
+  PTT, TXDELAY, het modem en de instellingen op de set (bijv. squelch). Kies je zo'n set, dan neemt AX25Chat bij
+  **Gebruiken en bewaren** de TXDELAY en het modem van dat profiel over. Kies je niets (*weet ik niet*), dan blijft het
+  voorstel zoals het was.
+- **Bij Werkte het?** (als *Werkende instellingen delen* aan staat) staat dezelfde vraag; wat je bij het voorstel
+  koos, staat er al. Delen kan pas als je een set kiest of intypt. Wat je kiest, onthoudt AX25Chat (`radio.json`,
+  ook in het profiel bij Mijn sets).
+
+Wat er dan meegaat: de naam van de set (zoals gekozen of getypt), hoe hij aangesloten is (*digirig*, *geluidskaart* of
+*anders*), PTT (RTS, DTR of VOX), modem, TXDELAY, de naam van de geluidskaart en bij een DigiRig de USB-chip (zonder
+serienummer). Een set die nog niet in de lijst staat, komt er pas in als de maker hem heeft nagekeken. Zo ontstaan
+profielen als *Baofeng UV-5R + DigiRig* waar anderen uit kunnen putten. Bij RTS op een Icom of Yaesu (die heeft CAT)
+vraagt AX25Chat niets: gebruik daar Zoek mijn set met CAT.
 
 De opgehaalde lijst staat in de gegevensmap als `setprofielen.json` (op de Pi `~/ax25chat`, op Linux
 `~/.local/share/ax25chat`, op Windows `%APPDATA%\AX25Chat`). Weggooien mag: dan gebruikt AX25Chat weer de meegeleverde
