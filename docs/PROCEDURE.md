@@ -540,6 +540,22 @@ USB to UART Bridge: Enhanced COM Port (COM5)* en *... Standard COM Port (COM6)*.
 *Andere apparaten* een *CP2105* met een geel uitroepteken, dan ontbreekt de driver: installeer de *Virtual COM Port
 Driver* van de site van Yaesu (of de *CP210x*-driver van Silicon Labs).
 
+### Wat Zoek mijn set overslaat (vanaf win-v0.38)
+
+Elke mislukte CAT-proef kost tot 4 seconden, en het zoeken stopt na anderhalve minuut. Daarom slaat Zoek mijn set over
+wat zeker geen radio is:
+
+- **Microcontrollerbordjes** op een COM-poort: ESP32 (bijv. een LoRa- of Meshtastic-bordje, USB-chip 303a),
+  Raspberry Pi Pico, Arduino, Adafruit, Nordic nRF en Seeed. In het zoeklog staat *CAT proberen: nee (geen radio: …)*.
+  Ze komen ook niet in de voorstellen.
+- **Webcams**: de microfoon van een webcam (bijv. *Webcam C170*) is geen geluidskaart van een set en wordt geen
+  voorstel *USB-geluidskaart (PTT via VOX)* meer.
+- **Tweede ronde zonder handshake** (FT-991/991A, FTDX3000, TS-2000 …): alleen nog op een poort die als Yaesu of Icom
+  herkend is, of waar de naam het model zegt. Op een onbekend serieel apparaat probeert AX25Chat elk model één keer.
+
+De voorstellen staan in volgorde van wat het beste werkt: eerst een set met CAT, dan een DigiRig, dan een herkende
+set zonder CAT (PTT via RTS) en als laatste een losse USB-geluidskaart (VOX).
+
 ### Zoeklog: als je set niet gevonden wordt
 
 Elke keer dat je op **Zoek mijn set** tikt, schrijft AX25Chat een zoeklog. Daarin staat:

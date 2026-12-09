@@ -241,3 +241,57 @@ class TestFT991AZonderOuder(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+# Gerts nieuwe PC (zoeklog 9-12-2026, win-v0.37): DigiRig + UV-5R, een webcam C170 en een ESP32-bordje (LoRa) op COM4.
+# Zoek mijn set probeerde 100 s lang alle modellen op het ESP32-bordje en zette de webcam vóór de DigiRig.
+H = "PCIROOT(0)#PCI(1A00)#USBROOT(0)#USB(1)#USB(3)"
+W = "PCIROOT(0)#PCI(1C06)#PCI(0000)#USBROOT(0)#USB(2)"
+PC_GERT = [
+    {"klasse": "AudioEndpoint", "naam": "Microfoon (2- Webcam C170)", "id": "SWD\\MMDEVAPI\\{0.0.1.00000000}.{FB}",
+     "usb": "USB\\VID_046D&PID_082B\\8&1823ca98&0&1", "pad": W + "#USB(1)#USB(1)"},
+    {"klasse": "Ports", "naam": "Silicon Labs CP210x USB to UART Bridge (COM5)",
+     "id": "USB\\VID_10C4&PID_EA60\\9855535359C6EF1191E86D527A5E3BAA",
+     "usb": "USB\\VID_10C4&PID_EA60\\9855535359C6EF1191E86D527A5E3BAA", "pad": H + "#USB(1)"},
+    {"klasse": "AudioEndpoint", "naam": "Luidsprekers (USB Audio Device)", "id": "SWD\\MMDEVAPI\\{0.0.0.00000000}.{B1}",
+     "usb": "USB\\VID_0D8C&PID_0012\\7&38e31f41&0&2", "pad": H + "#USB(2)"},
+    {"klasse": "AudioEndpoint", "naam": "Microfoon (USB Audio Device)", "id": "SWD\\MMDEVAPI\\{0.0.1.00000000}.{44}",
+     "usb": "USB\\VID_0D8C&PID_0012\\7&38e31f41&0&2", "pad": H + "#USB(2)"},
+    {"klasse": "Ports", "naam": "Serieel USB-apparaat (COM4)", "id": "USB\\VID_303A&PID_0002&MI_00\\8&18AE7B8E&6&0000",
+     "usb": "USB\\VID_303A&PID_0002\\F09E9E3B1BCC", "pad": W + "#USB(2)"},
+    {"klasse": "Ports", "naam": "Communicatiepoort (COM1)", "id": "ACPI\\PNP0501\\1", "usb": "", "pad": ""},
+]
+
+
+class TestDigirigMetEsp32EnWebcam(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        cls.json = os.path.join(tempfile.mkdtemp(prefix="ax25chat-win-"), "pnp.json")
+        with open(cls.json, "w", encoding="utf-8") as f:
+            json.dump(PC_GERT, f)
+        os.environ["AX25CHAT_WIN_USB_JSON"] = cls.json
+        import ax25chat_usb
+        cls.usb = importlib.reload(ax25chat_usb)
+
+    @classmethod
+    def tearDownClass(cls):
+        os.environ.pop("AX25CHAT_WIN_USB_JSON", None)
+        importlib.reload(cls.usb)
+
+    def test_geen_cat_proeven_op_esp32(self):
+        groepen = self.usb.inventaris()
+        self.assertEqual(sorted(g["soort"] for g in groepen), ["digirig", "overig"])     # de webcam doet niet mee
+        self.assertEqual([x for g in groepen for x in self.usb.cat_poorten(g)], [])     # dus ook niets te proberen
+        self.assertIn("ESP32", self.usb.geen_radio("COM4"))
+        import ax25chat_rig as rig
+        proeven = []
+        gevonden, meld = rig.zoek([("COM4", "overig")], proeven=proeven)
+        self.assertEqual(gevonden, [])
+        self.assertEqual(len(proeven), 1)
+        self.assertIn("geen radio", proeven[0]["uitleg"])
+
+    def test_alleen_het_digirig_voorstel(self):
+        import ax25chat_radio as radio
+        v = radio.voorstellen(self.usb.inventaris(), [])
+        self.assertEqual([x["set_naam"] for x in v], ["DigiRig"])
+        self.assertEqual(v[0]["geluidskaart"], "USB Audio Device")

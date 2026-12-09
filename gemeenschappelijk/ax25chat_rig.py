@@ -651,8 +651,8 @@ def start_bewaker(lees_instellingen, schrijf_log=None, interval=60):
 def kandidaten(poortnaam, soort=""):
     """Modellen om te proberen voor een USB-poort, op basis van de naam en (indien bekend) de soort aansluiting."""
     n = poortnaam.lower()
-    if soort in ("digirig", "ptt"):
-        return []          # DigiRig: alleen PTT (RTS), geen CAT. SCU-17 poort B: PTT-poort. Nooit CAT proberen.
+    if soort in ("digirig", "ptt", "overig"):
+        return []          # DigiRig: alleen PTT (RTS), geen CAT. SCU-17 poort B: PTT-poort. Overig: geen radio.
     if "cp2105" in n and "if01" in n:
         return []          # Yaesu SCU-17 / FT-991 poort B: dat is de PTT-poort (RTS = zenden). Nooit openen.
     for m, merk, naam, _ in MODELLEN:
@@ -830,7 +830,8 @@ def zoek(poorten, max_seconden=90, proeven=None):
         lijst = kandidaten(usb.naam(pad), soort)
         if not lijst:
             proeven.append({"pad": pad, "model": 0, "baud": 0, "hz": None, "seconden": 0,
-                            "uitleg": f"overgeslagen: {soort or 'PTT-poort'} (geen CAT)"})
+                            "uitleg": f"overgeslagen: geen radio ({usb.geen_radio(pad)})" if soort == "overig" else
+                            f"overgeslagen: {soort or 'PTT-poort'} (geen CAT)"})
             continue
         bezet = _bezet(pad)
         if bezet is not None:
@@ -840,8 +841,10 @@ def zoek(poorten, max_seconden=90, proeven=None):
                             "uitleg": "overgeslagen: poort bezet" + (f" ({', '.join(bezet)} draait)" if bezet else "")})
             meld.append(tekst)
             continue
-        # Eerst gewoon; sets met RTS/CTS-handshake daarna nog eens zonder handshake (RTS aan).
-        rondes = [(m, b, h) for m in lijst for h in (("", "geen") if m in HANDSHAKE_HW else ("",))
+        # Eerst gewoon; sets met RTS/CTS-handshake daarna nog eens zonder handshake (RTS aan). Dat laatste alleen
+        # op een poort die als Yaesu/Icom herkend is: op een onbekend serieel apparaat kost het alleen tijd.
+        hw = soort in ("yaesu", "icom") or len(lijst) == 1
+        rondes = [(m, b, h) for m in lijst for h in (("", "geen") if m in HANDSHAKE_HW and hw else ("",))
                   for b in snelheden.get(m, [19200, 9600])]
         # Setprofielen (werkende combinaties van andere gebruikers) eerst, als deze Hamlib het model kent.
         voorkeur = []
