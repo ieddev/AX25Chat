@@ -15,6 +15,13 @@ jobs:
           python-version: "3.11"      # zoals Raspberry Pi OS Bookworm
       - run: python -m unittest discover -s tests -v
 
+  # Setprofielen-server (WordPress-plugin): kloppen alle PHP-bestanden?
+  php:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: for f in $(find server -name '*.php'); do php -l "$f" || exit 1; done
+
   # Op weg naar AX25Chat op een Windows-PC: kunnen alle onderdelen al geladen worden?
   # Mag voorlopig mislukken; dat laat zien wat er nog te doen is.
   windows:
