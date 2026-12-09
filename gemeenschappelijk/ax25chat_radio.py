@@ -1,6 +1,6 @@
 """
 ax25chat_radio.py - de set aan de Pi: instellingen, profielen, direwolf.conf, Zoek mijn set,
-luistertest, geluidsniveaus en testuitzending. Plus de html van het tabblad Radio.
+luistertest, geluidsniveaus en testuitzending. Plus de html van de tabbladen Radio en Set.
 
 Grotendeels overgenomen uit Noodnet (noodnet_radio.py). Nieuw in AX25Chat:
   - Zoek mijn set vindt ook sets zonder CAT (DigiRig, alleen een USB-geluidskaart) en koppelt
@@ -830,12 +830,12 @@ def html_voorstellen(vs, meld, verborgen):
         tips = "".join(f"<li>{e(x.strip())}</li>" for x in (v.get("_tips") or "").splitlines() if x.strip())
         if tips:
             tips = f"<p class='uitleg' style='margin-bottom:0'><b>Instellingen op de set</b></p><ul class='uitleg'>{tips}</ul>"
-        rijen += (f"<section><h2>{e(v['set_naam'])}</h2><p class='uitleg'>{e(v['_uitleg'])}</p>{tips}"
+        rijen += (f"<div class='voorstel'><h3>{e(v['set_naam'])}</h3><p class='uitleg'>{e(v['_uitleg'])}</p>{tips}"
                   f"<p class='mono'>{e(' · '.join(details))}</p>"
                   f"<form method='post' action='/set_kies' style='margin:0'>{verborgen}{velden}"
                   f"<label>Naam voor dit profiel <small>bijv. 'UV-5R onderweg'</small></label>"
                   f"<input type='text' name='profiel' value='{e(v['set_naam'])}' maxlength='40'>"
-                  f"<div class='balk'><button type='submit'>Gebruiken en bewaren</button></div></form></section>")
+                  f"<div class='balk'><button type='submit'>2 Gebruiken en bewaren</button></div></form></div>")
     return ("<div class='melding ok'>Gevonden. Kies de set die je wilt gebruiken; hij wordt ook bewaard als profiel.</div>"
             + "".join(f"<div class='melding let'>{e(m)}</div>" for m in meld) + rijen)
 
@@ -1167,14 +1167,16 @@ def html_set_live(r=None):
     return live
 
 
-def html_zoek(verborgen, zoeklog_open=False):
-    return f"""<form method="post" action="/set_zoek">{verborgen}<section id="zoek"><h2>Zoek mijn set</h2>
+def html_zoek(verborgen, zoeklog_open=False, voorstellen=""):
+    """Zoek mijn set; na het zoeken staan de voorstellen in dit blok, onder de knop."""
+    return f"""<section id="zoek"><h2>1 Zoek mijn set</h2><form method="post" action="/set_zoek" style="margin:0">{verborgen}
 <p class="uitleg">AX25Chat kijkt welke sets er via USB aan hangen: Icom en Yaesu (CAT), DigiRig en losse USB-geluidskaarten.
 Bij CAT-sets probeert hij de bekende modellen en snelheden. Zet de set aan. Dit duurt tot anderhalve minuut;
 Direwolf is zolang even uit.</p>
 <div class="melding let">Zet vóór het zoeken <b>PTT via RTS/DTR in de set uit</b> (IC-9700/IC-7300: <i>USB SEND</i> = OFF),
 en zorg voor een goede antenne of dummyload. Anders kan de set kort gaan zenden als AX25Chat een poort opent.</div>
-<button type="submit">Zoek mijn set</button>{html_zoeklog(zoeklog_open)}</section></form>{html_setprofielen(verborgen)}"""
+<button type="submit">Zoek mijn set</button></form>{f'<div class="voorstellen" style="margin-top:14px">{voorstellen}</div>' if voorstellen else ''}
+{html_zoeklog(zoeklog_open)}</section>{html_setprofielen(verborgen)}"""
 
 
 def html_setprofielen(verborgen):
@@ -1222,22 +1224,38 @@ def melding_nu(r=None):
     return setprofielen.melding(r, kenmerk, letter, rig.hamlib_versie())
 
 
+WERKTE_NIET = [
+    "Ging de set <b>niet op zenden</b>? Kijk bij <a href='#handmatig'>Handmatig instellen</a> naar de besturing (PTT). "
+    "Met CAT: staat rigctld aan (bovenaan bij de set) en bij een Icom USB SEND op OFF? Zonder CAT: VOX aan op de set?",
+    "Ging hij wel op zenden, maar klinkt het vervormd of hoor je bijna niets? Zet het <b>zendniveau</b> lager of hoger "
+    "en probeer opnieuw. Met <b>Lang (6 s)</b> kun je het vermogen en de SWR aflezen.",
+    "Hoor je zelf niets van anderen? Doe de <a href='#luister'>luistertest</a>.",
+]
+
+
+def html_werkte(verborgen, r):
+    """Stap 5 na een testuitzending: 'Werkte het?', met tips als het niet werkte en (met toestemming) delen."""
+    tips = "".join(f"<li>{x}</li>" for x in WERKTE_NIET)
+    return (f'<div id="werkte" class="werkte"><h3>5 Werkte het?</h3><p class="uitleg">Ging de set op <b>zenden</b> '
+            f'(zendlampje) en hoorde je op een tweede ontvanger schoon packet-geluid? Dan is de set klaar.</p>'
+            f'{html_delen(verborgen, r)}<details><summary>Werkte het niet?</summary><ul class="uitleg">{tips}</ul></details></div>')
+
+
 def html_delen(verborgen, r):
-    """Na een testuitzending: 'Werkte het?' en de instellingen anoniem delen (alleen als delen aan staat)."""
+    """Binnen 'Werkte het?': de instellingen anoniem delen (alleen als delen aan staat)."""
     m, reden = melding_nu(r)
     if not m:
         return ""
     if not setprofielen.delen():
         return ("<p class='uitleg'>Werkte het? Dan kun je andere gebruikers met dezelfde set helpen door deze instellingen "
                 "anoniem te delen. Zet daarvoor <a href='#setprofielen'>Werkende instellingen delen</a> aan onder "
-                "Zoek mijn set → Setprofielen (staat standaard uit).</p>")
+                "Zoek mijn set → Setprofielen (staat standaard uit) en doe de testuitzending opnieuw.</p>")
     eerder = setprofielen.gedeeld(m)
     al = (f"<p class='uitleg'>Al gedeeld op {time.strftime('%d-%m-%Y', time.localtime(eerder.get('tijd') or 0))} "
           f"als '{e(eerder.get('uitkomst', ''))}'. Nog eens delen vervangt die melding.</p>") if eerder else ""
     toon = json.dumps(m, ensure_ascii=False, indent=1)
     return f"""<form method="post" action="/setprofiel_delen" style="margin:10px 0 0">{verborgen}
-<p class="uitleg"><b>Werkte het?</b> Ging de set op zenden en hoorde je schoon packet-geluid? Deel het antwoord anoniem met
-de setprofielen op ied.nl, zodat Zoek mijn set deze set bij anderen meteen goed instelt. Er gaat precies dit mee (geen
+<p class="uitleg">Deel je antwoord anoniem met de setprofielen op ied.nl, zodat Zoek mijn set deze set bij anderen meteen goed instelt. Er gaat precies dit mee (geen
 roepnaam, geen computernaam, geen serienummer):</p>{al}
 <details><summary>Wat er verstuurd wordt</summary><pre class="mono">{e(toon)}</pre></details>
 <div class="balk"><button type="submit" name="uitkomst" value="werkt">Ja, het werkt: delen</button>
@@ -1307,7 +1325,7 @@ def html_luister(verborgen, uitslag=None):
         soort, tekst, piek, dbfs = uitslag
         cijfers = f" (piek {piek:g}%, gemiddeld {dbfs:g} dBFS)" if piek is not None else ""
         meting = f"<div class='melding {soort}'>{e(tekst)}{e(cijfers)}</div>"
-    return f"""<section id="luister"><h2>Luistertest</h2><p class="uitleg">Komt er geluid van de set binnen? Open de
+    return f"""<section id="luister"><h2>3 Luistertest</h2><p class="uitleg">Komt er geluid van de set binnen? Open de
 ruisonderdrukking (squelch) van de set, zodat je ruis hoort, en tik op de knop. AX25Chat luistert 5 tot 10 seconden.
 Werkt ook bij sets zonder CAT.</p>{meting}
 <form method="post" action="/luistertest">{verborgen}<button type="submit" class="licht">Luister 5 seconden</button></form></section>"""
@@ -1332,8 +1350,8 @@ def html_test(verborgen, r, uitslag=""):
                 f'<b style="min-width:3em">{int(waarde)}%</b></div>')
 
     if DELEN_PLEK in uitslag:
-        uitslag = uitslag.replace(DELEN_PLEK, html_delen(verborgen, r))
-    return f"""<section id="test"><h2>Geluidsniveau en testuitzending</h2>{uitslag}
+        uitslag = uitslag.replace(DELEN_PLEK, html_werkte(verborgen, r))
+    return f"""<section id="test"><h2>4 Geluidsniveau en testuitzending</h2>{uitslag}
 <form method="post" action="/radiotest">{verborgen}
 {balk("zend", "Zendniveau", "AX25Chat naar de set: bepaalt de zwaai")}
 {balk("ontvang", "Ontvangstniveau", "set naar AX25Chat")}
@@ -1377,11 +1395,10 @@ def verwerk_test(roepnaam, f):
         if not gelukt:
             uit += "".join(f'<div class="melding fout">{e(x)}</div>' for x in regels)
         else:
-            uit += ('<div class="melding ok">Testbericht naar Direwolf gestuurd. Ging de set op zenden? Zo niet: '
-                    'controleer de besturing (PTT) bij Handmatig instellen.</div>')
+            uit += '<div class="melding ok">Testbericht naar Direwolf gestuurd.</div>'
             if regels:
                 uit += '<pre class="mono">' + e("\n".join(regels)) + "</pre>"
-            uit += DELEN_PLEK          # html_test zet hier de vraag 'Werkte het?' (setprofielen delen)
+            uit += DELEN_PLEK          # html_test zet hier stap 5 'Werkte het?' (met setprofielen delen)
     elif not fouten:
         uit += '<div class="melding ok">Niveaus opgeslagen en ingesteld.</div>'
     return uit
@@ -1394,11 +1411,35 @@ NA_EIGEN = []          # extra secties na Mijn frequenties (het APRS-baken), gez
 LADEN = "<div class='laden' data-deel='{deel}' style='min-height:{hoog}px'><p class='uitleg'>{tekst}</p></div>"
 
 
-def html_radio(verborgen, bovenaan="", luister=None, test="", zoeklog_open=False):
+def html_radio(verborgen, bovenaan=""):
+    """Tabblad Radio: station, frequenties, bakens en kaart. De set zelf staat op het tabblad Set (html_setpagina)."""
+    return bovenaan + html_station(verborgen) + html_eigen(verborgen) + "".join(f(verborgen) for f in NA_EIGEN)
+
+
+STAPPEN = [("zoek", "Zoek mijn set"), ("gebruik", "Gebruiken"), ("luister", "Luistertest"), ("test", "Testuitzending"),
+           ("werkte", "Werkte het?")]
+
+
+def html_stappen(stap=""):
+    """De stappen bovenaan het tabblad Set; de stap waar je bent licht op."""
+    doel = {"zoek": "#zoek", "gebruik": "#zoek", "luister": "#luister", "test": "#test", "werkte": "#test"}
+    nr = [k for k, _ in STAPPEN].index(stap) if stap in doel else -1
+    uit = ""
+    for i, (k, naam) in enumerate(STAPPEN):
+        kl = "nu" if i == nr else ("klaar" if i < nr else "")
+        uit += (f'<a href="{doel[k]}" class="stap {kl}"><b>{i + 1}</b> {e(naam)}'
+                f'{" <small>(als je wilt)</small>" if k == "luister" else ""}</a>')
+    return (f'<section id="stappen" class="stappen"><h2>Set instellen in 5 stappen</h2><div class="stapbalk">{uit}</div>'
+            '<p class="uitleg">Zoek de set, kies het voorstel (<b>Gebruiken en bewaren</b>) en doe een testuitzending. '
+            'Daarna vraagt AX25Chat of het werkte. Ontvang je niets, doe dan ook de luistertest.</p></section>')
+
+
+def html_setpagina(verborgen, bovenaan="", luister=None, test="", zoeklog_open=False, stap="", voorstellen=""):
+    """Tabblad Set: de huidige set, Zoek mijn set (met setprofielen), mijn sets, luistertest, testuitzending, handmatig."""
     r = instellingen()
-    return (bovenaan + html_station(verborgen) + html_eigen(verborgen) + "".join(f(verborgen) for f in NA_EIGEN) +
-            html_set(verborgen, r) + html_zoek(verborgen, zoeklog_open) + html_profielen(verborgen, r) +
-            html_luister(verborgen, luister) + html_test(verborgen, r, test) + html_handmatig(verborgen, r))
+    return (html_stappen(stap) + bovenaan + html_set(verborgen, r) + html_zoek(verborgen, zoeklog_open, voorstellen) +
+            html_profielen(verborgen, r) + html_luister(verborgen, luister) + html_test(verborgen, r, test) +
+            html_handmatig(verborgen, r))
 
 
 def stand(r=None):
@@ -1436,7 +1477,7 @@ def html_set_kort(r=None):
         return f"<tr><td>{naam}</td><td>{'Zet de set op <b>' + rig.mhz(doel) + '</b>' if doel else 'frequentie zelf ingesteld'} (geen CAT)</td></tr>"
     st = set_status()
     if "fout" in st:
-        return f"<tr><td>{naam} (CAT)</td><td style='color:var(--rood)'>geen verbinding - tabblad Radio</td></tr>"
+        return f"<tr><td>{naam} (CAT)</td><td style='color:var(--rood)'>geen verbinding - tabblad Set</td></tr>"
     goed = not doel or abs(st["frequentie"] - doel) <= 100
     return (f"<tr><td>{naam} (CAT)</td><td><b>{rig.mhz(st['frequentie'])}</b> {e(st.get('mode') or '')} "
             f"{'✓' if goed else '<span style=color:var(--rood)>wordt teruggezet naar ' + rig.mhz(doel) + '</span>'}</td></tr>")

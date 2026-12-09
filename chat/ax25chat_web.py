@@ -101,6 +101,12 @@ th{color:var(--zacht);font-weight:600;font-size:13px}
 .mono{font-family:ui-monospace,Menlo,Consolas,monospace;font-size:13px;word-break:break-all}
 pre{background:var(--bg);border:1px solid var(--lijn);border-radius:8px;padding:10px;overflow:auto;max-height:420px;font-size:12.5px;white-space:pre-wrap}
 details summary{cursor:pointer;color:var(--blauw);font-weight:600;margin:8px 0}
+.stapbalk{display:flex;flex-wrap:wrap;gap:6px;margin:4px 0 8px}.stap{padding:6px 12px;border-radius:999px;
+border:1px solid var(--lijn);color:var(--tekst);text-decoration:none;font-size:15px}.stap b{display:inline-block;
+min-width:1.4em;text-align:center}.stap.nu{background:var(--blauw);border-color:var(--blauw);color:#fff}
+.stap.klaar{background:var(--groen-z);color:var(--groen);border-color:transparent}
+.werkte,.voorstel{border:2px solid var(--blauw);border-radius:10px;padding:10px 14px;margin-top:12px}
+.werkte h3,.voorstel h3{margin:0 0 4px}
 html{scroll-padding-top:72px}
 nav details.navmenu{position:relative}
 nav summary{list-style:none;margin:0;padding:8px 12px;border-radius:8px;color:var(--tekst);font-weight:500;user-select:none}
@@ -133,20 +139,24 @@ table.over{border-collapse:collapse;width:100%}table.over th{text-align:left;fon
 white-space:nowrap;vertical-align:top}table.over td{padding:3px 0}ul.over{margin:0;padding-left:20px}
 """
 
-PAGINAS = [("chat", "Chat"), ("bbs", "BBS"), ("kaart", "Kaart"), ("radio", "Radio"), ("status", "Status")]
+PAGINAS = [("chat", "Chat"), ("bbs", "BBS"), ("kaart", "Kaart"), ("radio", "Radio"), ("set", "Set"), ("status", "Status")]
 # Dropdownmenu's in de balk: (id van het segment, naam, ingesprongen onder Set)
 MENU = {"radio": [("station", "Station", 0), ("frequenties", "Mijn frequenties", 0), ("baken", "APRS-baken", 0),
                   ("tekstbaken", "Tekstbaken", 0),
-                  ("kaarten", "Kaart", 0), ("set", "Set", 0), ("zoek", "Zoek mijn set", 1), ("sets", "Mijn sets", 1),
-                  ("luister", "Luistertest", 1), ("test", "Testuitzending", 1), ("handmatig", "Handmatig instellen", 1)],
+                  ("kaarten", "Kaart", 0)],
+        "set": [("stappen", "In 5 stappen", 0), ("set", "Huidige set", 0), ("zoek", "Zoek mijn set", 0),
+                ("setprofielen", "Setprofielen", 1), ("sets", "Mijn sets", 0), ("luister", "Luistertest", 0),
+                ("test", "Testuitzending", 0), ("handmatig", "Handmatig instellen", 0)],
         "status": [("diensten", "Diensten", 0), ("hotspot", "Wifi-hotspot", 0), ("bijwerken", "Bijwerken", 0),
                    ("log", "Log van Direwolf", 0), ("pi", "Raspberry Pi", 0)]}
 if not systeem.IS_PI:                      # PC: geen hotspot, geen Pi uitzetten; bijwerken gaat anders; wel Telefoon
     MENU["status"] = [x for x in MENU["status"] if x[0] not in ("hotspot", "pi")]
     MENU["status"].insert(1, ("telefoon", "Telefoon en app", 0))
 # Segmenten waar een melding bij kan staan: alles uit de menu's, plus onderdelen die niet in een menu staan
-# (Setprofielen is een uitklapblok onder Zoek mijn set)
-SEGMENTEN = {i for lijst in MENU.values() for i, _, _ in lijst} | {"setprofielen"}
+# (Werkte het? verschijnt alleen na een testuitzending)
+SEGMENTEN = {i for lijst in MENU.values() for i, _, _ in lijst} | {"werkte"}
+# Oude links naar de set op het tabblad Radio (/radio#zoek, ook in de app en de handleiding) gaan naar Set
+NAAR_SET = [i for i, _, _ in MENU["set"]]
 
 # Voor elke pagina: menu's open/dicht, melding naar het segment waar je op Opslaan tikte, trage delen later laden
 PAGINA_JS = """(function () {
@@ -187,6 +197,9 @@ PAGINA_JS = """(function () {
   nav.querySelectorAll('.menulijst a').forEach(function (a) {
     a.addEventListener('click', function () { sluit(); if (a.pathname === location.pathname) open(a.hash.slice(1)); });
   });
+  if (location.pathname === '/radio' && NAAR_SET.indexOf(location.hash.slice(1)) >= 0) {
+    location.replace('/set' + location.hash); return;
+  }
   var bij = document.body.getAttribute('data-bij'), doel = open(bij || location.hash.slice(1)), m = document.getElementById('meld');
   if (bij && doel) {
     if (m && m.children.length) {
@@ -384,7 +397,7 @@ def pagina(actief, inhoud, melding="", bij=""):
 <header><b>AX25Chat</b><span>{e(rn or 'roepnaam nog niet ingesteld')}{'<span class=breed> · versie ' + e(versie()) + '</span>' if versie() else ''}</span>{pcbijwerken.html_balk()}
 <span class="stand" id="stand" title="Frequentie, mode en snelheid">{radio.html_stand()}</span></header>
 <nav>{nav}</nav><main><div id="meld">{melding}</div>{inhoud}</main>{over.html_dialoog(versie())}
-<script>{PAGINA_JS}</script>{KLOK_JS if systeem.IS_PI else ''}</body></html>"""
+<script>var NAAR_SET = {json.dumps(NAAR_SET)};{PAGINA_JS}</script>{KLOK_JS if systeem.IS_PI else ''}</body></html>"""
 
 
 def meldingen(ok=None, fouten=(), let=()):
@@ -402,8 +415,8 @@ def html_chat():
     rn = s.get("roepnaam", "")
     klaar = not rn.startswith("N0CALL") and r.get("geluidskaart")
     stap = ("" if klaar else
-            "<div class='melding let'>Nog niet ingesteld: ga naar <a href='/radio'>Radio</a>, vul je roepnaam in en "
-            "gebruik <b>Zoek mijn set</b>.</div>")
+            "<div class='melding let'>Nog niet ingesteld: vul op <a href='/radio#station'>Radio</a> je roepnaam in en "
+            "gebruik op <a href='/set#zoek'>Set</a> <b>Zoek mijn set</b>.</div>")
     stap += f"<div id='dwmelding'>{html_direwolf()}</div>"
     return chatpagina.html(stap)
 
@@ -459,7 +472,7 @@ def html_status():
         if st == "niet nodig":
             kl = "p-ok"
         tekst = {"active": "draait", "inactive": "staat uit", "failed": "GESTOPT MET FOUT", "activating": "start op...",
-                 "niet nodig": "niet nodig (geen CAT)" if d == radio.RIGD else "wacht op instellingen (tabblad Radio)"}.get(st, st)
+                 "niet nodig": "niet nodig (geen CAT)" if d == radio.RIGD else "wacht op instellingen (tabblad Set)"}.get(st, st)
         knop = "" if d == "ax25chat-web" else (
             f"<form method='post' action='/herstart' style='margin:0'>{verborgen()}<input type='hidden' name='dienst' "
             f"value='{e(d)}'><button class='licht' type='submit'>Herstart</button></form>")
@@ -728,7 +741,7 @@ class Handler(BaseHTTPRequestHandler):
             return self._stuur(json.dumps({"roepnaam": s.get("roepnaam"), "frequentie": rig.doelfrequentie(),
                                            "set": r.get("set_naam"), "direwolf": radio.dienst_status(radio.DW)}),
                                soort="application/json; charset=utf-8")
-        if pad not in ("radio", "status", "bijwerken", "bijwerken.json", "zoeklog.txt") and not pad.startswith("deel/"):
+        if pad not in ("radio", "set", "status", "bijwerken", "bijwerken.json", "zoeklog.txt") and not pad.startswith("deel/"):
             return self._stuur("Niet gevonden", 404, "text/plain; charset=utf-8")
         if not self._auth():
             return
@@ -740,7 +753,7 @@ class Handler(BaseHTTPRequestHandler):
                 return self._stuur(maak())
             except Exception as fout:                  # bijv. journalctl of de set antwoordt niet op tijd
                 return self._stuur(f"<div class='melding fout'>Ophalen lukte niet: {e(str(fout))}</div>")
-        if pad == "zoeklog.txt":                      # Radio → Zoek mijn set → Opslaan
+        if pad == "zoeklog.txt":                      # Set → Zoek mijn set → Opslaan
             tekst = radio.lees_zoeklog()
             if not tekst:
                 return self._stuur("Nog geen zoeklog: tik eerst op Zoek mijn set.", 404, "text/plain; charset=utf-8")
@@ -759,6 +772,9 @@ class Handler(BaseHTTPRequestHandler):
             return self._stuur(bijwerken.als_json(), soort="application/json; charset=utf-8")
         if pad == "radio":
             return self._stuur(pagina("radio", radio.html_radio(verborgen()), meld, bij))
+        if pad == "set":
+            stap = bij if bij in ("zoek", "luister", "test") else ""          # de stap waar de melding bij hoort
+            return self._stuur(pagina("set", radio.html_setpagina(verborgen(), stap=stap), meld, bij))
         return self._stuur(pagina("status", html_status(), meld, bij))
 
     def _formulier(self):
@@ -1018,56 +1034,65 @@ class Handler(BaseHTTPRequestHandler):
             return self._terug("/radio", ("fout:" + "; ".join(fouten)) if fouten else "ok:" + melding, "frequenties")
         if pad == "set_zoek":
             if not ZOEK_LOCK.acquire(blocking=False):
-                return self._terug("/radio", "fout:Er wordt al gezocht; wacht even.", "zoek")
+                return self._terug("/set", "fout:Er wordt al gezocht; wacht even.", "zoek")
             try:
                 vs, meld = radio.zoek_mijn_set(s["roepnaam"], versie())
             finally:
                 ZOEK_LOCK.release()
             zonder_cat = not any(v["ptt_methode"] == "CAT" for v in vs)      # dan het zoeklog meteen open
-            return self._stuur(pagina("radio", radio.html_voorstellen(vs, meld, verborgen()) +
-                                      radio.html_radio(verborgen(), zoeklog_open=zonder_cat)))
+            return self._stuur(pagina("set", radio.html_setpagina(verborgen(), voorstellen=radio.html_voorstellen(vs, meld, verborgen()),
+                                                                  zoeklog_open=zonder_cat, stap="gebruik" if vs else "zoek"),
+                                      bij="zoek"))
         if pad == "setprofielen":
             gelukt, melding = radio.verwerk_setprofielen(f)
-            return self._terug("/radio", ("ok:" if gelukt else "fout:") + melding, "setprofielen")
+            return self._terug("/set", ("ok:" if gelukt else "fout:") + melding, "setprofielen")
         if pad == "set_kies":
             fouten, let = radio.kies_voorstel(f)
             if fouten:
-                return self._stuur(pagina("radio", radio.html_radio(verborgen()), meldingen(fouten=fouten, let=let), "zoek"))
-            return self._terug("/radio", "ok:Set ingesteld en bewaard. Doe nu de luistertest en een testuitzending.", "set")
+                return self._stuur(pagina("set", radio.html_setpagina(verborgen()), meldingen(fouten=fouten, let=let), "zoek"))
+            return self._terug("/set", "ok:Set ingesteld en bewaard. Stap 3: doe de luistertest (komt er geluid van de set "
+                                       "binnen?), of ga meteen door naar de testuitzending.", "luister")
         if pad == "profiel":
             actie, naam = f.get("actie"), f.get("naam", "")
             if actie == "gebruik":
                 fouten, let = radio.gebruik_profiel(naam)
-                return self._stuur(pagina("radio", radio.html_radio(verborgen()),
+                return self._stuur(pagina("set", radio.html_setpagina(verborgen()),
                                           meldingen(ok=None if fouten else f"{naam} in gebruik.", fouten=fouten, let=let), "sets"))
             if actie == "weg":
                 radio.verwijder_profiel(naam)
-                return self._terug("/radio", "ok:Profiel verwijderd.", "sets")
+                return self._terug("/set", "ok:Profiel verwijderd.", "sets")
             fout = radio.bewaar_profiel(naam, radio.instellingen())
             if not fout:
                 r = radio.instellingen()
                 r["set_naam"] = naam.strip()[:40]
                 radio.schrijf(radio.RADIO_FILE, r)
-            return self._terug("/radio", ("fout:" + fout) if fout else "ok:Profiel bewaard.", "sets")
+            return self._terug("/set", ("fout:" + fout) if fout else "ok:Profiel bewaard.", "sets")
         if pad == "radio":
             fouten, r = radio.verwerk_handmatig(f)
             if fouten:
-                return self._stuur(pagina("radio", radio.html_radio(verborgen()), meldingen(fouten=fouten), "handmatig"))
+                return self._stuur(pagina("set", radio.html_setpagina(verborgen()), meldingen(fouten=fouten), "handmatig"))
             mis = radio.pas_toe(r)
-            return self._terug("/radio", ("fout:Opgeslagen, maar " + "; ".join(mis)) if mis else "ok:Opgeslagen; Direwolf is herstart.",
+            return self._terug("/set", ("fout:Opgeslagen, maar " + "; ".join(mis)) if mis else "ok:Opgeslagen; Direwolf is herstart.",
                                "handmatig")
         if pad == "setprofiel_delen":
             gelukt, melding = radio.verwerk_delen(f)
-            return self._terug("/radio", ("ok:" if gelukt else "fout:") + melding, "test")
+            return self._terug("/set", ("ok:" if gelukt else "fout:") + melding, "test")
         if pad == "luistertest":
             uitslag = radio.luistertest()
-            return self._stuur(pagina("radio", radio.html_radio(verborgen(), luister=uitslag), bij="luister"))
+            if uitslag and uitslag[0] == "ok":          # geluid komt goed binnen: door naar stap 4
+                return self._stuur(pagina("set", radio.html_setpagina(verborgen(), luister=uitslag, stap="test"),
+                                          meldingen(ok="Luistertest goed. Stap 4: doe nu een testuitzending om te zien of "
+                                                       "de set goed reageert."), "test"))
+            return self._stuur(pagina("set", radio.html_setpagina(verborgen(), luister=uitslag, stap="luister"), bij="luister"))
         if pad == "radiotest":
-            return self._stuur(pagina("radio", radio.html_radio(verborgen(), test=radio.verwerk_test(s["roepnaam"], f)), bij="test"))
+            uitslag = radio.verwerk_test(s["roepnaam"], f)
+            werkte = radio.DELEN_PLEK in uitslag                  # testuitzending gelukt: door naar stap 5
+            return self._stuur(pagina("set", radio.html_setpagina(verborgen(), test=uitslag, stap="werkte" if werkte else "test"),
+                                      bij="werkte" if werkte else "test"))
         if pad == "set_nu":
             meld = rig.zet_set(radio.instellingen())
             rig.log("Set ingesteld via de webpagina" + (": " + "; ".join(meld) if meld else ""))
-            return self._terug("/radio", ("fout:" + "; ".join(meld)) if meld else "ok:Set ingesteld.", "set")
+            return self._terug("/set", ("fout:" + "; ".join(meld)) if meld else "ok:Set ingesteld.", "set")
         if pad == "herstart":
             ok, fout = radio.dienst("restart", f.get("dienst", ""))
             return self._terug("/status", "ok:Dienst herstart." if ok else "fout:Herstart lukte niet: " + fout, "diensten")

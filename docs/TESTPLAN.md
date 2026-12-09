@@ -33,25 +33,27 @@ en een tweede ontvanger op dezelfde frequentie.
 | B5 | UV-5R + DigiRig | Zoek mijn set | Idem B4 | ☐ |
 | B6 | Twee sets tegelijk | IC-9700 en DigiRig samen aan de Pi | Twee voorstellen, elk met de eigen geluidskaart | ☐ |
 | B7 | Set uit | Zoek met de Icom uitgeschakeld | Voorstel met RTS en de uitleg dat CAT niet antwoordde | ☐ |
-| B8 | Zoeklog | Na B7: Radio → Zoek mijn set → *Zoeklog* | Staat open; USB-apparaten, elke CAT-poging met het antwoord van Hamlib | ☐ |
+| B8 | Zoeklog | Na B7: Set → Zoek mijn set → *Zoeklog* | Staat open; USB-apparaten, elke CAT-poging met het antwoord van Hamlib | ☐ |
 | B9 | Zoeklog delen | Kopiëren, Opslaan en Mailen naar de maker (Pi via telefoon, Linux- en Windows-venster) | Klembord gevuld, `zoeklog.txt` bewaard, mailprogramma opent met ieddev@gmail.com | ☐ |
 | B10 | FT-991 / FT-991A | Zoek mijn set (CAT RATE 4800, CAT RTS ON) | "Yaesu FT-991 / FT-991A", CAT op de Enhanced COM Port, niet op de Standard COM Port | ☐ |
 | B11 | FT-991A op Windows (win-v0.15) | Zoek mijn set; JTDX/WSJT-X dicht | Zoeklog: COM-poorten met USB-pad (of *hub onbekend*), CAT-pogingen op de Enhanced COM Port, voorstel met de USB Audio CODEC | ☐ |
 | B12 | FT-991A met HRD open (win-v0.25) | HRD verbonden met de set; Zoek mijn set | Melding *COM.. is bezet door Ham Radio Deluxe (HRD)*; zoeklog *overgeslagen: poort bezet*; voorstel PTT via RTS. HRD sluiten, opnieuw zoeken: CAT gevonden | ☐ |
 | B13 | FT-991A, APRS-baken (win-v0.25) | CAT gevonden; baken op 2 m | Set springt naar 144,800 en terug | ☐ |
-| B14 | HRD openen terwijl AX25Chat loopt | Radio → Set | *Geen verbinding met de set via CAT: COM.. is bezet door ...* (als HRD de poort kreeg) | ☐ |
+| B14 | HRD openen terwijl AX25Chat loopt | tabblad Set | *Geen verbinding met de set via CAT: COM.. is bezet door ...* (als HRD de poort kreeg) | ☐ |
 | B15 | FTDX3000 (win-v0.25) | Menu 037 CAT SELECT USB; Zoek mijn set | "Yaesu FTDX3000" (zoeklog: *ID0462*), modem 300, geen 2 m | ☐ |
 | B16 | Handshake | FT-991A menu 033 CAT RTS DISABLE; Zoek mijn set | Gevonden; eventueel *alleen zonder handshake*; Handmatig → Handshake toont de keuze | ☐ |
 | B17 | FT-991A terug na baken (win-v0.26) | Station 144,925, baken 2 m, Nu zenden | Set naar 144,800, zendt, binnen ~10 s terug op 144,925 (Laatste acties) | ☐ |
 | B18 | FTX-1 op Windows (win-v0.29) | USB-C zijkant, driver van Yaesu, CAT-1 RATE 38400, RPTT SELECT OFF; Zoek mijn set | "Yaesu FTX-1" (zoeklog: *ID0840*), CAT op de Enhanced COM Port, geluid van de set, mode DATA-FM op 2 m | ☐ |
 | B19 | FTX-1 op de Pi / Linux | Idem, met Hamlib uit de pakketbron (`rigctl --version` 4.5/4.6) | "Yaesu FTX-1"; zoeklog *kent die nog niet; rigctld gebruikt het Yaesu FT-991 / FT-991A-model*; frequentie en zenden werken | ☐ |
 | B20 | FTX-1 zenden en baken | Chat + APRS-baken op 2 m | Set zendt via CAT, springt naar 144,800 en terug; eigen APRS-baken van de set uit | ☐ |
-| B21 | Setprofielen ophalen (win-v0.32) | Met internet: Radio → Zoek mijn set → Setprofielen → Lijst nu bijwerken | *Setprofielen opgehaald: versie N, 21 sets*; regel *Lijst: opgehaald van ied.nl …*. Nog eens: *Setprofielen zijn bij* | ☐ |
+| B21 | Setprofielen ophalen (win-v0.32) | Met internet: Set → Zoek mijn set → Setprofielen → Lijst nu bijwerken | *Setprofielen opgehaald: versie N, 21 sets*; regel *Lijst: opgehaald van ied.nl …*. Nog eens: *Setprofielen zijn bij* | ☐ |
 | B22 | Setprofiel eerst | IC-9700 of FT-991A (Windows); Zoek mijn set; zoeklog openen | Bij de poort *setprofielen eerst: …*; eerste CAT-poging *(uit setprofiel)*; voorstel met *Instellingen uit een setprofiel* en het blok *Instellingen op de set* | ☐ |
 | B23 | Zonder internet | Pi op eigen hotspot; Zoek mijn set | Binnen ~4 s verder; zoeklog *Setprofielen ophalen lukte niet … bewaarde lijst*; zoeken werkt als altijd | ☐ |
 | B24 | Setprofielen uit | Vinkje *Setprofielen gebruiken* uit, Opslaan; Zoek mijn set | Geen *(uit setprofiel)* in het zoeklog; regel *Setprofielen: uit* | ☐ |
 | B25 | Delen staat uit (win-v0.34) | Vers geïnstalleerd; testuitzending met een CAT-set | Onder de uitslag alleen de uitleg *zet Werkende instellingen delen aan*; geen knoppen; niets verstuurd | ☐ |
 | B26 | Delen na testuitzending | Vinkje *Werkende instellingen delen* aan, Opslaan; testuitzending; *Wat er verstuurd wordt* openen; *Ja, het werkt: delen* | In het voorbeeld geen roepnaam of serienummer; groene melding *Dank je…*; in wp-admin Setprofielen een melding (of nieuw profiel + mailtje); daarna *Al gedeeld op …* | ☐ |
+| B27 | Tabblad Set en stappen (win-v0.37) | Tabblad Set openen; Radio openen; `/radio#zoek` in de adresbalk | Set toont *Set instellen in 5 stappen*; Radio heeft geen Zoek mijn set meer en opent sneller; `/radio#zoek` springt naar Set → Zoek mijn set | ☐ |
+| B28 | Door de stappen | Zoek mijn set → Gebruiken en bewaren → Luistertest → Opslaan + testuitzending | Voorstellen in het blok Zoek mijn set; na Gebruiken springt de pagina naar Luistertest met melding *Stap 3*; luistertest goed → Testuitzending met *Stap 4*; na de testuitzending blok **5 Werkte het?** in beeld | ☐ |
 
 ## C. Frequentie en CAT
 
@@ -238,8 +240,8 @@ TNC of via geluid), of een set met APRS-berichten. Spreek een frequentie af.
 | K10 | Windows: bijwerken | Windows 0.7: Status → Bijwerken → Nu bijwerken | Installer 0.8 start; daarna staat Telefoon en app op Status en Over… toont 0.8 | ☐ |
 | K11 | Direwolf start traag | PC met IC-7300 (CAT): AX25Chat starten, Chat open laten, **niet** verversen | Eerst oranje *Direwolf start nog op*; zodra Status *draait* toont, is de melding vanzelf weg | ☐ |
 | K12 | Direwolf echt stuk | Geluidskaart van de set loskoppelen, AX25Chat starten, ruim een minuut wachten | Oranje melding wordt rood *Direwolf draait niet*; kabel terug → melding verdwijnt vanzelf | ☐ |
-| K13 | rigctld net herstart | Linux-PC met IC-9700 (CAT): Zoek mijn set → Toepassen, meteen Radio → Set | *De set wordt uitgelezen…* en daarna frequentie/mode, geen *Connection refused* | ☐ |
-| K14 | rigctld krijgt de set niet | CAT-kabel los, Radio → Set | Melding plus uitklapregel *rigctld: ...* met de laatste logregels | ☐ |
+| K13 | rigctld net herstart | Linux-PC met IC-9700 (CAT): Zoek mijn set → Toepassen, meteen tabblad Set | *De set wordt uitgelezen…* en daarna frequentie/mode, geen *Connection refused* | ☐ |
+| K14 | rigctld krijgt de set niet | CAT-kabel los, tabblad Set | Melding plus uitklapregel *rigctld: ...* met de laatste logregels | ☐ |
 
 ## L. Klok van de Pi
 

@@ -8,7 +8,7 @@ De lijst staat op ied.nl (WordPress-plugin Setprofielen). AX25Chat:
 - laat Zoek mijn set de profielen voor de gevonden USB-apparaten als eerste proberen, en vult het voorstel aan met
   mode, modem en de tips (menu-instellingen op de set).
 
-Uit te zetten op Radio → Zoek mijn set → Setprofielen (station.json: "setprofielen": false).
+Uit te zetten op Set → Zoek mijn set → Setprofielen (station.json: "setprofielen": false).
 Bij het ophalen gaat alleen mee: programma en versie, platform (pi/linux/windows) en een willekeurig installatienummer
 (setprofielen-id.txt in de gegevensmap), zodat de beheerder anoniem kan tellen hoeveel stations de lijst gebruiken.
 Geen roepnaam, geen IP-adres in de telling, geen gegevens over de set.
@@ -357,7 +357,7 @@ def gedeeld(m):
 def stuur(m, uitkomst, timeout=8):
     """De melding versturen (alleen na de klik van de gebruiker). Geeft (gelukt, tekst)."""
     if not delen():
-        return False, "Delen staat uit (Radio → Zoek mijn set → Setprofielen)."
+        return False, "Delen staat uit (Set → Zoek mijn set → Setprofielen)."
     if uitkomst not in ("werkt", "mislukt"):
         return False, "Ongeldige keuze."
     body = dict(m, uitkomst=uitkomst)
