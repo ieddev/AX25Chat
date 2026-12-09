@@ -22,7 +22,8 @@ TMP = tempfile.mkdtemp(prefix="ax25chat-test-")
 for k, v in {"AX25CHAT_MAP": os.path.join(TMP, "map"), "AX25CHAT_SYS": os.path.join(TMP, "sys"),
              "AX25CHAT_ASOUND_CARDS": os.path.join(TMP, "cards"),
              "AX25CHAT_SERIAL_BY_ID": os.path.join(TMP, "by-id"),
-             "AX25CHAT_SYSTEMCTL": "true", "AX25CHAT_SUDO": "true", "AX25CHAT_RIGCTL": "false"}.items():
+             "AX25CHAT_SYSTEMCTL": "true", "AX25CHAT_SUDO": "true", "AX25CHAT_RIGCTL": "false",
+             "AX25CHAT_SETPROFIELEN_URL": "http://127.0.0.1:9/alle"}.items():
     os.environ[k] = v
 os.makedirs(os.environ["AX25CHAT_MAP"])
 sys.path.insert(0, os.path.join(HIER, "..", "gemeenschappelijk"))

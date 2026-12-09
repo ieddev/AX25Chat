@@ -1024,6 +1024,9 @@ class Handler(BaseHTTPRequestHandler):
             zonder_cat = not any(v["ptt_methode"] == "CAT" for v in vs)      # dan het zoeklog meteen open
             return self._stuur(pagina("radio", radio.html_voorstellen(vs, meld, verborgen()) +
                                       radio.html_radio(verborgen(), zoeklog_open=zonder_cat)))
+        if pad == "setprofielen":
+            gelukt, melding = radio.verwerk_setprofielen(f)
+            return self._terug("/radio", ("ok:" if gelukt else "fout:") + melding, "setprofielen")
         if pad == "set_kies":
             fouten, let = radio.kies_voorstel(f)
             if fouten:

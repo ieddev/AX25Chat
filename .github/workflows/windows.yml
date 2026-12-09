@@ -109,6 +109,7 @@ jobs:
             --add-data "gemeenschappelijk/leaflet;leaflet" \
             --add-data "pc/ax25chat.png;." \
             --add-data "versie.txt;." \
+            --add-data "gemeenschappelijk/setprofielen-meegeleverd.json;." \
             pc/ax25chat_venster.py
 
       - name: Hamlib ophalen (rigctld, en headers + lib om Direwolf mee te bouwen)

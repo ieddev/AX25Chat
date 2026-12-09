@@ -18,6 +18,7 @@ import os
 import re
 import socket
 import subprocess
+import sys
 import threading
 import time
 
@@ -685,6 +686,23 @@ def hamlib_modellen():
     return _HAMLIB_MODELLEN
 
 
+_HAMLIB_VERSIE = None
+
+
+def hamlib_versie():
+    """'4.5.5' uit rigctl --version, eenmaal opgevraagd; '' als onbekend."""
+    global _HAMLIB_VERSIE
+    if _HAMLIB_VERSIE is None:
+        try:
+            r = subprocess.run([RIGCTL, "--version"], capture_output=True, text=True, timeout=10,
+                               creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))
+            m = re.search(r"Hamlib\s+(\d+(?:\.\d+){0,2})", r.stdout or "")
+            _HAMLIB_VERSIE = m.group(1) if m else ""
+        except (OSError, subprocess.TimeoutExpired):
+            _HAMLIB_VERSIE = ""
+    return _HAMLIB_VERSIE
+
+
 def hamlib_kent(model):
     """Kent de geïnstalleerde Hamlib dit model? Bij twijfel (rigctl -l gaf niets): ja."""
     bekend = hamlib_modellen()
@@ -806,6 +824,7 @@ def zoek(poorten, max_seconden=90, proeven=None):
     een poort zonder kandidaten krijgt één regel met model 0."""
     gevonden, meld, begin = [], [], time.time()
     proeven = [] if proeven is None else proeven
+    sp, data = _setprofielen()
     snelheden = {**{m: b for m, _, _, b in MODELLEN}, **ZOEK_SNELHEDEN}
     for pad, soort in poorten:
         lijst = kandidaten(usb.naam(pad), soort)
@@ -824,6 +843,15 @@ def zoek(poorten, max_seconden=90, proeven=None):
         # Eerst gewoon; sets met RTS/CTS-handshake daarna nog eens zonder handshake (RTS aan).
         rondes = [(m, b, h) for m in lijst for h in (("", "geen") if m in HANDSHAKE_HW else ("",))
                   for b in snelheden.get(m, [19200, 9600])]
+        # Setprofielen (werkende combinaties van andere gebruikers) eerst, als deze Hamlib het model kent.
+        voorkeur = []
+        if sp:
+            try:
+                voorkeur = [x for x in sp.rondes(usb.usb_kenmerk(pad), hamlib_versie(), data)
+                            if hamlib_kent(x[0]) or x[0] in VERVANGER]
+            except Exception:
+                voorkeur = []
+        rondes = voorkeur + [x for x in rondes if x not in voorkeur]
         for model, baud, handshake in rondes:
             if time.time() - begin > max_seconden:
                 meld.append("Zoeken gestopt na anderhalve minuut; kies de set eventueel zelf in de lijst.")
@@ -832,6 +860,8 @@ def zoek(poorten, max_seconden=90, proeven=None):
                 return gevonden, meld
             t = time.time()
             hz, uitleg, echt = probeer_model(model, pad, baud, handshake=handshake)
+            if (model, baud, handshake) in voorkeur:
+                uitleg += " (uit setprofiel)"
             if not hz and re.search(r"denied|toegang|permission|in use|busy", uitleg, re.I):
                 bezet = _bezet(pad)                       # tijdens het zoeken geopend door een ander programma
                 if bezet is not None:
@@ -849,6 +879,20 @@ def zoek(poorten, max_seconden=90, proeven=None):
                 meld.append(systeem.bezet_tekst(pad, bezet))
                 break
     return gevonden, meld
+
+
+def _setprofielen():
+    """(module, lijst) van de setprofielen, met de sets die de code nog niet kent toegevoegd; (None, None) als het
+    niet lukt of uit staat. Zoek mijn set mag hier nooit op vastlopen."""
+    try:
+        import ax25chat_setprofielen as sp
+        data, bron = sp.lijst()
+        if not bron:
+            return None, None
+        sp.vul_rig(sys.modules[__name__], data)
+        return sp, data
+    except Exception:
+        return None, None
 
 
 def wacht_en_zet(max_s=25):

@@ -46,6 +46,10 @@ en een tweede ontvanger op dezelfde frequentie.
 | B18 | FTX-1 op Windows (win-v0.29) | USB-C zijkant, driver van Yaesu, CAT-1 RATE 38400, RPTT SELECT OFF; Zoek mijn set | "Yaesu FTX-1" (zoeklog: *ID0840*), CAT op de Enhanced COM Port, geluid van de set, mode DATA-FM op 2 m | ☐ |
 | B19 | FTX-1 op de Pi / Linux | Idem, met Hamlib uit de pakketbron (`rigctl --version` 4.5/4.6) | "Yaesu FTX-1"; zoeklog *kent die nog niet; rigctld gebruikt het Yaesu FT-991 / FT-991A-model*; frequentie en zenden werken | ☐ |
 | B20 | FTX-1 zenden en baken | Chat + APRS-baken op 2 m | Set zendt via CAT, springt naar 144,800 en terug; eigen APRS-baken van de set uit | ☐ |
+| B21 | Setprofielen ophalen (win-v0.32) | Met internet: Radio → Zoek mijn set → Setprofielen → Lijst nu bijwerken | *Setprofielen opgehaald: versie N, 21 sets*; regel *Lijst: opgehaald van ied.nl …*. Nog eens: *Setprofielen zijn bij* | ☐ |
+| B22 | Setprofiel eerst | IC-9700 of FT-991A (Windows); Zoek mijn set; zoeklog openen | Bij de poort *setprofielen eerst: …*; eerste CAT-poging *(uit setprofiel)*; voorstel met *Instellingen uit een setprofiel* en het blok *Instellingen op de set* | ☐ |
+| B23 | Zonder internet | Pi op eigen hotspot; Zoek mijn set | Binnen ~4 s verder; zoeklog *Setprofielen ophalen lukte niet … bewaarde lijst*; zoeken werkt als altijd | ☐ |
+| B24 | Setprofielen uit | Vinkje *Setprofielen gebruiken* uit, Opslaan; Zoek mijn set | Geen *(uit setprofiel)* in het zoeklog; regel *Setprofielen: uit* | ☐ |
 
 ## C. Frequentie en CAT
 

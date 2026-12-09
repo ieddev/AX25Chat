@@ -22,6 +22,7 @@ import sys
 import time
 
 import ax25chat_rig as rig
+import ax25chat_setprofielen as setprofielen
 import ax25chat_systeem as systeem
 import ax25chat_usb as usb
 
@@ -540,6 +541,7 @@ def voorstellen(groepen, gevonden, meld=()):
                      cat_handshake=handshake,
                      _uitleg=f"CAT gevonden op {baud} baud, de set staat op {rig.mhz(hz)}."
                      + (" Dat lukte alleen zonder handshake (RTS aan); zo wordt hij ook gebruikt." if handshake else ""))
+            _pas_setprofiel_toe(v, g, pad, model, baud, handshake)
             if model in rig.ALLEEN_HF:
                 v["_uitleg"] += (f" De {rig.MODEL_NAAM[model]} heeft geen 2 m: gebruik hem op HF (300 baud), "
                                  f"en voor APRS het baken op HF (30 m).")
@@ -554,6 +556,7 @@ def voorstellen(groepen, gevonden, meld=()):
                      _uitleg="DigiRig: PTT via RTS, geen CAT. Stel de frequentie (het kanaal) op de set zelf in.")
         elif g["soort"] in ("icom", "yaesu"):
             v = dict(basis, set_naam=g["naam"], ptt_methode="RTS", ptt_poort=usb.ptt_poort(g), modem="auto",
+                     _tips=_tips_groep(g),
                      _uitleg=(" ".join(bezet) + " Voorstel tot dan: alleen PTT via RTS, zonder CAT (de set springt "
                               "dan niet vanzelf naar een andere frequentie). Zoek daarna opnieuw.") if bezet else
                      "De set is herkend, maar antwoordt niet op CAT. Staat hij aan? Voorstel: PTT via RTS. "
@@ -574,6 +577,43 @@ def voorstellen(groepen, gevonden, meld=()):
     return uit
 
 
+def _pas_setprofiel_toe(v, g, pad, model, baud, handshake):
+    """Het voorstel aanvullen met een setprofiel (werkende instellingen van andere gebruikers, zie
+    ax25chat_setprofielen): mode, modem, eventueel PTT via RTS op een vaste poort, en de tips van de set."""
+    try:
+        p, s = setprofielen.beste(usb.usb_kenmerk(pad), model, baud, handshake, rig.hamlib_versie())
+    except Exception:
+        return
+    if s and s.get("tips"):
+        v["_tips"] = s["tips"]
+    if not p:
+        return
+    if p.get("cat_mode"):
+        v["cat_mode"] = p["cat_mode"]
+    if p.get("modem") in ("300", "1200", "9600", "auto"):
+        v["modem"] = p["modem"]
+    if p.get("ptt_methode") in ("RTS", "DTR") and v.get("ptt_methode") == "CAT":
+        letter = p.get("ptt_letter") or ""
+        poort = next((x for x, _ in g["poorten"] if letter and usb.poortletter(usb.naam(x)) == letter), "")
+        if poort:
+            v.update(ptt_methode=p["ptt_methode"], ptt_poort=poort)
+    v["_uitleg"] += (f" Instellingen uit een setprofiel ({p.get('status')}"
+                     + (f", {p['werkt']}× bevestigd" if p.get("werkt") else "") + ").")
+    v["_setprofiel"] = p.get("id")
+
+
+def _tips_groep(g):
+    """Tips van de set als precies één set uit de setprofielen bij een poort van deze groep past."""
+    for x, _ in g.get("poorten", []):
+        try:
+            t = setprofielen.tips_voor(usb.usb_kenmerk(x))
+        except Exception:
+            t = ""
+        if t:
+            return t
+    return ""
+
+
 ZOEKLOG = os.path.join(systeem.LOGMAP, "zoeklog.txt")
 MAKER_EMAIL = "ieddev@gmail.com"          # staat ook in Over (ax25chat_over.py)
 
@@ -588,6 +628,8 @@ def zoek_mijn_set(roepnaam, versie=""):
             meld = ["Geen USB-geluidskaart of USB-serieel apparaat gevonden. Is de set (of DigiRig) aangesloten en aan?"]
             return [], meld
         poorten = [x for g in groepen for x in usb.cat_poorten(g)]
+        if poorten and setprofielen.aan():
+            setprofielen.bijwerken(timeout=4)          # geen internet: binnen een paar seconden door met de bewaarde lijst
         if poorten:
             r = instellingen()
             # poorten vrijmaken: rigctld laten wachten en Direwolf zonder PTT starten
@@ -633,6 +675,8 @@ def zoeklog_tekst(groepen, proeven, gevonden, meld, vs, versie="", seconden=0.0)
               f"Systeem:      {platform.platform()} · Python {platform.python_version()}",
               f"Hamlib:       {_versie_van([rig.RIGCTL, '--version'])} ({rig.RIGCTL})",
               f"Direwolf:     {DIREWOLF}" + ("" if dw_heeft_hamlib() else " (zonder Hamlib: geen PTT via CAT)"),
+              f"Setprofielen: {setprofielen.omschrijving()}"
+              + (f" · {setprofielen.LAATSTE['tekst']}" if setprofielen.LAATSTE.get("tekst") else ""),
               f"Nu ingesteld: {r.get('set_naam') or '-'} · PTT {r.get('ptt_methode') or '-'}"
               + (f" · CAT model {r.get('cat_model')} op {r.get('cat_poort')} {r.get('cat_baud')} baud"
                  if r.get("ptt_methode") == "CAT" else ""),
@@ -654,6 +698,14 @@ def zoeklog_tekst(groepen, proeven, gevonden, meld, vs, versie="", seconden=0.0)
             kand = rig.kandidaten(usb.naam(p), soort)
             regels.append(f"  {soort:8} {usb.korte_naam(p)}")
             regels.append(f"           CAT proberen: " + (", ".join(rig.MODEL_NAAM.get(m, str(m)) for m in kand) or "nee"))
+            if kand:
+                try:
+                    sp = setprofielen.rondes(usb.usb_kenmerk(p), rig.hamlib_versie())
+                except Exception:
+                    sp = []
+                regels.append(f"           USB-kenmerk: {usb.usb_kenmerk(p) or '-'}")
+                regels.append("           setprofielen eerst: " + (", ".join(
+                    f"{rig.MODEL_NAAM.get(m, str(m))} {b}" + (" zonder handshake" if h else "") for m, b, h in sp) or "geen"))
     regels += ["", "== CAT-pogingen (rigctl ... f) =="]
     if not proeven:
         regels.append("Geen: er was geen poort om CAT op te proberen.")
@@ -668,6 +720,8 @@ def zoeklog_tekst(groepen, proeven, gevonden, meld, vs, versie="", seconden=0.0)
         regels.append("Geen set antwoordde op CAT.")
     for v in vs:
         regels.append(f"Voorstel: {v['set_naam']} · PTT {v['ptt_methode']} · {v.get('_uitleg', '')}")
+        if v.get("_tips"):
+            regels.append("  Tips: " + " / ".join(x.strip() for x in v["_tips"].splitlines() if x.strip()))
     regels += [m for m in meld]
     return "\n".join(regels) + "\n"
 
@@ -773,7 +827,10 @@ def html_voorstellen(vs, meld, verborgen):
         else:
             details.append("PTT via VOX")
         details.append("modem " + ("automatisch" if v["modem"] == "auto" else v["modem"] + " baud"))
-        rijen += (f"<section><h2>{e(v['set_naam'])}</h2><p class='uitleg'>{e(v['_uitleg'])}</p>"
+        tips = "".join(f"<li>{e(x.strip())}</li>" for x in (v.get("_tips") or "").splitlines() if x.strip())
+        if tips:
+            tips = f"<p class='uitleg' style='margin-bottom:0'><b>Instellingen op de set</b></p><ul class='uitleg'>{tips}</ul>"
+        rijen += (f"<section><h2>{e(v['set_naam'])}</h2><p class='uitleg'>{e(v['_uitleg'])}</p>{tips}"
                   f"<p class='mono'>{e(' · '.join(details))}</p>"
                   f"<form method='post' action='/set_kies' style='margin:0'>{verborgen}{velden}"
                   f"<label>Naam voor dit profiel <small>bijv. 'UV-5R onderweg'</small></label>"
@@ -1074,7 +1131,31 @@ Bij CAT-sets probeert hij de bekende modellen en snelheden. Zet de set aan. Dit 
 Direwolf is zolang even uit.</p>
 <div class="melding let">Zet vóór het zoeken <b>PTT via RTS/DTR in de set uit</b> (IC-9700/IC-7300: <i>USB SEND</i> = OFF),
 en zorg voor een goede antenne of dummyload. Anders kan de set kort gaan zenden als AX25Chat een poort opent.</div>
-<button type="submit">Zoek mijn set</button>{html_zoeklog(zoeklog_open)}</section></form>"""
+<button type="submit">Zoek mijn set</button>{html_zoeklog(zoeklog_open)}</section></form>{html_setprofielen(verborgen)}"""
+
+
+def html_setprofielen(verborgen):
+    """Blok onder Zoek mijn set: setprofielen aan/uit en de lijst nu bijwerken."""
+    aan = setprofielen.aan()
+    laatste = setprofielen.LAATSTE.get("tekst") or ""
+    return f"""<details id="setprofielen"><summary>Setprofielen (gedeelde instellingen per set)</summary>
+<form method="post" action="/setprofielen">{verborgen}<section style="margin-top:10px">
+<p class="uitleg">Werkende instellingen van andere gebruikers, per set (van ied.nl). Zoek mijn set probeert die als eerste en
+laat de menu-instellingen voor jouw set zien. Er wordt niets over jou of je set verstuurd: AX25Chat haalt alleen de lijst
+op. Zonder internet gebruikt hij de bewaarde lijst.</p>
+<p class="mono">Lijst: {e(setprofielen.omschrijving())}</p>{f"<p class='uitleg'>{e(laatste)}</p>" if laatste else ""}
+<label><input type="checkbox" name="aan" value="1"{" checked" if aan else ""}> Setprofielen gebruiken</label>
+<div class="balk"><button type="submit" name="actie" value="opslaan" class="licht">Opslaan</button>
+<button type="submit" name="actie" value="bijwerken" class="licht"{"" if aan else " disabled"}>Lijst nu bijwerken</button></div>
+</section></form></details>"""
+
+
+def verwerk_setprofielen(f):
+    """Formulier Setprofielen. Geeft (gelukt, melding)."""
+    if f.get("actie") == "bijwerken":
+        return setprofielen.bijwerken(timeout=10)
+    setprofielen.zet_aan(f.get("aan") == "1")
+    return True, "Setprofielen staan " + ("aan." if setprofielen.aan() else "uit. Zoek mijn set gebruikt alleen wat AX25Chat zelf kent.")
 
 
 def html_profielen(verborgen, r):
