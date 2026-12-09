@@ -80,6 +80,7 @@ def poortletter(naam):
 
 
 _NAMEN = {}          # Windows: "COM5" -> naam zoals onder /dev/serial/by-id
+_VIDPID = {}         # Windows: "COM5" -> "10c4:ea70"
 
 
 def naam(pad):
@@ -338,6 +339,7 @@ def _windows(vers=False):
     kaarten, poorten = {}, []
     ruw = _windows_ruw(vers)
     _NAMEN.clear()
+    _VIDPID.clear()
     _WIN_KAARTEN.clear()
     los = []                                                # geluid zonder bekende USB-ouder
     for x in ruw:
@@ -350,6 +352,9 @@ def _windows(vers=False):
                 usb_id, pad = x["id"], _nagemaakt_pad(x["id"])
             if m and usb_id:
                 _NAMEN[m.group(1)] = _byid_naam(x, usb_id)
+                vp = re.search(r"VID_([0-9A-F]{4})&PID_([0-9A-F]{4})", x.get("id", "") + usb_id, re.I)
+                if vp:
+                    _VIDPID[m.group(1)] = f"{vp.group(1)}:{vp.group(2)}".lower()
                 poorten.append((m.group(1), pad))
         elif x.get("klasse") == "AudioEndpoint":
             if not x.get("usb"):
@@ -454,6 +459,31 @@ def zoeklog_regels():
         if t not in bekend:
             uit.append(f"  {t} (staat niet onder {SERIAL_BY_ID})")
     return uit
+
+
+def usb_kenmerk(pad):
+    """'10c4:ea70 Silicon Labs CP2105 ... usb-Silicon_Labs_CP2105_..._00A1B2C3-if00-port0' voor de setprofielen:
+    VID:PID, de USB-gegevens en de naam van de poort (bij een Icom staat daar het model in). '' als onbekend."""
+    try:
+        if WINDOWS:
+            vp = _VIDPID.get(pad, "")
+            return f"{vp} {naam(pad)}" if vp else ""
+        app = usb_poort(pad)
+        gegevens = usb_gegevens(app)
+        if gegevens:
+            return f"{gegevens} {naam(pad)}"
+        m = re.search(r"VID_([0-9A-F]{4})&PID_([0-9A-F]{4})", pad, re.I)
+        if m:
+            return f"{m.group(1)}:{m.group(2)} {naam(pad)}".lower()
+        # /sys gaf niets: VID:PID afleiden uit de chipnaam in de by-id-naam
+        n = naam(pad).lower()
+        for chip, vp in (("cp2105", "10c4:ea70"), ("cp2108", "10c4:ea71"), ("cp210", "10c4:ea60"),
+                         ("ft232r", "0403:6001"), ("ft231x", "0403:6015"), ("pl2303", "067b:2303")):
+            if chip in n:
+                return f"{vp} {naam(pad)}"
+        return ""
+    except Exception:
+        return ""
 
 
 def ptt_poort(groep):

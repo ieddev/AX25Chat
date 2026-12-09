@@ -534,19 +534,42 @@ Het zoeklog staat ook als bestand op de Pi of PC, in de map `logboek`: op de Pi 
 op Linux `~/.local/share/ax25chat/logboek/zoeklog.txt` en op Windows `%APPDATA%\AX25Chat\logboek\zoeklog.txt`.
 Er staan geen wachtwoorden in, wel de namen en serienummers van je USB-apparaten.
 
-### Setprofielen: gedeelde instellingen per set (in opbouw)
+### Setprofielen: gedeelde instellingen per set
 
-Op ied.nl komt een gedeelde lijst met **setprofielen**: per transceiver de instellingen die bij een echte gebruiker
+Op ied.nl staat een gedeelde lijst met **setprofielen**: per transceiver de instellingen die bij een echte gebruiker
 werkten (Hamlib-model, CAT-snelheid, handshake, PTT-methode en -poort, mode, modem en geluidskaart), met de
-menu-instellingen op de set als tips. Zo hoeft een nieuwe set geen nieuwe versie van AX25Chat meer te kosten.
+menu-instellingen op de set als tips. Zo hoeft een nieuwe set geen nieuwe versie van AX25Chat meer te kosten: de maker
+zet hem in de lijst en Zoek mijn set kent hem meteen. De lijst wordt beheerd in een eigen project,
+[ieddev/setprofielen](https://github.com/ieddev/setprofielen), dat Noodnet en WeSC ook gaan gebruiken.
 
-- **Nu (stap 1)**: alleen de server, een WordPress-plugin met een beheerpagina voor de maker van AX25Chat. Die staat in
-  een eigen repo, [ieddev/setprofielen](https://github.com/ieddev/setprofielen), omdat Noodnet en WeSC hem ook gaan
-  gebruiken. AX25Chat zelf verandert nog niet.
-- **Straks (stap 2)**: Zoek mijn set haalt de lijst op (als er internet is), bewaart hem op de Pi of PC en probeert de
-  profielen voor jouw set als eerste. Zonder internet werkt Zoek mijn set zoals nu.
-- **Daarna (stap 3)**: na een geslaagde test vraagt AX25Chat of je je werkende instellingen **anoniem** wilt delen.
-  Je ziet eerst precies wat er verstuurd wordt. Er gaat geen roepnaam, naam, e-mail of IP-adres mee.
+**Wat AX25Chat ermee doet (vanaf win-v0.32):**
+
+- **Bij Zoek mijn set** haalt AX25Chat eerst de nieuwste lijst op. Is er geen internet (de Pi op zijn eigen hotspot),
+  dan gaat hij na hooguit een paar seconden verder met de lijst die hij al had. AX25Chat heeft ook een lijst bij zich
+  (van de dag dat deze versie uitkwam), dus het werkt ook als hij nog nooit online is geweest.
+- **De profielen voor jouw set worden als eerste geprobeerd.** AX25Chat herkent de set aan de USB-chip (VID:PID) en de
+  naam van de poort: bij een Icom staat het model in de naam (*IC-9700*), bij een Yaesu met een CP2105 passen meerdere
+  sets en maakt het antwoord op `ID;` het daarna precies. In het zoeklog staat per poort *setprofielen eerst: …* en
+  achter de proef *(uit setprofiel)*.
+- **Het voorstel** krijgt de mode en het modem uit het profiel, en het blok **Instellingen op de set** met de
+  menu-instellingen (bijvoorbeeld *USB SEND: OFF*, *CI-V USB Port: Unlink from [REMOTE]*). Die tips zie je ook als
+  de set wel herkend wordt maar (nog) niet op CAT antwoordt.
+- Profielen die nog niet bevestigd zijn (pas door één station gemeld) krijgt AX25Chat niet. Profielen die pas in een
+  nieuwere Hamlib werken (de FTX-1 vanaf 4.7) krijgt hij alleen als zijn Hamlib nieuw genoeg is.
+- Er wordt **niets over jou of je set verstuurd**: AX25Chat vraagt alleen de lijst op. (Anoniem je werkende
+  instellingen delen komt later, en alleen als je dat zelf wilt.)
+
+**Instellen:** Radio → Zoek mijn set → **Setprofielen (gedeelde instellingen per set)**.
+
+| Knop of vinkje | Wat het doet |
+|---|---|
+| **Setprofielen gebruiken** + Opslaan | Aan (standaard): zoals hierboven. Uit: AX25Chat haalt niets op en Zoek mijn set gebruikt alleen wat in AX25Chat zelf staat |
+| **Lijst nu bijwerken** | De lijst nu ophalen (ook handig om te zien of ied.nl bereikbaar is) |
+| *Lijst: …* | Welke lijst er gebruikt wordt: *opgehaald van ied.nl* of *meegeleverd met deze versie*, met de datum en het aantal sets en profielen |
+
+De opgehaalde lijst staat in de gegevensmap als `setprofielen.json` (op de Pi `~/ax25chat`, op Linux
+`~/.local/share/ax25chat`, op Windows `%APPDATA%\AX25Chat`). Weggooien mag: dan gebruikt AX25Chat weer de meegeleverde
+lijst tot de volgende keer ophalen.
 
 ## Chatten
 
