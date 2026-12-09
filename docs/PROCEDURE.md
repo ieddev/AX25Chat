@@ -168,10 +168,11 @@ Haal je een frequentie weg die nu bij Station gekozen is, dan meldt Station dat 
 
 ### De webpagina gebruiken: menu, meldingen en laden
 
-- **Menu**: tik in de balk op **Radio** of **Status**. Er klapt een lijstje open met de onderdelen van die pagina
-  (Radio: Station, Mijn frequenties, APRS-baken, Tekstbaken, Kaart, Set met daaronder Zoek mijn set, Mijn sets,
-  Luistertest, Testuitzending en Handmatig instellen; Status: Diensten, Wifi-hotspot, Bijwerken, Log van Direwolf,
-  Raspberry Pi). Tik op een onderdeel en de pagina springt er meteen naartoe. Tik ergens anders of druk op Esc om
+- **Menu**: tik in de balk op **Radio**, **Set** of **Status**. Er klapt een lijstje open met de onderdelen van die
+  pagina (Radio: Station, Mijn frequenties, APRS-baken, Tekstbaken, Kaart; Set: In 5 stappen, Huidige set, Zoek mijn
+  set, Setprofielen, Mijn sets, Luistertest, Testuitzending, Handmatig instellen; Status: Diensten, Wifi-hotspot,
+  Bijwerken, Log van Direwolf, Raspberry Pi). Alles over de set zelf staat sinds win-v0.37 op een eigen tabblad
+  **Set**, zodat Radio sneller opent. Oude links (bijv. `/radio#zoek`) springen vanzelf naar Set. Tik op een onderdeel en de pagina springt er meteen naartoe. Tik ergens anders of druk op Esc om
   het lijstje te sluiten. Dit werkt op de PC en op de telefoon (op de telefoon is het lijstje schermbreed).
 - **Frequentie in de balk**: rechtsboven in de blauwe balk staat op elke pagina de frequentie, mode en snelheid
   waar AX25Chat nu op staat, bijv. **144,925 MHz · FM-D · 1200 baud** (op een smal telefoonscherm korter:
@@ -181,7 +182,7 @@ Haal je een frequentie weg die nu bij Station gekozen is, dan meldt Station dat 
   gekozen: met CAT zet AX25Chat de set daar ook op (het korte uitstapje van het baken naar 144,800 zie je niet).
   Zonder CAT is het de frequentie die je zelf op de set moet zetten; bij *Zelf instellen op de set* staat er
   *freq. op de set* met alleen de snelheid. De snelheid is die van Direwolf (Modem bij de set, of automatisch die
-  van de frequentie). Wil je zien wat de set echt doet (S-meter, vermogen), kijk dan bij Status of Radio → Set.
+  van de frequentie). Wil je zien wat de set echt doet (S-meter, vermogen), kijk dan bij Status of op het tabblad Set.
 - **Over…** (rechts in de balk) opent een venstertje met de naam en versie van AX25Chat, de makers, het
   e-mailadres voor vragen, de licentie (EUPL-1.2), de link naar GitHub en de onderdelen van anderen die AX25Chat
   gebruikt (Direwolf, Hamlib, Leaflet, de kaart van PDOK). Sluiten met *Sluiten* of Esc.
@@ -235,6 +236,20 @@ dan is dat bijna altijd RF in de kabel of de voeding.
 
 ## Sets
 
+### De set instellen in 5 stappen (tabblad Set)
+
+Bovenaan het tabblad **Set** staan de stappen. De stap waar je bent is blauw, de stappen die klaar zijn groen. Na
+elke stap springt de pagina naar de volgende, met een korte melding in dat blok (niet bovenaan het scherm):
+
+1. **Zoek mijn set**: AX25Chat zoekt de set via USB. De voorstellen verschijnen in het blok Zoek mijn set zelf.
+2. **Gebruiken en bewaren** bij het voorstel dat bij jouw set hoort. De pagina springt naar de luistertest.
+3. **Luistertest** (als je wilt): komt er geluid van de set binnen? Is het goed, dan springt de pagina door naar de
+   testuitzending. Is het niet goed, dan blijf je bij de luistertest met het advies.
+4. **Testuitzending**: AX25Chat zendt een kort testbericht. Lukt dat, dan springt de pagina naar stap 5.
+5. **Werkte het?** Ging de set op zenden en klonk het packet-geluid op een tweede ontvanger schoon? Dan is de set
+   klaar. Onder *Werkte het niet?* staan de tips (PTT, zendniveau, luistertest). Staat *Werkende instellingen
+   delen* aan (Setprofielen), dan kun je hier ook je antwoord anoniem delen.
+
 | Set | Wat Zoek mijn set vindt | Let op |
 |---|---|---|
 | IC-9700 | CAT op poort A, geluid van de set | *MENU > SET > Connectors > USB SEND* op **OFF** (PTT gaat via CAT) |
@@ -249,7 +264,7 @@ dan is dat bijna altijd RF in de kabel of de voeding.
 ### Ontvangstniveau afstellen (luistertest)
 
 Zenden gaat goed maar je ontvangt niets? Dan staat het ontvangstniveau vaak verkeerd. Open de ruisonderdrukking
-(squelch) van de set, zodat je ruis hoort, en tik op Radio → **Luistertest** → *Luister 5 seconden*. AX25Chat geeft
+(squelch) van de set, zodat je ruis hoort, en tik op Set → **Luistertest** → *Luister 5 seconden*. AX25Chat geeft
 een van deze uitslagen:
 
 | Uitslag | Piek | Wat doen |
@@ -277,7 +292,7 @@ Doe de luistertest opnieuw na elke aanpassing.
 
 **Pi en Linux-PC: het ontvangstniveau (Capture)**
 
-- Makkelijkst: de schuif **Ontvangstniveau** op Radio → *Geluidsniveau en testuitzending*, daarna *Alleen opslaan*.
+- Makkelijkst: de schuif **Ontvangstniveau** op Set → *Geluidsniveau en testuitzending*, daarna *Alleen opslaan*.
   AX25Chat bewaart die waarde en zet hem terug bij elke start van Direwolf. Gebruik je deze schuif, dan wint hij
   het van alsamixer.
 - Zelf in `alsamixer` (in een terminal of via ssh):
@@ -304,7 +319,7 @@ Getest door PD3PAM (26-11-2026, HF packet 300 baud).
 | MENU > SET > Connectors > CI-V > **CI-V USB Port** | **Unlink from [REMOTE]** | Anders vindt Zoek mijn set de CAT niet |
 | RF POWER | bijv. **45 W** | Packet belast de eindtrap minder dan FT8, maar ga niet voluit |
 
-**Afstellen op de ALC-meter**: zend een testuitzending (tabblad Radio) en kijk naar de ALC. Die mag net een
+**Afstellen op de ALC-meter**: zend een testuitzending (tabblad Set) en kijk naar de ALC. Die mag net een
 beetje uitslaan, niet tot het einde: dan wordt je signaal vervormd. Te weinig, ook met USB MOD Level hoog?
 Zet dan op de Pi het afspeelvolume van de geluidskaart hoger: `alsamixer`, F6, kies *USB Audio CODEC*.
 
@@ -461,12 +476,12 @@ De exacte menunamen kunnen per firmware iets verschillen; zoek dan naar de woord
 - **Main en Sub.** AX25Chat stelt de hoofdontvanger (VFO A / MAIN) in. Gebruik die voor packet.
 - **Eigen APRS van de set.** De FTX-1 heeft zelf een APRS-modem en GPS. Zet het eigen APRS-baken van de set uit als
   AX25Chat het baken doet, anders zend je twee bakens.
-- **Wordt hij niet gevonden?** Stuur het zoeklog (Radio → Zoek mijn set → Zoeklog → Mailen). Daarin staat hoe de
+- **Wordt hij niet gevonden?** Stuur het zoeklog (Set → Zoek mijn set → Zoeklog → Mailen). Daarin staat hoe de
   USB-poorten heten en wat de set op elke proef antwoordde.
 
 ### Geen verbinding met de set via CAT (rigctld)
 
-Zie je op Radio → Set *Geen verbinding met de set via CAT: geen verbinding met rigctld*, klap dan het regeltje
+Zie je op tabblad Set *Geen verbinding met de set via CAT: geen verbinding met rigctld*, klap dan het regeltje
 **rigctld: ...** eronder open. Daar staat hoe rigctld (het programmaatje dat de CAT-poort bedient) ervoor staat en
 wat hij als laatste in zijn logboek schreef:
 
@@ -494,7 +509,7 @@ AX25Chat kijkt daar vanaf win-v0.25 zelf naar:
   en zegt hij welk programma het waarschijnlijk is, bijvoorbeeld: *COM5 is bezet door Ham Radio Deluxe (HRD). Sluit
   dat programma (kijk ook rechtsonder bij de klok) en probeer het opnieuw.* In het zoeklog staat *overgeslagen:
   poort bezet*.
-- **Tijdens gebruik**: antwoordt de set niet via CAT (tabblad Radio → Set), dan kijkt AX25Chat of de poort bezet is
+- **Tijdens gebruik**: antwoordt de set niet via CAT (tabblad Set), dan kijkt AX25Chat of de poort bezet is
   en noemt hij het programma. Na het sluiten van dat programma probeert AX25Chat het vanzelf opnieuw (rigctld start
   elke 5 seconden opnieuw); je hoeft niets te doen.
 
@@ -535,7 +550,7 @@ Elke keer dat je op **Zoek mijn set** tikt, schrijft AX25Chat een zoeklog. Daari
 - elke poging: model, snelheid, hoe lang het duurde en wat Hamlib antwoordde (bijv. *Communication timed out*);
 - wat er uiteindelijk gevonden en voorgesteld is.
 
-Je vindt het op het tabblad **Radio → Zoek mijn set**, onder de knop, bij *Zoeklog van de laatste keer zoeken*. Is er
+Je vindt het op het tabblad **Set → Zoek mijn set**, onder de knop, bij *Zoeklog van de laatste keer zoeken*. Is er
 geen set met CAT gevonden, dan staat het daar meteen open. Er zijn drie knoppen:
 
 - **Kopiëren**: zet het hele log op het klembord; plak het in een mail of bericht.
@@ -579,7 +594,7 @@ zet hem in de lijst en Zoek mijn set kent hem meteen. De lijst wordt beheerd in 
   gegevensmap) en het zegt niets over wie je bent. Weggooien mag: dan maakt AX25Chat een nieuw nummer. Je eigen
   instellingen delen kan ook, maar alleen als je dat zelf aanzet (zie hieronder).
 
-**Instellen:** Radio → Zoek mijn set → **Setprofielen (gedeelde instellingen per set)**.
+**Instellen:** Set → Zoek mijn set → **Setprofielen (gedeelde instellingen per set)**.
 
 | Knop of vinkje | Wat het doet |
 |---|---|
@@ -595,7 +610,7 @@ instellingen werken. Na twee meldingen van verschillende stations (of na goedkeu
 lijst, en dan stelt Zoek mijn set die set bij iedereen meteen goed in. Een **nieuwe set** (die AX25Chat nog niet kent en
 die je met *Handmatig instellen* aan de praat kreeg) komt zo ook in de lijst: de maker krijgt er een mailtje van.
 
-1. Zet op Radio → Zoek mijn set → Setprofielen het vinkje **Werkende instellingen delen** aan en tik op **Opslaan**.
+1. Zet op Set → Zoek mijn set → Setprofielen het vinkje **Werkende instellingen delen** aan en tik op **Opslaan**.
    Zonder dit vinkje verstuurt AX25Chat nooit iets.
 2. Doe bij **Geluidsniveau en testuitzending** een testuitzending.
 3. Onder de uitslag staat **Werkte het?** Open *Wat er verstuurd wordt* om precies te zien wat er meegaat.
@@ -869,7 +884,7 @@ het ook op **HF 30 m** (10,1476 MHz, 300 baud), zie [APRS-baken op HF](#aprs-bak
   eigen frequentie de lucht in. **Terugzetten** (vanaf win-v0.26): vlak na het zenden kan de PTT nog even aan
   staan (zeker bij zenden via CAT, zoals bij de FT-991A), en dan weigert de set een nieuwe frequentie. AX25Chat
   probeert het daarom tot ongeveer 20 seconden lang opnieuw, en kijkt daarna of de set echt terug is. Lukt het niet,
-  dan staat dat bij **Radio → Set → Laatste acties** (*Na het baken lukte terugzetten ... niet*), en zet de bewaker
+  dan staat dat bij **Set → Laatste acties** (*Na het baken lukte terugzetten ... niet*), en zet de bewaker
   hem binnen een minuut alsnog terug. Dit kan alleen:
   - met **CAT** (de Pi moet de set kunnen bedienen). Zie hieronder voor sets zonder CAT;
   - met een set die op **2 m** kan (de IC-7300 niet: kies dan bij *Waar zenden* **HF 30 m**);
@@ -1306,7 +1321,7 @@ niets met de klok: die heeft een eigen klokbatterij en internettijd.
 
 ## Wisselen van set
 
-Sluit de andere set aan en kies op het tabblad Radio bij **Mijn sets** het profiel en *Gebruiken*.
+Sluit de andere set aan en kies op het tabblad Set bij **Mijn sets** het profiel en *Gebruiken*.
 Een nieuwe set? Doe **Zoek mijn set** opnieuw.
 
 ## Bijwerken
@@ -1367,7 +1382,7 @@ Lukt het eigen venster niet (pywebview ontbreekt), dan opent AX25Chat in je brow
 Klik je nog een keer op het pictogram terwijl AX25Chat al draait, dan krijg je een tweede venster naar hetzelfde
 programma.
 
-Stel daarna alles in zoals op de Pi: tabblad **Radio**, roepnaam bij *Station*, dan **Zoek mijn set**.
+Stel daarna alles in zoals op de Pi: tabblad **Radio**, roepnaam bij *Station*, dan tabblad **Set**, **Zoek mijn set**.
 
 Zonder eigen venster, alleen in de browser: `python3 ~/AX25Chat/pc/ax25chat_pc.py`. Sluit dan af met Ctrl+C.
 
@@ -1474,7 +1489,7 @@ Wat anders is dan op de Pi en op Linux:
   8000 en 8001 voor AX25Chat zelf. Je mag *Annuleren* kiezen: AX25Chat praat met Direwolf op dezelfde PC, en
   dat houdt de firewall niet tegen. Alleen als een ander programma op een andere computer Direwolf wil gebruiken,
   kies je *Toegang toestaan* (alleen privénetwerken). rigctld luistert alleen op de PC zelf en vraagt niets.
-- De Radio-pagina zoekt bij de eerste keer openen de USB-apparaten op via Windows. Dat kan een paar seconden
+- Het tabblad Set zoekt bij de eerste keer openen de USB-apparaten op via Windows. Dat kan een paar seconden
   duren; daarna onthoudt AX25Chat het een halve minuut. **Zoek mijn set** kijkt altijd opnieuw.
 - In het Startmenu staat ook **AX25Chat (in de browser)**: dat opent AX25Chat zonder eigen venster in je gewone
   browser (`AX25Chat.exe --browser`). Handig als het eigen venster niet wil.

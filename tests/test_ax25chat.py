@@ -575,31 +575,52 @@ class TestRadio(unittest.TestCase):
 
     def test_html_radio(self):
         tekst = radio.html_radio("<input type=hidden name=csrf value=x>")
-        for woord in ("Zoek mijn set", "Mijn sets", "Luistertest", "144,800 MHz · 1200 baud · APRS", "144,850 MHz", "Handmatig instellen"):
+        for woord in ("144,800 MHz · 1200 baud · APRS", "144,850 MHz", "Mijn frequenties"):
+            self.assertIn(woord, tekst)
+        self.assertNotIn("Zoek mijn set", tekst)          # de set staat op het tabblad Set
+        tekst = radio.html_setpagina("<input type=hidden name=csrf value=x>")
+        for woord in ("Zoek mijn set", "Mijn sets", "Luistertest", "Handmatig instellen", "Set instellen in 5 stappen"):
             self.assertIn(woord, tekst)
 
 
 class TestWebpagina(unittest.TestCase):
     def test_menu_en_segmenten(self):
         import ax25chat_web as web
-        tekst = radio.html_radio("<input type=hidden name=csrf value=x>")
+        import re
+        v = "<input type=hidden name=csrf value=x>"
+        tekst = radio.html_radio(v)
         for i, _, _ in web.MENU["radio"]:
             if i not in ("baken", "tekstbaken", "kaarten"):   # die voegt de webserver zelf toe
-                self.assertIn(f'id="{i}"', tekst.replace("id='set'", 'id="set"'))
-        self.assertIn("data-deel='gehoord'", tekst)
-        self.assertIn('<option value="115200" >115200 baud</option>', tekst)     # CAT-snelheid bij Handmatig instellen
+                self.assertIn(f'id="{i}"', tekst)
+        setp = radio.html_setpagina(v).replace("id='set'", 'id="set"')
+        for i, _, _ in web.MENU["set"]:
+            self.assertIn(f'id="{i}"', setp)
+        self.assertIn("data-deel='gehoord'", setp)
+        self.assertIn('<option value="115200" >115200 baud</option>', setp)     # CAT-snelheid bij Handmatig instellen
         nav = web.html_nav("radio")
         self.assertIn('href="/radio#baken"', nav)
+        self.assertIn('href="/set#zoek"', nav)
         self.assertIn('href="/status#bijwerken"', nav)
         self.assertNotIn('"lijst"', nav)            # de chatpagina gebruikt .lijst voor de berichten
+        self.assertIn("zoek", web.NAAR_SET)          # oude links /radio#zoek gaan naar /set#zoek
         # Elke plek waar een formulier zijn melding heen stuurt (bij=...), moet een segment zijn; anders staat de
         # melding bovenaan de pagina (zo stond 'Setprofielen staan aan' helemaal boven in beeld)
         bron = open(web.__file__, encoding="utf-8").read()
-        import re
         for bij in set(re.findall(r'_terug\([^\n]*?,\s*"([a-z_]+)"\)\s*$', bron, re.M)):
             if bij not in ("telefoon", "hotspot", "pi"):         # alleen op de PC of alleen op de Pi
                 self.assertIn(bij, web.SEGMENTEN)
-        self.assertIn('id="setprofielen"', tekst)
+
+    def test_stappen_en_werkte_het(self):
+        v = "<input type=hidden name=csrf value=x>"
+        setp = radio.html_setpagina(v, stap="test")
+        self.assertIn('class="stap nu"><b>4</b>', setp)
+        self.assertIn('class="stap klaar"><b>1</b>', setp)
+        uitslag = radio.html_test(v, dict(radio.STANDAARD, ptt_methode="VOX"), "ok" + radio.DELEN_PLEK)
+        self.assertIn('id="werkte"', uitslag)
+        self.assertIn("Werkte het niet?", uitslag)
+        voorstel = radio.html_setpagina(v, voorstellen="<div class='voorstel'>X</div>")
+        self.assertLess(voorstel.index('id="zoek"'), voorstel.index("class='voorstel'"))     # voorstellen in het blok
+        self.assertLess(voorstel.index("class='voorstel'"), voorstel.index('id="setprofielen"'))
 
     def test_thema(self):
         import ax25chat_web as web
