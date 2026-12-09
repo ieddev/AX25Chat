@@ -574,6 +574,9 @@ def voorstellen(groepen, gevonden, meld=()):
             v["_uitleg"] += (f" De geluidskaart ({g['kaart']}) is erbij gekozen omdat het de enige USB-geluidskaart is; "
                              f"Windows vertelde niet aan welk USB-hubje de poorten hangen. Klopt het niet, kies hem bij Handmatig.")
         uit.append(v)
+    # Beste eerst: met CAT gevonden, dan DigiRig, dan een herkende set zonder CAT, dan een losse geluidskaart (VOX)
+    rang = {"CAT": 0, "RTS": 2, "DTR": 2, "VOX": 3}
+    uit.sort(key=lambda v: 1 if v.get("set_naam") == "DigiRig" else rang.get(v.get("ptt_methode"), 3))
     return uit
 
 
@@ -697,7 +700,8 @@ def zoeklog_tekst(groepen, proeven, gevonden, meld, vs, versie="", seconden=0.0)
         for p, soort in g["poorten"]:
             kand = rig.kandidaten(usb.naam(p), soort)
             regels.append(f"  {soort:8} {usb.korte_naam(p)}")
-            regels.append(f"           CAT proberen: " + (", ".join(rig.MODEL_NAAM.get(m, str(m)) for m in kand) or "nee"))
+            regels.append(f"           CAT proberen: " + (", ".join(rig.MODEL_NAAM.get(m, str(m)) for m in kand) or "nee")
+                          + (f" (geen radio: {usb.geen_radio(p)})" if soort == "overig" else ""))
             if kand:
                 try:
                     sp = setprofielen.rondes(usb.usb_kenmerk(p), rig.hamlib_versie())

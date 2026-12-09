@@ -37,6 +37,12 @@ WINDOWS = sys.platform == "win32" or bool(WIN_JSON)
 
 USB_APPARAAT = re.compile(r"^\d+-\d+(\.\d+)*$")          # 1-1.3 (een apparaat; 1-1.3:1.0 is een interface)
 CMEDIA = ("c-media", "cm108", "cm119", "usb audio device", "usb pnp sound")
+# USB-chips (VID) die nooit een radio zijn: microcontrollerbordjes (LoRa/Meshtastic, Arduino ...). Zoek mijn set
+# probeert daar geen CAT op; elke mislukte proef kost tot 4 s en het zoeken stopt na 90 s.
+GEEN_RADIO = {"303a": "Espressif (ESP32, bijv. een LoRa- of Meshtastic-bordje)", "2e8a": "Raspberry Pi Pico",
+              "2341": "Arduino", "239a": "Adafruit", "1915": "Nordic nRF", "2886": "Seeed (bijv. XIAO)"}
+# Geluidskaarten die geen radio zijn: de microfoon van een webcam
+WEBCAM = re.compile(r"webcam|camera|\bcam\b|lifecam|brio|\bc(170|270|310|505|920|922|930)\b", re.I)
 
 
 def geluidskaarten(vers=False):
@@ -127,9 +133,17 @@ def usb_poort(pad):
     return _usb_apparaat(os.path.join(SYS, "class", "tty", tty, "device"))
 
 
+def geen_radio(pad):
+    """Beschrijving als de poort bij een chip hoort die nooit een radio is (GEEN_RADIO), anders ''."""
+    vid = (usb_kenmerk(pad)[:4] or "").lower()
+    return GEEN_RADIO.get(vid, "")
+
+
 def soort_poort(pad, kaartbeschrijving=""):
-    """Wat voor poort is dit? 'icom', 'yaesu', 'ptt' (SCU-17 poort B), 'digirig' of 'serieel'."""
+    """Wat voor poort is dit? 'icom', 'yaesu', 'ptt' (SCU-17 poort B), 'digirig', 'overig' (geen radio) of 'serieel'."""
     n = naam(pad).lower()
+    if geen_radio(pad):
+        return "overig"
     if re.search(r"ic-?\d{3,4}|id-?\d{3,4}", n):
         return "icom"
     if "cp2105" in n:
@@ -157,6 +171,7 @@ def inventaris():
         kaarten = [k for k in kaarten if k[3]]                # alleen USB (niet de HDMI-/koptelefoonuitgang)
         poorten = [(p, usb_poort(p)) for p in seriele_poorten()]
         hub = hub_van
+    kaarten = [k for k in kaarten if not WEBCAM.search(f"{k[1]} {k[2]}")]      # webcam-microfoon is geen set
     groepen, gebruikt = [], set()
     for nr, kid, tekst, app in kaarten:
         h = hub(app)
@@ -176,10 +191,12 @@ def inventaris():
     for g in groepen:
         soorten = [s for _, s in g["poorten"]]
         g["soort"] = next((s for s in ("icom", "yaesu", "digirig") if s in soorten),
-                          "geluid" if not soorten else "serieel")
+                          "geluid" if not soorten else "overig" if set(soorten) == {"overig"} and not g["kaart"]
+                          else "serieel")
         g["naam"] = next((setnaam(p) for p, _ in g["poorten"] if setnaam(p)), "") or {
             "yaesu": "Yaesu met SCU-17 (of FT-991)", "digirig": "DigiRig (set zonder CAT)",
-            "geluid": "USB-geluidskaart (PTT via VOX)", "icom": "Icom", "serieel": "USB-serieel apparaat"}[g["soort"]]
+            "geluid": "USB-geluidskaart (PTT via VOX)", "icom": "Icom", "serieel": "USB-serieel apparaat",
+            "overig": "Ander USB-apparaat (geen radio)"}[g["soort"]]
     return groepen
 
 
@@ -501,7 +518,7 @@ def ptt_poort(groep):
 
 def cat_poorten(groep):
     """Poorten om CAT op te proberen (nooit de DigiRig of de PTT-poort van een SCU-17)."""
-    return [(p, s) for p, s in groep["poorten"] if s not in ("digirig", "ptt")]
+    return [(p, s) for p, s in groep["poorten"] if s not in ("digirig", "ptt", "overig")]
 
 
 if __name__ == "__main__":

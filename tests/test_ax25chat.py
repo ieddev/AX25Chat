@@ -16,6 +16,7 @@ import tempfile
 import subprocess
 import time
 import unittest
+from unittest import mock
 
 HIER = os.path.dirname(os.path.abspath(__file__))
 TMP = tempfile.mkdtemp(prefix="ax25chat-test-")
@@ -689,3 +690,28 @@ class TestRigctldOpstart(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class TestZoekSneller(unittest.TestCase):
+    def test_handshake_alleen_op_herkende_yaesu(self):
+        # Op een onbekend serieel apparaat geen tweede ronde zonder handshake: die kostte bij Gert 16 s extra.
+        geprobeerd = []
+
+        def nep(model, pad, baud, handshake=""):
+            geprobeerd.append((model, baud, handshake))
+            return None, "geen antwoord binnen 4 s", model
+        with mock.patch.object(rig, "probeer_model", nep), mock.patch.object(rig, "_bezet", lambda p: None), \
+                mock.patch.object(rig, "_setprofielen", lambda: (None, None)), \
+                mock.patch.object(rig, "kandidaten", lambda n, s="": [1035, 3081]):
+            rig.zoek([("/dev/x", "serieel")], max_seconden=999)
+            self.assertFalse([x for x in geprobeerd if x[2]])
+            geprobeerd.clear()
+            rig.zoek([("/dev/x", "yaesu")], max_seconden=999)
+            self.assertTrue([x for x in geprobeerd if x[2] == "geen"])
+
+    def test_voorstellen_beste_eerst(self):
+        groepen = [{"kaart": "Webcam", "poorten": [], "soort": "geluid", "naam": "USB-geluidskaart"},
+                   {"kaart": "Device", "poorten": [("/dev/dr", "digirig")], "soort": "digirig", "naam": "DigiRig"}]
+        with mock.patch.object(radio.usb, "ptt_poort", lambda g: "/dev/dr"):
+            v = radio.voorstellen(groepen, [])
+        self.assertEqual([x["set_naam"] for x in v], ["DigiRig", "USB-geluidskaart"])

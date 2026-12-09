@@ -54,6 +54,7 @@ en een tweede ontvanger op dezelfde frequentie.
 | B26 | Delen na testuitzending | Vinkje *Werkende instellingen delen* aan, Opslaan; testuitzending; *Wat er verstuurd wordt* openen; *Ja, het werkt: delen* | In het voorbeeld geen roepnaam of serienummer; groene melding *Dank je…*; in wp-admin Setprofielen een melding (of nieuw profiel + mailtje); daarna *Al gedeeld op …* | ☐ |
 | B27 | Tabblad Set en stappen (win-v0.37) | Tabblad Set openen; Radio openen; `/radio#zoek` in de adresbalk | Set toont *Set instellen in 5 stappen*; Radio heeft geen Zoek mijn set meer en opent sneller; `/radio#zoek` springt naar Set → Zoek mijn set | ☐ |
 | B28 | Door de stappen | Zoek mijn set → Gebruiken en bewaren → Luistertest → Opslaan + testuitzending | Voorstellen in het blok Zoek mijn set; na Gebruiken springt de pagina naar Luistertest met melding *Stap 3*; luistertest goed → Testuitzending met *Stap 4*; na de testuitzending blok **5 Werkte het?** in beeld | ☐ |
+| B29 | Geen proeven op een ESP32/webcam (win-v0.38) | DigiRig + webcam + ESP32-bordje (LoRa) aangesloten; Zoek mijn set | Klaar binnen enkele seconden; zoeklog bij het ESP32-bordje *CAT proberen: nee (geen radio: Espressif …)*; alleen het voorstel DigiRig, geen webcam-voorstel | ☐ |
 
 ## C. Frequentie en CAT
 
