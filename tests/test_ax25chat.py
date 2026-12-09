@@ -592,6 +592,14 @@ class TestWebpagina(unittest.TestCase):
         self.assertIn('href="/radio#baken"', nav)
         self.assertIn('href="/status#bijwerken"', nav)
         self.assertNotIn('"lijst"', nav)            # de chatpagina gebruikt .lijst voor de berichten
+        # Elke plek waar een formulier zijn melding heen stuurt (bij=...), moet een segment zijn; anders staat de
+        # melding bovenaan de pagina (zo stond 'Setprofielen staan aan' helemaal boven in beeld)
+        bron = open(web.__file__, encoding="utf-8").read()
+        import re
+        for bij in set(re.findall(r'_terug\([^\n]*?,\s*"([a-z_]+)"\)\s*$', bron, re.M)):
+            if bij not in ("telefoon", "hotspot", "pi"):         # alleen op de PC of alleen op de Pi
+                self.assertIn(bij, web.SEGMENTEN)
+        self.assertIn('id="setprofielen"', tekst)
 
     def test_thema(self):
         import ax25chat_web as web

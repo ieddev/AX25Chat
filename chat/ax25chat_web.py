@@ -144,7 +144,9 @@ MENU = {"radio": [("station", "Station", 0), ("frequenties", "Mijn frequenties",
 if not systeem.IS_PI:                      # PC: geen hotspot, geen Pi uitzetten; bijwerken gaat anders; wel Telefoon
     MENU["status"] = [x for x in MENU["status"] if x[0] not in ("hotspot", "pi")]
     MENU["status"].insert(1, ("telefoon", "Telefoon en app", 0))
-SEGMENTEN = {i for lijst in MENU.values() for i, _, _ in lijst}
+# Segmenten waar een melding bij kan staan: alles uit de menu's, plus onderdelen die niet in een menu staan
+# (Setprofielen is een uitklapblok onder Zoek mijn set)
+SEGMENTEN = {i for lijst in MENU.values() for i, _, _ in lijst} | {"setprofielen"}
 
 # Voor elke pagina: menu's open/dicht, melding naar het segment waar je op Opslaan tikte, trage delen later laden
 PAGINA_JS = """(function () {
