@@ -160,7 +160,6 @@ Is Hamlib geïnstalleerd (`rigctld`), dan wordt ook het zetten van de mode op ee
 | `installatie/linux/` | Installeert en werkt bij op een Linux-PC (Debian/Ubuntu), met snelkoppeling in het menu |
 | `docs/` | Procedure en testplan, ook samen met deze README als PDF (`AX25Chat-handleiding.pdf`); handleidingen voor de PC (`AX25Chat-Linux.pdf`, `AX25Chat-Windows.pdf`) |
 | `tests/` | Tests zonder hardware (nagebootste USB-sets) |
-| `server/` | Setprofielen-server: WordPress-plugin met werkende instellingen per set voor Zoek mijn set (zie `server/LEESMIJ.md`) |
 
 ## Licentie en openheid
 
