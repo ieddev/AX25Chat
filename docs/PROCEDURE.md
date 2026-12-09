@@ -540,8 +540,9 @@ Op ied.nl komt een gedeelde lijst met **setprofielen**: per transceiver de inste
 werkten (Hamlib-model, CAT-snelheid, handshake, PTT-methode en -poort, mode, modem en geluidskaart), met de
 menu-instellingen op de set als tips. Zo hoeft een nieuwe set geen nieuwe versie van AX25Chat meer te kosten.
 
-- **Nu (stap 1)**: alleen de server, een WordPress-plugin met een beheerpagina voor de maker van AX25Chat. Uitleg over
-  installeren en beheren staat in [`server/LEESMIJ.md`](../server/LEESMIJ.md). AX25Chat zelf verandert nog niet.
+- **Nu (stap 1)**: alleen de server, een WordPress-plugin met een beheerpagina voor de maker van AX25Chat. Die staat in
+  een eigen repo, [ieddev/setprofielen](https://github.com/ieddev/setprofielen), omdat Noodnet en WeSC hem ook gaan
+  gebruiken. AX25Chat zelf verandert nog niet.
 - **Straks (stap 2)**: Zoek mijn set haalt de lijst op (als er internet is), bewaart hem op de Pi of PC en probeert de
   profielen voor jouw set als eerste. Zonder internet werkt Zoek mijn set zoals nu.
 - **Daarna (stap 3)**: na een geslaagde test vraagt AX25Chat of je je werkende instellingen **anoniem** wilt delen.
