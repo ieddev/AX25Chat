@@ -608,7 +608,7 @@ class TestWebpagina(unittest.TestCase):
         # melding bovenaan de pagina (zo stond 'Setprofielen staan aan' helemaal boven in beeld)
         bron = open(web.__file__, encoding="utf-8").read()
         for bij in set(re.findall(r'_terug\([^\n]*?,\s*"([a-z_]+)"\)\s*$', bron, re.M)):
-            if bij not in ("telefoon", "hotspot", "pi"):         # alleen op de PC of alleen op de Pi
+            if bij not in ("telefoon", "wakker", "hotspot", "pi"):   # alleen op de PC of alleen op de Pi
                 self.assertIn(bij, web.SEGMENTEN)
 
     def test_stappen_en_werkte_het(self):
