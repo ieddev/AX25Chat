@@ -1277,9 +1277,9 @@ versie van AX25Chat en een willekeurig nummer mee, zodat de maker kan tellen hoe
 over jou of je set.</p>
 <p class="mono">Lijst: {e(setprofielen.omschrijving())}</p>{f"<p class='uitleg'>{e(laatste)}</p>" if laatste else ""}
 <label><input type="checkbox" name="aan" value="1"{" checked" if aan else ""}> Setprofielen gebruiken</label>
-<label><input type="checkbox" name="delen" value="1"{" checked" if setprofielen.delen() else ""}> Werkende instellingen delen
-<small>na een testuitzending vraagt AX25Chat "Werkte het?" en laat zien wat er meegaat; pas na jouw klik gaat het anoniem
-naar ied.nl</small></label>
+<label><input type="checkbox" name="delen" value="1"{" checked" if setprofielen.delen() else ""}> Vragen of ik werkende instellingen wil delen
+<small>staat standaard aan. AX25Chat vraagt op Set (<i>Werkt je set?</i>) en op Chat of je wilt delen en laat zien wat er
+meegaat. Pas na jouw klik gaat het anoniem naar ied.nl; vanzelf gaat er nooit iets. Uit: AX25Chat vraagt het niet meer.</small></label>
 <div class="balk"><button type="submit" name="actie" value="opslaan" class="licht">Opslaan</button>
 <button type="submit" name="actie" value="bijwerken" class="licht"{"" if aan else " disabled"}>Lijst nu bijwerken</button></div>
 </section></form></details>"""
@@ -1291,7 +1291,8 @@ def verwerk_setprofielen(f):
         return setprofielen.bijwerken(timeout=10)
     setprofielen.zet_aan(f.get("aan") == "1", f.get("delen") == "1")
     return True, ("Setprofielen staan " + ("aan." if setprofielen.aan() else "uit. Zoek mijn set gebruikt alleen wat AX25Chat zelf kent.")
-                  + (" Delen staat aan: na een testuitzending kun je je instellingen delen." if setprofielen.delen() else ""))
+                  + (" AX25Chat vraagt of je werkende instellingen wilt delen (alleen na jouw klik)." if setprofielen.delen()
+                     else " AX25Chat vraagt niet meer om te delen."))
 
 
 DELEN_PLEK = "<!--setprofielen-delen-->"
@@ -1328,15 +1329,15 @@ def html_werkte(verborgen, r):
             f'{html_delen(verborgen, r)}<details><summary>Werkte het niet?</summary><ul class="uitleg">{tips}</ul></details></div>')
 
 
-def html_delen(verborgen, r):
+def html_delen(verborgen, r, plek="test"):
     """Binnen 'Werkte het?': de instellingen anoniem delen (alleen als delen aan staat)."""
     m, reden = melding_nu(r)
     if not m:
         return ""
     if not setprofielen.delen():
         return ("<p class='uitleg'>Werkte het? Dan kun je andere gebruikers met dezelfde set helpen door deze instellingen "
-                "anoniem te delen. Zet daarvoor <a href='#setprofielen'>Werkende instellingen delen</a> aan onder "
-                "Zoek mijn set → Setprofielen (staat standaard uit) en doe de testuitzending opnieuw.</p>")
+                "anoniem te delen. Je hebt dat vragen uitgezet (Zoek mijn set → <a href='#setprofielen'>Setprofielen</a>); "
+                "zet het vinkje weer aan als je wilt delen.</p>")
     eerder = setprofielen.gedeeld(m)
     al = (f"<p class='uitleg'>Al gedeeld op {time.strftime('%d-%m-%Y', time.localtime(eerder.get('tijd') or 0))} "
           f"als '{e(eerder.get('uitkomst', ''))}'. Nog eens delen vervangt die melding.</p>") if eerder else ""
@@ -1346,11 +1347,60 @@ def html_delen(verborgen, r):
         welke = f"<div style='margin-bottom:8px'>{welke}</div>"
         toon += "\n(set_naam: de set die je hierboven kiest of intypt)"
     return f"""<form method="post" action="/setprofiel_delen" style="margin:10px 0 0">{verborgen}{welke}
-<p class="uitleg">Deel je antwoord anoniem met de setprofielen op ied.nl, zodat Zoek mijn set deze set bij anderen meteen goed instelt. Er gaat precies dit mee (geen
-roepnaam, geen computernaam, geen serienummer):</p>{al}
+<input type="hidden" name="plek" value="{e(plek)}">
+<p class="uitleg">Deel je antwoord met de setprofielen op ied.nl, zodat Zoek mijn set deze set bij anderen meteen goed
+instelt. <b>Anoniem:</b> geen roepnaam, geen computernaam, geen serienummer. Er gaat alleen mee wat je onder <i>Wat er
+verstuurd wordt</i> ziet, en pas als je op een knop tikt.</p>{al}
 <details><summary>Wat er verstuurd wordt</summary><pre class="mono">{e(toon)}</pre></details>
-<div class="balk"><button type="submit" name="uitkomst" value="werkt">Ja, het werkt: delen</button>
-<button type="submit" name="uitkomst" value="mislukt" class="licht">Nee, het werkt niet: delen</button></div></form>"""
+<div class="balk"><button type="submit" name="uitkomst" value="werkt">Ja, het werkt: anoniem delen</button>
+<button type="submit" name="uitkomst" value="mislukt" class="licht">Nee, het werkt niet: anoniem delen</button></div></form>"""
+
+
+DEELVRAAG_NA = 10 * 60          # de strook op Chat pas als de set al zo lang (seconden) zo ingesteld is
+GEDEELD_TONEN = 10 * 60         # na het delen blijft het blok op Set nog zo lang staan (met 'Al gedeeld op …')
+
+
+def _deelbaar(r):
+    """De melding als AX25Chat nu om delen mag vragen (delen aan, set deelbaar), anders None. Geeft (m, eerder)."""
+    if not setprofielen.delen():
+        return None, None
+    try:
+        m, _ = melding_nu(r)
+    except Exception:
+        return None, None
+    return (m, setprofielen.gedeeld(m)) if m else (None, None)
+
+
+def html_deelvraag(verborgen, r):
+    """Blok bovenaan Set: 'Werkt je set? Deel het anoniem'. Ook zonder testuitzending (de meeste gebruikers zoeken de
+    set, zien dat chatten werkt en doen nooit een testuitzending). Weg als het gedeeld is (na een poosje)."""
+    m, eerder = _deelbaar(r)
+    if not m or eerder and time.time() - (eerder.get("tijd") or 0) > GEDEELD_TONEN:
+        return ""
+    return (f"<section id='deelvraag' class='werkte'><h2>Werkt je set? Help anderen: deel het anoniem</h2>"
+            f"<p class='uitleg'>Lukt chatten, of ging de testuitzending goed? Deel dan deze instellingen. Wie dezelfde "
+            f"set heeft, krijgt ze bij Zoek mijn set meteen goed. Werkt het niet, dan helpt <i>Nee</i> ook.</p>"
+            f"{html_delen(verborgen, r, plek='deelvraag')}"
+            f"<p class='uitleg' style='margin-bottom:0'><small>Liever niet? Zet onder <a href='#setprofielen'>Setprofielen"
+            f"</a> het vinkje <i>Vragen of ik werkende instellingen wil delen</i> uit; dan vraagt AX25Chat het niet meer."
+            f"</small></p></section>")
+
+
+def html_deelstrook():
+    """Strook op de chatpagina (los opgehaald via /deel/deelstrook): de set is al een poosje in gebruik en nog niet
+    gedeeld. Alleen een link naar Set; 'Later' verbergt hem een week in deze browser."""
+    r = instellingen()
+    try:
+        oud = time.time() - os.path.getmtime(RADIO_FILE) >= DEELVRAAG_NA
+    except OSError:
+        oud = False
+    m, eerder = _deelbaar(r) if oud else (None, None)
+    if not m or eerder:
+        return ""
+    return ("<div class='melding let'>Werkt je set goed? Help anderen met dezelfde set: "
+            "<a href='/set#deelvraag'><b>deel je instellingen anoniem</b></a> (geen roepnaam, je kiest zelf). "
+            "<button type='button' class='licht' style='margin-left:6px' onclick=\"localStorage.setItem('ax-deel-later', "
+            "Date.now() + 7 * 864e5); this.parentNode.remove()\">Later</button></div>")
 
 
 def verwerk_delen(f):
@@ -1534,7 +1584,8 @@ def html_stappen(stap=""):
 def html_setpagina(verborgen, bovenaan="", luister=None, test="", zoeklog_open=False, stap="", voorstellen=""):
     """Tabblad Set: de huidige set, Zoek mijn set (met setprofielen), mijn sets, luistertest, testuitzending, handmatig."""
     r = instellingen()
-    return (html_stappen(stap) + bovenaan + html_set(verborgen, r) + html_zoek(verborgen, zoeklog_open, voorstellen) +
+    deelvraag = "" if DELEN_PLEK in (test or "") else html_deelvraag(verborgen, r)      # na de test: stap 5 zelf
+    return (html_stappen(stap) + bovenaan + html_set(verborgen, r) + deelvraag + html_zoek(verborgen, zoeklog_open, voorstellen) +
             html_profielen(verborgen, r) + html_luister(verborgen, luister) + html_test(verborgen, r, test) +
             html_handmatig(verborgen, r))
 

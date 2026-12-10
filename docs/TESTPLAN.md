@@ -50,8 +50,8 @@ en een tweede ontvanger op dezelfde frequentie.
 | B22 | Setprofiel eerst | IC-9700 of FT-991A (Windows); Zoek mijn set; zoeklog openen | Bij de poort *setprofielen eerst: …*; eerste CAT-poging *(uit setprofiel)*; voorstel met *Instellingen uit een setprofiel* en het blok *Instellingen op de set* | ☐ |
 | B23 | Zonder internet | Pi op eigen hotspot; Zoek mijn set | Binnen ~4 s verder; zoeklog *Setprofielen ophalen lukte niet … bewaarde lijst*; zoeken werkt als altijd | ☐ |
 | B24 | Setprofielen uit | Vinkje *Setprofielen gebruiken* uit, Opslaan; Zoek mijn set | Geen *(uit setprofiel)* in het zoeklog; regel *Setprofielen: uit* | ☐ |
-| B25 | Delen staat uit (win-v0.34) | Vers geïnstalleerd; testuitzending met een CAT-set | Onder de uitslag alleen de uitleg *zet Werkende instellingen delen aan*; geen knoppen; niets verstuurd | ☐ |
-| B26 | Delen na testuitzending | Vinkje *Werkende instellingen delen* aan, Opslaan; testuitzending; *Wat er verstuurd wordt* openen; *Ja, het werkt: delen* | In het voorbeeld geen roepnaam of serienummer; groene melding *Dank je…*; in wp-admin Setprofielen een melding (of nieuw profiel + mailtje); daarna *Al gedeeld op …* | ☐ |
+| B25 | Vragen staat uit | Vinkje *Vragen of ik werkende instellingen wil delen* uit, Opslaan; testuitzending met een CAT-set | Geen blok *Werkt je set?* op Set, geen strook op Chat; onder de uitslag alleen de uitleg *Je hebt dat vragen uitgezet*; niets verstuurd | ☐ |
+| B26 | Delen na testuitzending | Vinkje *Vragen of ik …* aan, Opslaan; testuitzending; *Wat er verstuurd wordt* openen; *Ja, het werkt: delen* | In het voorbeeld geen roepnaam of serienummer; groene melding *Dank je…*; in wp-admin Setprofielen een melding (of nieuw profiel + mailtje); daarna *Al gedeeld op …* | ☐ |
 | B27 | Tabblad Set en stappen (win-v0.37) | Tabblad Set openen; Radio openen; `/radio#zoek` in de adresbalk | Set toont *Set instellen in 5 stappen*; Radio heeft geen Zoek mijn set meer en opent sneller; `/radio#zoek` springt naar Set → Zoek mijn set | ☐ |
 | B28 | Door de stappen | Zoek mijn set → Gebruiken en bewaren → Luistertest → Opslaan + testuitzending | Voorstellen in het blok Zoek mijn set; na Gebruiken springt de pagina naar Luistertest met melding *Stap 3*; luistertest goed → Testuitzending met *Stap 4*; na de testuitzending blok **5 Werkte het?** in beeld | ☐ |
 | B29 | Geen proeven op een ESP32/webcam (win-v0.38) | DigiRig + webcam + ESP32-bordje (LoRa) aangesloten; Zoek mijn set | Klaar binnen enkele seconden; zoeklog bij het ESP32-bordje *CAT proberen: nee (geen radio: Espressif …)*; alleen het voorstel DigiRig, geen webcam-voorstel | ☐ |
@@ -59,6 +59,8 @@ en een tweede ontvanger op dezelfde frequentie.
 | B31 | Set kiezen | Baofeng UV-5R kiezen, Gebruiken en bewaren; Handmatig instellen openen | TXDELAY 350 ms en modem 1200 uit het profiel | ☐ |
 | B32 | Delen zonder CAT | Delen aan; testuitzending; bij Werkte het? staat UV-5R al gekozen; *Ja, het werkt: delen* | *Wat er verstuurd wordt* toont `cat_model` 0, `aansluiting` digirig, `set_naam`; in wp-admin telt het UV-5R-profiel 1 op. Zonder set gekozen: melding *Kies eerst welke set …* | ☐ |
 | B33 | Nieuwe set intypen | Kies *weet ik niet*, typ *Wouxun KG-UV9D*; delen | In wp-admin een nieuwe set zonder merk met profiel *nieuw* (mailtje); pas na een merk in de keuzelijst | ☐ |
+| B34 | Vragen zonder testuitzending (win-v0.40) | Vers geïnstalleerd (of nooit iets met het vinkje gedaan); Zoek mijn set, Gebruiken; tabblad Set | Bovenaan Set het blok *Werkt je set? Help anderen: deel het anoniem* met *Anoniem: geen roepnaam …*; niets verstuurd zonder klik | ☐ |
+| B35 | Strook op Chat | Set 10 minuten in gebruik, nog niet gedeeld; Chat openen (ook op de telefoon via de Pi) | Oranje strook *Werkt je set goed?* met link naar Set; *Later* verbergt hem; na delen geen strook meer | ☐ |
 
 ## C. Frequentie en CAT
 

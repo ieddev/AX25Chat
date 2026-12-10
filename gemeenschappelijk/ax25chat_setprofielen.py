@@ -13,9 +13,10 @@ Bij het ophalen gaat alleen mee: programma en versie, platform (pi/linux/windows
 (setprofielen-id.txt in de gegevensmap), zodat de beheerder anoniem kan tellen hoeveel stations de lijst gebruiken.
 Geen roepnaam, geen IP-adres in de telling, geen gegevens over de set.
 
-Delen (stap 3): staat standaard UIT (station.json "setprofielen_delen"). Staat het aan, dan vraagt AX25Chat na een
-testuitzending "Werkte het?" en laat precies zien wat er naar ied.nl gaat (melding()). Pas na een klik op Ja of Nee gaat
-het weg (stuur()): het Hamlib-model, de CAT-snelheid, PTT, mode, modem, TXDELAY, de naam van de geluidskaart, de USB-chip
+Delen (stap 3): de vraag staat standaard AAN (station.json "setprofielen_delen"; vanaf win-v0.40, daarvoor uit). Dan
+vraagt AX25Chat op Set (blok "Werkt je set?", en na een testuitzending "Werkte het?") en met een strook op Chat of de
+gebruiker wil delen, en laat precies zien wat er naar ied.nl gaat (melding()). Er gaat NIETS vanzelf: pas na een klik op
+Ja of Nee gaat het weg (stuur()): het Hamlib-model, de CAT-snelheid, PTT, mode, modem, TXDELAY, de naam van de geluidskaart, de USB-chip
 van de CAT-poort (zonder serienummer), programma/versie/platform/Hamlib-versie en het installatienummer.
 Nooit de roepnaam, de computernaam of een serienummer.
 """
@@ -68,8 +69,9 @@ def _lees_json_los(pad):
 
 
 def delen():
-    """Mag AX25Chat na een test vragen om de instellingen anoniem te delen? Standaard NEE (toestemming nodig)."""
-    return _lees_json_los(STATION_FILE).get("setprofielen_delen") is True
+    """Mag AX25Chat vragen om de instellingen anoniem te delen? Standaard ja (vanaf win-v0.40); versturen gebeurt
+    toch pas na een klik van de gebruiker. Uitgezet (False in station.json) blijft uit."""
+    return _lees_json_los(STATION_FILE).get("setprofielen_delen") is not False
 
 
 def zet_aan(waarde, delen_=None):

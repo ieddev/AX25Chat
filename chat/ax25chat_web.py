@@ -154,7 +154,7 @@ if not systeem.IS_PI:                      # PC: geen hotspot, geen Pi uitzetten
     MENU["status"].insert(1, ("telefoon", "Telefoon en app", 0))
 # Segmenten waar een melding bij kan staan: alles uit de menu's, plus onderdelen die niet in een menu staan
 # (Werkte het? verschijnt alleen na een testuitzending)
-SEGMENTEN = {i for lijst in MENU.values() for i, _, _ in lijst} | {"werkte"}
+SEGMENTEN = {i for lijst in MENU.values() for i, _, _ in lijst} | {"werkte", "deelvraag"}
 # Oude links naar de set op het tabblad Radio (/radio#zoek, ook in de app en de handleiding) gaan naar Set
 NAAR_SET = [i for i, _, _ in MENU["set"]]
 
@@ -235,6 +235,7 @@ PAGINA_JS = """(function () {
   }
   var begin = Date.now();
   document.querySelectorAll('[data-deel]').forEach(function (el) {
+    if (el.getAttribute('data-deel') === 'deelstrook' && +localStorage.getItem('ax-deel-later') > Date.now()) return;
     fetch('/deel/' + el.getAttribute('data-deel'), {credentials: 'same-origin'})
       .then(function (r) { if (!r.ok) throw r.status; return r.text(); })
       .then(function (t) {
@@ -243,7 +244,7 @@ PAGINA_JS = """(function () {
         el.innerHTML = t; el.style.minHeight = '';
         if (na && Date.now() - begin < 5000) scrollBy(0, d.getBoundingClientRect().top - y);   // segment blijft staan
       })
-      .catch(function () { el.innerHTML = "<p class='uitleg'>Laden lukte niet. Ververs de pagina.</p>"; });
+      .catch(function () { el.innerHTML = el.hasAttribute('data-stil') ? '' : "<p class='uitleg'>Laden lukte niet. Ververs de pagina.</p>"; });
   });
 })();"""
 # Pi zonder internettijd: de klok van de telefoon (of laptop) meesturen; de Pi beslist zelf of hij hem gebruikt
@@ -418,6 +419,8 @@ def html_chat():
             "<div class='melding let'>Nog niet ingesteld: vul op <a href='/radio#station'>Radio</a> je roepnaam in en "
             "gebruik op <a href='/set#zoek'>Set</a> <b>Zoek mijn set</b>.</div>")
     stap += f"<div id='dwmelding'>{html_direwolf()}</div>"
+    if klaar:                       # werkt de set al een poosje? Vragen om te delen (los opgehaald: kan even duren)
+        stap += "<div data-deel='deelstrook' data-stil=''></div>"
     return chatpagina.html(stap)
 
 
@@ -511,7 +514,7 @@ def html_log():
 
 
 # Trage delen van Radio en Status: de pagina haalt ze los op (GET /deel/<naam>), zodat hij zelf meteen verschijnt
-DELEN = {"set": lambda: radio.html_set_live(), "gehoord": radio.html_gehoord, "log": html_log,
+DELEN = {"set": lambda: radio.html_set_live(), "deelstrook": radio.html_deelstrook, "gehoord": radio.html_gehoord, "log": html_log,
          "setkort": lambda: "<table>" + radio.html_set_kort() + "</table>"}
 
 
@@ -743,6 +746,11 @@ class Handler(BaseHTTPRequestHandler):
                                soort="application/json; charset=utf-8")
         if pad not in ("radio", "set", "status", "bijwerken", "bijwerken.json", "zoeklog.txt") and not pad.startswith("deel/"):
             return self._stuur("Niet gevonden", 404, "text/plain; charset=utf-8")
+        if pad == "deel/deelstrook":              # strook op de chatpagina (die is ook zonder inloggen open)
+            try:
+                return self._stuur(radio.html_deelstrook())
+            except Exception:
+                return self._stuur("")
         if not self._auth():
             return
         if pad.startswith("deel/"):
@@ -1076,7 +1084,8 @@ class Handler(BaseHTTPRequestHandler):
                                "handmatig")
         if pad == "setprofiel_delen":
             gelukt, melding = radio.verwerk_delen(f)
-            return self._terug("/set", ("ok:" if gelukt else "fout:") + melding, "test")
+            return self._terug("/set", ("ok:" if gelukt else "fout:") + melding,
+                               "deelvraag" if f.get("plek") == "deelvraag" else "test")
         if pad == "luistertest":
             uitslag = radio.luistertest()
             if uitslag and uitslag[0] == "ok":          # geluid komt goed binnen: door naar stap 4
