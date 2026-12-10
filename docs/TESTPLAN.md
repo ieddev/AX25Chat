@@ -251,6 +251,10 @@ TNC of via geluid), of een set met APRS-berichten. Spreek een frequentie af.
 | K12 | Direwolf echt stuk | Geluidskaart van de set loskoppelen, AX25Chat starten, ruim een minuut wachten | Oranje melding wordt rood *Direwolf draait niet*; kabel terug → melding verdwijnt vanzelf | ☐ |
 | K13 | rigctld net herstart | Linux-PC met IC-9700 (CAT): Zoek mijn set → Toepassen, meteen tabblad Set | *De set wordt uitgelezen…* en daarna frequentie/mode, geen *Connection refused* | ☐ |
 | K14 | rigctld krijgt de set niet | CAT-kabel los, tabblad Set | Melding plus uitklapregel *rigctld: ...* met de laatste logregels | ☐ |
+| K15 | Laptop dichtklappen (Linux) | Linux-laptop, AX25Chat starten, Status → *Wakker houden*; klep dicht, 5 minuten wachten, iemand stuurt je een bericht | Status: *Aan. Geen slaapstand en dichtklappen mag*; na openen staat het bericht in de chat, Direwolf draait nog; `systemd-inhibit --list` toont AX25Chat met *sleep:handle-lid-switch* | ☐ |
+| K16 | Scherm gaat uit | Als K15, klep open, niets doen tot de schermbeveiliging/het scherm uit gaat | Scherm gaat gewoon uit (AX25Chat houdt alleen de slaapstand tegen) | ☐ |
+| K17 | Uitzetten | Status → Wakker houden → **Uitzetten**, AX25Chat herstarten | Blijft *Uit*; `systemd-inhibit --list` toont AX25Chat niet meer; klep dicht = slaapstand | ☐ |
+| K18 | Windows | Windows 0.45: Status → Wakker houden; als beheerder `powercfg /requests` | *Aan*; onder SYSTEM staat AX25Chat.exe; na een tijdje niets doen geen slaapstand. Klep dicht: volgt de Windows-instelling (zie procedure) | ☐ |
 
 ## L. Klok van de Pi
 

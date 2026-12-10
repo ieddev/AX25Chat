@@ -47,6 +47,7 @@ import ax25chat_over as over
 import ax25chat_radio as radio
 import ax25chat_systeem as systeem
 import ax25chat_telefoon as telefoon
+import ax25chat_wakker as wakker
 
 rig = radio.rig
 e = html.escape
@@ -152,6 +153,7 @@ MENU = {"radio": [("station", "Station", 0), ("frequenties", "Mijn frequenties",
 if not systeem.IS_PI:                      # PC: geen hotspot, geen Pi uitzetten; bijwerken gaat anders; wel Telefoon
     MENU["status"] = [x for x in MENU["status"] if x[0] not in ("hotspot", "pi")]
     MENU["status"].insert(1, ("telefoon", "Telefoon en app", 0))
+    MENU["status"].insert(2, ("wakker", "Wakker houden", 0))
 # Segmenten waar een melding bij kan staan: alles uit de menu's, plus onderdelen die niet in een menu staan
 # (Werkte het? verschijnt alleen na een testuitzending)
 SEGMENTEN = {i for lijst in MENU.values() for i, _, _ in lijst} | {"werkte", "deelvraag"}
@@ -485,6 +487,7 @@ def html_status():
         return f"""<section id="diensten"><h2>Diensten</h2><table>{rijen}</table>
 {laden(deel="setkort", tekst="De set wordt uitgelezen…", hoog=40)}</section>
 {telefoon.html_sectie(verborgen(), POORT, bool(radio.lees(WW_FILE)), not LOKAAL, TELEFOON_FOUT)}
+{wakker.html_sectie(verborgen())}
 {pcbijwerken.html_sectie(verborgen())}
 <section id="log"><h2>Log van Direwolf</h2>{laden(deel="log", tekst="Het log wordt opgehaald…", hoog=200)}</section>"""
     h = radio.hotspot_status()
@@ -1119,6 +1122,8 @@ location.href='/status#bijwerken';else setTimeout(kijk,2000)}).catch(function(){
             return self._terug("/status", (soort + ":" + tekst) if tekst else "", "bijwerken")
         if pad == "telefoon" and not systeem.IS_PI:
             return self._terug("/status", telefoon_actie(f), "telefoon")
+        if pad == "wakker" and not systeem.IS_PI:
+            return self._terug("/status", wakker.actie(f, log=lambda t: print(t, flush=True)), "wakker")
         if pad == "pi":
             uit = pi_actie(f.get("actie", ""))
             return self._stuur(uit) if uit else self._terug("/status", "fout:Ongeldige opdracht.", "pi")
@@ -1212,6 +1217,8 @@ def main(argv=None):
         for fout in systeem.start_diensten():
             print("Let op: " + fout, flush=True)
         atexit.register(systeem.stop_diensten)
+        wakker.start(log=lambda t: print(t, flush=True))   # laptop: geen slaapstand zolang AX25Chat draait
+        atexit.register(wakker.stop)
         radio.usb.win_vooraf()                  # Windows: USB-apparaten alvast opvragen (duurt even)
     rig.start_bewaker(radio.instellingen, lambda t: print("Set: " + t, flush=True))
     global CHAT
@@ -1267,6 +1274,7 @@ def main(argv=None):
     finally:
         if not systeem.IS_PI:
             systeem.stop_diensten()
+            wakker.stop()
 
 
 if __name__ == "__main__":

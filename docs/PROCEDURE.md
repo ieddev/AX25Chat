@@ -1492,6 +1492,65 @@ Wat je dan hebt:
 - **Werkt het niet?** Kijk of er een firewall op de PC aan staat. Op Linux met `ufw`: `sudo ufw allow 8080/tcp`.
   Windows: zie hieronder bij *AX25Chat op Windows*.
 
+### Laptop wakker houden (slaapstand en dichtklappen)
+
+Gaat een laptop in slaapstand, dan stopt AX25Chat ook: geen chat, geen baken, Direwolf en de set liggen stil. Dat
+gebeurt na een tijdje niets doen, of als je de klep dichtdoet. Vaak lijkt de laptop dan nog aan (lampje brandt,
+ventilator draait even), maar hij slaapt wel. Daarom houdt AX25Chat op een PC de slaapstand tegen **zolang hij
+draait**. Dit staat standaard aan.
+
+- **Het scherm gaat wel gewoon uit** (en de schermbeveiliging werkt gewoon). AX25Chat houdt alleen de computer zelf
+  wakker, niet het scherm. Dat scheelt stroom, belangrijk als je op een accu of noodstroom werkt.
+- Sluit je AX25Chat, dan mag de PC weer slapen zoals je hebt ingesteld. Ook als AX25Chat vastloopt of crasht, is
+  het blok meteen weg.
+- **Aan of uit:** tabblad **Status**, blok **Wakker houden**: **Uitzetten** of **Wakker houden**. De keuze blijft
+  bewaard (`wakker.json` in de map met instellingen).
+- Wat het blok kost: niets extra. De PC blijft wel aan, dus een laptop op de accu raakt leger dan in slaapstand.
+  Wil je stroom sparen als je niet aan het werk bent: sluit AX25Chat of zet *Wakker houden* uit.
+
+**Linux.** AX25Chat vraagt het aan het systeem (`systemd-inhibit`, geen root nodig): geen slaapstand en geen actie
+bij dichtklappen (`sleep:handle-lid-switch`). In het blok staat dan **Aan. Geen slaapstand en dichtklappen mag**.
+Controleren in een terminal: `systemd-inhibit --list`; daar staat *AX25Chat* bij.
+
+- Staat er **Aan, maar alleen tegen slaapstand**, dan mocht AX25Chat het dichtklappen niet tegenhouden (sommige
+  systemen staan dat niet toe). Stel het dan zelf in, zie hieronder.
+- Staat er **Lukt niet**, dan heeft je Linux geen systemd/logind (of draait AX25Chat niet in je eigen sessie,
+  bijvoorbeeld via ssh). Stel het dan ook zelf in.
+
+**Zelf instellen op Linux** (als het blok het niet kan, of als je het altijd zo wilt):
+
+1. Makkelijkst: **Instellingen, Energie** (GNOME, Ubuntu) of **Energiebeheer** (Linux Mint, KDE): zet *Bij
+   dichtklappen* (*Wanneer de klep gesloten wordt*) op **Niets doen**, voor netstroom en accu. Zet ook *Automatische
+   pauzestand* / *Pauzestand na* op **Uit** als hij na een tijdje toch gaat slapen.
+2. Werkt dat niet, of heb je geen bureaublad: open `/etc/systemd/logind.conf` als root
+   (`sudo nano /etc/systemd/logind.conf`) en zet daarin (zonder `#` ervoor):
+
+   ```ini
+   HandleLidSwitch=ignore
+   HandleLidSwitchExternalPower=ignore
+   HandleLidSwitchDocked=ignore
+   ```
+
+   Sla op en herstart de laptop (of `sudo systemctl restart systemd-logind`; dan log je wel uit).
+3. Nog steeds stil na dichtklappen? Kijk wat er gebeurde: `journalctl -b | grep -iE "lid|suspend|sleep"`. Staat
+   daar *Suspending system...*, dan ging hij toch slapen. Stuur dat stuk op als je er niet uitkomt.
+
+**Windows.** AX25Chat vraagt Windows om geen slaapstand na een tijdje niets doen (net als een
+mediaspeler). Wat er gebeurt als je **de klep dichtdoet**, beslist Windows zelf; dat kan geen programma
+tegenhouden. Wil je de laptop dichtklappen terwijl AX25Chat doorwerkt:
+
+1. **Configuratiescherm**, **Energiebeheer** (of zoek in Start op *klep*), **Het gedrag van het sluiten van de klep
+   bepalen** (*Het gedrag van de aan/uit-knoppen bepalen*).
+2. Bij **Wanneer ik de klep sluit**: **Niets doen**, voor *Op accu* en *Aangesloten*. **Wijzigingen opslaan**.
+
+Of in een opdrachtprompt: `powercfg /setacvalueindex SCHEME_CURRENT SUB_BUTTONS LIDACTION 0`,
+`powercfg /setdcvalueindex SCHEME_CURRENT SUB_BUTTONS LIDACTION 0` en daarna `powercfg /setactive SCHEME_CURRENT`.
+Controleren of AX25Chat de slaapstand tegenhoudt: als beheerder `powercfg /requests`; onder *SYSTEM* staat dan
+*AX25Chat.exe*.
+
+**Let op met een dichte laptop:** in een tas of op een kussen kan hij warm worden. Laat hem ergens liggen waar de
+lucht erbij kan. En laat een dichte laptop op de accu niet onbedoeld leeg lopen.
+
 **Opties bij het starten** (achter `ax25chat` of achter `ax25chat_pc.py`):
 
 | Optie | Wat het doet |
@@ -1537,6 +1596,9 @@ Wat anders is dan op de Pi en op Linux:
     kies het voorstel.
   - In het log van Direwolf (Status) zie je bij het starten een regel over Hamlib. Staat daar een fout, dan kan
     Direwolf rigctld niet bereiken: kijk of de set aan staat en CAT werkt (frequentie in de balk).
+- **Wakker houden** (vanaf versie 0.45): AX25Chat houdt de slaapstand tegen zolang hij draait; het scherm gaat wel
+  uit. Wat er bij het **dichtklappen** gebeurt, stel je in bij Windows: zie *Laptop wakker houden* in het hoofdstuk
+  over Linux hierboven, deel *Windows*.
 - Het logboek van AX25Chat zelf staat in `%APPDATA%\AX25Chat\logboek\ax25chat.log`, dat van Direwolf ernaast.
 - Het eigen venster gebruikt Microsoft Edge WebView2 (zit in Windows 10 en 11). Ontbreekt dat, dan opent AX25Chat
   in je browser op `http://localhost:8080`.

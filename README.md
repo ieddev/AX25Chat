@@ -129,6 +129,8 @@ Thuis vanuit de huiskamer met je telefoon of de app op die PC werken: tabblad **
 
 Staat er een nieuwe versie op GitHub, dan meldt AX25Chat dat bovenin: **Nieuwe versie beschikbaar · Bijwerken**.
 
+Op een laptop houdt AX25Chat de slaapstand tegen zolang hij draait (op Linux ook bij dichtklappen); het scherm gaat wel uit. Zie *Laptop wakker houden* in de procedure.
+
 **Op Windows** (testfase): download `AX25Chat-setup-<versie>.exe` bij de nieuwste `win-v`-release. Zie *AX25Chat op Windows* in de procedure.
 
 De volledige procedure, met per set waar je op moet letten, staat in [docs/PROCEDURE.md](docs/PROCEDURE.md).

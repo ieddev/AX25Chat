@@ -65,6 +65,21 @@ jobs:
           subprocess.run(["netsh", "advfirewall", "firewall", "delete", "rule", "name=" + tel.firewall_regel(8099)], check=True)
           PY
 
+      - name: Wakker houden (SetThreadExecutionState, powercfg /requests)
+        env:
+          AX25CHAT_SOORT: pc
+        run: |
+          python - <<'PY'
+          import subprocess, sys
+          sys.path.insert(0, "gemeenschappelijk")
+          import ax25chat_wakker as w
+          s = w.start(log=print)
+          print("stand:", s)
+          assert s["actief"], s
+          print(subprocess.run(["powercfg", "/requests"], capture_output=True, text=True).stdout)
+          assert not w.stop()["actief"]
+          PY
+
       - name: USB-apparaten opvragen met PowerShell (snelheid en geldige JSON)
         run: |
           python - <<'PY'
