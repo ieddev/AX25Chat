@@ -245,7 +245,8 @@ elke stap springt de pagina naar de volgende, met een korte melding in dat blok 
 1. **Zoek mijn set**: AX25Chat zoekt de set via USB. De voorstellen verschijnen in het blok Zoek mijn set zelf.
 2. **Gebruiken en bewaren** bij het voorstel dat bij jouw set hoort. Bij een DigiRig of losse USB-geluidskaart kies
    je eerst bij **Welke set hangt eraan?** je set (zie *Sets zonder CAT* hieronder). De pagina springt naar de
-   luistertest.
+   luistertest. Elke set die je zo kiest, komt in het blok **2 Gebruiken** (met *Mijn sets*): daar wissel je later
+   met één tik van set (vanaf win-v0.43 heet dat blok zo; eerder *Mijn sets*).
 3. **Luistertest** (als je wilt): komt er geluid van de set binnen? Is het goed, dan springt de pagina door naar de
    testuitzending. Is het niet goed, dan blijf je bij de luistertest met het advies.
 4. **Testuitzending**: AX25Chat zendt een kort testbericht. Lukt dat, dan springt de pagina naar stap 5.
@@ -672,7 +673,7 @@ de set erachter (een UV-5R, GM-340, FT-2980 …). Daarom vraagt AX25Chat het je:
   voorstel zoals het was.
 - **Bij Werkt je set? / Werkte het?** staat dezelfde vraag; wat je bij het voorstel
   koos, staat er al. Delen kan pas als je een set kiest of intypt. Wat je kiest, onthoudt AX25Chat (`radio.json`,
-  ook in het profiel bij Mijn sets).
+  ook in het profiel bij 2 Gebruiken, Mijn sets).
 
 Wat er dan meegaat: de naam van de set (zoals gekozen of getypt), hoe hij aangesloten is (*digirig*, *geluidskaart* of
 *anders*), PTT (RTS, DTR of VOX), modem, TXDELAY, de naam van de geluidskaart en bij een DigiRig de USB-chip (zonder
@@ -1374,7 +1375,7 @@ niets met de klok: die heeft een eigen klokbatterij en internettijd.
 
 ## Wisselen van set
 
-Sluit de andere set aan en kies op het tabblad Set bij **Mijn sets** het profiel en *Gebruiken*.
+Sluit de andere set aan en kies op het tabblad Set bij **2 Gebruiken** (Mijn sets) het profiel en *Gebruiken*.
 Een nieuwe set? Doe **Zoek mijn set** opnieuw.
 
 ## Bijwerken

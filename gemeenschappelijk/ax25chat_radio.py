@@ -1433,7 +1433,7 @@ def html_profielen(verborgen, r):
                   f"onclick=\"return confirm('Profiel verwijderen?')\">Verwijderen</button></form></td></tr>")
     lijst = (f"<table>{rijen}</table>" if rijen else
              "<p class='uitleg'>Nog geen profielen. Gebruik <b>Zoek mijn set</b>: elke gekozen set wordt een profiel.</p>")
-    return f"""<section id="sets"><h2>Mijn sets</h2><p class="uitleg">Wissel van set met één tik. Sluit de set eerst aan.</p>{lijst}
+    return f"""<section id="sets"><h2>2 Gebruiken</h2><p class="uitleg"><b>Mijn sets</b>: elke set die je met <b>Gebruiken en bewaren</b> koos. Wissel van set met één tik. Sluit de set eerst aan.</p>{lijst}
 <form method="post" action="/profiel" class="balk" style="align-items:end">{verborgen}<input type="hidden" name="actie" value="bewaar">
 <div style="flex:1;min-width:200px"><label style="margin-top:0">Huidige instellingen bewaren als</label>
 <input type="text" name="naam" value="{e(r.get('set_naam') or '')}" maxlength="40" placeholder="bijv. IC-9700 shack"></div>
