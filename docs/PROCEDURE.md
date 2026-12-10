@@ -64,7 +64,8 @@ de Pi zit dan niet meer op je thuis-wifi.
    met een set die daarvoor een aansluiting heeft; HF alleen met een HF-set (IC-7300, FT-818).
    Staat een frequentie zowel in de voorkeuzelijst als bij Mijn frequenties, dan gelden mode, snelheid en naam van
    Mijn frequenties.
-4. **Zoek mijn set**. Lees eerst de oranje waarschuwing (bij een Icom: *USB SEND* = OFF). De Pi toont
+4. **Zoek mijn set**. Lees eerst de oranje waarschuwing (antenne of dummyload). De menu-instellingen voor jouw set
+   (bij een Icom bijv. *USB SEND* = OFF) staan na het zoeken bij het voorstel, onder *Instellingen op de set*. De Pi toont
    wat hij gevonden heeft. Geef de set een naam (bijv. *UV-5R onderweg*) en tik op **Gebruiken en bewaren**.
    Wordt je set niet (goed) gevonden? Stuur het **zoeklog** naar de maker, zie
    [Zoeklog](#zoeklog-als-je-set-niet-gevonden-wordt).
