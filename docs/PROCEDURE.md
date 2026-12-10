@@ -56,8 +56,9 @@ de Pi zit dan niet meer op je thuis-wifi.
    CAT (DigiRig), of gebruik je een frequentie die nergens in de lijst staat? Kies *Zelf instellen op de set*.
    **Mode** (alleen met CAT): *Automatisch* zet de set in FM-D (op HF in USB-D). Kies je een frequentie met een eigen
    mode (uit Mijn frequenties of de voorkeuzelijst), dan geldt die mode en doet deze keuzelijst niet mee. Packet met 1200 baud op 2 m is
-   FM-D; kies USB-D alleen als het tegenstation SSB-packet gebruikt. Draait iemand aan de set, dan zet de Pi
-   frequentie en mode binnen een minuut terug.
+   FM-D; kies USB-D alleen als het tegenstation SSB-packet gebruikt. Op een **FT-817/818/857/897** heet FM-D
+   **PKT**: AX25Chat zet de set dan in PKT, nooit in gewone FM (dan komt het geluid niet van de datapoort). Draait
+   iemand aan de set, dan zet de Pi frequentie en mode binnen een minuut terug.
    **Mijn frequenties**: voeg frequenties van stations, bakens en BBS'en bij jou in de buurt toe, elk met mode en
    snelheid (bijv. 144,775 USB-D, of 438,175 FM-D 9600 baud). Ze staan daarna in de lijst bij Station. Met
    Mode en Modem op *Automatisch* neemt de Pi de mode en snelheid van die frequentie over. 9600 baud werkt alleen
@@ -259,7 +260,7 @@ elke stap springt de pagina naar de volgende, met een korte melding in dat blok 
 |---|---|---|
 | IC-9700 | CAT op poort A, geluid van de set | *MENU > SET > Connectors > USB SEND* op **OFF** (PTT gaat via CAT) |
 | IC-7300 | CAT, geluid van de set, modem 300 baud | Alleen HF: kies een HF-frequentie uit de voorkeuzelijst, of zet je eigen bij Mijn frequenties (bijv. 14,105 USB-D 300). APRS-baken: kies *HF 30 m* |
-| FT-818 + SCU-17 | CAT op poort A, geluid van de SCU-17 | Vermogen is niet uit te lezen; max 6 W |
+| FT-818 + SCU-17 | CAT op poort A, geluid van de SCU-17 | AX25Chat zet de set in **PKT** (FM-D); niet zelf op FM zetten. Vermogen is niet uit te lezen; max 6 W |
 | FT-991 / FT-991A | CAT op de *Enhanced COM Port* (poort A), geluid van de set | Chatten getest door PD3F (12-2026). Sluit eerst Ham Radio Deluxe e.d.; zie [Instellingen op de FT-991](#instellingen-op-de-ft-991--ft-991a) |
 | FTDX3000 | CAT op de *Enhanced COM Port*, modem 300 baud | Alleen HF en 6 m: APRS-baken op *HF 30 m*. Menu 037 CAT SELECT op USB; zie [FTDX3000](#instellingen-op-de-ftdx3000) |
 | FTX-1 (Field / Optima) | CAT op de *Enhanced COM Port*, geluid van de set | Nog niet getest (PA2CV gaat hem proberen). USB-C aan de zijkant; zie [FTX-1](#instellingen-op-de-ftx-1) |

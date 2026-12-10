@@ -42,12 +42,15 @@ APRS_HF_FREQ = 10147600                   # HF-APRS op 30 m: dial USB-D, 300 bau
 STANDAARD_FREQ = 144900000
 PAKKET_MODES = {"PKTFM", "FM-D", "FMD", "DATA-FM", "FM-DATA", "PKTUSB", "PKTLSB", "USB-D", "LSB-D"}
 # Keuze bij Station (naast de frequentie). "" = automatisch: FM-D op 2 m en 70 cm, USB-D op HF.
-MODES = [("", "Automatisch (FM-D, op HF USB-D)"), ("PKTFM", "FM-D (FM-packet, bijv. 1200 baud)"),
+MODES = [("", "Automatisch (FM-D, op HF USB-D)"), ("PKTFM", "FM-D / PKT (FM-packet, bijv. 1200 baud; FT-817/818: PKT)"),
          ("PKTUSB", "USB-D (SSB-packet)"), ("PKTLSB", "LSB-D"), ("FM", "FM (set zonder datamode)")]
 _FAMILIE = {"PKTFM": "PKTFM", "FM-D": "PKTFM", "FMD": "PKTFM", "DATA-FM": "PKTFM", "FM-DATA": "PKTFM",
             "PKTUSB": "PKTUSB", "USB-D": "PKTUSB", "PKTLSB": "PKTLSB", "LSB-D": "PKTLSB", "FM": "FM"}
 MODE_NAAM = {"PKTFM": "FM-D", "PKTUSB": "USB-D", "PKTLSB": "LSB-D", "FM": "FM"}
 _GEEN_DATAMODE = set()                    # sets (hamlib-model) die PKTFM weigerden; daar is FM goed
+# Sets met een eigen PKT-mode die Hamlib als PKTFM zet (FT-817/818/857/897): nooit terugvallen op FM, want in FM
+# komt het packet-geluid niet van de datapoort achterop
+MET_PKT = {1020, 1041, 1022, 1023}
 HF_GRENS = 30000000                       # onder 30 MHz: HF, modem 300 baud, mode PKTUSB
 
 # (hamlib-nummer, merk, model, snelheden om te proberen). Gecontroleerd met Hamlib 4.5 (rigctl -l).
@@ -394,6 +397,8 @@ def doelmode(r, doel=None):
     gekozen = d.get("mode") if isinstance(d, dict) else ""
     if gekozen in MODE_NAAM:
         return gekozen
+    if doel and not is_hf(doel) and r.get("cat_mode") == "FM":    # set zonder datamode (uit het setprofiel)
+        return "FM"
     if doel:
         return "PKTUSB" if is_hf(doel) else "PKTFM"
     return r.get("cat_mode") or "PKTFM"
@@ -407,6 +412,18 @@ def lees_mode():
     return _waarde(m, "Mode") if ok else None
 
 
+def _lees_mode_wacht(mode, keer=4, pauze=0.3):
+    """Terugkijken na het zetten. Trage sets (FT-817/818 via de SCU-17) geven vlak na het omzetten nog de oude mode
+    terug; zonder wachten dacht AX25Chat dat PKT niet kon en zette hij de set op FM."""
+    nu = lees_mode()
+    for _ in range(keer - 1):
+        if _FAMILIE.get((nu or "").upper()) == mode:
+            break
+        time.sleep(pauze)
+        nu = lees_mode()
+    return nu
+
+
 def zet_mode(r, mode):
     """Zet de mode en controleer hem door terug te lezen. Geeft (gelukt, mode van de set, fouttekst).
 
@@ -416,7 +433,7 @@ def zet_mode(r, mode):
     """
     ok, uit = opdracht(f"M {mode} 0")
     fout = "" if ok else " ".join(uit)
-    nu = lees_mode()
+    nu = _lees_mode_wacht(mode) if ok else lees_mode()
     if _FAMILIE.get((nu or "").upper()) == mode:
         return True, nu, ""
     adres = ICOM_ADRES.get(int(r.get("cat_model") or 0))
@@ -567,7 +584,7 @@ def zet_set(r, freq=None):
             return ["Frequentie zetten lukte niet: " + " ".join(uit)]
     mode = doelmode(r)
     ok, nu, fout = zet_mode(r, mode)
-    if not ok and mode == "PKTFM":
+    if not ok and mode == "PKTFM" and int(r.get("cat_model") or 0) not in MET_PKT:
         ok, nu, _ = zet_mode(r, "FM")
         if ok:
             _GEEN_DATAMODE.add(int(r.get("cat_model") or 0))
