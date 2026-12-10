@@ -691,10 +691,10 @@ class Sessie:
 
     def _schrijf(self, soort, aan, onderwerp, regels):
         def klaar(ok, info):
+            self._regel("info", info)                   # eerst de uitkomst, dan pas 'klaar' (wie op schrijft wacht,
+            self.meld("bbsbericht", {"ok": ok, "aan": aan})     # ziet de regel en het event al)
             with self.lock:
                 self.schrijft = ""
-            self._regel("info", info)
-            self.meld("bbsbericht", {"ok": ok, "aan": aan})
         try:
             self._regel("info", f"Bericht aan {aan} versturen: {len(regels)} regel(s)...")
             n = self.ontvangen_n
