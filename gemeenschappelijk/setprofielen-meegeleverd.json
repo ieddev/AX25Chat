@@ -44,10 +44,10 @@
    "yaesu_id": [],
    "alleen_hf": false,
    "geen_hf": false,
-   "tips": "",
+   "tips": "Windows: installeer eerst de Icom USB-driver voor de IC-705, anders zijn er geen COM-poorten.\nMENU > SET > Connectors > MOD Input > DATA MOD: USB. USB MOD Level: 50% als begin.\nConnectors > USB SEND/Keying > USB SEND: OFF (PTT via CAT).\nCI-V > CI-V USB Port: Unlink from [REMOTE]. CI-V USB Baud Rate: Auto of 115200. CI-V Address: A4h.\nOp de accu zendt hij 5 W, met 13,8 V 10 W.",
    "usb": [
     {
-     "vid_pid": "10c4:ea60",
+     "vid_pid": "0c26:0036",
      "naam": "IC-705"
     }
    ],

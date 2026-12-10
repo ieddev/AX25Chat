@@ -117,6 +117,28 @@ class TestUsb(unittest.TestCase):
         self.assertTrue(usb.ptt_poort(g["Device"]).endswith("9a8b7c6d5e4f-if00-port0"))
         self.assertTrue(usb.ptt_poort(g["Device_1"]).endswith("0f1e2d3c4b5a-if00-port0"))
 
+    def test_ic705_zonder_hubje(self):
+        """IC-705: geluid en twee poorten in één USB-apparaat, direct aan de Pi; een GPS-muisje ernaast hoort er niet bij."""
+        maak_hardware([(1, "IC705", "USB-Audio - IC-705", "Icom Inc. IC-705 at usb-3f980000.usb-1.3", "1-1.3",
+                        [("usb-Icom_Inc._IC-705_12008004-if00", "ttyACM0", "1-1.3"),
+                         ("usb-Icom_Inc._IC-705_12008004-if02", "ttyACM2", "1-1.3")]),
+                       (2, "Device", "USB-Audio - USB PnP Sound Device", "C-Media", "1-1.5", [])])
+        os.symlink(os.path.join(TMP, "dev", "ttyACM0"), os.path.join(TMP, "by-id", "usb-u-blox_AG_u-blox_7_GPS-if00"))
+        os.makedirs(os.path.join(TMP, "sys", "devices", "platform", "soc", "usb1", "1-1", "1-1.4", "1-1.4:1.0", "ttyACM9"))
+        os.makedirs(os.path.join(TMP, "sys", "class", "tty", "ttyACM9"))
+        os.symlink(os.path.join(TMP, "sys", "devices", "platform", "soc", "usb1", "1-1", "1-1.4", "1-1.4:1.0", "ttyACM9"),
+                   os.path.join(TMP, "sys", "class", "tty", "ttyACM9", "device"))
+        open(os.path.join(TMP, "dev", "ttyACM9"), "w").close()
+        os.remove(os.path.join(TMP, "by-id", "usb-u-blox_AG_u-blox_7_GPS-if00"))
+        os.symlink(os.path.join(TMP, "dev", "ttyACM9"), os.path.join(TMP, "by-id", "usb-u-blox_AG_u-blox_7_GPS-if00"))
+        g = {x["kaart"]: x for x in usb.inventaris()}
+        self.assertEqual((g["IC705"]["soort"], g["IC705"]["naam"]), ("icom", "Icom IC-705"))
+        self.assertEqual([usb.poortletter(usb.naam(p)) for p, _ in g["IC705"]["poorten"]], ["A", "B"])
+        self.assertTrue(usb.ptt_poort(g["IC705"]).endswith("-if00"))
+        self.assertEqual(rig.kandidaten("usb-Icom_Inc._IC-705_12008004-if00", "icom"), [3085])
+        self.assertNotIn("IC-705", " ".join(p for p, _ in g["Device"]["poorten"]))
+        self.assertNotIn("GPS", " ".join(p for p, _ in g["IC705"]["poorten"]))
+
     def test_alleen_geluidskaart(self):
         maak_hardware([(1, "Device", "USB-Audio - USB PnP Sound Device", "C-Media", "1-1.2", [])])
         g = usb.inventaris()

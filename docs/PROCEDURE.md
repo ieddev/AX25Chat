@@ -259,6 +259,7 @@ elke stap springt de pagina naar de volgende, met een korte melding in dat blok 
 | Set | Wat Zoek mijn set vindt | Let op |
 |---|---|---|
 | IC-9700 | CAT op poort A, geluid van de set | *MENU > SET > Connectors > USB SEND* op **OFF** (PTT gaat via CAT) |
+| IC-705 | CAT op poort A (CI-V), geluid van de set | Nog niet getest. Op Windows eerst de Icom USB-driver installeren; zie [IC-705](#instellingen-op-de-ic-705) |
 | IC-7300 | CAT, geluid van de set, modem 300 baud | Alleen HF: kies een HF-frequentie uit de voorkeuzelijst, of zet je eigen bij Mijn frequenties (bijv. 14,105 USB-D 300). APRS-baken: kies *HF 30 m* |
 | FT-818 + SCU-17 | CAT op poort A, geluid van de SCU-17 | AX25Chat zet de set in **PKT** (FM-D); niet zelf op FM zetten. Vermogen is niet uit te lezen; max 6 W |
 | FT-991 / FT-991A | CAT op de *Enhanced COM Port* (poort A), geluid van de set | Chatten getest door PD3F (12-2026). Sluit eerst Ham Radio Deluxe e.d.; zie [Instellingen op de FT-991](#instellingen-op-de-ft-991--ft-991a) |
@@ -359,6 +360,31 @@ een antenne of dummyload), en daarna weer terug.
 **Afstellen**: in FM-D let je niet op de ALC, maar op de zwaai (deviatie): stel USB MOD Level zo in dat het
 tegenstation (of een tweede ontvanger) je zonder vervorming hoort; begin rond 50%. In USB-D geldt hetzelfde
 als bij de IC-7300: ALC net een beetje laten uitslaan. 9600 baud (438,175) is met de IC-9700 nog niet getest.
+
+### Instellingen op de IC-705
+
+Nog niet getest met een echte IC-705 (vanaf win-v0.46 herkent Zoek mijn set hem). De IC-705 kan HF, 6 m, 2 m en
+70 cm, dus AX25Chat zet hem op 2 m in FM-D en op HF in USB-D (300 baud). Anders dan de IC-7300 en IC-9700 heeft hij
+geen hubje met losse chips in de set: één USB-kabel (micro-USB) geeft twee COM-poorten (*Serial Port A (CI-V)* en
+*Serial Port B*) en de *USB Audio CODEC*. Zoek mijn set kijkt welke geluidskaart en poorten in hetzelfde USB-apparaat
+zitten, probeert CAT op poort A en slaat poort B over als A antwoordt.
+
+- **Windows:** installeer eerst de *IC-705 USB Driver* van Icom. Zonder die driver zijn er geen COM-poorten en
+  vindt Zoek mijn set alleen een geluidskaart (dan lijkt het een set zonder CAT).
+- Kies bij een voorstel nooit de geluidskaart van een **dock of USB-scherm** (*DisplayLink Audio*): dat is geen
+  set. Vanaf win-v0.46 laat Zoek mijn set die weg, net als de microfoon van een webcam.
+
+| Menu | Instelling | Waarom |
+|---|---|---|
+| MENU > SET > Connectors > MOD Input > **DATA MOD** | **USB** | Anders zoekt de set het geluid bij de microfoon |
+| MENU > SET > Connectors > MOD Input > **USB MOD Level** | **50%** als begin | Afstellen zoals bij de IC-9700 (zwaai in FM-D, ALC in USB-D) |
+| MENU > SET > Connectors > USB SEND/Keying > **USB SEND** | **OFF** | PTT gaat via CAT |
+| MENU > SET > Connectors > CI-V > **CI-V USB Port** | **Unlink from [REMOTE]** | Anders antwoordt de set niet op CAT via USB |
+| MENU > SET > Connectors > CI-V > **CI-V USB Baud Rate** | **Auto** of **115200** | AX25Chat probeert 115200, 19200 en 9600 |
+| MENU > SET > Connectors > CI-V > **CI-V Address** | **A4h** (standaard) | AX25Chat gaat uit van het standaardadres |
+
+Op de eigen accu zendt de IC-705 hooguit 5 W, met 13,8 V 10 W. Het ontvangstniveau regel je op de set
+(*Connectors > USB AF/IF Output > AF Output Level*).
 
 ### Instellingen op de FT-991 / FT-991A
 
