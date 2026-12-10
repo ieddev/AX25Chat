@@ -94,11 +94,11 @@ en een tweede ontvanger op dezelfde frequentie.
 | D4 | elke set | Lang (6 s) | Set zendt ongeveer 6 seconden | ☐ |
 | D5 | elke set | Een ander station zendt een packet | Station staat bij *Gehoorde stations* met niveau rond 50 | ☐ |
 
-## E. Mijn sets
+## E. Mijn sets (blok 2 Gebruiken)
 
 | # | Scenario | Hoe | Verwacht | OK |
 |---|---|---|---|---|
-| E1 | Profiel bewaren | Na B1 en B5 | Beide in de lijst Mijn sets | ☐ |
+| E1 | Profiel bewaren | Na B1 en B5 | Beide in de lijst bij *2 Gebruiken* (Mijn sets) | ☐ |
 | E2 | Wisselen | UV-5R aansluiten, profiel *Gebruiken* | Direwolf herstart met de DigiRig; testuitzending werkt | ☐ |
 | E3 | Set niet aangesloten | Profiel gebruiken zonder de set | Waarschuwing "niet aangesloten" | ☐ |
 | E4 | Na herstart | Pi herstarten | Laatst gekozen set is nog actief | ☐ |
