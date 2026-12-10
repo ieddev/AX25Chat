@@ -275,12 +275,41 @@ class TestDelen(unittest.TestCase):
         self.assertEqual(sp.melding(dict(RADIO, cat_baud=1234))[0], None)
         self.assertEqual(sp.melding(RADIO, ICOM, "B")[0]["profiel"]["ptt_methode"], "RTS")
 
-    def test_standaard_uit_en_niets_versturen(self):
-        self.assertFalse(sp.delen())
+    def test_vraag_standaard_aan_uit_blijft_uit(self):
+        self.assertTrue(sp.delen())                    # vanaf win-v0.40: AX25Chat vraagt het (versturen pas na een klik)
+        self.assertEqual(Melder.ontvangen, [])
+        sp.zet_aan(True, False)
+        self.assertFalse(sp.delen())                   # zelf uitgezet: blijft uit
         m, _ = sp.melding(RADIO, ICOM)
         gelukt, tekst = sp.stuur(m, "werkt")
         self.assertFalse(gelukt)
         self.assertEqual(Melder.ontvangen, [])
+
+    def test_vragen_zonder_testuitzending(self):
+        """Blok 'Werkt je set?' op Set en de strook op Chat (na 10 minuten), weg na delen of als delen uit staat."""
+        import ax25chat_radio as radio
+        radiojson = os.path.join(self.map, "radio.json")
+        with open(radiojson, "w") as f:
+            f.write("{}")
+        with mock.patch.object(radio, "instellingen", return_value=dict(RADIO)), \
+                mock.patch.object(radio, "RADIO_FILE", radiojson), \
+                mock.patch.object(radio.usb, "usb_kenmerk", return_value=ICOM):
+            blok = radio.html_deelvraag("", RADIO)
+            self.assertIn("id='deelvraag'", blok)
+            self.assertIn("Anoniem", blok)
+            self.assertIn('name="plek" value="deelvraag"', blok)
+            self.assertEqual(radio.html_deelstrook(), "")              # set pas net ingesteld
+            os.utime(radiojson, (0, 0))
+            self.assertIn("/set#deelvraag", radio.html_deelstrook())
+            self.assertTrue(radio.verwerk_delen({"uitkomst": "werkt", "plek": "deelvraag"})[0])
+            self.assertEqual(radio.html_deelstrook(), "")              # gedeeld: geen strook meer
+            self.assertIn("Al gedeeld", radio.html_deelvraag("", RADIO))   # blok blijft nog even met de bevestiging
+            with mock.patch.object(radio.time, "time", return_value=radio.time.time() + 3600):
+                self.assertEqual(radio.html_deelvraag("", RADIO), "")
+            sp.GEDEELD_FILE = os.path.join(self.map, "leeg.json")
+            sp.zet_aan(True, False)
+            self.assertEqual(radio.html_deelvraag("", RADIO), "")
+            self.assertEqual(radio.html_deelstrook(), "")
 
     def test_versturen_na_toestemming(self):
         sp.zet_aan(True, True)
@@ -300,7 +329,8 @@ class TestDelen(unittest.TestCase):
         import ax25chat_radio as radio
         with mock.patch.object(radio, "instellingen", return_value=dict(RADIO)), \
                 mock.patch.object(radio.usb, "usb_kenmerk", return_value=ICOM):
-            self.assertIn("standaard uit", radio.html_delen("", RADIO))
+            radio.verwerk_setprofielen({"actie": "opslaan", "aan": "1"})
+            self.assertIn("uitgezet", radio.html_delen("", RADIO))
             radio.verwerk_setprofielen({"actie": "opslaan", "aan": "1", "delen": "1"})
             html = radio.html_delen("", RADIO)
             self.assertIn('value="werkt"', html)

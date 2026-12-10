@@ -249,8 +249,9 @@ elke stap springt de pagina naar de volgende, met een korte melding in dat blok 
    testuitzending. Is het niet goed, dan blijf je bij de luistertest met het advies.
 4. **Testuitzending**: AX25Chat zendt een kort testbericht. Lukt dat, dan springt de pagina naar stap 5.
 5. **Werkte het?** Ging de set op zenden en klonk het packet-geluid op een tweede ontvanger schoon? Dan is de set
-   klaar. Onder *Werkte het niet?* staan de tips (PTT, zendniveau, luistertest). Staat *Werkende instellingen
-   delen* aan (Setprofielen), dan kun je hier ook je antwoord anoniem delen.
+   klaar. Onder *Werkte het niet?* staan de tips (PTT, zendniveau, luistertest). Hier kun je ook je antwoord anoniem
+   delen (zie *Je instellingen delen*). Sla je de testuitzending over, dan vraagt AX25Chat het ook bovenaan Set
+   (*Werkt je set?*) en, na een poosje chatten, met een strook op Chat.
 
 | Set | Wat Zoek mijn set vindt | Let op |
 |---|---|---|
@@ -617,23 +618,37 @@ zet hem in de lijst en Zoek mijn set kent hem meteen. De lijst wordt beheerd in 
 | Knop of vinkje | Wat het doet |
 |---|---|
 | **Setprofielen gebruiken** + Opslaan | Aan (standaard): zoals hierboven. Uit: AX25Chat haalt niets op en Zoek mijn set gebruikt alleen wat in AX25Chat zelf staat |
-| **Werkende instellingen delen** + Opslaan | Uit (standaard). Aan: na een testuitzending vraagt AX25Chat *Werkte het?* (zie *Je instellingen delen*) |
+| **Vragen of ik werkende instellingen wil delen** + Opslaan | Aan (standaard, vanaf win-v0.40): AX25Chat vraagt of je wilt delen (zie *Je instellingen delen*); er gaat pas iets weg als je op een knop tikt. Uit: AX25Chat vraagt het niet meer |
 | **Lijst nu bijwerken** | De lijst nu ophalen (ook handig om te zien of ied.nl bereikbaar is) |
 | *Lijst: …* | Welke lijst er gebruikt wordt: *opgehaald van ied.nl* of *meegeleverd met deze versie*, met de datum en het aantal sets en profielen |
 
-#### Je instellingen delen (vanaf win-v0.34)
+#### Je instellingen delen (vanaf win-v0.34; vanzelf gevraagd vanaf win-v0.40)
 
 Werkt jouw set met AX25Chat, dan kun je andere gebruikers met dezelfde set helpen: je meldt anoniem dat deze
 instellingen werken. Na twee meldingen van verschillende stations (of na goedkeuring door de maker) staan ze in de
 lijst, en dan stelt Zoek mijn set die set bij iedereen meteen goed in. Een **nieuwe set** (die AX25Chat nog niet kent en
 die je met *Handmatig instellen* aan de praat kreeg) komt zo ook in de lijst: de maker krijgt er een mailtje van.
 
-1. Zet op Set → Zoek mijn set → Setprofielen het vinkje **Werkende instellingen delen** aan en tik op **Opslaan**.
-   Zonder dit vinkje verstuurt AX25Chat nooit iets.
-2. Doe bij **Geluidsniveau en testuitzending** een testuitzending.
-3. Onder de uitslag staat **Werkte het?** Open *Wat er verstuurd wordt* om precies te zien wat er meegaat.
-4. Tik op **Ja, het werkt: delen** (de set ging op zenden en het packet-geluid klinkt schoon) of op **Nee, het werkt
-   niet: delen**. Pas dan gaat de melding naar ied.nl. Tik je nergens op, dan gebeurt er niets.
+AX25Chat vraagt het je op drie plekken, zolang je deze instellingen nog niet deelde:
+
+- **Bovenaan het tabblad Set**: het blok **Werkt je set? Help anderen: deel het anoniem**. Dat staat er ook als je
+  geen testuitzending doet (lukt chatten, dan werkt de set ook). Na het delen staat er nog even *Al gedeeld op …*,
+  daarna verdwijnt het blok.
+- **Na een testuitzending**: stap 5 **Werkte het?**
+- **Op Chat**: is de set al 10 minuten zo ingesteld, dan staat boven de chat een oranje strook *Werkt je set goed?
+  … deel je instellingen anoniem*. Die brengt je naar het blok op Set. **Later** verbergt de strook een week (in
+  deze browser).
+
+Zo deel je:
+
+1. Open *Wat er verstuurd wordt* om precies te zien wat er meegaat.
+2. Tik op **Ja, het werkt: anoniem delen** (de set zendt en het packet-geluid klinkt schoon, of chatten lukt) of op
+   **Nee, het werkt niet: anoniem delen**. Pas dan gaat de melding naar ied.nl. Tik je nergens op, dan gebeurt er
+   **niets**: AX25Chat verstuurt nooit vanzelf iets.
+
+Wil je niet gevraagd worden? Zet op Set → Zoek mijn set → Setprofielen het vinkje **Vragen of ik werkende instellingen
+wil delen** uit en tik op **Opslaan**. Dan vraagt AX25Chat het nergens meer (ook niet na een nieuwe versie). Tot
+win-v0.39 stond dit vinkje standaard uit.
 
 Wat er meegaat: het Hamlib-model, de CAT-snelheid en handshake, hoe er gezonden wordt (CAT, of RTS op poort A/B), mode,
 modem, TXDELAY, de naam van de geluidskaart, de USB-chip van de CAT-poort (**zonder serienummer**), de versie van
@@ -653,7 +668,7 @@ de set erachter (een UV-5R, GM-340, FT-2980 …). Daarom vraagt AX25Chat het je:
   PTT, TXDELAY, het modem en de instellingen op de set (bijv. squelch). Kies je zo'n set, dan neemt AX25Chat bij
   **Gebruiken en bewaren** de TXDELAY en het modem van dat profiel over. Kies je niets (*weet ik niet*), dan blijft het
   voorstel zoals het was.
-- **Bij Werkte het?** (als *Werkende instellingen delen* aan staat) staat dezelfde vraag; wat je bij het voorstel
+- **Bij Werkt je set? / Werkte het?** staat dezelfde vraag; wat je bij het voorstel
   koos, staat er al. Delen kan pas als je een set kiest of intypt. Wat je kiest, onthoudt AX25Chat (`radio.json`,
   ook in het profiel bij Mijn sets).
 
