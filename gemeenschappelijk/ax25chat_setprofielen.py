@@ -411,16 +411,39 @@ def _melding_zonder_cat(r, usb_kenmerk, hamlib, aansluiting):
     return m, ""
 
 
+VAST = ("cat_model", "cat_baud", "cat_handshake", "aansluiting", "ptt_methode", "ptt_letter", "cat_mode", "modem")
+
+
 def _sleutel(m):
-    return (json.dumps(m.get("profiel", {}), sort_keys=True) + "|" + m.get("usb", "")
-            + (f"|{m['set_naam']}" if m.get("set_naam") else ""))
+    """Waaraan AX25Chat herkent dat deze instellingen al gedeeld zijn. Alleen wat vast ligt: niet het USB-kenmerk (op
+    Windows is dat vlak na het starten nog leeg), niet de geluidskaart of TXDELAY. Anders vroeg hij na elke herstart
+    opnieuw om te delen."""
+    p = m.get("profiel", {}) if isinstance(m, dict) else {}
+    vast = {k: p.get(k) or "" for k in VAST}
+    return "v2|" + json.dumps(vast, sort_keys=True) + (f"|{m['set_naam'].lower()}" if m.get("set_naam") else "")
+
+
+def _oude_sleutel(k):
+    """Sleutel van vóór win-v0.41 ('{profiel-json}|usb[|set_naam]') omzetten naar de nieuwe."""
+    try:
+        prof, _ = json.JSONDecoder().raw_decode(k)
+    except ValueError:
+        return ""
+    rest = k[len(json.dumps(prof, sort_keys=True)):].split("|")
+    return _sleutel({"profiel": prof, "set_naam": rest[2] if len(rest) > 2 else ""})
 
 
 def gedeeld(m):
     """Eerder gedeeld voor precies deze instellingen? Geeft {'uitkomst', 'tijd', 'status'} of None."""
+    if not m:
+        return None
     d = _lees_json_los(GEDEELD_FILE)
-    x = d.get(_sleutel(m)) if m else None
-    return x if isinstance(x, dict) else None
+    sleutel = _sleutel(m)
+    x = d.get(sleutel)
+    if not isinstance(x, dict):              # gedeeld met een oudere versie: andere sleutel
+        x = next((v for k, v in d.items() if not k.startswith("v2|") and isinstance(v, dict)
+                  and _oude_sleutel(k) == sleutel), None)
+    return x
 
 
 def stuur(m, uitkomst, timeout=8):

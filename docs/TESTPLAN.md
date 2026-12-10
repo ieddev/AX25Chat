@@ -61,6 +61,7 @@ en een tweede ontvanger op dezelfde frequentie.
 | B33 | Nieuwe set intypen | Kies *weet ik niet*, typ *Wouxun KG-UV9D*; delen | In wp-admin een nieuwe set zonder merk met profiel *nieuw* (mailtje); pas na een merk in de keuzelijst | ☐ |
 | B34 | Vragen zonder testuitzending (win-v0.40) | Vers geïnstalleerd (of nooit iets met het vinkje gedaan); Zoek mijn set, Gebruiken; tabblad Set | Bovenaan Set het blok *Werkt je set? Help anderen: deel het anoniem* met *Anoniem: geen roepnaam …*; niets verstuurd zonder klik | ☐ |
 | B35 | Strook op Chat | Set 10 minuten in gebruik, nog niet gedeeld; Chat openen (ook op de telefoon via de Pi) | Oranje strook *Werkt je set goed?* met link naar Set; *Later* verbergt hem; na delen geen strook meer | ☐ |
+| B36 | Na delen weg, ook na herstart (win-v0.41) | Deel via *Werkt je set?*; AX25Chat afsluiten en opnieuw starten; Set en Chat openen | Geen blok *Werkt je set?* en geen strook meer (ook niet als je eerder met win-v0.40 deelde) | ☐ |
 
 ## C. Frequentie en CAT
 

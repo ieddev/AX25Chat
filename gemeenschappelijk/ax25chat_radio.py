@@ -1357,7 +1357,7 @@ verstuurd wordt</i> ziet, en pas als je op een knop tikt.</p>{al}
 
 
 DEELVRAAG_NA = 10 * 60          # de strook op Chat pas als de set al zo lang (seconden) zo ingesteld is
-GEDEELD_TONEN = 10 * 60         # na het delen blijft het blok op Set nog zo lang staan (met 'Al gedeeld op …')
+GEDEELD_TONEN = 60              # na het delen blijft het blok op Set nog even staan (met 'Al gedeeld op …')
 
 
 def _deelbaar(r):
