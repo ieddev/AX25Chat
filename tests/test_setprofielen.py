@@ -285,6 +285,24 @@ class TestDelen(unittest.TestCase):
         self.assertFalse(gelukt)
         self.assertEqual(Melder.ontvangen, [])
 
+    def test_gedeeld_na_herstart(self):
+        """Na een herstart is het USB-kenmerk op Windows eerst leeg en kan TXDELAY anders zijn: toch 'al gedeeld'."""
+        sp.zet_aan(True, True)
+        m, _ = sp.melding(RADIO, ICOM, "", "4.7.2")
+        self.assertTrue(sp.stuur(m, "werkt")[0])
+        m2, _ = sp.melding(dict(RADIO, txdelay_ms=400, geluidskaart="Ander"), "", "", "")
+        self.assertEqual(sp.gedeeld(m2)["uitkomst"], "werkt")
+        self.assertIsNone(sp.gedeeld(sp.melding(dict(RADIO, cat_baud=9600), ICOM)[0]))     # andere instellingen
+        # Gedeeld met win-v0.40 (oude sleutel met USB erin) telt ook
+        with open(sp.GEDEELD_FILE, "w") as f:
+            json.dump({json.dumps(m["profiel"], sort_keys=True) + "|" + m["usb"]: {"uitkomst": "werkt", "tijd": 1}}, f)
+        self.assertEqual(sp.gedeeld(m2)["uitkomst"], "werkt")
+        z, _ = sp.melding(dict(DIGIRIG, set_type="Baofeng UV-5R"), DIGI_USB, "", "", "digirig")
+        with open(sp.GEDEELD_FILE, "w") as f:
+            json.dump({json.dumps(z["profiel"], sort_keys=True) + "|" + z["usb"] + "|Baofeng UV-5R": {"uitkomst": "werkt"}}, f)
+        self.assertIsNotNone(sp.gedeeld(sp.melding(dict(DIGIRIG, set_type="baofeng uv-5r"), "", "", "", "digirig")[0]))
+        self.assertIsNone(sp.gedeeld(sp.melding(dict(DIGIRIG, set_type="GM-340"), DIGI_USB, "", "", "digirig")[0]))
+
     def test_vragen_zonder_testuitzending(self):
         """Blok 'Werkt je set?' op Set en de strook op Chat (na 10 minuten), weg na delen of als delen uit staat."""
         import ax25chat_radio as radio

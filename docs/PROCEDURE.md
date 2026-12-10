@@ -632,8 +632,9 @@ die je met *Handmatig instellen* aan de praat kreeg) komt zo ook in de lijst: de
 AX25Chat vraagt het je op drie plekken, zolang je deze instellingen nog niet deelde:
 
 - **Bovenaan het tabblad Set**: het blok **Werkt je set? Help anderen: deel het anoniem**. Dat staat er ook als je
-  geen testuitzending doet (lukt chatten, dan werkt de set ook). Na het delen staat er nog even *Al gedeeld op …*,
-  daarna verdwijnt het blok.
+  geen testuitzending doet (lukt chatten, dan werkt de set ook). Na het delen staat er een minuut *Al gedeeld op …*,
+  daarna verdwijnt het blok, ook na opnieuw starten. AX25Chat vraagt het pas weer als je de set anders instelt
+  (ander model, snelheid, PTT, mode of modem) of een andere set kiest.
 - **Na een testuitzending**: stap 5 **Werkte het?**
 - **Op Chat**: is de set al 10 minuten zo ingesteld, dan staat boven de chat een oranje strook *Werkt je set goed?
   … deel je instellingen anoniem*. Die brengt je naar het blok op Set. **Later** verbergt de strook een week (in
