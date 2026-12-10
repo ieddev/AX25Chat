@@ -62,7 +62,7 @@ en een tweede ontvanger op dezelfde frequentie.
 | B34 | Vragen zonder testuitzending (win-v0.40) | Vers geïnstalleerd (of nooit iets met het vinkje gedaan); Zoek mijn set, Gebruiken; tabblad Set | Bovenaan Set het blok *Werkt je set? Help anderen: deel het anoniem* met *Anoniem: geen roepnaam …*; niets verstuurd zonder klik | ☐ |
 | B35 | Strook op Chat | Set 10 minuten in gebruik, nog niet gedeeld; Chat openen (ook op de telefoon via de Pi) | Oranje strook *Werkt je set goed?* met link naar Set; *Later* verbergt hem; na delen geen strook meer | ☐ |
 | B36 | Na delen weg, ook na herstart (win-v0.41) | Deel via *Werkt je set?*; AX25Chat afsluiten en opnieuw starten; Set en Chat openen | Geen blok *Werkt je set?* en geen strook meer (ook niet als je eerder met win-v0.40 deelde) | ☐ |
-| B37 | FT-818 in PKT (win-v0.43) | FT-818 + SCU-17; Zoek mijn set, Gebruiken; Station op 144,900 (mode Automatisch of FM-D / PKT) | Set gaat naar **PKT**, niet naar FM; geen melding *FM gekozen*; zet je hem zelf op FM, dan staat hij binnen een minuut weer op PKT | ☐ |
+| B37 | FT-818 in PKT (win-v0.44) | FT-818 + SCU-17; Zoek mijn set, Gebruiken; Station op 144,900 (mode Automatisch of FM-D / PKT) | Set gaat naar **PKT**, niet naar FM; geen melding *FM gekozen*; zet je hem zelf op FM, dan staat hij binnen een minuut weer op PKT | ☐ |
 
 ## C. Frequentie en CAT
 
