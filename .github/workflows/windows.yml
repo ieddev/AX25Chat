@@ -117,7 +117,7 @@ jobs:
           mkdir -p ophalen/hl
           gh release download --repo Hamlib/Hamlib --pattern 'hamlib-w64-*.zip' --dir ophalen/hl
           ls -l ophalen/hl
-          (cd ophalen/hl && unzip -q *.zip && rm -f *.zip)
+          (cd ophalen/hl && for z in *.zip; do python -m zipfile -e "$z" .; done && rm -f *.zip)   # unzip zit niet meer in Git Bash op de runner
           find ophalen/hl -maxdepth 3 | head -40
           inc="$(dirname "$(dirname "$(find ophalen/hl -path '*hamlib/rig.h' | head -1)")")"
           lib="$(find ophalen/hl \( -iname 'libhamlib*.dll.a' -o -iname 'libhamlib*.a' \) | head -1)"
