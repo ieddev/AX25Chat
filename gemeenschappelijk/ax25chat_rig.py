@@ -844,6 +844,8 @@ def zoek(poorten, max_seconden=90, proeven=None):
     sp, data = _setprofielen()
     snelheden = {**{m: b for m, _, _, b in MODELLEN}, **ZOEK_SNELHEDEN}
     for pad, soort in poorten:
+        if soort == "icom" and any(_zelfde_set(pad, g[0]) for g in gevonden):
+            continue           # IC-705/IC-9700: CAT al gevonden op poort A, poort B hoeft niet (scheelt tot 12 s)
         lijst = kandidaten(usb.naam(pad), soort)
         if not lijst:
             proeven.append({"pad": pad, "model": 0, "baud": 0, "hz": None, "seconden": 0,
@@ -899,6 +901,12 @@ def zoek(poorten, max_seconden=90, proeven=None):
                 meld.append(systeem.bezet_tekst(pad, bezet))
                 break
     return gevonden, meld
+
+
+def _zelfde_set(pad1, pad2):
+    """Twee poorten van dezelfde set (poort A en B van een IC-9700 of IC-705), aan hun naam te zien."""
+    kern = lambda p: re.sub(r"(_[AB])?-if0\d.*$", "", usb.naam(p))
+    return pad1 != pad2 and kern(pad1) == kern(pad2) and "-if0" in usb.naam(pad1)
 
 
 def _setprofielen():
