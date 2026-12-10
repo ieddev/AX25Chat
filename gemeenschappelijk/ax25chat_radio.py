@@ -1259,8 +1259,9 @@ def html_zoek(verborgen, zoeklog_open=False, voorstellen=""):
 <p class="uitleg">AX25Chat kijkt welke sets er via USB aan hangen: Icom en Yaesu (CAT), DigiRig en losse USB-geluidskaarten.
 Bij CAT-sets probeert hij de bekende modellen en snelheden. Zet de set aan. Dit duurt tot anderhalve minuut;
 Direwolf is zolang even uit.</p>
-<div class="melding let">Zet vóór het zoeken <b>PTT via RTS/DTR in de set uit</b> (IC-9700/IC-7300: <i>USB SEND</i> = OFF),
-en zorg voor een goede antenne of dummyload. Anders kan de set kort gaan zenden als AX25Chat een poort opent.</div>
+<div class="melding let">Zorg voor een goede antenne of dummyload: sommige sets gaan kort zenden als AX25Chat een poort
+opent (als PTT via RTS/DTR in het menu van de set aan staat). Welke menu-instellingen jouw set nodig heeft, zie je na het
+zoeken bij het voorstel.</div>
 <button type="submit">Zoek mijn set</button></form>{f'<div class="voorstellen" style="margin-top:14px">{voorstellen}</div>' if voorstellen else ''}
 {html_zoeklog(zoeklog_open)}</section>{html_setprofielen(verborgen)}"""
 
