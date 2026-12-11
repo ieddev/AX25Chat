@@ -294,8 +294,14 @@ Doe de luistertest opnieuw na elke aanpassing.
   Getest door PD3PAM (7-12-2026): UV-5R met volumeknop laag en Capture 9 geeft een piek van 55% (goed).
 - **Icom (IC-7300, IC-9700):** het niveau van de USB-uitgang staat in het menu van de set (*Connectors > USB AF
   Output Level* of *AF Output Level*). De Icom USB Audio CODEC heeft geen opnameschuif.
-- **Yaesu (FT-991A, FTDX3000, FTX-1):** het niveau van de data-uitgang staat in het menu (*DATA OUT LEVEL* /
-  *RX DATA LEVEL*, per model anders), of met Capture als de geluidskaart dat heeft.
+- **Yaesu (FT-991A, FTDX3000, FTX-1):** het niveau van de data-uitgang staat in het menu, of met Capture als de
+  geluidskaart dat heeft. Let op de mode:
+  - **FM-packet (2 m, 70 cm, in DATA-FM):** *FM OUT LEVEL* (FT-991A menu ±075). Zet ook *FM PKT PORT SELECT* (±077) op
+    **USB** en *FM PKT MODE* (±079) op **1200** (of 9600 als je 9600 baud doet). Zoek op naam: de nummers kunnen per
+    firmware iets verschillen.
+  - **HF-packet (DATA-USB):** *DATA OUT LEVEL* (FT-991A menu ±073). Die werkt **niet** in FM: draai je daaraan bij
+    FM-packet, dan verandert het niveau in de luistertest niet.
+  - Andere modellen heten het soms *RX DATA LEVEL*.
 
 **Pi en Linux-PC: het ontvangstniveau (Capture)**
 

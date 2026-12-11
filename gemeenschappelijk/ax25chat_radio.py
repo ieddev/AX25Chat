@@ -412,7 +412,9 @@ def tip_niveau(r, omhoog):
     if "icom" in naam or re.search(r"\bic-?\d", naam):
         set_tip = "op de set het niveau van de USB-uitgang (Icom: AF Output Level / USB AF Output Level in het Connectors-menu)"
     elif "yaesu" in naam or re.search(r"\bft", naam):
-        set_tip = "op de set het niveau van de data-uitgang (Yaesu: DATA OUT LEVEL of RX DATA LEVEL in het menu)"
+        set_tip = ("op de set het niveau van de data-uitgang. Yaesu in FM (packet op 2 m/70 cm): FM OUT LEVEL, en "
+                   "FM PKT PORT SELECT moet op USB staan; DATA OUT LEVEL werkt alleen in DATA-USB (HF). Andere "
+                   "Yaesu's: RX DATA LEVEL")
     else:
         set_tip = "op de set het niveau van de data- of USB-uitgang (in het menu)"
     return f"Zet {pc} {richting}, of {set_tip}."
