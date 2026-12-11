@@ -404,11 +404,24 @@ def tip_niveau(r, omhoog):
     richting = "hoger" if omhoog else "lager"
     pc = "het opnameniveau in Windows (Instellingen, Systeem, Geluid, Invoer: de geluidskaart van de set)" \
         if usb.WINDOWS else "de schuif Ontvangstniveau hieronder (in alsamixer: Capture; daarna Alleen opslaan)"
-    if set_zonder_cat(r):
-        knop = ("Draai de volumeknop van de set iets open; die is bij een Baofeng heel steil, dus in kleine stapjes."
-                if omhoog else "Draai de volumeknop van de set iets terug; die is bij een Baofeng heel steil.")
-        return f"{knop} Of zet {pc} {richting}."
     naam = (r.get("set_naam") or "").lower()
+    if set_zonder_cat(r):
+        if "motorola" in naam or re.search(r"\b(gm|dm|cm)-?\d", naam):
+            if not omhoog:
+                return (f"Motorola via de achteraansluiting: het niveau is vast, zet {pc} lager. Via de "
+                        "luidsprekeruitgang: draai de volumeknop iets terug.")
+            return ("Motorola (GM-340 e.d.): druk tijdens de luistertest op de Monitor-knop (squelch open), anders "
+                    "komt er (bijna) niets door. Via de achteraansluiting is het niveau vast en doet de volumeknop "
+                    f"niets: zet {pc} hoger. Blijft het ook op 100% te zacht, kijk dan in de programmering (CPS) "
+                    "welk geluid op de achteraansluiting staat en of dat op de pin zit die naar de DigiRig gaat. "
+                    "Via de luidsprekeruitgang: draai de volumeknop iets open.")
+        if "baofeng" in naam or re.search(r"\buv-?\d", naam):
+            knop = ("Draai de volumeknop van de set iets open; die is bij een Baofeng heel steil, dus in kleine stapjes."
+                    if omhoog else "Draai de volumeknop van de set iets terug; die is bij een Baofeng heel steil.")
+        else:
+            knop = ("Draai de volumeknop van de set iets open, in kleine stapjes." if omhoog
+                    else "Draai de volumeknop van de set iets terug.")
+        return f"{knop} Of zet {pc} {richting}."
     if "icom" in naam or re.search(r"\bic-?\d", naam):
         set_tip = "op de set het niveau van de USB-uitgang (Icom: AF Output Level / USB AF Output Level in het Connectors-menu)"
     elif "yaesu" in naam or re.search(r"\bft", naam):

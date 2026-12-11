@@ -292,6 +292,11 @@ Doe de luistertest opnieuw na elke aanpassing.
   ontvangstniveau (Capture) vaak verrassend laag. De volumeknop van een UV-5R is bovendien heel steil: een klein
   stukje draaien gaat van te zacht naar overstuurd. Zet de volumeknop laag en regel fijn met Capture.
   Getest door PD3PAM (7-12-2026): UV-5R met volumeknop laag en Capture 9 geeft een piek van 55% (goed).
+- **Motorola GM-340 (en andere Motorola's zonder CAT):** druk tijdens de luistertest op de **Monitor**-knop, zodat
+  de squelch open is; anders komt er (bijna) niets door. Via de achteraansluiting is het geluidsniveau vast en doet de
+  volumeknop niets: regel het met Capture. Blijft het ook met Capture op 100% te zacht, kijk dan in de programmering
+  (CPS) welk geluid op de achteraansluiting staat en of dat op de pin zit die naar de DigiRig gaat. Via de
+  luidsprekeruitgang regel je het met de volumeknop, net als bij een Baofeng.
 - **Icom (IC-7300, IC-9700):** het niveau van de USB-uitgang staat in het menu van de set (*Connectors > USB AF
   Output Level* of *AF Output Level*). De Icom USB Audio CODEC heeft geen opnameschuif.
 - **Yaesu (FT-991A, FTDX3000, FTX-1):** het niveau van de data-uitgang staat in het menu, of met Capture als de
