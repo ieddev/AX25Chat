@@ -1090,6 +1090,8 @@ class Handler(BaseHTTPRequestHandler):
             return self._terug("/set", ("ok:" if gelukt else "fout:") + melding,
                                "deelvraag" if f.get("plek") == "deelvraag" else "test")
         if pad == "luistertest":
+            if f.get("niveau_ontvang") not in (None, ""):     # schuif bij de luistertest: eerst opslaan
+                radio.bewaar_niveaus({"niveau_ontvang": f.get("niveau_ontvang")})
             uitslag = radio.luistertest()
             if uitslag and uitslag[0] == "ok":          # geluid komt goed binnen: door naar stap 4
                 return self._stuur(pagina("set", radio.html_setpagina(verborgen(), luister=uitslag, stap="test"),

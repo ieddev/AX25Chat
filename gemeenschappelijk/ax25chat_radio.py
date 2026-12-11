@@ -1501,16 +1501,37 @@ document.getElementById('cat_deel').style.display=m==='CAT'?'':'none';
 document.getElementById('rts_deel').style.display=(m==='RTS'||m==='DTR')?'':'none';}}toonCat();</script>"""
 
 
-def html_luister(verborgen, uitslag=None):
+def niveau_balk(m, r, sleutel, titel, uitleg):
+    """Schuif voor het zend- of ontvangstniveau (of uitleg als de geluidskaart er geen regelaar voor heeft)."""
+    if sleutel not in m and usb.WINDOWS:
+        return (f"<label>{titel}</label><p class='uitleg'>Op Windows stel je dit in bij Instellingen, Systeem, Geluid: "
+                f"kies de geluidskaart van de set ({'Uitvoer' if sleutel == 'zend' else 'Invoer'}) en zet het volume. "
+                f"{'Begin rond 50% en kijk naar de zwaai.' if sleutel == 'zend' else 'De luistertest zegt of het goed staat.'}</p>")
+    if sleutel not in m:
+        return f"<label>{titel}</label><p class='uitleg'>Deze geluidskaart heeft geen regelaar hiervoor; stel het in op de set.</p>"
+    naam, huidig = m[sleutel]
+    waarde = r.get(f"niveau_{sleutel}", huidig)
+    return (f'<label>{titel} <small>{e(uitleg)} (regelaar {e(naam)})</small></label>'
+            f'<div style="display:flex;gap:12px;align-items:center"><input type="range" name="niveau_{sleutel}" min="0" max="100" '
+            f'value="{int(waarde)}" style="flex:1" oninput="this.nextElementSibling.textContent=this.value+\'%\'">'
+            f'<b style="min-width:3em">{int(waarde)}%</b></div>')
+
+
+def html_luister(verborgen, uitslag=None, r=None):
     meting = ""
     if uitslag:
         soort, tekst, piek, dbfs = uitslag
         cijfers = f" (piek {piek:g}%, gemiddeld {dbfs:g} dBFS)" if piek is not None else ""
         meting = f"<div class='melding {soort}'>{e(tekst)}{e(cijfers)}</div>"
+    r = r or {}
+    m = mixer(r.get("geluidskaart"))
+    # De schuif staat ook hier: de luistertest slaat hem eerst op en meet dan met die stand
+    schuif = (niveau_balk(m, r, "ontvang", "Ontvangstniveau", "wordt opgeslagen bij de luistertest") +
+              "<div style='height:8px'></div>") if "ontvang" in m else ""
     return f"""<section id="luister"><h2>3 Luistertest</h2><p class="uitleg">Komt er geluid van de set binnen? Open de
 ruisonderdrukking (squelch) van de set, zodat je ruis hoort, en tik op de knop. AX25Chat luistert 5 tot 10 seconden.
 Werkt ook bij sets zonder CAT.</p>{meting}
-<form method="post" action="/luistertest">{verborgen}<button type="submit" class="licht">Luister 5 seconden</button></form></section>"""
+<form method="post" action="/luistertest">{verborgen}{schuif}<button type="submit" class="licht">Luister 5 seconden</button></form></section>"""
 
 
 def html_test(verborgen, r, uitslag=""):
@@ -1518,18 +1539,7 @@ def html_test(verborgen, r, uitslag=""):
     ptt = "Geen PTT-aansluiting gekozen: de set moet op VOX staan." if r.get("ptt_methode") == "VOX" else ""
 
     def balk(sleutel, titel, uitleg):
-        if sleutel not in m and usb.WINDOWS:
-            return (f"<label>{titel}</label><p class='uitleg'>Op Windows stel je dit in bij Instellingen, Systeem, Geluid: "
-                    f"kies de geluidskaart van de set ({'Uitvoer' if sleutel == 'zend' else 'Invoer'}) en zet het volume. "
-                    f"{'Begin rond 50% en kijk naar de zwaai.' if sleutel == 'zend' else 'De luistertest zegt of het goed staat.'}</p>")
-        if sleutel not in m:
-            return f"<label>{titel}</label><p class='uitleg'>Deze geluidskaart heeft geen regelaar hiervoor; stel het in op de set.</p>"
-        naam, huidig = m[sleutel]
-        waarde = r.get(f"niveau_{sleutel}", huidig)
-        return (f'<label>{titel} <small>{e(uitleg)} (regelaar {e(naam)})</small></label>'
-                f'<div style="display:flex;gap:12px;align-items:center"><input type="range" name="niveau_{sleutel}" min="0" max="100" '
-                f'value="{int(waarde)}" style="flex:1" oninput="this.nextElementSibling.textContent=this.value+\'%\'">'
-                f'<b style="min-width:3em">{int(waarde)}%</b></div>')
+        return niveau_balk(m, r, sleutel, titel, uitleg)
 
     if DELEN_PLEK in uitslag:
         uitslag = uitslag.replace(DELEN_PLEK, html_werkte(verborgen, r))
@@ -1560,8 +1570,8 @@ def html_gehoord():
         "<p class='uitleg'>De laatste 24 uur nog niemand gehoord.</p>"
 
 
-def verwerk_test(roepnaam, f):
-    """Formulier 'Geluidsniveau en testuitzending'. Geeft html met de uitslag."""
+def bewaar_niveaus(f):
+    """Niveaus uit een formulier opslaan (radio.json en Mijn sets) en op de geluidskaart zetten. Geeft (r, [fouten])."""
     r = instellingen()
     for sleutel in ("zend", "ontvang"):
         if f.get(f"niveau_{sleutel}") not in (None, ""):
@@ -1571,7 +1581,12 @@ def verwerk_test(roepnaam, f):
                 pass
     schrijf(RADIO_FILE, r)
     bewaar_niveaus_bij_set(r)
-    fouten = zet_niveaus(r)
+    return r, zet_niveaus(r)
+
+
+def verwerk_test(roepnaam, f):
+    """Formulier 'Geluidsniveau en testuitzending'. Geeft html met de uitslag."""
+    r, fouten = bewaar_niveaus(f)
     uit = "".join(f'<div class="melding fout">{e(x)}</div>' for x in fouten)
     if f.get("duur") in ("kort", "lang"):
         gelukt, regels = testuitzending(roepnaam, lang=f.get("duur") == "lang")
@@ -1622,7 +1637,7 @@ def html_setpagina(verborgen, bovenaan="", luister=None, test="", zoeklog_open=F
     r = instellingen()
     deelvraag = "" if DELEN_PLEK in (test or "") else html_deelvraag(verborgen, r)      # na de test: stap 5 zelf
     return (html_stappen(stap) + bovenaan + html_set(verborgen, r) + deelvraag + html_zoek(verborgen, zoeklog_open, voorstellen) +
-            html_profielen(verborgen, r) + html_luister(verborgen, luister) + html_test(verborgen, r, test) +
+            html_profielen(verborgen, r) + html_luister(verborgen, luister, r) + html_test(verborgen, r, test) +
             html_handmatig(verborgen, r))
 
 

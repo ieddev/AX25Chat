@@ -106,6 +106,7 @@ en een tweede ontvanger op dezelfde frequentie.
 | E3 | Set niet aangesloten | Profiel gebruiken zonder de set | Waarschuwing "niet aangesloten" | ☐ |
 | E5 | DigiRig (Pi/Linux) | Set → 4 Geluidsniveau | Schuif **Ontvangstniveau** (regelaar Mic) is er en staat gelijk aan Capture in alsamixer | ☐ |
 | E6 | Niveaus per set | Set A: niveaus zetten, *Alleen opslaan*; set B gebruiken, andere niveaus, opslaan; terug naar A | Bij A staan de niveaus van A weer (schuif en alsamixer) | ☐ |
+| E7 | DigiRig (Pi/Linux) | Bij 3 Luistertest de schuif Ontvangstniveau verzetten en *Luister 5 seconden* | Schuif blijft op de nieuwe stand; meting met die stand; alsamixer Capture gelijk | ☐ |
 | E4 | Na herstart | Pi herstarten | Laatst gekozen set is nog actief | ☐ |
 
 ## F. Chatten
