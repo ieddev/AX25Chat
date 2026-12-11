@@ -444,7 +444,8 @@ def niveau_uit_log(tekst):
 def advies_niveau(niveau, r=None):
     """Advies bij het ontvangstniveau dat Direwolf zelf meet (0-100; rond 50 is goed)."""
     if niveau is None:
-        return "fout", "Direwolf meldde geen geluidsniveau. Draait Direwolf (tabblad Status)?"
+        return "fout", ("Direwolf gaf binnen 15 seconden geen geluidsniveau door. Probeer het nog een keer; lukt het "
+                        "weer niet, kijk dan bij Status → Log van Direwolf of Direwolf draait en de geluidskaart kan openen.")
     if niveau < 5:
         return "fout", (f"Ontvangstniveau {niveau}: er komt (bijna) geen geluid binnen. Klopt de geluidskaart, staat de "
                         "set aan en is de ruisonderdrukking (squelch) even open? " + tip_niveau(r, True))
@@ -455,7 +456,7 @@ def advies_niveau(niveau, r=None):
     return "ok", f"Ontvangstniveau {niveau}: goed (rond 50 is ideaal). Zet de ruisonderdrukking (squelch) daarna weer terug."
 
 
-def luistertest_direwolf(seconden=12, r=None):
+def luistertest_direwolf(seconden=15, r=None):
     """Windows (geen arecord): wacht op de volgende niveaumelding van Direwolf (die draait met -a 10)."""
     if dienst_status(DW) != "active":
         return "fout", "Direwolf draait niet. Kies de geluidskaart en sla op.", None, None

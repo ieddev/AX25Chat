@@ -91,6 +91,7 @@ en een tweede ontvanger op dezelfde frequentie.
 | D1b | UV-5R + DigiRig (Pi/Linux) | Volumeknop half open | "overstuurd", tip volumeknop terug | ☐ |
 | D1c | IC-7300 | Niveau te laag | "te zacht", tip AF Output Level | ☐ |
 | D1d | Windows, elke set | Invoervolume Windows laag | "Ontvangstniveau N: te zacht", tip Windows Invoer | ☐ |
+| D1e | Windows, elke set | Squelch open, Luister 5 seconden, kort na elkaar 3 keer | Elke keer binnen 15 s "Ontvangstniveau N: …", nooit "geen geluidsniveau"; *Log van Direwolf* loopt elke 10 s bij | ☐ |
 | D2 | elke set | Volume dicht of verkeerde geluidskaart | "Er komt (bijna) geen geluid binnen" | ☐ |
 | D3 | elke set | Opslaan + testuitzending | Set zendt kort; tweede ontvanger hoort packet | ☐ |
 | D4 | elke set | Lang (6 s) | Set zendt ongeveer 6 seconden | ☐ |

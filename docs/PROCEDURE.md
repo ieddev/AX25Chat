@@ -1610,7 +1610,10 @@ Wat anders is dan op de Pi en op Linux:
   geen schuifjes.
 - **Luistertest:** AX25Chat vraagt Direwolf om het ontvangstniveau (0 tot 100). Rond 50 is goed, onder 25 te zacht,
   boven 90 te hard; het advies zegt waar je het regelt (volumeknop van de set of het opnameniveau in Windows). Open
-  even de ruisonderdrukking (squelch) van de set en tik op de knop; het duurt hooguit 10 seconden.
+  even de ruisonderdrukking (squelch) van de set en tik op de knop; het duurt hooguit 15 seconden. Tot en met
+  win-v0.46 zei de luistertest op Windows vaak *Direwolf meldde geen geluidsniveau*, ook als er wel geluid binnenkwam:
+  Direwolf hield zijn meldingen minutenlang vast in een buffer. Vanaf win-v0.47 komen ze meteen door (ook het
+  *Log van Direwolf* en de regels na een testuitzending).
 - **GPS-muis** voor het baken werkt op Windows nog niet. Gebruik een vaste positie of de GPS van je telefoon (app).
 - **Zenden met een Icom via USB:** vanaf win-v0.9 gaat dit net als op Linux via CAT: Direwolf vraagt rigctld de
   set op zenden te zetten. Daarvoor zit in AX25Chat een eigen Direwolf, gebouwd mét Hamlib (de gewone Direwolf voor
