@@ -378,6 +378,15 @@ class TestRadio(unittest.TestCase):
         self.assertEqual(m["ontvang"], ("Mic", 6))
         self.assertEqual(m["zend"], ("Speaker", 75))
 
+    def test_schuif_bij_luistertest(self):
+        """De schuif Ontvangstniveau staat ook in het formulier van de luistertest (die slaat hem eerst op)."""
+        with mock.patch.object(radio, "mixer", return_value={"ontvang": ("Mic", 6)}):
+            h = radio.html_luister("", None, {"geluidskaart": "Device", "niveau_ontvang": 50})
+        self.assertIn('name="niveau_ontvang"', h)
+        self.assertIn('value="50"', h)
+        with mock.patch.object(radio, "mixer", return_value={}):
+            self.assertNotIn("niveau_ontvang", radio.html_luister("", None, {"geluidskaart": "Device"}))
+
     def test_niveaus_per_set(self):
         r = dict(radio.STANDAARD, geluidskaart="Device", niveau_zend=40, niveau_ontvang=12)
         radio.bewaar_profiel("GM-340", r)
