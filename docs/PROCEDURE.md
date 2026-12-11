@@ -313,6 +313,12 @@ Doe de luistertest opnieuw na elke aanpassing.
 - Makkelijkst: de schuif **Ontvangstniveau** op Set → *Geluidsniveau en testuitzending*, daarna *Alleen opslaan*.
   AX25Chat bewaart die waarde en zet hem terug bij elke start van Direwolf. Gebruik je deze schuif, dan wint hij
   het van alsamixer.
+- **Per set:** de schuiven Zendniveau en Ontvangstniveau horen bij de set die in gebruik is. *Alleen opslaan* (of een
+  testuitzending) bewaart ze ook in het profiel bij **2 Gebruiken** (Mijn sets). Wissel je van set, dan zet AX25Chat
+  de niveaus van die set terug. Een profiel dat je eerder bewaarde, krijgt ze de eerste keer dat je opslaat terwijl
+  die set in gebruik is.
+- Tot 11-12-2026 ontbrak bij een DigiRig (CM108-geluidskaart) op de Pi en Linux de schuif Ontvangstniveau: AX25Chat
+  las de Capture-stand van *Mic* niet goed. Dat is opgelost; werk AX25Chat bij als je de schuif niet ziet.
 - Zelf in `alsamixer` (in een terminal of via ssh):
   1. `alsamixer`, druk **F6** en kies de geluidskaart van de set (bij een DigiRig *USB PnP Sound Device* of
      *USB Audio Device*, bij een Icom *USB Audio CODEC*).

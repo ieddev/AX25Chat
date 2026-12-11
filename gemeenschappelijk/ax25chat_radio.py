@@ -229,6 +229,20 @@ def pas_toe(r, roepnaam=None, met_rig=True):
 # Profielen
 # ---------------------------------------------------------------------------
 
+NIVEAUS = ("niveau_zend", "niveau_ontvang")
+
+
+def bewaar_niveaus_bij_set(r):
+    """Niveaus opgeslagen: ook in Mijn sets bij de set die in gebruik is, zodat wisselen ze terugzet."""
+    p = profielen()
+    naam = r.get("set_naam")
+    if naam in p and any(r.get(k) is not None for k in NIVEAUS):
+        for k in NIVEAUS:
+            if r.get(k) is not None:
+                p[naam][k] = r[k]
+        schrijf(PROFIEL_FILE, p)
+
+
 def profielen():
     p = lees(PROFIEL_FILE, {}) or {}
     return p if isinstance(p, dict) else {}
@@ -241,6 +255,9 @@ def bewaar_profiel(naam, r):
     p = profielen()
     p[naam] = {k: r.get(k) for k in STANDAARD}
     p[naam]["set_naam"] = naam
+    for k in NIVEAUS:                                  # zend- en ontvangstniveau horen bij de set
+        if r.get(k) is not None:
+            p[naam][k] = r[k]
     schrijf(PROFIEL_FILE, p)
     return ""
 
@@ -292,11 +309,12 @@ def mixer(kaart):
         elif huidig is not None:
             if "Capabilities:" in regel:
                 huidig["caps"] = regel
-            pct = re.search(r"\[(\d+)%\]", regel)
-            if pct and ":" in regel:
-                soort = "p" if "Playback" in regel else ("c" if "Capture" in regel else None)
-                if soort and huidig[soort] is None:
-                    huidig[soort] = int(pct.group(1))
+            # Eén regel kan beide hebben (CM108/DigiRig, 'Mic'): "Mono: Playback 23 [74%] ... Capture 4 [25%] ..."
+            if ":" in regel and "Capabilities:" not in regel:
+                for woord, soort in (("Playback", "p"), ("Capture", "c")):
+                    pct = re.search(rf"\b{woord}\b[^\[]*\[(\d+)%\]", regel)
+                    if pct and huidig[soort] is None:
+                        huidig[soort] = int(pct.group(1))
 
     def kies(cap, soort, voorkeur):
         kandidaten = [r for r in regelaars if re.search(rf"\b{cap}\b", r["caps"]) and r[soort] is not None]
@@ -1552,6 +1570,7 @@ def verwerk_test(roepnaam, f):
             except ValueError:
                 pass
     schrijf(RADIO_FILE, r)
+    bewaar_niveaus_bij_set(r)
     fouten = zet_niveaus(r)
     uit = "".join(f'<div class="melding fout">{e(x)}</div>' for x in fouten)
     if f.get("duur") in ("kort", "lang"):

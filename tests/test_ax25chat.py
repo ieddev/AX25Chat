@@ -356,6 +356,37 @@ class TestRadio(unittest.TestCase):
             if os.path.exists(f):
                 os.remove(f)
 
+    def test_mixer_cm108_capture_op_dezelfde_regel(self):
+        """DigiRig (CM108): 'Mic' heeft Playback en Capture op één regel; de schuif Ontvangstniveau moet er zijn."""
+        tekst = ("Simple mixer control 'Speaker',0\n"
+                 "  Capabilities: pvolume pswitch pswitch-joined\n"
+                 "  Playback channels: Front Left - Front Right\n"
+                 "  Limits: Playback 0 - 151\n"
+                 "  Front Left: Playback 113 [75%] [-10.00dB] [on]\n"
+                 "  Front Right: Playback 113 [75%] [-10.00dB] [on]\n"
+                 "Simple mixer control 'Mic',0\n"
+                 "  Capabilities: pvolume pvolume-joined cvolume cvolume-joined pswitch pswitch-joined cswitch cswitch-joined\n"
+                 "  Playback channels: Mono\n"
+                 "  Capture channels: Mono\n"
+                 "  Limits: Playback 0 - 127 Capture 0 - 16\n"
+                 "  Mono: Playback 0 [0%] [-23.00dB] [off] Capture 1 [6%] [-12.00dB] [on]\n"
+                 "Simple mixer control 'Auto Gain Control',0\n"
+                 "  Capabilities: pswitch pswitch-joined\n"
+                 "  Mono: Playback [off]\n")
+        with mock.patch.object(radio.systeem, "mixer_tekst", return_value=tekst):
+            m = radio.mixer("Device")
+        self.assertEqual(m["ontvang"], ("Mic", 6))
+        self.assertEqual(m["zend"], ("Speaker", 75))
+
+    def test_niveaus_per_set(self):
+        r = dict(radio.STANDAARD, geluidskaart="Device", niveau_zend=40, niveau_ontvang=12)
+        radio.bewaar_profiel("GM-340", r)
+        self.assertEqual(radio.profielen()["GM-340"]["niveau_ontvang"], 12)
+        radio.bewaar_niveaus_bij_set(dict(r, set_naam="GM-340", niveau_ontvang=6))
+        self.assertEqual(radio.profielen()["GM-340"]["niveau_ontvang"], 6)
+        radio.bewaar_niveaus_bij_set(dict(r, set_naam="Onbekend", niveau_ontvang=50))   # geen profiel: niets
+        self.assertNotIn("Onbekend", radio.profielen())
+
     def test_direwolf_conf(self):
         t = radio.direwolf_tekst("PD3PAM-7", dict(radio.STANDAARD, geluidskaart="Device", ptt_methode="RTS",
                                                   ptt_poort="/dev/serial/by-id/x", txdelay_ms=400))
