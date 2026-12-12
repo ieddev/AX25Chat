@@ -671,9 +671,79 @@ def controleer_voorstellen(vs):
 
 
 def controleer_set(r=None):
-    """Knop Set controleren: via rigctld als die de set bestuurt, anders (PTT via RTS, CAT bekend) met een losse rigctl."""
+    """Knop Set controleren: via rigctld als die de set bestuurt, anders (PTT via RTS, CAT bekend) met een losse rigctl.
+    De uitslag wordt bewaard (setcontrole.json) voor de strook op de chatpagina en het tabblad Set."""
     r = r or instellingen()
-    return setcontrole.controleer(r, via_rigctld=bool(rig.cat_actief(r)))
+    uit = setcontrole.controleer(r, via_rigctld=bool(rig.cat_actief(r)))
+    bewaar_controle(r, uit)
+    return uit
+
+
+# Laatste uitslag van Set controleren. Geldt alleen zolang de set op dezelfde manier is ingesteld: na een andere
+# set, poort, PTT, modem of mode (andere frequentie) kijkt AX25Chat opnieuw.
+CONTROLE_FILE = os.path.join(MAP, "setcontrole.json")
+
+
+def controle_sleutel(r):
+    try:
+        mode = rig.doelmode(r) or r.get("cat_mode") or ""
+    except Exception:
+        mode = r.get("cat_mode") or ""
+    return "|".join(str(x or "") for x in (r.get("cat_model"), r.get("cat_poort"), r.get("ptt_methode"),
+                                           r.get("modem"), mode.upper()))
+
+
+def bewaar_controle(r, uit):
+    if not uit or not uit.get("kan") or not any(x.get("waarde") for x in uit.get("uitslagen", [])):
+        return                                   # niets uitgelezen (set uit, poort bezet): oude uitslag laten staan
+    try:
+        schrijf(CONTROLE_FILE, {"sleutel": controle_sleutel(r), "tijd": time.time(), "uit": uit})
+    except OSError:
+        pass
+
+
+def laatste_controle(r=None):
+    """De bewaarde uitslag, als die bij de huidige instellingen hoort; anders None."""
+    d = lees(CONTROLE_FILE) or {}
+    r = r or instellingen()
+    if d.get("sleutel") != controle_sleutel(r) or not isinstance(d.get("uit"), dict):
+        return None
+    uit = dict(d["uit"])
+    uit["_tijd"] = d.get("tijd")
+    return uit
+
+
+def afwijkingen(uit):
+    return [x for x in (uit or {}).get("uitslagen", []) if x.get("status") == "let"]
+
+
+def html_setstrook(r=None):
+    """Oranje strook op de chatpagina als bij de laatste controle menu-instellingen anders stonden dan aangeraden.
+    'Verbergen' onthoudt in deze browser welke afwijkingen al gezien zijn; komt er iets anders bij, dan weer tonen."""
+    let = afwijkingen(laatste_controle(r))
+    if not let:
+        return ""
+    kenmerk = ";".join(f"{x.get('opdracht')}={x.get('ruw')}" for x in let)
+    tekst = ("1 menu-instelling van je set staat niet goed" if len(let) == 1 else
+             f"{len(let)} menu-instellingen van je set staan niet goed")
+    namen = ", ".join(x.get("naam", "") for x in let[:3]) + (" …" if len(let) > 3 else "")
+    return (f"<div class='melding let' data-kenmerk='{e(kenmerk)}'>{tekst} ({e(namen)}) · "
+            f"<a href='/set#set'><b>Bekijk</b></a> "
+            f"<button type='button' class='licht' style='margin-left:6px' onclick=\"localStorage.setItem('ax-setstrook-weg', "
+            f"this.parentNode.getAttribute('data-kenmerk')); this.parentNode.remove()\">Verbergen</button></div>")
+
+
+def automatisch_controleren(r=None):
+    """Na het starten (en na een andere set of instelling): één keer het menu uitlezen via rigctld.
+    Alleen als rigctld de set bestuurt (anders houdt Direwolf de poort vast voor PTT). Geeft de uitslag of None."""
+    r = r or instellingen()
+    if not rig.cat_actief(r) or not setcontrole.kan(r.get("cat_model")):
+        return None
+    if laatste_controle(r) is not None:
+        return None
+    uit = controleer_set(r)
+    print("Set automatisch gecontroleerd: " + setcontrole.samenvatting(uit), flush=True)
+    return uit
 
 
 def html_controle(uit):
@@ -1262,10 +1332,16 @@ def html_knop_controle(verborgen, r, controle=None):
     """Knop 'Set controleren' (menu-instellingen uitlezen) bij sets waarvoor controles bekend zijn, met de uitslag."""
     if not r.get("cat_model") or not r.get("cat_poort") or not setcontrole.kan(r.get("cat_model")):
         return ""
+    oud = ""
+    if controle is None:                      # geen nieuwe uitslag: de laatste bewaarde laten zien (strook op Chat)
+        controle = laatste_controle(r)
+        if controle and controle.get("_tijd"):
+            oud = (f"<p class='uitleg'>Laatst uitgelezen: {time.strftime('%d-%m %H:%M', time.localtime(controle['_tijd']))}. "
+                   f"Veranderd in het menu? Klik opnieuw op Set controleren.</p>")
     return (f"<form method='post' action='/set_controle' class='balk'>{verborgen}"
             f"<button type='submit' class='licht'>Set controleren</button>"
             f"<small class='uitleg'>leest de packet-instellingen uit het menu van de set (verandert niets)</small></form>"
-            + html_controle(controle))
+            + html_controle(controle) + oud)
 
 
 def html_set(verborgen, r, live=False, controle=None):

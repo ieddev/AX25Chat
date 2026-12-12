@@ -653,11 +653,18 @@ laag of *077 FM PKT PORT SELECT* niet op USB.
 
 - **Wanneer**: vanzelf bij **Zoek mijn set** (het resultaat staat in het voorstel, boven *Instellingen op de set*),
   en later met de knop **Set controleren** in het bovenste blok van Set.
+- **Ook vanzelf na het starten** (vanaf win-v0.57): bestuurt AX25Chat de set via CAT (rigctld), dan leest hij het menu
+  ongeveer een halve minuut na het starten één keer uit, en opnieuw na een andere set, poort, PTT, modem of mode.
+  Staat er iets anders dan aangeraden, dan verschijnt op **Chat** een oranje strook *"2 menu-instellingen van je set
+  staan niet goed (…) · Bekijk"*. **Bekijk** opent Set met de uitslag; **Verbergen** laat de strook in deze browser weg
+  tot er iets anders afwijkt. De laatste uitslag blijft op Set staan (*Laatst uitgelezen: …*). Heb je het menu
+  aangepast, druk dan op *Set controleren*: staat alles goed, dan verdwijnt de strook. Bij PTT via RTS/DTR leest
+  AX25Chat niet vanzelf (Direwolf houdt de poort dan bezet), wel met de knop.
 - **Alleen lezen**: AX25Chat verandert niets in het menu van de set. Staat iets anders dan aangeraden, dan zie je een
   oranje regel met de waarde, wat aangeraden is en waar je het in het menu vindt. Pas het zelf aan op de set en druk
   daarna nog eens op *Set controleren*.
 - **Welke sets**: alleen sets met CAT die hun menu via CAT laten uitlezen. Nu: **FT-991 / FT-991A**, **IC-9700** en
-  **IC-7300**. Sets zonder CAT (UV-5R, GM-340) en de FT-817/818 (geen menu-opdracht via CAT) vallen af.
+  **IC-7300**; komt er in de setprofielen een set met controles bij, dan werkt het daar meteen ook (ook de strook op Chat). Sets zonder CAT (UV-5R, GM-340) en de FT-817/818 (geen menu-opdracht via CAT) vallen af.
 - **Wat**: alleen wat bij de gekozen mode, PTT en modem hoort. FT-991A in DATA-FM: 075 FM OUT LEVEL (55–70),
   077 FM PKT PORT SELECT (USB), bij PTT via CAT 074 FM MIC SELECT (REAR), 079 FM PKT MODE (1200 of 9600), 078 FM PKT TX GAIN (alleen laten zien) en bij PTT
   via RTS 076. Op HF in DATA-USB: 062, 070, 071, 072 en 073. IC-9700/IC-7300: DATA MOD (USB), USB SEND (OFF bij PTT
