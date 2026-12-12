@@ -387,6 +387,16 @@ class TestRadio(unittest.TestCase):
         with mock.patch.object(radio, "mixer", return_value={}):
             self.assertNotIn("niveau_ontvang", radio.html_luister("", None, {"geluidskaart": "Device"}))
 
+    def test_direwolf_data_kopieren(self):
+        bron, doel = tempfile.mkdtemp(), tempfile.mkdtemp()
+        for naam in ("tocalls.yaml", "symbols-new.txt"):
+            with open(os.path.join(bron, naam), "w") as f:
+                f.write("x")
+        radio.kopieer_direwolf_data(bron, doel)
+        self.assertTrue(os.path.isfile(os.path.join(doel, "tocalls.yaml")))
+        self.assertTrue(os.path.isfile(os.path.join(doel, "symbols-new.txt")))
+        radio.kopieer_direwolf_data(os.path.join(bron, "bestaat-niet"), doel)      # geen bron: niets, geen fout
+
     def test_niveaus_per_set(self):
         r = dict(radio.STANDAARD, geluidskaart="Device", niveau_zend=40, niveau_ontvang=12)
         radio.bewaar_profiel("GM-340", r)

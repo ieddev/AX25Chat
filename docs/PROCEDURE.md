@@ -1662,6 +1662,14 @@ Wat anders is dan op de Pi en op Linux:
 - **Geluidsniveaus** stel je in bij Windows: *Instellingen, Systeem, Geluid*. Kies bij *Uitvoer* de geluidskaart
   van de set voor het zendniveau (begin rond 50%) en bij *Invoer* voor het ontvangstniveau. AX25Chat heeft hier
   geen schuifjes.
+- **Geluidsverbetering uit:** zet bij *Invoer*, de geluidskaart van de set (bijv. *Microfoon (USB Audio CODEC)*),
+  **Geluidsverbetering** (Audio enhancements) uit. Staat die aan, dan kan Windows het packetgeluid wegfilteren: de
+  meter in Windows slaat dan wel uit, maar Direwolf hoort (bijna) niets (ontvangstniveau 0 of 1). Zo gevonden door
+  PA7HS (FT-991A, 12-12-2026). Kijk ook bij *Privacy en beveiliging, Microfoon* of bureaublad-apps de microfoon mogen
+  gebruiken, en sluit programma's als TeamSpeak die dezelfde geluidskaart gebruiken.
+- **Meldingen 'Could not open tocalls.yaml / symbols-new.txt'** in het log van Direwolf zijn onschuldig. Vanaf
+  win-v0.55 levert AX25Chat die bestanden mee, zodat Direwolf het type set en de nieuwere APRS-symbolen van andere
+  stations kan benoemen.
 - **Luistertest:** AX25Chat vraagt Direwolf om het ontvangstniveau (0 tot 100). Rond 50 is goed, onder 25 te zacht,
   boven 90 te hard; het advies zegt waar je het regelt (volumeknop van de set of het opnameniveau in Windows). Open
   even de ruisonderdrukking (squelch) van de set en tik op de knop; het duurt hooguit 15 seconden. Tot en met
