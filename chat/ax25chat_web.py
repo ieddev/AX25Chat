@@ -491,19 +491,27 @@ def _setstrook():
 
 
 def bewaak_setcontrole():
-    """Set controleren zonder dat iemand erom vraagt: kort na het starten en na elke andere set of instelling
-    (zodra rigctld draait). Staat er iets anders dan aangeraden, dan verschijnt de strook live op de chatpagina."""
+    """Set controleren zonder dat iemand erom vraagt: kort na het starten, na elke andere set of instelling, en
+    zolang de webpagina open is af en toe opnieuw (radio.automatisch_controleren). De strook op de chatpagina komt
+    en gaat live mee."""
     time.sleep(20)
+    vorige = None
     while True:
         try:
-            if radio.dienst_status(radio.RIGD) == "active" and time.time() - GESTART > 30:
-                uit = radio.automatisch_controleren()
+            with CHAT.llock:
+                iemand = bool(CHAT.luisteraars)
+            weg = bool(BAKEN and BAKEN.weg)                 # set staat even op de APRS-frequentie: niet storen
+            if not weg and radio.dienst_status(radio.RIGD) == "active" and time.time() - GESTART > 30:
+                uit = radio.automatisch_controleren(iemand_kijkt=iemand)
                 if uit is not None:
-                    rig.log("Set gecontroleerd: " + setcontrole.samenvatting(uit))
-                    CHAT._meld("setcontrole", {"html": _setstrook()})
+                    h = _setstrook()
+                    if h != vorige:                         # alleen in Laatste acties als er iets veranderde
+                        rig.log("Set gecontroleerd: " + setcontrole.samenvatting(uit))
+                        vorige = h
+                    CHAT._meld("setcontrole", {"html": h})
         except Exception as fout:
             print(f"Set controleren lukte niet: {fout}", flush=True)
-        time.sleep(60)
+        time.sleep(20)
 
 
 def html_status():
@@ -1142,6 +1150,7 @@ class Handler(BaseHTTPRequestHandler):
                                       bij="werkte" if werkte else "test"))
         if pad == "set_controle":
             uit = radio.controleer_set()
+            CHAT._meld("setcontrole", {"html": _setstrook()})        # strook op Chat meteen mee
             rig.log("Set gecontroleerd: " + setcontrole.samenvatting(uit))
             return self._stuur(pagina("set", radio.html_setpagina(verborgen(), controle=uit), bij="set"))
         if pad == "set_nu":

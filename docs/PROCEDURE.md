@@ -653,12 +653,16 @@ laag of *077 FM PKT PORT SELECT* niet op USB.
 
 - **Wanneer**: vanzelf bij **Zoek mijn set** (het resultaat staat in het voorstel, boven *Instellingen op de set*),
   en later met de knop **Set controleren** in het bovenste blok van Set.
-- **Ook vanzelf na het starten** (vanaf win-v0.57): bestuurt AX25Chat de set via CAT (rigctld), dan leest hij het menu
-  ongeveer een halve minuut na het starten één keer uit, en opnieuw na een andere set, poort, PTT, modem of mode.
+- **Ook vanzelf** (vanaf win-v0.57, vaker vanaf win-v0.58): bestuurt AX25Chat de set via CAT (rigctld), dan leest hij
+  het menu ongeveer een halve minuut na het starten uit, en opnieuw na een andere set, poort, PTT, modem of mode.
+  Zolang de webpagina (of het venster) open is, kijkt hij daarna zelf opnieuw: **elke minuut** als er iets afwijkt
+  (zet je het goed, of kies je de goede preset, dan verdwijnt de strook binnen een minuut) en **elk kwartier** als
+  alles goed stond (kies je een andere preset, bijvoorbeeld voor FT8, dan zie je dat binnen een kwartier). Niet terwijl
+  het APRS-baken de set even op 144,800 heeft.
   Staat er iets anders dan aangeraden, dan verschijnt op **Chat** een oranje strook *"2 menu-instellingen van je set
   staan niet goed (…) · Bekijk"*. **Bekijk** opent Set met de uitslag; **Verbergen** laat de strook in deze browser weg
   tot er iets anders afwijkt. De laatste uitslag blijft op Set staan (*Laatst uitgelezen: …*). Heb je het menu
-  aangepast, druk dan op *Set controleren*: staat alles goed, dan verdwijnt de strook. Bij PTT via RTS/DTR leest
+  aangepast en wil je niet wachten, druk dan op *Set controleren*: staat alles goed, dan verdwijnt de strook meteen. Bij PTT via RTS/DTR leest
   AX25Chat niet vanzelf (Direwolf houdt de poort dan bezet), wel met de knop.
 - **Alleen lezen**: AX25Chat verandert niets in het menu van de set. Staat iets anders dan aangeraden, dan zie je een
   oranje regel met de waarde, wat aangeraden is en waar je het in het menu vindt. Pas het zelf aan op de set en druk
