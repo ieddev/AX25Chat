@@ -71,6 +71,7 @@ en een tweede ontvanger op dezelfde frequentie.
 | B43 | IC-7300 | IC-7300 op HF; *Set controleren* | DATA MOD, USB SEND, USB MOD Level, CI-V USB Port uitgelezen | ☐ |
 | B44 | Set zonder controles | UV-5R + DigiRig, of FT-818; tabblad Set | Geen knop *Set controleren*; Zoek mijn set zonder blok *Menu van de set* | ☐ |
 | B45 | Losse USB-seriële poort | IC-9700 plus een ESP32 (of ander USB-serieel bordje zonder geluidskaart); Zoek mijn set | 9700 binnen enkele seconden gevonden; zoeklog: ESP32-poort *overgeslagen: losse seriële poort*. Zonder set aan: de losse poort wordt wel geprobeerd | ☐ |
+| B46 | Strook op Chat | FT-991A/IC-9700/IC-7300 met PTT via CAT; één menu-instelling expres verkeerd (bijv. FT-991A 075 op 30); AX25Chat starten, ± 1 min wachten op Chat | Oranje strook *1 menu-instelling van je set staat niet goed (…) · Bekijk*; Bekijk opent Set met de uitslag; *Verbergen* houdt hem weg na verversen; na terugzetten + *Set controleren* geen strook meer | ☐ |
 
 ## C. Frequentie en CAT
 

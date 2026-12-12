@@ -80,5 +80,50 @@ class TestSetcontrole(unittest.TestCase):
         self.assertIn("Geen CAT", uit["fout"])
 
 
+class TestStrook(unittest.TestCase):
+    """De bewaarde uitslag en de oranje strook op de chatpagina."""
+
+    def setUp(self):
+        import tempfile
+        import ax25chat_radio as radio
+        self.radio = radio
+        self.map = tempfile.mkdtemp()
+        self.oud = radio.CONTROLE_FILE
+        radio.CONTROLE_FILE = os.path.join(self.map, "setcontrole.json")
+        self.r = {"ptt_methode": "CAT", "cat_model": 1035, "cat_poort": "COM3", "cat_mode": "PKTFM", "modem": "1200"}
+
+    def tearDown(self):
+        self.radio.CONTROLE_FILE = self.oud
+
+    def uit(self, *status):
+        return {"set": "FT-991", "kan": True, "fout": "", "uitslagen": [
+            {"naam": f"MENU {i}", "opdracht": f"EX07{i}", "waarde": "x", "ruw": i, "status": st, "goed": "1", "uitleg": ""}
+            for i, st in enumerate(status)]}
+
+    def test_strook(self):
+        radio = self.radio
+        self.assertEqual(radio.html_setstrook(self.r), "", "nog niets gecontroleerd")
+        radio.bewaar_controle(self.r, self.uit("goed", "let", "let"))
+        h = radio.html_setstrook(self.r)
+        self.assertIn("2 menu-instellingen van je set staan niet goed", h)
+        self.assertIn("/set#set", h)
+        self.assertIn("data-kenmerk='EX071=1;EX072=2'", h)
+        self.assertIn("Laatst uitgelezen", radio.html_knop_controle("", self.r))
+        # Andere poort of PTT: de oude uitslag geldt niet meer
+        self.assertEqual(radio.html_setstrook(dict(self.r, ptt_methode="RTS")), "")
+        self.assertIsNone(radio.laatste_controle(dict(self.r, cat_poort="COM4")))
+        # Alles goed: geen strook
+        radio.bewaar_controle(self.r, self.uit("goed", "info"))
+        self.assertEqual(radio.html_setstrook(self.r), "")
+        # Niets uitgelezen (set uit): oude uitslag blijft staan
+        leeg = self.uit("onbekend")
+        leeg["uitslagen"][0]["waarde"] = ""
+        radio.bewaar_controle(self.r, leeg)
+        self.assertIsNotNone(radio.laatste_controle(self.r))
+
+    def test_automatisch_alleen_met_rigctld(self):
+        self.assertIsNone(self.radio.automatisch_controleren(dict(self.r, ptt_methode="RTS")))
+
+
 if __name__ == "__main__":
     unittest.main()

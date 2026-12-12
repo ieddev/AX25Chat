@@ -134,7 +134,7 @@ Op een laptop houdt AX25Chat de slaapstand tegen zolang hij draait (op Linux ook
 **Op Windows** (testfase): download `AX25Chat-setup-<versie>.exe` bij de nieuwste `win-v`-release. Zie *AX25Chat op Windows* in de procedure.
 
 De volledige procedure, met per set waar je op moet letten, staat in [docs/PROCEDURE.md](docs/PROCEDURE.md).
-Om te printen of offline te lezen is er per variant een handleiding (stand 10-12-2026):
+Om te printen of offline te lezen is er per variant een handleiding (stand 12-12-2026):
 
 | Handleiding | Voor |
 |---|---|

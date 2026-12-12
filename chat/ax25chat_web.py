@@ -236,6 +236,18 @@ PAGINA_JS = """(function () {
       if (dw.innerHTML !== d.html) dw.innerHTML = d.html;
     });
   }
+  // Strook 'menu-instellingen van je set staan niet goed': live na het automatisch controleren; 'Verbergen' onthouden
+  var sm = document.getElementById('setmelding');
+  function zetSet(h) {
+    if (!sm) return;
+    sm.innerHTML = h || '';
+    var m = sm.querySelector('[data-kenmerk]');
+    if (m && localStorage.getItem('ax-setstrook-weg') === m.getAttribute('data-kenmerk')) sm.innerHTML = '';
+  }
+  if (sm) {
+    zetSet(sm.innerHTML);
+    if (window.EventSource) axLive().addEventListener('setcontrole', function (ev) { zetSet(JSON.parse(ev.data).html); });
+  }
   var begin = Date.now();
   document.querySelectorAll('[data-deel]').forEach(function (el) {
     if (el.getAttribute('data-deel') === 'deelstrook' && +localStorage.getItem('ax-deel-later') > Date.now()) return;
@@ -422,6 +434,7 @@ def html_chat():
             "<div class='melding let'>Nog niet ingesteld: vul op <a href='/radio#station'>Radio</a> je roepnaam in en "
             "gebruik op <a href='/set#zoek'>Set</a> <b>Zoek mijn set</b>.</div>")
     stap += f"<div id='dwmelding'>{html_direwolf()}</div>"
+    stap += f"<div id='setmelding'>{_setstrook()}</div>"
     if klaar:                       # werkt de set al een poosje? Vragen om te delen (los opgehaald: kan even duren)
         stap += "<div data-deel='deelstrook' data-stil=''></div>"
     return chatpagina.html(stap)
@@ -468,6 +481,29 @@ def bewaak_direwolf():
         if h != vorige:
             vorige = h
             CHAT._meld("direwolf", {"html": h})
+
+
+def _setstrook():
+    try:
+        return radio.html_setstrook()
+    except Exception:
+        return ""
+
+
+def bewaak_setcontrole():
+    """Set controleren zonder dat iemand erom vraagt: kort na het starten en na elke andere set of instelling
+    (zodra rigctld draait). Staat er iets anders dan aangeraden, dan verschijnt de strook live op de chatpagina."""
+    time.sleep(20)
+    while True:
+        try:
+            if radio.dienst_status(radio.RIGD) == "active" and time.time() - GESTART > 30:
+                uit = radio.automatisch_controleren()
+                if uit is not None:
+                    rig.log("Set gecontroleerd: " + setcontrole.samenvatting(uit))
+                    CHAT._meld("setcontrole", {"html": _setstrook()})
+        except Exception as fout:
+            print(f"Set controleren lukte niet: {fout}", flush=True)
+        time.sleep(60)
 
 
 def html_status():
@@ -1255,6 +1291,7 @@ def main(argv=None):
               "".join(f"  (telefoon/app: {ip}:{args.poort})" for ip in ([] if systeem.IS_PI else telefoon.adressen())),
               flush=True)
     threading.Thread(target=bewaak_direwolf, daemon=True).start()
+    threading.Thread(target=bewaak_setcontrole, daemon=True, name="setcontrole").start()
     if not systeem.IS_PI:
         pcbijwerken.BIJ_NIEUW.append(lambda h: CHAT._meld("nieuweversie", {"html": h}))   # live in de balk
         pcbijwerken.start_automatisch()          # bovenin melden als er een nieuwe versie is
