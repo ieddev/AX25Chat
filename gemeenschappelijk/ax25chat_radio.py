@@ -421,7 +421,8 @@ def tip_niveau(r, omhoog):
     """Waar je het ontvangstniveau regelt, per soort set en per systeem."""
     r = r or {}
     richting = "hoger" if omhoog else "lager"
-    pc = "het opnameniveau in Windows (Instellingen, Systeem, Geluid, Invoer: de geluidskaart van de set)" \
+    pc = ("het opnameniveau in Windows (Instellingen, Systeem, Geluid, Invoer: de geluidskaart van de set; zet daar "
+          "ook Geluidsverbetering uit)") \
         if usb.WINDOWS else "de schuif Ontvangstniveau hieronder (in alsamixer: Capture; daarna Alleen opslaan)"
     naam = (r.get("set_naam") or "").lower()
     if set_zonder_cat(r):
@@ -481,8 +482,11 @@ def advies_niveau(niveau, r=None):
         return "fout", ("Direwolf gaf binnen 15 seconden geen geluidsniveau door. Probeer het nog een keer; lukt het "
                         "weer niet, kijk dan bij Status → Log van Direwolf of Direwolf draait en de geluidskaart kan openen.")
     if niveau < 5:
+        windows = (" Slaat de meter in Windows wel uit? Zet dan bij de geluidskaart van de set Geluidsverbetering uit "
+                   "(Instellingen, Systeem, Geluid, Invoer, de geluidskaart) en kijk of bureaublad-apps de microfoon "
+                   "mogen gebruiken (Privacy en beveiliging, Microfoon).") if usb.WINDOWS else ""
         return "fout", (f"Ontvangstniveau {niveau}: er komt (bijna) geen geluid binnen. Klopt de geluidskaart, staat de "
-                        "set aan en is de ruisonderdrukking (squelch) even open? " + tip_niveau(r, True))
+                        "set aan en is de ruisonderdrukking (squelch) even open? " + tip_niveau(r, True) + windows)
     if niveau < 25:
         return "let", f"Ontvangstniveau {niveau}: te zacht; rond 50 is goed. " + tip_niveau(r, True)
     if niveau > 90:
@@ -1780,8 +1784,27 @@ def _pc_direwolf():
     return [DIREWOLF, "-c", DIREWOLF_CONF, "-t", "0", "-q", "d", "-a", "10"] if os.path.exists(DIREWOLF_CONF) else None
 
 
+def kopieer_direwolf_data(bron=None, doel=None):
+    """Windows: tocalls.yaml en symbols-new.txt (en symbolsX.txt) uit direwolf/data naar de map waarin Direwolf draait.
+    Direwolf zoekt ze in zijn werkmap; zonder die bestanden kan hij het type set en de nieuwe APRS-symbolen van
+    andere stations niet benoemen ('Could not open tocalls.yaml / symbols-new.txt' in het log)."""
+    import shutil
+    bron = bron or os.path.join(os.path.dirname(DIREWOLF or ""), "data")
+    doel = doel or systeem.MAP
+    if not os.path.isdir(bron):
+        return
+    for naam in ("tocalls.yaml", "symbols-new.txt", "symbolsX.txt"):
+        van, naar = os.path.join(bron, naam), os.path.join(doel, naam)
+        try:
+            if os.path.isfile(van) and (not os.path.isfile(naar) or os.path.getmtime(van) > os.path.getmtime(naar)):
+                shutil.copy2(van, naar)
+        except OSError:
+            pass
+
+
 def _pc_voor_direwolf():
     """Zoals ExecStartPre in ax25chat-direwolf.service: niveaus zetten, bij CAT de set instellen."""
+    kopieer_direwolf_data()
     for x in zet_niveaus():
         systeem._logregel(DW, "[AX25Chat] " + x)
     systeem._logregel(DW, "[AX25Chat] " + rig.wacht_en_zet())

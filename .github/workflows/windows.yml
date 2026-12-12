@@ -182,6 +182,8 @@ jobs:
           [ -f dw-klaar/direwolf.exe ] && [ -f "$hl/rigctld.exe" ] || { echo "direwolf.exe of rigctld.exe niet gevonden"; exit 1; }
           mkdir -p dist/AX25Chat/direwolf dist/AX25Chat/hamlib
           cp -r dw-klaar/. dist/AX25Chat/direwolf/
+          # tocalls.yaml en symbols-new.txt (AX25Chat kopieert ze bij de start van Direwolf naar zijn werkmap)
+          ls dist/AX25Chat/direwolf/data/tocalls.yaml dist/AX25Chat/direwolf/data/symbols-new.txt
           cp "$hl"/*.exe "$hl"/*.dll dist/AX25Chat/hamlib/
           for f in COPYING COPYING.LIB LICENSE README; do
             find ophalen/hl -maxdepth 2 -name "$f*" -exec cp {} dist/AX25Chat/hamlib/ \; ; done
