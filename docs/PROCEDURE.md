@@ -657,7 +657,9 @@ laag of *077 FM PKT PORT SELECT* niet op USB.
 - De controles staan in de **setprofielen** op ied.nl (veld *Controles* per set), en ook in AX25Chat zelf voor als er
   geen internet is. Een nieuwe set of controle kan er dus bij zonder nieuwe versie van AX25Chat. Hoe zo'n regel eruitziet:
   zie *docs/BEHEER.md* in github.com/ieddev/setprofielen.
-- Het zoeklog heeft een blok *Set controleren* met alle waarden (`ok`, `!!` = anders dan aangeraden, `?` = geen antwoord).
+- Het zoeklog heeft een blok *Set controleren* met alle waarden (`ok`, `!!` = anders dan aangeraden, `?` = geen antwoord),
+  met tussen [ ] het getal dat de set zelf antwoordde (vanaf win-v0.53). Klopt de naam niet met het display van de set,
+  stuur dan het zoeklog: bij de FT-991A bleek 077 = USB als 1 terug te komen, niet als 2 zoals de CAT-handleiding zegt.
 - Werkt het via Hamlib: de vraag gaat ruw naar de set (Hamlib-opdracht `W`), via rigctld als die draait, anders met
   een losse rigctl. Staat bij een Icom *CI-V USB Echo Back* aan, dan vraagt AX25Chat het nog één keer (duurt iets langer).
 
