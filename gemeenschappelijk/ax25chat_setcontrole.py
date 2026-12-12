@@ -298,7 +298,8 @@ def controleer(r, via_rigctld=True, mode=None):
         w = waarden.get(rg["opdracht"])
         status = "onbekend" if w is None else beoordeel(rg, w)
         uit["uitslagen"].append({"naam": rg["naam"], "opdracht": rg["opdracht"],
-                                 "waarde": "" if w is None else _waarde_tekst(rg, w), "status": status,
+                                 "waarde": "" if w is None else _waarde_tekst(rg, w), "ruw": "" if w is None else w,
+                                 "status": status,
                                  "goed": _goed_tekst(rg), "uitleg": rg["uitleg"]})
     if not waarden and not fout:
         uit["fout"] = "De set gaf geen antwoord op de menuvragen."
@@ -326,6 +327,7 @@ def tekst_regels(uit):
         regels.append(f"  fout: {uit['fout']}")
     teken = {"goed": "ok ", "let": "!! ", "info": "   ", "onbekend": "?  "}
     for x in uit.get("uitslagen", []):
-        regels.append(f"  {teken.get(x['status'], '   ')}{x['naam']} ({x['opdracht']}): {x['waarde'] or 'geen antwoord'}"
+        ruw = f" [{x['ruw']}]" if x.get("ruw") not in (None, "") and str(x["ruw"]) != x["waarde"] else ""
+        regels.append(f"  {teken.get(x['status'], '   ')}{x['naam']} ({x['opdracht']}): {x['waarde'] or 'geen antwoord'}{ruw}"
                       + (f" (aangeraden: {x['goed']})" if x["goed"] and x["status"] != "goed" else ""))
     return regels
