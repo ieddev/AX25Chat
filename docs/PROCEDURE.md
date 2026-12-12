@@ -256,6 +256,12 @@ elke stap springt de pagina naar de volgende, met een korte melding in dat blok 
    delen (zie *Je instellingen delen*). Sla je de testuitzending over, dan vraagt AX25Chat het ook bovenaan Set
    (*Werkt je set?*) en, na een poosje chatten, met een strook op Chat.
 
+**Andere USB-seriële apparaten** (bijvoorbeeld een ESP32- of Arduino-bordje, een GPS of een programmeerkabel) mogen
+aangesloten blijven. Zoek mijn set probeert eerst de herkende sets (Icom, Yaesu) en daarna pas zo'n losse poort
+zonder geluidskaart. Is er dan al een set via CAT gevonden, dan slaat hij die losse poort over (vanaf win-v0.56).
+Eerder probeerde hij daar alle modellen en snelheden, elk 4 seconden: met een ESP32 naast de IC-9700 duurde zoeken
+zo ruim een minuut. In het zoeklog staat bij die poort *overgeslagen: losse seriële poort, er is al een set gevonden*.
+
 | Set | Wat Zoek mijn set vindt | Let op |
 |---|---|---|
 | IC-9700 | CAT op poort A, geluid van de set | *MENU > SET > Connectors > USB SEND* op **OFF** (PTT gaat via CAT) |

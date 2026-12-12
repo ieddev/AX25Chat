@@ -70,6 +70,7 @@ en een tweede ontvanger op dezelfde frequentie.
 | B42 | IC-9700 Windows met RTS | Windows, PTT via CAT of via RTS op poort B, USB SEND op USB(B) RTS; *Set controleren* | USB SEND *USB(B) RTS* met ✓ (op Windows goed, ook bij PTT via CAT; op Pi/Linux bij PTT via CAT oranje) | ☐ |
 | B43 | IC-7300 | IC-7300 op HF; *Set controleren* | DATA MOD, USB SEND, USB MOD Level, CI-V USB Port uitgelezen | ☐ |
 | B44 | Set zonder controles | UV-5R + DigiRig, of FT-818; tabblad Set | Geen knop *Set controleren*; Zoek mijn set zonder blok *Menu van de set* | ☐ |
+| B45 | Losse USB-seriële poort | IC-9700 plus een ESP32 (of ander USB-serieel bordje zonder geluidskaart); Zoek mijn set | 9700 binnen enkele seconden gevonden; zoeklog: ESP32-poort *overgeslagen: losse seriële poort*. Zonder set aan: de losse poort wordt wel geprobeerd | ☐ |
 
 ## C. Frequentie en CAT
 
