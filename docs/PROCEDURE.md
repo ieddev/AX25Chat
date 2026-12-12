@@ -634,6 +634,33 @@ Het zoeklog staat ook als bestand op de Pi of PC, in de map `logboek`: op de Pi 
 op Linux `~/.local/share/ax25chat/logboek/zoeklog.txt` en op Windows `%APPDATA%\AX25Chat\logboek\zoeklog.txt`.
 Er staan geen wachtwoorden in, wel de namen en serienummers van je USB-apparaten.
 
+### Set controleren: menu-instellingen uitlezen (vanaf win-v0.51)
+
+Bij een aantal sets kan AX25Chat via CAT in het menu kijken of de packet-instellingen goed staan. Veel problemen
+(geen geluid, niet zenden) komen door één verkeerde menu-instelling, bijvoorbeeld bij de FT-991A *075 FM OUT LEVEL* te
+laag of *077 FM PKT PORT SELECT* niet op USB.
+
+- **Wanneer**: vanzelf bij **Zoek mijn set** (het resultaat staat in het voorstel, boven *Instellingen op de set*),
+  en later met de knop **Set controleren** in het bovenste blok van Set.
+- **Alleen lezen**: AX25Chat verandert niets in het menu van de set. Staat iets anders dan aangeraden, dan zie je een
+  oranje regel met de waarde, wat aangeraden is en waar je het in het menu vindt. Pas het zelf aan op de set en druk
+  daarna nog eens op *Set controleren*.
+- **Welke sets**: alleen sets met CAT die hun menu via CAT laten uitlezen. Nu: **FT-991 / FT-991A**, **IC-9700** en
+  **IC-7300**. Sets zonder CAT (UV-5R, GM-340) en de FT-817/818 (geen menu-opdracht via CAT) vallen af.
+- **Wat**: alleen wat bij de gekozen mode, PTT en modem hoort. FT-991A in DATA-FM: 075 FM OUT LEVEL (55–70),
+  077 FM PKT PORT SELECT (USB), 079 FM PKT MODE (1200 of 9600), 078 FM PKT TX GAIN (alleen laten zien) en bij PTT
+  via RTS 076. Op HF in DATA-USB: 062, 070, 071, 072 en 073. IC-9700/IC-7300: DATA MOD (USB), USB SEND (OFF bij PTT
+  via CAT, RTS bij PTT via RTS), USB MOD Level (20–80%), USB AF Output Level (alleen laten zien) en CI-V USB Port
+  (Unlink).
+- Regels met een **·** laten alleen de waarde zien (bijvoorbeeld het ontvangstniveau: dat stel je af met de
+  luistertest). Een **?** betekent dat de set geen antwoord gaf; dat is geen fout van de set.
+- De controles staan in de **setprofielen** op ied.nl (veld *Controles* per set), en ook in AX25Chat zelf voor als er
+  geen internet is. Een nieuwe set of controle kan er dus bij zonder nieuwe versie van AX25Chat. Hoe zo'n regel eruitziet:
+  zie *docs/BEHEER.md* in github.com/ieddev/setprofielen.
+- Het zoeklog heeft een blok *Set controleren* met alle waarden (`ok`, `!!` = anders dan aangeraden, `?` = geen antwoord).
+- Werkt het via Hamlib: de vraag gaat ruw naar de set (Hamlib-opdracht `W`), via rigctld als die draait, anders met
+  een losse rigctl. Staat bij een Icom *CI-V USB Echo Back* aan, dan vraagt AX25Chat het nog één keer (duurt iets langer).
+
 ### Setprofielen: gedeelde instellingen per set
 
 Op ied.nl staat een gedeelde lijst met **setprofielen**: per transceiver de instellingen die bij een echte gebruiker

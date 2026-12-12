@@ -19,6 +19,7 @@ HIER = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, os.path.join(HIER, "..", "gemeenschappelijk"))
 
 import ax25chat_rig as rig  # noqa: E402
+import ax25chat_setcontrole as setcontrole  # noqa: E402
 
 
 def vrije_poort():
@@ -32,7 +33,7 @@ class TestIc9700(unittest.TestCase):
     def start(self, weiger_26):
         args = [sys.executable, os.path.join(HIER, "nep_ic9700.py")] + (["--weiger-26"] if weiger_26 else [])
         self.nep = subprocess.Popen(args, stdout=subprocess.PIPE, text=True)
-        tty = self.nep.stdout.readline().strip()
+        tty = self.tty = self.nep.stdout.readline().strip()
         self.poort = vrije_poort()
         self.rigctld = subprocess.Popen(["rigctld", "-m", "3081", "-r", tty, "-s", "19200", "-T", "127.0.0.1",
                                          "-t", str(self.poort)], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
@@ -105,3 +106,29 @@ class TestIc9700(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+    def test_set_controleren(self):
+        """Menu uitlezen via rigctld (knop Set controleren) en met een losse rigctl (Zoek mijn set). De nep-set
+        stuurt een CI-V-echo terug, dus ook de tweede poging (met echo geteld) wordt getest."""
+        self.start(weiger_26=False)
+        self.station(144900000)
+        r = {"ptt_methode": "CAT", "cat_model": 3081, "cat_poort": "/dev/x", "cat_baud": 19200, "cat_mode": "PKTFM",
+             "modem": "1200"}
+        for via_rigctld in (True, False):
+            if not via_rigctld:                       # poort vrij voor rigctl, zoals tijdens Zoek mijn set
+                self.rigctld.kill()
+                self.rigctld.wait()
+                r["cat_poort"] = self.tty
+                oud_conf, rig._conf = rig._conf, lambda m, h="": "timeout=500,retry=0"   # pty kent geen RTS
+            try:
+                uit = setcontrole.controleer(r, via_rigctld=via_rigctld)
+            finally:
+                if not via_rigctld:
+                    rig._conf = oud_conf
+            per = {x["naam"]: x for x in uit["uitslagen"]}
+            self.assertEqual((per["DATA MOD"]["status"], per["DATA MOD"]["waarde"]), ("goed", "USB"), uit)
+            self.assertEqual((per["USB SEND"]["status"], per["USB SEND"]["waarde"]), ("let", "USB(B) RTS"))
+            self.assertEqual(per["USB MOD Level"]["waarde"], "50%")
+            self.assertEqual(per["CI-V USB Port"]["status"], "let")
+            self.assertIn("staan anders", setcontrole.samenvatting(uit))
+

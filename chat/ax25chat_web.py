@@ -45,6 +45,7 @@ import ax25chat_kaartpagina as kaartpagina
 import ax25chat_locator as locator
 import ax25chat_over as over
 import ax25chat_radio as radio
+import ax25chat_setcontrole as setcontrole
 import ax25chat_systeem as systeem
 import ax25chat_telefoon as telefoon
 import ax25chat_wakker as wakker
@@ -1103,6 +1104,10 @@ class Handler(BaseHTTPRequestHandler):
             werkte = radio.DELEN_PLEK in uitslag                  # testuitzending gelukt: door naar stap 5
             return self._stuur(pagina("set", radio.html_setpagina(verborgen(), test=uitslag, stap="werkte" if werkte else "test"),
                                       bij="werkte" if werkte else "test"))
+        if pad == "set_controle":
+            uit = radio.controleer_set()
+            rig.log("Set gecontroleerd: " + setcontrole.samenvatting(uit))
+            return self._stuur(pagina("set", radio.html_setpagina(verborgen(), controle=uit), bij="set"))
         if pad == "set_nu":
             meld = rig.zet_set(radio.instellingen())
             rig.log("Set ingesteld via de webpagina" + (": " + "; ".join(meld) if meld else ""))
