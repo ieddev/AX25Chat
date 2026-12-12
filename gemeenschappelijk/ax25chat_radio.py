@@ -733,14 +733,29 @@ def html_setstrook(r=None):
             f"this.parentNode.getAttribute('data-kenmerk')); this.parentNode.remove()\">Verbergen</button></div>")
 
 
-def automatisch_controleren(r=None):
-    """Na het starten (en na een andere set of instelling): één keer het menu uitlezen via rigctld.
-    Alleen als rigctld de set bestuurt (anders houdt Direwolf de poort vast voor PTT). Geeft de uitslag of None."""
+# Wanneer AX25Chat vanzelf opnieuw kijkt: meteen na het starten en na andere instellingen; daarna zolang iemand de
+# webpagina open heeft elke minuut als er iets afwijkt (zodat de strook verdwijnt zodra het menu goed staat) en elk
+# kwartier als alles goed stond (zodat een andere preset op de set ook opvalt).
+CONTROLE_OPNIEUW_LET = 60
+CONTROLE_OPNIEUW_GOED = 15 * 60
+_AUTO = {"sleutel": None, "tijd": 0.0}
+
+
+def automatisch_controleren(r=None, iemand_kijkt=True, nu=None):
+    """Het menu uitlezen via rigctld als het weer tijd is (zie hierboven). Alleen als rigctld de set bestuurt
+    (anders houdt Direwolf de poort vast voor PTT). Geeft de uitslag, of None als er niet gekeken is."""
     r = r or instellingen()
     if not rig.cat_actief(r) or not setcontrole.kan(r.get("cat_model")):
         return None
-    if laatste_controle(r) is not None:
-        return None
+    nu = time.time() if nu is None else nu
+    sleutel = controle_sleutel(r)
+    if sleutel == _AUTO["sleutel"]:
+        if not iemand_kijkt:
+            return None
+        wacht = CONTROLE_OPNIEUW_LET if afwijkingen(laatste_controle(r)) else CONTROLE_OPNIEUW_GOED
+        if nu - _AUTO["tijd"] < wacht:
+            return None
+    _AUTO.update(sleutel=sleutel, tijd=nu)
     uit = controleer_set(r)
     print("Set automatisch gecontroleerd: " + setcontrole.samenvatting(uit), flush=True)
     return uit

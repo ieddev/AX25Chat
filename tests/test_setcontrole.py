@@ -121,6 +121,32 @@ class TestStrook(unittest.TestCase):
         radio.bewaar_controle(self.r, leeg)
         self.assertIsNotNone(radio.laatste_controle(self.r))
 
+    def test_automatisch_opnieuw(self):
+        """Na het starten altijd kijken (ook als er al een uitslag bewaard is), daarna elke minuut bij een
+        afwijking en elk kwartier als alles goed stond; alleen zolang iemand de pagina open heeft."""
+        radio = self.radio
+        uitslagen = [self.uit("let"), self.uit("goed"), self.uit("goed"), self.uit("let")]
+        gedaan = []
+        oud_controleer, oud_kan = radio.setcontrole.controleer, radio.setcontrole.kan
+        radio.setcontrole.controleer = lambda r, via_rigctld=True, mode=None: (gedaan.append(1), uitslagen[len(gedaan) - 1])[1]
+        radio.setcontrole.kan = lambda m: True
+        radio._AUTO.update(sleutel=None, tijd=0.0)
+        try:
+            radio.bewaar_controle(self.r, self.uit("goed"))            # oude uitslag van een vorige keer
+            self.assertIsNotNone(radio.automatisch_controleren(self.r, nu=1000), "na het starten altijd")
+            self.assertIn("staat niet goed", radio.html_setstrook(self.r))
+            self.assertIsNone(radio.automatisch_controleren(self.r, nu=1030))
+            self.assertIsNone(radio.automatisch_controleren(self.r, iemand_kijkt=False, nu=1100))
+            self.assertIsNotNone(radio.automatisch_controleren(self.r, nu=1061), "afwijking: na een minuut opnieuw")
+            self.assertEqual(radio.html_setstrook(self.r), "", "menu aangepast: strook weg")
+            self.assertIsNone(radio.automatisch_controleren(self.r, nu=1061 + 600))
+            self.assertIsNotNone(radio.automatisch_controleren(self.r, nu=1061 + 901), "goed: na een kwartier")
+            self.assertIsNotNone(radio.automatisch_controleren(dict(self.r, modem="9600"), nu=1061 + 905),
+                                 "andere instellingen: meteen")
+            self.assertEqual(len(gedaan), 4)
+        finally:
+            radio.setcontrole.controleer, radio.setcontrole.kan = oud_controleer, oud_kan
+
     def test_automatisch_alleen_met_rigctld(self):
         self.assertIsNone(self.radio.automatisch_controleren(dict(self.r, ptt_methode="RTS")))
 
