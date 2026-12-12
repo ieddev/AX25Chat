@@ -22,6 +22,7 @@ import sys
 import time
 
 import ax25chat_rig as rig
+import ax25chat_setcontrole as setcontrole
 import ax25chat_setprofielen as setprofielen
 import ax25chat_systeem as systeem
 import ax25chat_usb as usb
@@ -653,6 +654,48 @@ def _tips_groep(g):
     return ""
 
 
+def controleer_voorstellen(vs):
+    """Set controleren bij elk voorstel met CAT: menu-instellingen uitlezen (alleen lezen, zie ax25chat_setcontrole).
+    Met de mode, PTT en het modem van het voorstel, want daarmee gaat AX25Chat de set gebruiken."""
+    for v in vs:
+        if not v.get("cat_model") or not v.get("cat_poort") or not setcontrole.kan(v["cat_model"]):
+            continue
+        try:
+            v["_controle"] = setcontrole.controleer(v, via_rigctld=False, mode=v.get("cat_mode"))
+        except Exception as fout:                 # mag Zoek mijn set nooit laten mislukken
+            print(f"Set controleren lukte niet: {fout}", flush=True)
+
+
+def controleer_set(r=None):
+    """Knop Set controleren: via rigctld als die de set bestuurt, anders (PTT via RTS, CAT bekend) met een losse rigctl."""
+    r = r or instellingen()
+    return setcontrole.controleer(r, via_rigctld=bool(rig.cat_actief(r)))
+
+
+def html_controle(uit):
+    """De uitslag van Set controleren: een melding en per menu-instelling de waarde, met uitleg waar iets anders staat."""
+    if not uit:
+        return ""
+    if not uit.get("kan"):
+        return f"<div class='melding let'>{e(uit.get('fout') or '')}</div>"
+    let = any(x["status"] == "let" for x in uit["uitslagen"])
+    goed = any(x["status"] == "goed" for x in uit["uitslagen"])
+    soort = "let" if let or not goed else "ok"
+    teken = {"goed": "✓", "let": "⚠", "info": "·", "onbekend": "?"}
+    rijen = ""
+    for x in uit["uitslagen"]:
+        uitleg = ""
+        if x["status"] in ("let", "onbekend", "info") and x["uitleg"]:
+            uitleg = f"<br><small>{e(x['uitleg'])}</small>"
+        aangeraden = f" <small>(aangeraden: {e(x['goed'])})</small>" if x["goed"] and x["status"] == "let" else ""
+        rijen += (f"<tr><td>{teken.get(x['status'], '')}</td><td><b>{e(x['naam'])}</b>{uitleg}</td>"
+                  f"<td class='mono'>{e(x['waarde'] or 'geen antwoord')}{aangeraden}</td></tr>")
+    fout = f"<p class='uitleg'>{e(uit['fout'])}</p>" if uit.get("fout") else ""
+    return (f"<div class='melding {soort}'><b>Menu van de set:</b> {e(setcontrole.samenvatting(uit))} "
+            f"<small>AX25Chat leest alleen; verander het zelf in het menu van de set.</small></div>{fout}"
+            f"<table class='controle'>{rijen}</table>")
+
+
 ZOEKLOG = os.path.join(systeem.LOGMAP, "zoeklog.txt")
 MAKER_EMAIL = "ieddev@gmail.com"          # staat ook in Over (ax25chat_over.py)
 
@@ -680,13 +723,16 @@ def zoek_mijn_set(roepnaam, versie=""):
             time.sleep(2)
             try:
                 gevonden, meld = rig.zoek(poorten, proeven=proeven)
+                vs = voorstellen(groepen, gevonden, meld)
+                controleer_voorstellen(vs)          # nu de poort nog vrij is (rigctld wacht)
             finally:
                 if os.path.exists(rig.ENV_FILE + ".zoek"):
                     os.replace(rig.ENV_FILE + ".zoek", rig.ENV_FILE)
                 maak_direwolf(roepnaam, r)
                 dienst("restart", RIGD)
                 dienst("restart", DW)
-        vs = voorstellen(groepen, gevonden, meld)
+        if not poorten:
+            vs = voorstellen(groepen, gevonden, meld)
         return vs, meld
     finally:
         try:
@@ -762,6 +808,8 @@ def zoeklog_tekst(groepen, proeven, gevonden, meld, vs, versie="", seconden=0.0)
         regels.append(f"Voorstel: {v['set_naam']} · PTT {v['ptt_methode']} · {v.get('_uitleg', '')}")
         if v.get("_tips"):
             regels.append("  Tips: " + " / ".join(x.strip() for x in v["_tips"].splitlines() if x.strip()))
+        if v.get("_controle"):
+            regels += ["  " + x for x in setcontrole.tekst_regels(v["_controle"])]
     regels += [m for m in meld]
     return "\n".join(regels) + "\n"
 
@@ -870,7 +918,8 @@ def html_voorstellen(vs, meld, verborgen):
         tips = "".join(f"<li>{e(x.strip())}</li>" for x in (v.get("_tips") or "").splitlines() if x.strip())
         if tips:
             tips = f"<p class='uitleg' style='margin-bottom:0'><b>Instellingen op de set</b></p><ul class='uitleg'>{tips}</ul>"
-        rijen += (f"<div class='voorstel'><h3>{e(v['set_naam'])}</h3><p class='uitleg'>{e(v['_uitleg'])}</p>{tips}"
+        rijen += (f"<div class='voorstel'><h3>{e(v['set_naam'])}</h3><p class='uitleg'>{e(v['_uitleg'])}</p>"
+                  f"{html_controle(v.get('_controle'))}{tips}"
                   f"<p class='mono'>{e(' · '.join(details))}</p>"
                   f"<form method='post' action='/set_kies' style='margin:0'>{verborgen}{velden}"
                   f"{html_welke_set(v.get('aansluiting'))}"
@@ -1203,7 +1252,17 @@ autocapitalize="characters" required></div>
 <div class="balk"><button type="submit">Opslaan</button></div></form></section>"""
 
 
-def html_set(verborgen, r, live=False):
+def html_knop_controle(verborgen, r, controle=None):
+    """Knop 'Set controleren' (menu-instellingen uitlezen) bij sets waarvoor controles bekend zijn, met de uitslag."""
+    if not r.get("cat_model") or not r.get("cat_poort") or not setcontrole.kan(r.get("cat_model")):
+        return ""
+    return (f"<form method='post' action='/set_controle' class='balk'>{verborgen}"
+            f"<button type='submit' class='licht'>Set controleren</button>"
+            f"<small class='uitleg'>leest de packet-instellingen uit het menu van de set (verandert niets)</small></form>"
+            + html_controle(controle))
+
+
+def html_set(verborgen, r, live=False, controle=None):
     """Live gegevens van de set (CAT) of een duidelijke opdracht zonder CAT.
     De CAT-uitlezing kost op een Pi Zero tijd: zonder live=True komt er een plekhouder die de pagina zelf vult."""
     doel = rig.doelfrequentie()
@@ -1213,12 +1272,14 @@ def html_set(verborgen, r, live=False):
                "Zet je set zelf op de packetfrequentie, in FM (of USB-D op HF).")
         return (f"<section id='set'><h2>{e(naam)}</h2><div class='melding let' style='font-size:18px'>{wat}</div>"
                 f"<p class='uitleg'>Deze set heeft geen CAT-besturing via AX25Chat; PTT: "
-                f"{e(dict(METHODES).get(r.get('ptt_methode'), '-'))}. Modem {modem(r)} baud.</p></section>")
+                f"{e(dict(METHODES).get(r.get('ptt_methode'), '-'))}. Modem {modem(r)} baud.</p>"
+                f"{html_knop_controle(verborgen, r, controle)}</section>")
     live = html_set_live(r) if live else LADEN.format(deel="set", tekst="De set wordt uitgelezen…", hoog=190)
     log = "".join(f"<tr><td class='mono'>{e(t)}</td><td>{e(x)}</td></tr>" for t, x in rig.logregels())
     return f"""<section id="set"><h2>{e(naam)} (CAT)</h2><p class="uitleg">{e(rig.MODEL_NAAM.get(int(r.get('cat_model') or 0), ''))}
 · ingesteld: <b>{rig.mhz(doel)}</b> · modem {modem(r)} baud. Draait iemand aan de set, dan zet AX25Chat hem terug.</p>{live}
 <form method="post" action="/set_nu" class="balk">{verborgen}<button type="submit">Set nu instellen</button></form>
+{html_knop_controle(verborgen, r, controle)}
 {('<details style="margin-top:10px"><summary>Laatste acties</summary><table>' + log + '</table></details>') if log else ''}</section>"""
 
 
@@ -1632,11 +1693,12 @@ def html_stappen(stap=""):
             'Daarna vraagt AX25Chat of het werkte. Ontvang je niets, doe dan ook de luistertest.</p></section>')
 
 
-def html_setpagina(verborgen, bovenaan="", luister=None, test="", zoeklog_open=False, stap="", voorstellen=""):
+def html_setpagina(verborgen, bovenaan="", luister=None, test="", zoeklog_open=False, stap="", voorstellen="",
+                   controle=None):
     """Tabblad Set: de huidige set, Zoek mijn set (met setprofielen), mijn sets, luistertest, testuitzending, handmatig."""
     r = instellingen()
     deelvraag = "" if DELEN_PLEK in (test or "") else html_deelvraag(verborgen, r)      # na de test: stap 5 zelf
-    return (html_stappen(stap) + bovenaan + html_set(verborgen, r) + deelvraag + html_zoek(verborgen, zoeklog_open, voorstellen) +
+    return (html_stappen(stap) + bovenaan + html_set(verborgen, r, controle=controle) + deelvraag + html_zoek(verborgen, zoeklog_open, voorstellen) +
             html_profielen(verborgen, r) + html_luister(verborgen, luister, r) + html_test(verborgen, r, test) +
             html_handmatig(verborgen, r))
 
