@@ -408,6 +408,11 @@ Op de eigen accu zendt de IC-705 hooguit 5 W, met 13,8 V 10 W. Het ontvangstnive
 
 ### Instellingen op de FT-991 / FT-991A
 
+Zenden via CAT (standaard in AX25Chat): de set laat tijdens het zenden *FM* zien, ook als hij in DATA-FM staat (gezien
+bij PD3F, 12-2026); daarna staat hij weer op DATA-FM. Voor 1200 baud packet maakt dat niet uit. Het geluid komt dan van **074 FM MIC SELECT**: zet die op **REAR**,
+anders zendt hij het geluid van de microfoon (Set controleren meldt dat). Wil je dat hij echt in DATA-FM zendt, kies
+dan bij Handmatig PTT via RTS op de *Standard COM Port* en zet **076 FM PKT PTT SELECT** op **RTS**.
+
 Nog niet zelf getest door PD3PAM; dit volgt de handleiding van Yaesu en Hamlib. De FT-991 en de FT-991A gebruiken in
 Hamlib hetzelfde model (1035) en hebben in de set één USB-chip (CP2105) met twee poorten:
 
@@ -648,7 +653,7 @@ laag of *077 FM PKT PORT SELECT* niet op USB.
 - **Welke sets**: alleen sets met CAT die hun menu via CAT laten uitlezen. Nu: **FT-991 / FT-991A**, **IC-9700** en
   **IC-7300**. Sets zonder CAT (UV-5R, GM-340) en de FT-817/818 (geen menu-opdracht via CAT) vallen af.
 - **Wat**: alleen wat bij de gekozen mode, PTT en modem hoort. FT-991A in DATA-FM: 075 FM OUT LEVEL (55–70),
-  077 FM PKT PORT SELECT (USB), 079 FM PKT MODE (1200 of 9600), 078 FM PKT TX GAIN (alleen laten zien) en bij PTT
+  077 FM PKT PORT SELECT (USB), bij PTT via CAT 074 FM MIC SELECT (REAR), 079 FM PKT MODE (1200 of 9600), 078 FM PKT TX GAIN (alleen laten zien) en bij PTT
   via RTS 076. Op HF in DATA-USB: 062, 070, 071, 072 en 073. IC-9700/IC-7300: DATA MOD (USB), USB SEND (OFF bij PTT
   via CAT, op Windows bij de IC-9700 ook USB(B) RTS; RTS bij PTT via RTS), USB MOD Level (20–80%), USB AF Output Level (alleen laten zien) en CI-V USB Port
   (Unlink).
