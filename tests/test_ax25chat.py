@@ -781,6 +781,26 @@ class TestZoekSneller(unittest.TestCase):
             rig.zoek([("/dev/x", "yaesu")], max_seconden=999)
             self.assertTrue([x for x in geprobeerd if x[2] == "geen"])
 
+    def test_losse_poort_overslaan(self):
+        """Losse seriële poort (geen geluidskaart, geen herkende set) als laatste en overgeslagen na een vondst."""
+        geprobeerd = []
+
+        def nep(model, pad, baud, handshake=""):
+            geprobeerd.append(pad)
+            return (144925000, "gevonden", model) if pad == "/dev/a" else (None, "geen antwoord binnen 4 s", model)
+        with mock.patch.object(rig, "probeer_model", nep), mock.patch.object(rig, "_bezet", lambda p: None), \
+                mock.patch.object(rig, "_setprofielen", lambda: (None, None)), \
+                mock.patch.object(rig, "kandidaten", lambda n, s="": [3081, 3073]):
+            proeven = []
+            gevonden, _ = rig.zoek([("/dev/los", "serieel"), ("/dev/a", "icom")], max_seconden=999,
+                                   proeven=proeven, los=["/dev/los"])
+            self.assertEqual([g[0] for g in gevonden], ["/dev/a"])
+            self.assertNotIn("/dev/los", geprobeerd)
+            self.assertIn("overgeslagen: losse seriële poort", proeven[-1]["uitleg"])
+            geprobeerd.clear()                                  # niets gevonden: de losse poort wel proberen
+            rig.zoek([("/dev/los", "serieel")], max_seconden=999, los=["/dev/los"])
+            self.assertIn("/dev/los", geprobeerd)
+
     def test_voorstellen_beste_eerst(self):
         groepen = [{"kaart": "Webcam", "poorten": [], "soort": "geluid", "naam": "USB-geluidskaart"},
                    {"kaart": "Device", "poorten": [("/dev/dr", "digirig")], "soort": "digirig", "naam": "DigiRig"}]

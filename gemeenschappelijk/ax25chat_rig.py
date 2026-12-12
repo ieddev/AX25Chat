@@ -834,18 +834,30 @@ def bezet_uitleg(r, logtekst=""):
     return systeem.bezet_tekst(pad, bezet) if bezet is not None else ""
 
 
-def zoek(poorten, max_seconden=90, proeven=None):
+def zoek(poorten, max_seconden=90, proeven=None, los=()):
     """poorten: [(pad, soort)]. Geeft (gevonden [(pad, model, baud, freq)] of, als het alleen zonder handshake lukte,
     (pad, model, baud, freq, 'geen'), [meldingen]).
     proeven: lijst waar elke poging in komt (voor het zoeklog): {pad, model, baud, hz, uitleg, seconden};
-    een poort zonder kandidaten krijgt één regel met model 0."""
+    een poort zonder kandidaten krijgt één regel met model 0.
+    los: poorten zonder geluidskaart erbij en zonder herkende set; die komen als laatste en worden overgeslagen als
+    er al een set via CAT gevonden is."""
     gevonden, meld, begin = [], [], time.time()
     proeven = [] if proeven is None else proeven
     sp, data = _setprofielen()
     snelheden = {**{m: b for m, _, _, b in MODELLEN}, **ZOEK_SNELHEDEN}
+    # Herkende sets (Icom, Yaesu) eerst; een losse USB-seriële poort zonder naam (bijv. een kabel of DigiRig zonder
+    # geluidskaart erbij) daarna. Is er dan al een set via CAT gevonden, dan wordt die losse poort overgeslagen:
+    # daar alle modellen en snelheden proberen kost elk 4 s (bij Gerts IC-9700 + losse CP2102 ruim een minuut).
+    los = set(los or ())
+    poorten = sorted(poorten, key=lambda x: 1 if x[0] in los else 0)
     for pad, soort in poorten:
         if soort == "icom" and any(_zelfde_set(pad, g[0]) for g in gevonden):
             continue           # IC-705/IC-9700: CAT al gevonden op poort A, poort B hoeft niet (scheelt tot 12 s)
+        if pad in los and gevonden:
+            proeven.append({"pad": pad, "model": 0, "baud": 0, "hz": None, "seconden": 0,
+                            "uitleg": f"overgeslagen: losse seriële poort, er is al een set gevonden "
+                                      f"({MODEL_NAAM.get(gevonden[0][1], gevonden[0][1])})"})
+            continue
         lijst = kandidaten(usb.naam(pad), soort)
         if not lijst:
             proeven.append({"pad": pad, "model": 0, "baud": 0, "hz": None, "seconden": 0,

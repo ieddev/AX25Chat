@@ -726,7 +726,9 @@ def zoek_mijn_set(roepnaam, versie=""):
             dienst("restart", DW)
             time.sleep(2)
             try:
-                gevonden, meld = rig.zoek(poorten, proeven=proeven)
+                # Losse seriële poort (geen geluidskaart, geen herkende set): als laatste, en niet als er al een set is
+                los = [p for g in groepen if not g["kaart"] for p, s in usb.cat_poorten(g) if s == "serieel"]
+                gevonden, meld = rig.zoek(poorten, proeven=proeven, los=los)
                 vs = voorstellen(groepen, gevonden, meld)
                 controleer_voorstellen(vs)          # nu de poort nog vrij is (rigctld wacht)
             finally:
