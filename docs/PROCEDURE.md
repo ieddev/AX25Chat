@@ -266,7 +266,49 @@ elke stap springt de pagina naar de volgende, met een korte melding in dat blok 
 | FTDX3000 | CAT op de *Enhanced COM Port*, modem 300 baud | Alleen HF en 6 m: APRS-baken op *HF 30 m*. Menu 037 CAT SELECT op USB; zie [FTDX3000](#instellingen-op-de-ftdx3000) |
 | FTX-1 (Field / Optima) | CAT op de *Enhanced COM Port*, geluid van de set | Nog niet getest (PA2CV gaat hem proberen). USB-C aan de zijkant; zie [FTX-1](#instellingen-op-de-ftx-1) |
 | GM-340 + DigiRig | DigiRig, PTT via RTS | Kanaal met de packetfrequentie vooraf programmeren. Geen CAT: APRS-baken alleen als de set zelf op 144,800 staat |
-| UV-5R + DigiRig | DigiRig, PTT via RTS | TXDELAY 300-400 ms (Handmatig instellen), lage zendstand, squelch laag. Geen CAT: APRS-baken alleen als de set zelf op 144,800 staat |
+| UV-5R + DigiRig | DigiRig, PTT via RTS | TXDELAY 300-400 ms (Handmatig instellen), lage zendstand, squelch laag, WN op WIDE, SAVE/TDR/VOX/R-CTCS/R-DCS uit, zendniveau ~30%, ferriet op de kabel; zie [UV-5R](#instellingen-op-de-baofeng-uv-5r). Geen CAT: APRS-baken alleen als de set zelf op 144,800 staat |
+
+### Instellingen op de Baofeng UV-5R
+
+Getest door PD3PAM (7-12-2026, met DigiRig). Zenden ging meteen, ontvangen pas na deze instellingen. Licht het
+display van de Baofeng niet op als een ander station zendt, dan gaat de squelch niet open en krijgt de Pi geen geluid.
+Licht het wel op (groen) maar staat er niets in de Monitor en geen ontvangen regel in het log van Direwolf, kijk dan
+eerst naar menu 5 WN.
+
+| Menu | Instelling | Waarom |
+|---|---|---|
+| 5 WN | **WIDE** | Op smal (NARR) vervormt een breed packet-signaal zo dat Direwolf niets decodeert, ook al is het niveau goed |
+| 3 SAVE | **OFF** | In spaarstand luistert de set met tussenpozen en mist hij (het begin van) een pakket |
+| 7 TDR | **OFF** | Dual watch springt heen en weer tussen A en B |
+| 4 VOX | **OFF** | De DigiRig regelt het zenden (PTT via RTS) |
+| 11 R-CTCS / 12 R-DCS | **OFF** | Met een toon op ontvangst gaat de squelch voor packet niet open |
+| 0 SQL | **1** (laag) | Zwakke stations komen dan ook binnen |
+
+Gebruik de set bij voorkeur op **VFO** (knop VFO/MR) met de frequentie ingetikt. Een geheugenkanaal dat met CHIRP is
+geprogrammeerd, kan een toon bevatten.
+
+**Niveaus in AX25Chat** (Radio → Geluidsniveau en testuitzending):
+
+- **Zendniveau ongeveer 30%.** Bij 50% ging de set steeds kort aan en uit zenden: te veel geluid of RF die terugkomt
+  in de DigiRig.
+- **Ontvangstniveau ongeveer 10%**, dan *Alleen opslaan*. Volumeknop van de Baofeng laag (een klein stukje open).
+  Bij PD3PAM gaf dat (Capture 9) een piek van 55 tot 68% in de luistertest. Zie
+  [Ontvangstniveau afstellen](#ontvangstniveau-afstellen-luistertest).
+
+**Ferriet:** zet een ferriet-klemring aan het begin en een aan het eind van de kabel tussen DigiRig en Baofeng
+(bij PD3PAM een krulsnoer van ongeveer 100 cm). Dat houdt RF uit de kabel, zodat de PTT niet aan en uit springt.
+
+**Werkt het nog niet?** Laat Direwolf een opname zelf ontleden (via ssh op de Pi):
+
+```
+sudo systemctl stop ax25chat-direwolf
+arecord -D plughw:CARD=Device,DEV=0 -f S16_LE -r 44100 -c 1 -d 15 /tmp/pak.wav   # laat binnen 15 s een ander station zenden
+sudo systemctl start ax25chat-direwolf
+atest /tmp/pak.wav
+```
+
+`atest` toont de pakketten die in de opname zitten. Vindt hij niets terwijl je packet hoort, dan is het geluid
+vervormd (WN, overstuurd) of te zacht.
 
 ### Ontvangstniveau afstellen (luistertest)
 
@@ -1717,7 +1759,7 @@ Wat anders is dan op de Pi en op Linux:
 | Zoek mijn set vindt niets | Set aan? USB-kabel goed? Bij een Icom: *CI-V USB Port* op *Unlink from [REMOTE]*. Nog steeds niet: stuur het [zoeklog](#zoeklog-als-je-set-niet-gevonden-wordt) naar de maker |
 | *COM5 is bezet door ...* / set springt niet naar 144,800 | Een ander programma (Ham Radio Deluxe, WSJT-X, flrig ...) heeft de CAT-poort open. Sluit het (ook rechtsonder bij de klok) en doe Zoek mijn set opnieuw. Zie [CAT-poort bezet](#cat-poort-bezet-door-een-ander-programma) |
 | Set gaat niet zenden | Tabblad Status → log van Direwolf. Kijk bij Handmatig instellen naar de besturing (CAT, RTS, VOX) |
-| Niets ontvangen | Luistertest doen: *te zacht* of *overstuurd*? Zie [Ontvangstniveau afstellen](#ontvangstniveau-afstellen-luistertest). Staat de set op de goede frequentie? |
+| Niets ontvangen | Licht het display van de set op als een ander zendt? Zo niet: squelch/toon, bij een Baofeng SAVE uit. Wel, maar niets in de Monitor: bij een Baofeng WN op WIDE. Zie [UV-5R](#instellingen-op-de-baofeng-uv-5r). Luistertest doen: *te zacht* of *overstuurd*? Zie [Ontvangstniveau afstellen](#ontvangstniveau-afstellen-luistertest). Staat de set op de goede frequentie? |
 | App: *geen verbinding met de Pi* (of *de PC*, *AX25Chat*) | Ben je met de wifi van de Pi verbonden (en *Verbonden blijven* gekozen)? Klopt het adres bij Instellingen? Thuis: het adres van de Pi op je eigen wifi. Met een PC: staat *Bereikbaar vanaf telefoon* aan (Status → Telefoon en app) en staat `:8080` achter het adres? |
 | App installeert niet over de oude heen | Een test-APK uit Actions heeft een andere sleutel dan een release. Verwijder de app en installeer opnieuw (berichten staan op de Pi). |
 | Kaart blijft grijs | Op het tabblad Radio de offline kaart downloaden (met internet), of bij *Kaart* kiezen voor *Automatisch* of *Alleen online* als je internet hebt. Stations staan er ook zonder op. |
