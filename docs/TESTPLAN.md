@@ -67,7 +67,7 @@ en een tweede ontvanger op dezelfde frequentie.
 | B39 | Set controleren bij Zoek mijn set (win-v0.51) | FT-991A, Station op 2 m; menu 075 FM OUT LEVEL op 45; Zoek mijn set | In het voorstel oranje *Menu van de set: 1 menu-instelling … staat anders dan aangeraden*, regel *FM OUT LEVEL 45 (aangeraden: 55 tot 70)*; 077 FM PKT PORT SELECT *USB* met ✓; zoeklog blok *Set controleren* | ☐ |
 | B40 | Knop Set controleren | Menu 075 op 60 zetten; Set → *Set controleren* | Groen *De menu-instellingen … staan goed voor packet*; in *Laatste acties* *Set gecontroleerd: …*; de set is niet veranderd (zelfde frequentie en mode) | ☐ |
 | B41 | IC-9700 | IC-9700 (Pi of Linux, PTT via CAT); USB SEND op USB(B) RTS; *Set controleren* | Oranje regel *USB SEND USB(B) RTS (aangeraden: OFF)*; DATA MOD *USB* ✓; USB MOD Level in % | ☐ |
-| B42 | IC-9700 Windows met RTS | Profiel met PTT via RTS op poort B; *Set controleren* | USB SEND *USB(B) RTS* met ✓ (bij PTT via RTS is dat goed) | ☐ |
+| B42 | IC-9700 Windows met RTS | Windows, PTT via CAT of via RTS op poort B, USB SEND op USB(B) RTS; *Set controleren* | USB SEND *USB(B) RTS* met ✓ (op Windows goed, ook bij PTT via CAT; op Pi/Linux bij PTT via CAT oranje) | ☐ |
 | B43 | IC-7300 | IC-7300 op HF; *Set controleren* | DATA MOD, USB SEND, USB MOD Level, CI-V USB Port uitgelezen | ☐ |
 | B44 | Set zonder controles | UV-5R + DigiRig, of FT-818; tabblad Set | Geen knop *Set controleren*; Zoek mijn set zonder blok *Menu van de set* | ☐ |
 

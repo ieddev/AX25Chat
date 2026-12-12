@@ -650,7 +650,7 @@ laag of *077 FM PKT PORT SELECT* niet op USB.
 - **Wat**: alleen wat bij de gekozen mode, PTT en modem hoort. FT-991A in DATA-FM: 075 FM OUT LEVEL (55–70),
   077 FM PKT PORT SELECT (USB), 079 FM PKT MODE (1200 of 9600), 078 FM PKT TX GAIN (alleen laten zien) en bij PTT
   via RTS 076. Op HF in DATA-USB: 062, 070, 071, 072 en 073. IC-9700/IC-7300: DATA MOD (USB), USB SEND (OFF bij PTT
-  via CAT, RTS bij PTT via RTS), USB MOD Level (20–80%), USB AF Output Level (alleen laten zien) en CI-V USB Port
+  via CAT, op Windows bij de IC-9700 ook USB(B) RTS; RTS bij PTT via RTS), USB MOD Level (20–80%), USB AF Output Level (alleen laten zien) en CI-V USB Port
   (Unlink).
 - Regels met een **·** laten alleen de waarde zien (bijvoorbeeld het ontvangstniveau: dat stel je af met de
   luistertest). Een **?** betekent dat de set geen antwoord gaf; dat is geen fout van de set.
