@@ -202,6 +202,17 @@ TNC of via geluid), of een set met APRS-berichten. Spreek een frequentie af.
 | T5 | BBS-verbinding | Verbinden met PD4R-12 terwijl het tekstbaken aan staat | Melding *Gepauzeerd*; na verbreken weer *Tekstbaken staat aan* | ☐ |
 | T6 | Samen met het APRS-baken | Beide bakens aan, beide Nu zenden kort na elkaar | Ze zenden na elkaar, nooit tegelijk; de set komt steeds terug op Station | ☐ |
 
+## H3. Rapportage (PSKReporter, PC)
+
+| # | Test | Stappen | Verwacht | ✓ |
+|---|------|---------|----------|---|
+| R1 | Tabblad | Linux-PC: tabblad Rapportage openen; op de Pi kijken | PC: tabblad met formulier, *Melden staat uit*; Pi: geen tabblad Rapportage | ☐ |
+| R2 | Proef | Station 144,925; Rapportage aan, Chatfrequentie aan, locator invullen, Echt melden uit; opslaan; wachten tot er iemand gehoord is | Binnen ~10 min *... station(s) gemeld aan de testpoort*; op psk-analysis staat je roepnaam met de gehoorde stations (PKT, 144925000) | ☐ |
+| R3 | Niet op APRS | Station op 144,800 zetten | *Gemeld wordt nu op: geen*; niets gemeld | ☐ |
+| R4 | Via digipeater | Een frame horen dat via een digipeater kwam (bijv. `PA1ABC>ID,PI1APA*`) | Gemeld wordt PI1APA, niet PA1ABC | ☐ |
+| R5 | Echt | Echt melden aan; een uur laten staan | Op pskreporter.info (link onder het formulier) sta je als luisteraar met PKT-meldingen; elk station hoogstens eens per 5 min | ☐ |
+| R6 | Samen | PD3F en PD3PAM beide Rapportage aan, chat of tekstbaken naar elkaar | Beide roepnamen op de kaart, met een lijn | ☐ |
+
 ## I. Kaart
 
 | # | Wat | Hoe | Verwacht | OK |

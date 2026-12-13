@@ -45,6 +45,7 @@ import ax25chat_kaartpagina as kaartpagina
 import ax25chat_locator as locator
 import ax25chat_over as over
 import ax25chat_radio as radio
+import ax25chat_rapportage as rapportage
 import ax25chat_setcontrole as setcontrole
 import ax25chat_systeem as systeem
 import ax25chat_telefoon as telefoon
@@ -67,6 +68,7 @@ CHAT = None                                # ax25chat_chat.Chat, gestart in main
 BBS = None                                 # ax25chat_bbs.Sessie (connected mode), gestart in main()
 BAKEN = None                               # ax25chat_baken.Baken (APRS-positie), gestart in main()
 TEKSTBAKEN = None                          # ax25chat_tekstbaken.TekstBaken (ID-baken), gestart in main()
+RAPPORTAGE = None                          # ax25chat_rapportage.Rapportage (PSKReporter, alleen PC), gestart in main()
 
 CSS = """
 :root{--bg:#f6f7f9;--kaart:#fff;--tekst:#1b1f24;--zacht:#5b6470;--lijn:#dde1e6;--rood:#b3261e;--rood-z:#fbe9e7;
@@ -142,6 +144,8 @@ white-space:nowrap;vertical-align:top}table.over td{padding:3px 0}ul.over{margin
 """
 
 PAGINAS = [("chat", "Chat"), ("bbs", "BBS"), ("kaart", "Kaart"), ("radio", "Radio"), ("set", "Set"), ("status", "Status")]
+if not systeem.IS_PI:                      # PC: melden aan PSKReporter (de Pi heeft als hotspot geen internet)
+    PAGINAS.insert(5, ("rapportage", "Rapportage"))
 # Dropdownmenu's in de balk: (id van het segment, naam, ingesprongen onder Set)
 MENU = {"radio": [("station", "Station", 0), ("frequenties", "Mijn frequenties", 0), ("baken", "APRS-baken", 0),
                   ("tekstbaken", "Tekstbaken", 0),
@@ -792,7 +796,7 @@ class Handler(BaseHTTPRequestHandler):
             return self._stuur(json.dumps({"roepnaam": s.get("roepnaam"), "frequentie": rig.doelfrequentie(),
                                            "set": r.get("set_naam"), "direwolf": radio.dienst_status(radio.DW)}),
                                soort="application/json; charset=utf-8")
-        if pad not in ("radio", "set", "status", "bijwerken", "bijwerken.json", "zoeklog.txt") and not pad.startswith("deel/"):
+        if pad not in ("radio", "set", "status", "rapportage", "bijwerken", "bijwerken.json", "zoeklog.txt") and not pad.startswith("deel/"):
             return self._stuur("Niet gevonden", 404, "text/plain; charset=utf-8")
         if pad == "deel/deelstrook":              # strook op de chatpagina (die is ook zonder inloggen open)
             try:
@@ -828,6 +832,8 @@ class Handler(BaseHTTPRequestHandler):
             return self._stuur(bijwerken.als_json(), soort="application/json; charset=utf-8")
         if pad == "radio":
             return self._stuur(pagina("radio", radio.html_radio(verborgen()), meld, bij))
+        if pad == "rapportage":
+            return self._stuur(pagina("rapportage", rapportage.html(verborgen(), RAPPORTAGE), meld))
         if pad == "set":
             stap = bij if bij in ("zoek", "luister", "test") else ""          # de stap waar de melding bij hoort
             return self._stuur(pagina("set", radio.html_setpagina(verborgen(), stap=stap), meld, bij))
@@ -1069,6 +1075,11 @@ class Handler(BaseHTTPRequestHandler):
                 melding = ("Baken verzonden: " + info) if info else BAKEN.stand
                 return self._terug("/radio", ("ok:" if info else "fout:") + melding, "baken")
             return self._terug("/radio", "ok:" + melding, "baken")
+        if pad == "rapportage":
+            fouten, melding = rapportage.verwerk(f)
+            if not fouten and RAPPORTAGE:
+                RAPPORTAGE.stand = ""                # meteen de nieuwe stand, niet de oude melding
+            return self._terug("/rapportage", ("fout:" + "; ".join(fouten)) if fouten else ("ok:" + melding))
         if pad == "tekstbaken":
             fouten, melding = tekstbaken.verwerk(f)
             if fouten:
@@ -1291,6 +1302,11 @@ def main(argv=None):
     TEKSTBAKEN = tekstbaken.TekstBaken(CHAT, BAKEN, log=lambda t: print(t, flush=True),
                                        verbonden=lambda: BBS.tegen if BBS.stand != "verbroken" else "")
     radio.NA_EIGEN.append(lambda verborgen: tekstbaken.html(verborgen, TEKSTBAKEN))
+    global RAPPORTAGE
+    if rapportage.kan_hier():
+        RAPPORTAGE = rapportage.Rapportage(CHAT, mijn_positie=eigen_positie,
+                                           software=lambda: ("AX25Chat " + versie()).strip(),
+                                           log=lambda t: print(t, flush=True))
     radio.NA_EIGEN.append(lambda verborgen: kaart.html_beheer(verborgen, _vaste_positie()))
     SERVER, LOKAAL = _maak_server()
     if LOKAAL:

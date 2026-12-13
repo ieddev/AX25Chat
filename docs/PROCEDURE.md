@@ -1211,6 +1211,50 @@ Goed om te weten:
 - Antwoordt iemand niet op je tekstbaken? Een ID-baken is alleen een melding, geen oproep. Wil je contact, roep
   dan CQ (tabblad Chat) of stuur een bericht.
 
+## Rapportage: melden aan PSKReporter (PC)
+
+[PSKReporter](https://pskreporter.info) is een wereldkaart van **wie wie hoort**. Bekend van FT8: roep je CQ,
+dan zie je even later op de kaart wie je gehoord heeft. Dat meldt WSJT-X niet zelf; de stations die jou
+ontvangen, melden jou. Met het tabblad **Rapportage** doet AX25Chat hetzelfde voor packet (modus **PKT**): het
+meldt de packetstations die het hoort. Zo zien AX25Chat-gebruikers van elkaar op welke packetfrequentie ze QRV
+zijn.
+
+- **Alleen op een PC** (Linux en Windows). De Pi draait als hotspot en heeft onderweg geen internet; daar is het
+  tabblad er niet.
+- **Alleen wat echt gehoord is.** PSKReporter kent geen melding "ik ben QRV op 144,925", alleen "PD3PAM hoorde
+  PD4R op 144,925". Je eigen roepnaam meldt AX25Chat dus nooit als zender. Je komt op de kaart (1) als luisteraar,
+  zodra je iemand meldt, en (2) als zender, als een ander jou hoort en meldt, bijvoorbeeld je tekstbaken, CQ of
+  chatbericht. Zijn PD3F en PD3PAM met elkaar in QSO en hebben ze allebei Rapportage aan, dan staan ze allebei op
+  de kaart met een lijn ertussen. Hoe meer gebruikers het aanzetten, hoe meer het oplevert.
+- **Via een digipeater** meldt AX25Chat de digipeater (die heb je gehoord), niet de oorspronkelijke afzender.
+  Roepnamen gaan zonder SSID (PD4R-12 wordt PD4R). Woorden als ID, CQ of WIDE2 worden niet gemeld.
+- **Nooit gemeld:** 144,800 en 10,1476 (APRS: daar is [aprs.fi](https://aprs.fi) voor), CB (27 MHz), en
+  'Zelf instellen' (dan weet AX25Chat de frequentie niet).
+
+Het tabblad **Rapportage**:
+
+- **Gehoorde stations melden aan PSKReporter**: aan of uit (standaard uit).
+- **Chatfrequentie**: meld wat je hoort op de frequentie van Station (Radio → Station).
+- **Tekstbakenfrequentie**: meld ook wat je hoort op de frequentie van het tekstbaken, als die afwijkt en het
+  tekstbaken aan staat. Let op: de set staat daar alleen even rond het tekstbaken (het uitstapje), dus daar hoor
+  je weinig. Staat het tekstbaken op 'Waar Station staat', dan is het dezelfde frequentie als de chat.
+  Onder de vinkjes staat op welke frequenties nu gemeld wordt.
+- **Mijn locator**: 6 tekens, bijv. JO32BG. Leeg = uitgerekend uit de positie van het APRS-baken (GPS of vaste
+  positie). Zonder locator meldt AX25Chat niets: PSKReporter heeft hem nodig om je op de kaart te zetten.
+- **Antenne**: mag leeg. PSKReporter laat het zien als je met de muis op je station op de kaart staat.
+- **Echt melden**: uit (standaard) = **proef**. De meldingen gaan dan naar de testpoort van PSKReporter en komen
+  niet op de kaart. Wat er binnenkwam zie je op [psk-analysis](https://pskreporter.info/cgi-bin/psk-analysis.pl).
+  Werkt dat, zet dan **Echt melden** aan.
+
+Na het opslaan staat bovenaan wat AX25Chat doet (bijv. *om 10:15 3 station(s) gemeld*), en onder het formulier
+**Laatst gemeld**, met een link naar de kaart van PSKReporter met jouw roepnaam en modus PKT.
+
+AX25Chat houdt zich aan de regels van PSKReporter: hoogstens één melding per 5 minuten (met wat willekeur), elk
+station hoogstens eens per 5 minuten en eens per uur als er niets veranderd is (zelfde frequentie). Het kan dus
+5 tot 10 minuten duren voor iemand op de kaart staat. De gehoorde stations krijgen een locator mee als AX25Chat die
+kent (van hun APRS-positie of uit hun baken). Er gaat alleen uit: jouw roepnaam, locator, antenne en
+"AX25Chat" met versie, en per gehoord station roepnaam, frequentie, PKT, tijd en (als bekend) locator.
+
 ## Kaart (gehoorde stations)
 
 Op het tabblad **Kaart** zie je de stations die je Pi hoort met een APRS-positie: mobiele stations, digipeaters,

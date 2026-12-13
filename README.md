@@ -54,6 +54,11 @@ ophalen**, **automatisch opnieuw verbinden** als de verbinding wegvalt, en van e
 doen (bijv. `PD3PAM>ID:PD3PAM mobiel bij Deventer`), op de frequentie van Station of een vaste frequentie zoals
 144,925. Zie [docs/PROCEDURE.md](docs/PROCEDURE.md#tekstbaken-laten-zien-dat-je-er-bent).
 
+**Rapportage (PC):** op een Linux- of Windows-PC kan AX25Chat de packetstations die het hoort op je chat- en
+tekstbakenfrequentie melden aan [PSKReporter](https://pskreporter.info) (modus PKT). Zo zien gebruikers van elkaar
+op welke packetfrequentie ze QRV zijn. Standaard uit; eerst als proef. Zie
+[docs/PROCEDURE.md](docs/PROCEDURE.md#rapportage-melden-aan-pskreporter-pc).
+
 ## Frequenties
 
 Bij **Station** (tabblad Radio) kies je de frequentie uit een vaste **voorkeuzelijst** met bekende
