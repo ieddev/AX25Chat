@@ -280,6 +280,7 @@ class Chat:
         self.wek = threading.Event()
         self.gepauzeerd = False                           # True: niets versturen (de set is even weg voor het baken)
         self.eigen_gehoord = []                           # f(van, pad, tekst): eigen frame terug, bijv. via een digipeater
+        self.bij_gehoord = []                             # f(van, pad, tekst): elk gehoord frame van een ander (Rapportage)
 
     def start(self):
         threading.Thread(target=self._herhaler, daemon=True, name="herhaler").start()
@@ -424,6 +425,11 @@ class Chat:
             return
         self._meld("monitor", self.opslag.monitor_toe(van, aan, pad, tekst))
         self.opslag.gehoord_toe(van, pad=pad, frequentie=self.lees_station().get("frequentie"))
+        for f in list(self.bij_gehoord):
+            try:
+                f(van, pad, tekst)
+            except Exception as fout:
+                self.log(f"[-] gehoord: {fout}")
         igate = ""
         binnen = aprs.derde_partij(tekst)                 # doorgegeven frame, bijv. een bericht van internet via een iGate
         if binnen:

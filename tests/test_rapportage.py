@@ -1,0 +1,191 @@
+"""Tests voor het melden van gehoorde stations aan PSKReporter (tabblad Rapportage)."""
+
+import os
+import sys
+import tempfile
+import unittest
+
+HIER = os.path.dirname(os.path.abspath(__file__))
+sys.path.insert(0, os.path.join(HIER, "..", "gemeenschappelijk"))
+sys.path.insert(0, os.path.join(HIER, "..", "chat"))
+sys.path.insert(0, HIER)
+
+import ax25chat_radio as radio            # noqa: E402
+import ax25chat_rapportage as rp          # noqa: E402
+import ax25chat_rig as rig                # noqa: E402
+import ax25chat_systeem as systeem        # noqa: E402
+
+
+class NepOpslag:
+    def stations(self, sinds=0):
+        return [{"call": "PD4R-12", "lat": 52.25, "lon": 6.16}]
+
+    def locators(self, sinds=0):
+        return [{"call": "PI1ABC-1", "locator": "JO22XX"}]
+
+
+class NepChat:
+    def __init__(self):
+        self.opslag = NepOpslag()
+        self.bij_gehoord = []
+
+    def mijn_call(self):
+        return "PD3PAM"
+
+    def is_mij(self, call):
+        return call.split("-")[0].upper() == "PD3PAM"
+
+
+class TestIpfix(unittest.TestCase):
+    def test_locator(self):
+        self.assertEqual(rp.van_positie(52.25, 6.16), "JO32BG")
+        self.assertEqual(rp.van_positie(-33.85, 151.2), "QF56OD")
+
+    def test_basis(self):
+        self.assertEqual(rp.basis("pd4r-12"), "PD4R")
+        self.assertEqual(rp.basis("PI1APA*"), "PI1APA")
+        for fout in ("WIDE2-1", "ID", "CQ", "BEACON", "APZAXC", "12345"):
+            self.assertEqual(rp.basis(fout), "", fout)
+
+    def test_pakket_terug_te_lezen(self):
+        rx = rp.ontvanger("PD3PAM", "JO32BG", "AX25Chat 0.58", "X-50")
+        recs = [rp.zender_record({"call": "PD4R", "hz": 144925000, "tijd": 1700000000, "locator": "JO32BG"}),
+                rp.zender_record({"call": "PI1ABC", "hz": 144925000, "tijd": 1700000010, "locator": ""})]
+        data = rp.pakket(7, 0x12345678, rx, recs, True, nu=1700000100)
+        self.assertEqual(len(data) % 4, 0)
+        p = rp.lees_pakket(data)
+        self.assertEqual((p["versie"], p["lengte"], p["volg"], p["sessie"]), (10, len(data), 7, 0x12345678))
+        self.assertEqual([s for s, _ in p["sets"]], [3, 2, 0x9992, 0x9993])
+        self.assertEqual(dict(p["sets"])[3], 44)            # zoals WSJT-X/JS8Call met antenne-veld
+        self.assertEqual(dict(p["sets"])[2], 52)
+        self.assertEqual(p["ontvanger"], ["PD3PAM", "JO32BG", "AX25Chat 0.58", "X-50"])
+        self.assertEqual(p["zenders"][0], {"call": "PD4R", "hz": 144925000, "modus": "PKT", "bron": 1,
+                                           "locator": "JO32BG", "tijd": 1700000000})
+        self.assertEqual(p["zenders"][1]["locator"], "")
+        zonder = rp.lees_pakket(rp.pakket(8, 1, rx, recs, False))
+        self.assertEqual([s for s, _ in zonder["sets"]], [0x9992, 0x9993])
+
+
+class TestMelden(unittest.TestCase):
+    def setUp(self):
+        self.map = tempfile.mkdtemp()
+        self.oud = (radio.STATION_FILE, rig.STATION_FILE, systeem.IS_PI, rig.TIJDELIJK)
+        radio.STATION_FILE = rig.STATION_FILE = os.path.join(self.map, "station.json")
+        systeem.IS_PI = False
+        self.nu = 1700000000.0
+        self.verstuurd = []
+        self.chat = NepChat()
+        self.r = rp.Rapportage(self.chat, mijn_positie=lambda: {"lat": 52.25, "lon": 6.16}, software="AX25Chat test",
+                               log=lambda t: None, klok=lambda: self.nu, start=False,
+                               stuur=lambda d, w: self.verstuurd.append((rp.lees_pakket(d), w)))
+        self.zet()
+
+    def tearDown(self):
+        radio.STATION_FILE, rig.STATION_FILE, systeem.IS_PI, rig.TIJDELIJK = self.oud
+
+    def zet(self, station=144925000, tekstbaken=None, **t):
+        inst = dict(rp.STANDAARD, aan=True)
+        inst.update(t)
+        s = {"roepnaam": "PD3PAM", "frequentie": station, "rapportage": inst}
+        if tekstbaken is not None:
+            s["tekstbaken"] = {"aan": True, "frequentie": tekstbaken}
+        radio.schrijf(radio.STATION_FILE, s)
+
+    def hoor(self, van, pad=()):
+        for f in self.chat.bij_gehoord:
+            f(van, list(pad), "tekst")
+
+    def test_meldt_gehoorde_stations_eens_per_5_minuten(self):
+        self.hoor("PD4R-12")
+        self.hoor("PA1XYZ-7", ["PI1APA*", "WIDE2-1"])        # via een digipeater: de digipeater melden
+        self.hoor("PD3PAM-9")                                 # mijn eigen roepnaam: nooit
+        self.assertEqual(self.r.stap(), 2)
+        p, waar = self.verstuurd[0]
+        self.assertEqual(waar, rp.PROEF)                      # standaard proef (testpoort)
+        self.assertEqual(p["ontvanger"], ["PD3PAM", "JO32BG", "AX25Chat test", ""])
+        self.assertEqual({z["call"]: z["locator"] for z in p["zenders"]}, {"PD4R": "JO32BG", "PI1APA": ""})
+        self.assertTrue(all(z["hz"] == 144925000 and z["modus"] == "PKT" for z in p["zenders"]))
+        self.hoor("PA2AAA")
+        self.nu += 60
+        self.assertEqual(self.r.stap(), 0)                    # niet binnen 5 minuten
+        self.nu += 300
+        self.assertEqual(self.r.stap(), 1)
+        self.hoor("PD4R")                                     # zelfde frequentie: pas na een uur opnieuw
+        self.nu += 400
+        self.assertEqual(self.r.stap(), 0)
+        self.nu += 3600
+        self.hoor("PD4R")
+        self.assertEqual(self.r.stap(), 1)
+
+    def test_templates_eerste_drie_pakketten(self):
+        soorten = []
+        for i in range(5):
+            self.hoor(f"PA{i}AAA")
+            self.assertEqual(self.r.stap(), 1)
+            soorten.append(3 in [s for s, _ in self.verstuurd[-1][0]["sets"]])
+            self.nu += 400
+        self.assertEqual(soorten, [True, True, True, False, False])
+        self.nu += 3600
+        self.hoor("PA9AAA")
+        self.r.stap()
+        self.assertIn(3, [s for s, _ in self.verstuurd[-1][0]["sets"]])
+
+    def test_niet_op_aprs_cb_of_uit(self):
+        self.zet(station=144800000)
+        self.hoor("PD4R")
+        self.assertEqual(self.r.stap(), 0)
+        self.zet(station=27235000)
+        self.hoor("PD4R")
+        self.assertEqual(self.r.stap(), 0)
+        self.zet(aan=False)
+        self.hoor("PD4R")
+        self.assertEqual(self.r.stap(), 0)
+        self.assertIn("uit", self.r.stand)
+        self.zet(echt=True)
+        self.zet()
+        rig.TIJDELIJK = 144800000                            # set even op 144,800 voor het APRS-baken
+        self.hoor("PD4R")
+        self.assertEqual(self.r.wacht, {})
+        self.assertEqual(self.verstuurd, [])
+
+    def test_tekstbakenfrequentie(self):
+        self.zet(station=144900000, tekstbaken=144925000, chat=False)
+        self.hoor("PD4R")                                     # set staat op 144,900: niet melden
+        self.assertEqual(self.r.wacht, {})
+        rig.TIJDELIJK = 144925000                            # even op de tekstbakenfrequentie
+        self.hoor("PD4R")
+        self.assertEqual(self.r.stap(), 1)
+        self.assertEqual(self.verstuurd[0][0]["zenders"][0]["hz"], 144925000)
+
+    def test_echt_en_locator(self):
+        self.zet(proef=False, locator="JO22AB")
+        self.hoor("PD4R")
+        self.r.stap()
+        p, waar = self.verstuurd[0]
+        self.assertEqual(waar, rp.ECHT)
+        self.assertEqual(p["ontvanger"][1], "JO22AB")
+        self.r.mijn_positie = lambda: None
+        self.zet(locator="")
+        self.hoor("PA1AAA")
+        self.nu += 400
+        self.assertEqual(self.r.stap(), 0)
+        self.assertIn("locator", self.r.stand)
+
+    def test_niet_op_de_pi(self):
+        systeem.IS_PI = True
+        self.hoor("PD4R")
+        self.assertEqual(self.r.stap(), 0)
+        self.assertIn("Pi", rp.html("", self.r))
+
+    def test_formulier(self):
+        fouten, _ = rp.verwerk({"aan": "1", "locator": "XYZ"})
+        self.assertTrue(fouten)
+        fouten, melding = rp.verwerk({"aan": "1", "chat": "1", "locator": "jo32bg", "antenne": "X-50", "echt": "1"})
+        self.assertEqual(fouten, [])
+        t = rp.instellingen()
+        self.assertEqual((t["locator"], t["proef"], t["tekstbaken"]), ("JO32BG", False, False))
+        self.assertIn("PSKReporter", rp.html("", self.r))
+
+
+if __name__ == "__main__":
+    unittest.main()
