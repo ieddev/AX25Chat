@@ -360,8 +360,8 @@ class TestBerichtSchrijven(Basis):
         self.wacht_tot(s, "SB ALL@NLD\r")
         self.bpq(s, "Error - Bulletins not allowed\rde PD4R>\r")
         eind = time.time() + 3
-        while time.time() < eind and s.schrijft:
-            time.sleep(0.02)
+        while time.time() < eind and (s.schrijft or not self.events or self.events[-1][0] != "bbsbericht"):
+            time.sleep(0.02)                     # wachten tot ook de melding er is (anders soms te vroeg: racetje)
         self.assertIn("niet aan", s.regels[-1]["tekst"])
         self.assertEqual(self.events[-1][1]["ok"], False)
 
