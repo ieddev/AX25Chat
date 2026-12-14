@@ -207,10 +207,10 @@ TNC of via geluid), of een set met APRS-berichten. Spreek een frequentie af.
 | # | Test | Stappen | Verwacht | ✓ |
 |---|------|---------|----------|---|
 | R1 | Tabblad | Linux-PC: tabblad Rapportage openen; op de Pi kijken | PC: tabblad met formulier, *Melden staat uit*; Pi: geen tabblad Rapportage | ☐ |
-| R2 | Proef | Station 144,925; Rapportage aan, Chatfrequentie aan, locator invullen, Echt melden uit; opslaan; wachten tot er iemand gehoord is | Binnen ~10 min *... station(s) gemeld aan de testpoort*; op psk-analysis staat je roepnaam met de gehoorde stations (PKT, 144925000) | ☐ |
+| R2 | Melden | Station 144,925; Rapportage aan, Chatfrequentie aan, locator invullen; opslaan; wachten tot er iemand gehoord is | Binnen ~10 min *... station(s) gemeld aan PSKReporter via IPv6* (of IPv4); op psk-analysis (op dezelfde PC geopend) staat het pakketje | ☐ |
 | R3 | Niet op APRS | Station op 144,800 zetten | *Gemeld wordt nu op: geen*; niets gemeld | ☐ |
 | R4 | Via digipeater | Een frame horen dat via een digipeater kwam (bijv. `PA1ABC>ID,PI1APA*`) | Gemeld wordt PI1APA, niet PA1ABC | ☐ |
-| R5 | Echt | Echt melden aan; een uur laten staan | Op pskreporter.info (link onder het formulier) sta je als luisteraar met PKT-meldingen; elk station hoogstens eens per 5 min | ☐ |
+| R5 | Op de kaart | Een uur laten staan | Op pskreporter.info (link onder het formulier) sta je als luisteraar met PKT-meldingen; elk station hoogstens eens per 5 min | ☐ |
 | R6 | Samen | PD3F en PD3PAM beide Rapportage aan, chat of tekstbaken naar elkaar | Beide roepnamen op de kaart, met een lijn | ☐ |
 
 ## I. Kaart

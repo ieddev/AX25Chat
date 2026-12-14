@@ -101,7 +101,7 @@ class TestMelden(unittest.TestCase):
         self.hoor("PD3PAM-9")                                 # mijn eigen roepnaam: nooit
         self.assertEqual(self.r.stap(), 2)
         p, waar = self.verstuurd[0]
-        self.assertEqual(waar, rp.PROEF)                      # standaard proef (testpoort)
+        self.assertEqual(waar, rp.ECHT)                       # meteen naar de echte server
         self.assertEqual(p["ontvanger"], ["PD3PAM", "JO32BG", "AX25Chat test", ""])
         self.assertEqual({z["call"]: z["locator"] for z in p["zenders"]}, {"PD4R": "JO32BG", "PI1APA": ""})
         self.assertTrue(all(z["hz"] == 144925000 and z["modus"] == "PKT" for z in p["zenders"]))
@@ -141,7 +141,6 @@ class TestMelden(unittest.TestCase):
         self.hoor("PD4R")
         self.assertEqual(self.r.stap(), 0)
         self.assertIn("uit", self.r.stand)
-        self.zet(echt=True)
         self.zet()
         rig.TIJDELIJK = 144800000                            # set even op 144,800 voor het APRS-baken
         self.hoor("PD4R")
@@ -158,7 +157,7 @@ class TestMelden(unittest.TestCase):
         self.assertEqual(self.verstuurd[0][0]["zenders"][0]["hz"], 144925000)
 
     def test_echt_en_locator(self):
-        self.zet(proef=False, locator="JO22AB")
+        self.zet(proef=True, locator="JO22AB")               # oude proefstand: toch de echte server
         self.hoor("PD4R")
         self.r.stap()
         p, waar = self.verstuurd[0]
@@ -180,11 +179,20 @@ class TestMelden(unittest.TestCase):
     def test_formulier(self):
         fouten, _ = rp.verwerk({"aan": "1", "locator": "XYZ"})
         self.assertTrue(fouten)
-        fouten, melding = rp.verwerk({"aan": "1", "chat": "1", "locator": "jo32bg", "antenne": "X-50", "echt": "1"})
+        fouten, melding = rp.verwerk({"aan": "1", "chat": "1", "locator": "jo32bg", "antenne": "X-50"})
         self.assertEqual(fouten, [])
         t = rp.instellingen()
-        self.assertEqual((t["locator"], t["proef"], t["tekstbaken"]), ("JO32BG", False, False))
+        self.assertEqual((t["locator"], t["tekstbaken"]), ("JO32BG", False))
+        self.assertNotIn("proef", t)
+        self.assertNotIn("Echt melden", rp.html("", self.r))
         self.assertIn("PSKReporter", rp.html("", self.r))
+
+    def test_tekstbakenzin_alleen_bij_andere_frequentie(self):
+        zin = "daar luistert de set alleen even"
+        self.zet(station=144925000, tekstbaken=144925000)
+        self.assertNotIn(zin, rp.html("", self.r))
+        self.zet(station=144900000, tekstbaken=144925000)
+        self.assertIn(zin, rp.html("", self.r))
 
 
 class NepSock:
