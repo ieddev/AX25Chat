@@ -83,6 +83,23 @@ def frequenties(t=None):
             if hz not in (rig.APRS_FREQ, getattr(rig, "APRS_HF_FREQ", 0)) and not rig.is_cb(hz)}
 
 
+TOON = 1700                          # Hz: midden tussen de tonen, bij 300 baud (1600/1800) en 1200 baud (1200/2200)
+
+
+def rf_frequentie(hz):
+    """De frequentie die PSKReporter krijgt. Op SSB (USB-D/LSB-D) zit het signaal niet op de dial-frequentie maar
+    1700 Hz erboven (USB) of eronder (LSB), net als WSJT-X dial + audiotoon meldt. FM: de frequentie zelf."""
+    try:
+        mode = str(rig.doelmode(radio.instellingen(), hz) or "").upper()
+    except Exception:
+        mode = "PKTUSB" if rig.is_hf(hz) else ""
+    if "USB" in mode:
+        return hz + TOON
+    if "LSB" in mode:
+        return hz - TOON
+    return hz
+
+
 def van_positie(lat, lon):
     """(lat, lon) -> locator van 6 tekens, bijv. (52.25, 6.16) -> 'JO32BG'."""
     lon, lat = float(lon) + 180, float(lat) + 90
@@ -281,11 +298,11 @@ class Rapportage:
         loc = self.locator_van(call)
         with self.lock:
             vorig = self.gemeld.get(call)
-            if vorig and (nu - vorig[1] < PER_CALL or (vorig[0] == hz and nu - vorig[1] < ZELFDE)):
+            if vorig and (nu - vorig[1] < PER_CALL or (vorig[0] == rf_frequentie(hz) and nu - vorig[1] < ZELFDE)):
                 return (f"{call} is om {time.strftime('%H:%M', time.localtime(vorig[1]))} al gemeld; "
                         "zelfde frequentie: pas na een uur weer")
             if call not in self.wacht:
-                self.wacht[call] = {"call": call, "hz": hz, "tijd": nu, "locator": loc}
+                self.wacht[call] = {"call": call, "hz": rf_frequentie(hz), "tijd": nu, "locator": loc}
         return f"{call} staat klaar om gemeld te worden (binnen 5 minuten)"
 
     # -- versturen --

@@ -1241,6 +1241,9 @@ Het tabblad **Rapportage**:
   Onder de vinkjes staat op welke frequenties nu gemeld wordt.
 - **Mijn locator**: 6 tekens, bijv. JO32BG. Leeg = uitgerekend uit de positie van het APRS-baken (GPS of vaste
   positie). Zonder locator meldt AX25Chat niets: PSKReporter heeft hem nodig om je op de kaart te zetten.
+- **Frequentie op HF (SSB)**: bij USB-D en LSB-D meldt AX25Chat de dial-frequentie plus (USB) of min (LSB)
+  1700 Hz, het midden van de tonen (300 baud 1600/1800, 1200 baud 1200/2200), net als WSJT-X dial plus audiotoon
+  meldt. Op 14,1025 USB-D wordt dat 14,1042 MHz. Op FM gaat de frequentie zelf.
 - **Antenne**: mag leeg. PSKReporter laat het zien als je met de muis op je station op de kaart staat.
 - **IPv6 of IPv4**: AX25Chat zoekt het adres van PSKReporter op en neemt, net als WSJT-X, het eerste dat werkt:
   met IPv6 thuis meestal IPv6, anders IPv4. Bovenaan het tabblad staat waarlangs het ging (bijv. *gemeld aan

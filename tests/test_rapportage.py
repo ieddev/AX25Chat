@@ -187,6 +187,15 @@ class TestMelden(unittest.TestCase):
         self.assertNotIn("Echt melden", rp.html("", self.r))
         self.assertIn("PSKReporter", rp.html("", self.r))
 
+    def test_hf_ssb_dial_plus_toon(self):
+        self.zet(station=14102500)
+        radio.schrijf(radio.STATION_FILE, dict(radio.station(), mode="PKTUSB"))
+        self.hoor("IW2OHX-15")
+        self.r.stap()
+        self.assertEqual(self.verstuurd[0][0]["zenders"][0]["hz"], 14104200)
+        self.zet(station=144925000)                             # FM: de frequentie zelf
+        self.assertEqual(rp.rf_frequentie(144925000), 144925000)
+
     def test_laatst_gehoord_zegt_waarom(self):
         self.hoor("PD4R-12")
         self.assertIn("klaar om gemeld", self.r.laatst_gehoord[2])
