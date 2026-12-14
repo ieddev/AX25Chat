@@ -206,7 +206,8 @@ class Rapportage:
         self.aantal = 0                          # stations gemeld sinds de start
         self.laatst_gemeld = []                  # [(tijd, call, hz)] voor het tabblad
         self.stand = ""
-        self.sock = None
+        self.socks = {}                          # per adresfamilie (IPv6/IPv4) één socket: steeds dezelfde bronpoort
+        self.via = ""                            # 'IPv6' of 'IPv4': waarlangs het laatste pakketje ging
         self._stuur = stuur or self._udp
         if hasattr(chat, "bij_gehoord"):
             chat.bij_gehoord.append(self.gehoord)
@@ -271,11 +272,26 @@ class Rapportage:
 
     # -- versturen --
 
-    def _udp(self, data, waar):
-        if not self.sock:
-            self.sock = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)
-            self.sock.bind(("", 0))              # steeds dezelfde bronpoort
-        self.sock.sendto(data, waar)
+    def _udp(self, data, waar, opzoeken=socket.getaddrinfo):
+        """Net als WSJT-X: het adres van de server opzoeken en het eerste nemen dat werkt. Met IPv6 thuis is
+        dat meestal IPv6 (en dan zie je je pakketjes op psk-analysis, want je browser kijkt ook via IPv6);
+        lukt IPv6 niet, dan IPv4."""
+        fout = None
+        for familie, soort, proto, _, adres in opzoeken(waar[0], waar[1], 0, socket.SOCK_DGRAM):
+            if familie not in (socket.AF_INET, socket.AF_INET6):
+                continue
+            try:
+                sock = self.socks.get(familie)
+                if not sock:
+                    sock = socket.socket(familie, soort, proto)
+                    sock.bind(("::" if familie == socket.AF_INET6 else "", 0))
+                    self.socks[familie] = sock
+                sock.sendto(data, adres)
+                self.via = "IPv6" if familie == socket.AF_INET6 else "IPv4"
+                return
+            except OSError as e:                 # bijv. geen IPv6-route: dan het volgende adres
+                fout = e
+        raise fout or OSError(f"{waar[0]} niet gevonden")
 
     def stap(self):
         """Eén keer kijken of er iets weg moet. Geeft het aantal gemelde stations (0 = niets gestuurd)."""
@@ -346,6 +362,8 @@ class Rapportage:
         oud = nu - 2 * ZELFDE
         self.gemeld = {c: v for c, v in self.gemeld.items() if v[1] > oud}
         doel = "de testpoort van PSKReporter (proef)" if waar == PROEF else "PSKReporter"
+        if self.via:
+            doel += f" via {self.via}"
         self.stand = f"Melden staat aan; om {time.strftime('%H:%M', time.localtime(nu))} {gestuurd} station(s) gemeld aan {doel}."
         self.log(f"PSKReporter{' (proef)' if waar == PROEF else ''}: "
                  + ", ".join(f"{c} {rig.mhz(hz)}" for _, c, hz in self.laatst_gemeld[:gestuurd]))

@@ -1245,6 +1245,10 @@ Het tabblad **Rapportage**:
 - **Echt melden**: uit (standaard) = **proef**. De meldingen gaan dan naar de testpoort van PSKReporter en komen
   niet op de kaart. Wat er binnenkwam zie je op [psk-analysis](https://pskreporter.info/cgi-bin/psk-analysis.pl).
   Werkt dat, zet dan **Echt melden** aan.
+- **IPv6 of IPv4**: AX25Chat zoekt het adres van PSKReporter op en neemt, net als WSJT-X, het eerste dat werkt:
+  met IPv6 thuis meestal IPv6, anders IPv4. Bovenaan het tabblad staat waarlangs het ging (bijv. *gemeld aan
+  PSKReporter via IPv6*). psk-analysis laat alleen pakketjes zien van het adres waarmee je browser kijkt (dat
+  staat bovenaan die pagina); open hem dus op dezelfde PC of in hetzelfde thuisnetwerk.
 
 Na het opslaan staat bovenaan wat AX25Chat doet (bijv. *om 10:15 3 station(s) gemeld*), en onder het formulier
 **Laatst gemeld**, met een link naar de kaart van PSKReporter met jouw roepnaam en modus PKT.
