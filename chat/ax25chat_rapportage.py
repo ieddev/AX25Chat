@@ -487,6 +487,8 @@ def html(verborgen, rp=None):
                         f"<td>{e(rig.mhz(hz))}</td></tr>" for tijd, c, hz in rp.laatst_gemeld[:10])
         lijst += (f"<h3>Laatst gemeld</h3><table><tr><th>Tijd</th><th>Station</th><th>Frequentie</th></tr>{rijen}</table>"
                  f"<p class='uitleg'>Sinds de start {rp.aantal} gemeld.</p>")
+    lijst += ("<p class='uitleg'>AX25Chat stuurt hoogstens eens per 5 minuten een melding; hetzelfde station op "
+              "dezelfde frequentie hoogstens eens per uur (regels van PSKReporter).</p>")
     kaart = (f"https://pskreporter.info/pskmap.html?preset&callsign={e(mij)}&mode={MODUS}&timerange=86400"
              if mij else "https://pskreporter.info/pskmap.html")
     controle = "https://pskreporter.info/cgi-bin/psk-analysis.pl"
@@ -494,7 +496,7 @@ def html(verborgen, rp=None):
     return f"""<section id="rapportage"><h2>Melden aan PSKReporter</h2><p class="uitleg">PSKReporter is een kaart
 van wie wie hoort. AX25Chat meldt de packetstations die het hoort op je chat- en tekstbakenfrequentie (modus PKT).
 Zo sta je zelf op de kaart als luisteraar op die band, en wie jouw tekstbaken hoort en ook meldt, zet jou op de kaart
-op die frequentie. APRS (144,800) en CB worden nooit gemeld. Hoogstens eens per 5 minuten.</p>
+op die frequentie. APRS (144,800) en CB worden nooit gemeld.</p>
 <p class="melding {'ok' if t['aan'] and 'gemeld' in stand else 'let'}" style="margin:0 0 8px">{e(stand)}</p>
 <form method="post" action="/rapportage">{verborgen}
 <label><input type="checkbox" name="aan" value="1"{vink('aan')} style="width:auto"> Gehoorde stations melden aan PSKReporter</label>
