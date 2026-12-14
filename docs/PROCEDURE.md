@@ -1279,7 +1279,7 @@ Na het opslaan staat bovenaan wat AX25Chat doet (bijv. *om 10:15 3 station(s) ge
 **Laatst gemeld**, met een link naar de kaart van PSKReporter met jouw roepnaam en modus PKT.
 
 AX25Chat houdt zich aan de regels van PSKReporter: hoogstens één melding per 5 minuten (met wat willekeur), elk
-station hoogstens eens per 5 minuten en eens per uur als er niets veranderd is (zelfde frequentie). Het kan dus
+station hoogstens eens per 5 minuten en eens per 25 minuten als er niets veranderd is (zelfde frequentie), zodat een tekstbaken van elke 30 minuten steeds meekomt. Het kan dus
 5 tot 10 minuten duren voor iemand op de kaart staat. De gehoorde stations krijgen een locator mee als AX25Chat die
 kent (van hun APRS-positie of uit hun baken). Er gaat alleen uit: jouw roepnaam, locator, antenne en
 "AX25Chat" met versie, en per gehoord station roepnaam, frequentie, PKT, tijd en (als bekend) locator.

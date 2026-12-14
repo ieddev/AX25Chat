@@ -14,7 +14,7 @@ Wat AX25Chat meldt:
 
 Regels van PSKReporter (pskreporter.info/pskdev.html), die hier worden aangehouden:
 - hoogstens één pakketje per 5 minuten (met wat willekeur, niet op de klok)
-- elke roepnaam hoogstens eens per 5 minuten; zonder verandering (zelfde frequentie) eens per uur
+- elke roepnaam hoogstens eens per 5 minuten; zonder verandering (zelfde frequentie) eens per 25 minuten
 - de beschrijving van de velden (templates) in de eerste 3 pakketjes en daarna eens per uur
 - steeds dezelfde UDP-bronpoort en hetzelfde willekeurige sessienummer
 - controle: pskreporter.info/cgi-bin/psk-analysis.pl toont wat de server ontving van het adres waarmee je kijkt
@@ -40,7 +40,7 @@ MODUS = "PKT"
 INTERVAL = 300                       # seconden tussen twee pakketjes (minimaal)
 WILLEKEUR = 45                       # tot zoveel seconden extra, zodat niet iedereen tegelijk stuurt
 PER_CALL = 300                       # een roepnaam hoogstens eens per 5 minuten
-ZELFDE = 3600                        # ongewijzigd (zelfde frequentie): eens per uur
+ZELFDE = 1500                        # ongewijzigd (zelfde frequentie): eens per 25 min, zodat elk tekstbaken van 30 min meekomt (Gert 14-12)
 TEMPLATES_ELKE = 3600
 MAX_PAKKET = 1300                    # bytes: ruim onder een gewone MTU
 STANDAARD = {"aan": False, "chat": True, "tekstbaken": True, "locator": "", "antenne": ""}
@@ -300,7 +300,7 @@ class Rapportage:
             vorig = self.gemeld.get(call)
             if vorig and (nu - vorig[1] < PER_CALL or (vorig[0] == rf_frequentie(hz) and nu - vorig[1] < ZELFDE)):
                 return (f"{call} is om {time.strftime('%H:%M', time.localtime(vorig[1]))} al gemeld; "
-                        "zelfde frequentie: pas na een uur weer")
+                        "zelfde frequentie: pas na 25 minuten weer")
             if call not in self.wacht:
                 self.wacht[call] = {"call": call, "hz": rf_frequentie(hz), "tijd": nu, "locator": loc}
         return f"{call} staat klaar om gemeld te worden (binnen 5 minuten)"
@@ -488,7 +488,7 @@ def html(verborgen, rp=None):
         lijst += (f"<h3>Laatst gemeld</h3><table><tr><th>Tijd</th><th>Station</th><th>Frequentie</th></tr>{rijen}</table>"
                  f"<p class='uitleg'>Sinds de start {rp.aantal} gemeld.</p>")
     lijst += ("<p class='uitleg'>AX25Chat stuurt hoogstens eens per 5 minuten een melding; hetzelfde station op "
-              "dezelfde frequentie hoogstens eens per uur (regels van PSKReporter).</p>")
+              "dezelfde frequentie hoogstens eens per 25 minuten.</p>")
     kaart = (f"https://pskreporter.info/pskmap.html?preset&callsign={e(mij)}&mode={MODUS}&timerange=86400"
              if mij else "https://pskreporter.info/pskmap.html")
     vink = lambda k: " checked" if t.get(k) else ""            # noqa: E731
