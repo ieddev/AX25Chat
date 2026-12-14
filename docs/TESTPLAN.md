@@ -93,6 +93,7 @@ en een tweede ontvanger op dezelfde frequentie.
 | C12 | Balk zonder CAT | Set zonder CAT (bijv. UV-5R), kies in de balk een andere 2 m-frequentie | Oranje melding *zet hem zelf op deze frequentie*; balk toont de nieuwe frequentie | ☐ |
 | C13 | Balk tijdens BBS | Verbind met een BBS, kies daarna in de balk een andere frequentie | Rode melding *Je bent verbonden met …*; balk en set blijven op de oude frequentie | ☐ |
 | C14 | Balk smal en donker | PC-venster smal maken (of telefoon via Bereikbaar vanaf telefoon), thema Donker, klik op de frequentie; ook op de Pi-webpagina kijken | Lijst klapt open; kiezen werkt, ook op een andere pagina dan Chat (bijv. Kaart); op de Pi is de frequentie geen keuzelijst | ☐ |
+| C16 | Mode volgt de balk (win-v0.61) | Station: Mode USB-D, opslaan; dan in de balk 438,175 kiezen, daarna 144,925 | 438,175 in FM-D 9600; 144,925 in FM-D 1200 (niet USB-D); Radio → Station toont Mode *Automatisch* | ☐ |
 | C15 | Frequenties beheren… | Kies in de balk *Frequenties beheren…* | Pagina gaat naar Radio → Mijn frequenties; frequentie blijft ongewijzigd | ☐ |
 
 ## D. Luistertest en testuitzending

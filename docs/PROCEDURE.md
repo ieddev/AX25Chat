@@ -192,7 +192,10 @@ Haal je een frequentie weg die nu bij Station gekozen is, dan meldt Station dat 
   beheren…* (dat brengt je naar Radio → Mijn frequenties). Kies je een frequentie, dan wisselt AX25Chat meteen, zonder
   Opslaan en zonder je pagina te verlaten: je blijft dus gewoon in de chat. Het gaat precies zoals bij Station →
   Opslaan: met CAT zet AX25Chat de set op de nieuwe frequentie en mode, Direwolf krijgt de juiste snelheid
-  (bijv. 300 baud op HF, 9600 op 438,175) en de balk past zich aan. Bovenaan de pagina komt een korte melding:
+  (bijv. 300 baud op HF, 9600 op 438,175) en de balk past zich aan. De mode volgt altijd de gekozen frequentie: een keuze in
+  de balk zet *Mode* bij Station op *Automatisch*. Heeft de frequentie een eigen mode (bijv. *438,175 · FM-D*), dan
+  wordt het die; zonder eigen mode volgt hij de band (2 m en 70 cm FM-D, HF USB-D). Je hoeft dus geen extra regel
+  *144,925 · FM-D* te maken. Wil je op een frequentie toch een andere mode, geef hem dan die mode bij Mijn frequenties. Bovenaan de pagina komt een korte melding:
   - groen *Gewisseld naar 144,775 · FM-D · 1200 Bd.* (met CAT; verdwijnt na een paar seconden);
   - oranje *Opgeslagen … Je set heeft geen CAT: zet hem zelf op deze frequentie.* (zonder CAT moet je zelf aan de
     knop draaien);

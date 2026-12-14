@@ -1022,8 +1022,10 @@ class Handler(BaseHTTPRequestHandler):
                 return self._json({"fout": f"Je bent verbonden met {BBS.tegen or 'een BBS'}. Verbreek eerst de verbinding "
                                            "(tabblad BBS) en wissel dan van frequentie."})
             s = radio.station()
-            fouten, mis = station_opslaan({"roepnaam": s.get("roepnaam", ""), "frequentie": str(d.get("hz") or 0),
-                                           "pad": s.get("pad") or ""})
+            f = {"roepnaam": s.get("roepnaam", ""), "frequentie": str(d.get("hz") or 0), "pad": s.get("pad") or ""}
+            if d.get("bron") == "balk":     # mode op Automatisch: zonder eigen mode volgt hij de band (2 m FM-D, HF USB-D)
+                f["mode"] = ""
+            fouten, mis = station_opslaan(f)
             if fouten:
                 return self._json({"fout": "; ".join(fouten)})
             uit = frequenties()
