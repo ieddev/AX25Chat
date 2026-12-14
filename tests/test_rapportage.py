@@ -113,10 +113,10 @@ class TestMelden(unittest.TestCase):
         self.assertEqual(self.r.stap(), 0)                    # niet binnen 5 minuten
         self.nu += 300
         self.assertEqual(self.r.stap(), 1)
-        self.hoor("PD4R")                                     # zelfde frequentie: pas na een half uur opnieuw
+        self.hoor("PD4R")                                     # zelfde frequentie: pas na 25 minuten opnieuw
         self.nu += 400
         self.assertEqual(self.r.stap(), 0)
-        self.nu += 1100                                       # ruim een half uur na de eerste melding
+        self.nu += 1100                                       # ruim 25 minuten na de eerste melding
         self.hoor("PD4R")
         self.assertEqual(self.r.stap(), 1)
 
