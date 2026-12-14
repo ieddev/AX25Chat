@@ -105,6 +105,9 @@ class TestMelden(unittest.TestCase):
         self.assertEqual(p["ontvanger"], ["PD3PAM", "JO32BG", "AX25Chat test", ""])
         self.assertEqual({z["call"]: z["locator"] for z in p["zenders"]}, {"PD4R": "JO32BG", "PI1APA": ""})
         self.assertTrue(all(z["hz"] == 144925000 and z["modus"] == "PKT" for z in p["zenders"]))
+        self.nu += 10
+        self.r.stap()
+        self.assertIn("laatste melding om", self.r.stand)     # niet terug naar 'nog niemand gehoord'
         self.hoor("PA2AAA")
         self.nu += 60
         self.assertEqual(self.r.stap(), 0)                    # niet binnen 5 minuten

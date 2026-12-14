@@ -349,13 +349,13 @@ class Rapportage:
             self.laatst = self.volgende = 0
         if nu < self.volgende:
             if not self.wacht:
-                self.stand = "Melden staat aan; nog niemand gehoord om te melden."
+                self.stand = self._wacht_tekst()
             return 0
         with self.lock:
             klaar = sorted(self.wacht.values(), key=lambda m: m["tijd"])
             self.wacht = {}
         if not klaar:
-            self.stand = "Melden staat aan; nog niemand gehoord om te melden."
+            self.stand = self._wacht_tekst()
             return 0
         software = self.software() if callable(self.software) else self.software
         rx = ontvanger(self.chat.mijn_call().split("-")[0], loc, software,
@@ -403,6 +403,13 @@ class Rapportage:
         self.log("PSKReporter: "
                  + ", ".join(f"{c} {rig.mhz(hz)}" for _, c, hz in self.laatst_gemeld[:gestuurd]))
         return gestuurd
+
+    def _wacht_tekst(self):
+        """Niets te melden: zeg wanneer de laatste melding was (niet doen alsof er nog nooit iets gemeld is)."""
+        if self.laatst and self.laatst_gemeld:
+            return (f"Melden staat aan; laatste melding om {time.strftime('%H:%M', time.localtime(self.laatst))}"
+                    + (f" via {self.via}" if self.via else "") + ". Wacht op het volgende gehoorde station.")
+        return "Melden staat aan; nog niemand gehoord om te melden."
 
     def _run(self):
         time.sleep(30)
@@ -504,4 +511,5 @@ op die frequentie. APRS (144,800) en CB worden nooit gemeld. Hoogstens eens per 
 <div class="balk"><button type="submit">Opslaan</button></div></form>{lijst}
 <p class="uitleg" style="margin-top:12px">Op de kaart: <a href="{kaart}" target="_blank" rel="noopener" data-extern>PSKReporter, {e(mij or 'mijn roepnaam')}, modus PKT</a>.
 Controle: <a href="{controle}" target="_blank" rel="noopener" data-extern>psk-analysis</a> toont wat PSKReporter ontving, maar alleen
-van het adres waarmee je kijkt: open hem op deze PC of in hetzelfde thuisnetwerk.</p></section>"""
+van het adres waarmee je kijkt. AX25Chat meldt via IPv4 (de server heeft geen IPv6); kijkt je browser via IPv6, dan zie
+je het daar niet en is de kaart de controle.</p></section>"""
