@@ -491,7 +491,6 @@ def html(verborgen, rp=None):
               "dezelfde frequentie hoogstens eens per uur (regels van PSKReporter).</p>")
     kaart = (f"https://pskreporter.info/pskmap.html?preset&callsign={e(mij)}&mode={MODUS}&timerange=86400"
              if mij else "https://pskreporter.info/pskmap.html")
-    controle = "https://pskreporter.info/cgi-bin/psk-analysis.pl"
     vink = lambda k: " checked" if t.get(k) else ""            # noqa: E731
     return f"""<section id="rapportage"><h2>Melden aan PSKReporter</h2><p class="uitleg">PSKReporter is een kaart
 van wie wie hoort. AX25Chat meldt de packetstations die het hoort op je chat- en tekstbakenfrequentie (modus PKT).
@@ -511,7 +510,4 @@ op die frequentie. APRS (144,800) en CB worden nooit gemeld.</p>
 <div><label>Antenne <small>mag leeg, bijv. X-50 op 10 m</small></label>
 <input type="text" name="antenne" maxlength="{ANTENNE_MAX}" value="{e(t['antenne'])}"></div></div>
 <div class="balk"><button type="submit">Opslaan</button></div></form>{lijst}
-<p class="uitleg" style="margin-top:12px">Op de kaart: <a href="{kaart}" target="_blank" rel="noopener" data-extern>PSKReporter, {e(mij or 'mijn roepnaam')}, modus PKT</a>.
-Controle: <a href="{controle}" target="_blank" rel="noopener" data-extern>psk-analysis</a> toont wat PSKReporter ontving, maar alleen
-van het adres waarmee je kijkt. AX25Chat meldt via IPv4 (de server heeft geen IPv6); kijkt je browser via IPv6, dan zie
-je het daar niet en is de kaart de controle.</p></section>"""
+<p class="uitleg" style="margin-top:12px">Op de kaart: <a href="{kaart}" target="_blank" rel="noopener" data-extern>PSKReporter, {e(mij or 'mijn roepnaam')}, modus PKT</a>.</p></section>"""
