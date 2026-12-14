@@ -56,7 +56,7 @@ doen (bijv. `PD3PAM>ID:PD3PAM mobiel bij Deventer`), op de frequentie van Statio
 
 **Rapportage (PC):** op een Linux- of Windows-PC kan AX25Chat de packetstations die het hoort op je chat- en
 tekstbakenfrequentie melden aan [PSKReporter](https://pskreporter.info) (modus PKT). Zo zien gebruikers van elkaar
-op welke packetfrequentie ze QRV zijn. Standaard uit; eerst als proef. Zie
+op welke packetfrequentie ze QRV zijn. Standaard uit. Zie
 [docs/PROCEDURE.md](docs/PROCEDURE.md#rapportage-melden-aan-pskreporter-pc).
 
 ## Frequenties

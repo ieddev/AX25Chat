@@ -1219,7 +1219,7 @@ ontvangen, melden jou. Met het tabblad **Rapportage** doet AX25Chat hetzelfde vo
 meldt de packetstations die het hoort. Zo zien AX25Chat-gebruikers van elkaar op welke packetfrequentie ze QRV
 zijn.
 
-- **Alleen op een PC** (Linux en Windows). De Pi draait als hotspot en heeft onderweg geen internet; daar is het
+- **Alleen op een PC** (Linux, en Windows vanaf win-v0.59). De Pi draait als hotspot en heeft onderweg geen internet; daar is het
   tabblad er niet.
 - **Alleen wat echt gehoord is.** PSKReporter kent geen melding "ik ben QRV op 144,925", alleen "PD3PAM hoorde
   PD4R op 144,925". Je eigen roepnaam meldt AX25Chat dus nooit als zender. Je komt op de kaart (1) als luisteraar,
@@ -1241,14 +1241,20 @@ Het tabblad **Rapportage**:
   Onder de vinkjes staat op welke frequenties nu gemeld wordt.
 - **Mijn locator**: 6 tekens, bijv. JO32BG. Leeg = uitgerekend uit de positie van het APRS-baken (GPS of vaste
   positie). Zonder locator meldt AX25Chat niets: PSKReporter heeft hem nodig om je op de kaart te zetten.
+- **Frequentie op HF (SSB)**: bij USB-D en LSB-D meldt AX25Chat de dial-frequentie plus (USB) of min (LSB)
+  1700 Hz, het midden van de tonen (300 baud 1600/1800, 1200 baud 1200/2200), net als WSJT-X dial plus audiotoon
+  meldt. Op 14,1025 USB-D wordt dat 14,1042 MHz. Op FM gaat de frequentie zelf.
 - **Antenne**: mag leeg. PSKReporter laat het zien als je met de muis op je station op de kaart staat.
-- **Echt melden**: uit (standaard) = **proef**. De meldingen gaan dan naar de testpoort van PSKReporter en komen
-  niet op de kaart. Wat er binnenkwam zie je op [psk-analysis](https://pskreporter.info/cgi-bin/psk-analysis.pl).
-  Werkt dat, zet dan **Echt melden** aan.
-- **IPv6 of IPv4**: AX25Chat zoekt het adres van PSKReporter op en neemt, net als WSJT-X, het eerste dat werkt:
-  met IPv6 thuis meestal IPv6, anders IPv4. Bovenaan het tabblad staat waarlangs het ging (bijv. *gemeld aan
-  PSKReporter via IPv6*). psk-analysis laat alleen pakketjes zien van het adres waarmee je browser kijkt (dat
-  staat bovenaan die pagina); open hem dus op dezelfde PC of in hetzelfde thuisnetwerk.
+- **IPv6 of IPv4**: AX25Chat zoekt het adres van PSKReporter op en neemt het eerste dat werkt (IPv6 als de
+  server dat heeft, anders IPv4). Op dit moment heeft report.pskreporter.info alleen een IPv4-adres, dus staat er
+  bovenaan *gemeld aan PSKReporter via IPv4*. Dat is goed.
+- **Controle**: met de link [psk-analysis](https://pskreporter.info/cgi-bin/psk-analysis.pl) onder het formulier
+  zie je wat PSKReporter ontving, maar alleen van het adres waarmee je browser kijkt (dat staat bovenaan die
+  pagina). Kijkt je browser via IPv6 (een adres met dubbele punten, bijv. 2a02:...), dan zie je de meldingen van
+  AX25Chat daar niet. Kijk dan gewoon op de kaart (link onder het formulier); daar maakt het niets uit.
+
+Met **Gehoorde stations melden** aan gaat het meteen naar de echte kaart (de proefstand met de testpoort uit de
+eerste Linux-versie is vervallen).
 
 Na het opslaan staat bovenaan wat AX25Chat doet (bijv. *om 10:15 3 station(s) gemeld*), en onder het formulier
 **Laatst gemeld**, met een link naar de kaart van PSKReporter met jouw roepnaam en modus PKT.

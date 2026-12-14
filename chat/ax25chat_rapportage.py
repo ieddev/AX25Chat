@@ -17,7 +17,7 @@ Regels van PSKReporter (pskreporter.info/pskdev.html), die hier worden aangehoud
 - elke roepnaam hoogstens eens per 5 minuten; zonder verandering (zelfde frequentie) eens per uur
 - de beschrijving van de velden (templates) in de eerste 3 pakketjes en daarna eens per uur
 - steeds dezelfde UDP-bronpoort en hetzelfde willekeurige sessienummer
-- Proef: naar de testpoort (pskreporter.info:14739), te zien op pskreporter.info/cgi-bin/psk-analysis.pl
+- controle: pskreporter.info/cgi-bin/psk-analysis.pl toont wat de server ontving van het adres waarmee je kijkt
 
 Het formaat is IPFIX (RFC 5101/7011) met enterprise-nummer 30351. Alleen standaard-Python.
 """
@@ -36,7 +36,6 @@ import ax25chat_rig as rig
 import ax25chat_systeem as systeem
 
 ECHT = ("report.pskreporter.info", 4739)
-PROEF = ("pskreporter.info", 14739)
 MODUS = "PKT"
 INTERVAL = 300                       # seconden tussen twee pakketjes (minimaal)
 WILLEKEUR = 45                       # tot zoveel seconden extra, zodat niet iedereen tegelijk stuurt
@@ -44,7 +43,7 @@ PER_CALL = 300                       # een roepnaam hoogstens eens per 5 minuten
 ZELFDE = 3600                        # ongewijzigd (zelfde frequentie): eens per uur
 TEMPLATES_ELKE = 3600
 MAX_PAKKET = 1300                    # bytes: ruim onder een gewone MTU
-STANDAARD = {"aan": False, "proef": True, "chat": True, "tekstbaken": True, "locator": "", "antenne": ""}
+STANDAARD = {"aan": False, "chat": True, "tekstbaken": True, "locator": "", "antenne": ""}
 ANTENNE_MAX = 60
 ANTENNE_RE = re.compile(r"[^ -~]")
 # Een amateurroepnaam: prefix, een cijfer, en eindigt op een letter (dus geen WIDE2, ID, CQ of BEACON)
@@ -82,6 +81,23 @@ def frequenties(t=None):
         uit[station] = "chat"
     return {hz: w for hz, w in uit.items()
             if hz not in (rig.APRS_FREQ, getattr(rig, "APRS_HF_FREQ", 0)) and not rig.is_cb(hz)}
+
+
+TOON = 1700                          # Hz: midden tussen de tonen, bij 300 baud (1600/1800) en 1200 baud (1200/2200)
+
+
+def rf_frequentie(hz):
+    """De frequentie die PSKReporter krijgt. Op SSB (USB-D/LSB-D) zit het signaal niet op de dial-frequentie maar
+    1700 Hz erboven (USB) of eronder (LSB), net als WSJT-X dial + audiotoon meldt. FM: de frequentie zelf."""
+    try:
+        mode = str(rig.doelmode(radio.instellingen(), hz) or "").upper()
+    except Exception:
+        mode = "PKTUSB" if rig.is_hf(hz) else ""
+    if "USB" in mode:
+        return hz + TOON
+    if "LSB" in mode:
+        return hz - TOON
+    return hz
 
 
 def van_positie(lat, lon):
@@ -205,6 +221,7 @@ class Rapportage:
         self.sessie = random.getrandbits(32)
         self.aantal = 0                          # stations gemeld sinds de start
         self.laatst_gemeld = []                  # [(tijd, call, hz)] voor het tabblad
+        self.laatst_gehoord = None               # (tijd, roepnaam, wat ermee gebeurde) voor het tabblad
         self.stand = ""
         self.socks = {}                          # per adresfamilie (IPv6/IPv4) één socket: steeds dezelfde bronpoort
         self.via = ""                            # 'IPv6' of 'IPv4': waarlangs het laatste pakketje ging
@@ -249,26 +266,44 @@ class Rapportage:
     # -- horen --
 
     def gehoord(self, van, pad, tekst=""):
-        """Door Chat aangeroepen voor elk gehoord frame (niet mijn eigen)."""
+        """Door Chat aangeroepen voor elk gehoord frame (niet mijn eigen). Wat er met het laatst gehoorde frame
+        gebeurde, staat in self.laatst_gehoord (voor het tabblad), zodat je ziet waarom iets niet gemeld wordt."""
+        try:
+            reden = self._gehoord(van, pad)
+        except Exception as fout:                # nooit stil: in het log en op het tabblad
+            reden = f"fout: {fout}"
+            self.log(f"[-] Rapportage, gehoord {van}: {fout}")
+        if reden is not None:
+            self.laatst_gehoord = (self.klok(), str(van).upper(), reden)
+
+    def _gehoord(self, van, pad):
+        """Geeft wat er met het frame gebeurde (tekst), of None als melden uit staat."""
         if not kan_hier():
-            return
+            return None
         t = instellingen()
         if not t.get("aan"):
-            return
+            return None
         hz = rig.doelfrequentie()                # waar de set nu echt staat (ook tijdens een uitstapje)
-        if not hz or hz not in self.frequenties(t):
-            return
+        if not hz:
+            return "niet gemeld: de frequentie is niet bekend (Station staat op Zelf instellen)"
+        if hz not in self.frequenties(t):
+            return f"niet gemeld: gehoord op {rig.mhz(hz)}, daar wordt niet gemeld"
         wie = aprs.digipeater(list(pad or ()))
         call = basis(wie or van) if wie != "een digipeater" else ""
-        if not call or self.chat.is_mij(call):
-            return
+        if not call:
+            return "niet gemeld: geen gewone roepnaam" + (f" ({wie})" if wie else "")
+        if self.chat.is_mij(call):
+            return "niet gemeld: mijn eigen roepnaam"
         nu = self.klok()
+        loc = self.locator_van(call)
         with self.lock:
             vorig = self.gemeld.get(call)
-            if vorig and (nu - vorig[1] < PER_CALL or (vorig[0] == hz and nu - vorig[1] < ZELFDE)):
-                return
+            if vorig and (nu - vorig[1] < PER_CALL or (vorig[0] == rf_frequentie(hz) and nu - vorig[1] < ZELFDE)):
+                return (f"{call} is om {time.strftime('%H:%M', time.localtime(vorig[1]))} al gemeld; "
+                        "zelfde frequentie: pas na een uur weer")
             if call not in self.wacht:
-                self.wacht[call] = {"call": call, "hz": hz, "tijd": nu, "locator": self.locator_van(call)}
+                self.wacht[call] = {"call": call, "hz": rf_frequentie(hz), "tijd": nu, "locator": loc}
+        return f"{call} staat klaar om gemeld te worden (binnen 5 minuten)"
 
     # -- versturen --
 
@@ -314,18 +349,18 @@ class Rapportage:
             self.laatst = self.volgende = 0
         if nu < self.volgende:
             if not self.wacht:
-                self.stand = "Melden staat aan; nog niemand gehoord om te melden."
+                self.stand = self._wacht_tekst()
             return 0
         with self.lock:
             klaar = sorted(self.wacht.values(), key=lambda m: m["tijd"])
             self.wacht = {}
         if not klaar:
-            self.stand = "Melden staat aan; nog niemand gehoord om te melden."
+            self.stand = self._wacht_tekst()
             return 0
         software = self.software() if callable(self.software) else self.software
         rx = ontvanger(self.chat.mijn_call().split("-")[0], loc, software,
                        ANTENNE_RE.sub("", str(t.get("antenne") or ""))[:ANTENNE_MAX])
-        waar = PROEF if t.get("proef", True) else ECHT
+        waar = ECHT
         gestuurd = 0
         while klaar:
             met_t = self.pakketten < 3 or nu - self.templates_om >= TEMPLATES_ELKE
@@ -340,7 +375,7 @@ class Rapportage:
             data = pakket(self.records, self.sessie, rx, [r for _, r in records], met_t, nu)
             try:
                 self._stuur(data, waar)
-            except OSError as fout:
+            except Exception as fout:             # (ook andere fouten dan OSError: anders zou de melding stil verdwijnen)
                 self.stand = f"Versturen naar PSKReporter lukte niet ({fout}). Is er internet?"
                 with self.lock:                  # volgende keer opnieuw
                     for m, _ in records:
@@ -361,13 +396,20 @@ class Rapportage:
         self.volgende = nu + INTERVAL + random.uniform(0, WILLEKEUR)
         oud = nu - 2 * ZELFDE
         self.gemeld = {c: v for c, v in self.gemeld.items() if v[1] > oud}
-        doel = "de testpoort van PSKReporter (proef)" if waar == PROEF else "PSKReporter"
+        doel = "PSKReporter"
         if self.via:
             doel += f" via {self.via}"
         self.stand = f"Melden staat aan; om {time.strftime('%H:%M', time.localtime(nu))} {gestuurd} station(s) gemeld aan {doel}."
-        self.log(f"PSKReporter{' (proef)' if waar == PROEF else ''}: "
+        self.log("PSKReporter: "
                  + ", ".join(f"{c} {rig.mhz(hz)}" for _, c, hz in self.laatst_gemeld[:gestuurd]))
         return gestuurd
+
+    def _wacht_tekst(self):
+        """Niets te melden: zeg wanneer de laatste melding was (niet doen alsof er nog nooit iets gemeld is)."""
+        if self.laatst and self.laatst_gemeld:
+            return (f"Melden staat aan; laatste melding om {time.strftime('%H:%M', time.localtime(self.laatst))}"
+                    + (f" via {self.via}" if self.via else "") + ". Wacht op het volgende gehoorde station.")
+        return "Melden staat aan; nog niemand gehoord om te melden."
 
     def _run(self):
         time.sleep(30)
@@ -375,6 +417,7 @@ class Rapportage:
             try:
                 self.stap()
             except Exception as e:
+                self.stand = f"Fout in Rapportage: {e}"
                 self.log(f"[-] Rapportage: {e}")
             time.sleep(10)
 
@@ -390,7 +433,7 @@ def verwerk(f):
     t["aan"] = f.get("aan") == "1"
     t["chat"] = f.get("chat") == "1"
     t["tekstbaken"] = f.get("tekstbaken") == "1"
-    t["proef"] = f.get("echt") != "1"
+    t.pop("proef", None)                        # oude proefstand (testpoort) bestaat niet meer
     ruw = (f.get("locator") or "").strip()
     loc = locator.schoon(ruw)
     if ruw and (not loc or len(loc) < 6):
@@ -409,8 +452,7 @@ def verwerk(f):
     radio.schrijf(radio.STATION_FILE, s)
     if not t["aan"]:
         return [], "Opgeslagen. Melden aan PSKReporter staat uit."
-    return [], ("Opgeslagen. AX25Chat meldt gehoorde stations aan "
-                + ("de testpoort van PSKReporter (proef)." if t["proef"] else "PSKReporter."))
+    return [], "Opgeslagen. AX25Chat meldt gehoorde stations aan PSKReporter."
 
 
 def html(verborgen, rp=None):
@@ -436,19 +478,25 @@ def html(verborgen, rp=None):
         tb_txt = rig.mhz(tb_hz)
     eigen = rp.mijn_locator(t) if rp else locator.schoon(t.get("locator"))
     lijst = ""
+    if rp and rp.laatst_gehoord:
+        tijd, wie, wat = rp.laatst_gehoord
+        lijst += (f"<p class='uitleg'>Laatst gehoord: <b>{e(wie)}</b> om {time.strftime('%H:%M', time.localtime(tijd))}"
+                  f" – {e(wat)}.</p>")
     if rp and rp.laatst_gemeld:
         rijen = "".join(f"<tr><td>{time.strftime('%H:%M', time.localtime(tijd))}</td><td>{e(c)}</td>"
                         f"<td>{e(rig.mhz(hz))}</td></tr>" for tijd, c, hz in rp.laatst_gemeld[:10])
-        lijst = (f"<h3>Laatst gemeld</h3><table><tr><th>Tijd</th><th>Station</th><th>Frequentie</th></tr>{rijen}</table>"
+        lijst += (f"<h3>Laatst gemeld</h3><table><tr><th>Tijd</th><th>Station</th><th>Frequentie</th></tr>{rijen}</table>"
                  f"<p class='uitleg'>Sinds de start {rp.aantal} gemeld.</p>")
+    lijst += ("<p class='uitleg'>AX25Chat stuurt hoogstens eens per 5 minuten een melding; hetzelfde station op "
+              "dezelfde frequentie hoogstens eens per uur (regels van PSKReporter).</p>")
     kaart = (f"https://pskreporter.info/pskmap.html?preset&callsign={e(mij)}&mode={MODUS}&timerange=86400"
              if mij else "https://pskreporter.info/pskmap.html")
-    proef = "https://pskreporter.info/cgi-bin/psk-analysis.pl"
+    controle = "https://pskreporter.info/cgi-bin/psk-analysis.pl"
     vink = lambda k: " checked" if t.get(k) else ""            # noqa: E731
     return f"""<section id="rapportage"><h2>Melden aan PSKReporter</h2><p class="uitleg">PSKReporter is een kaart
 van wie wie hoort. AX25Chat meldt de packetstations die het hoort op je chat- en tekstbakenfrequentie (modus PKT).
 Zo sta je zelf op de kaart als luisteraar op die band, en wie jouw tekstbaken hoort en ook meldt, zet jou op de kaart
-op die frequentie. APRS (144,800) en CB worden nooit gemeld. Hoogstens eens per 5 minuten.</p>
+op die frequentie. APRS (144,800) en CB worden nooit gemeld.</p>
 <p class="melding {'ok' if t['aan'] and 'gemeld' in stand else 'let'}" style="margin:0 0 8px">{e(stand)}</p>
 <form method="post" action="/rapportage">{verborgen}
 <label><input type="checkbox" name="aan" value="1"{vink('aan')} style="width:auto"> Gehoorde stations melden aan PSKReporter</label>
@@ -456,13 +504,14 @@ op die frequentie. APRS (144,800) en CB worden nooit gemeld. Hoogstens eens per 
 <label><input type="checkbox" name="chat" value="1"{vink('chat')} style="width:auto"> Chatfrequentie
 <small>nu: {e(chat_txt)}</small></label>
 <label><input type="checkbox" name="tekstbaken" value="1"{vink('tekstbaken')} style="width:auto"> Tekstbakenfrequentie
-<small>nu: {e(tb_txt)}; daar luistert de set alleen even rond het tekstbaken</small></label>
+<small>nu: {e(tb_txt)}{'; daar luistert de set alleen even rond het tekstbaken' if tb.get('aan') and tb_hz != station else ''}</small></label>
 <p class="uitleg">Gemeld wordt nu op: {e(', '.join(rig.mhz(h) for h in sorted(freqs)) or 'geen')}.</p>
 <div class="rij"><div><label>Mijn locator <small>leeg = uit de positie van het APRS-baken{(': ' + e(eigen)) if eigen and not t['locator'] else ''}</small></label>
 <input type="text" name="locator" maxlength="6" value="{e(t['locator'])}" placeholder="{e(eigen or 'JO32BG')}"></div>
 <div><label>Antenne <small>mag leeg, bijv. X-50 op 10 m</small></label>
 <input type="text" name="antenne" maxlength="{ANTENNE_MAX}" value="{e(t['antenne'])}"></div></div>
-<label><input type="checkbox" name="echt" value="1"{'' if t.get('proef', True) else ' checked'} style="width:auto"> Echt melden
-<small>uit = proef: naar de testpoort van PSKReporter, niet op de kaart; te zien op <a href="{proef}" target="_blank" rel="noopener" data-extern>psk-analysis</a></small></label>
 <div class="balk"><button type="submit">Opslaan</button></div></form>{lijst}
-<p class="uitleg" style="margin-top:12px">Op de kaart: <a href="{kaart}" target="_blank" rel="noopener" data-extern>PSKReporter, {e(mij or 'mijn roepnaam')}, modus PKT</a>.</p></section>"""
+<p class="uitleg" style="margin-top:12px">Op de kaart: <a href="{kaart}" target="_blank" rel="noopener" data-extern>PSKReporter, {e(mij or 'mijn roepnaam')}, modus PKT</a>.
+Controle: <a href="{controle}" target="_blank" rel="noopener" data-extern>psk-analysis</a> toont wat PSKReporter ontving, maar alleen
+van het adres waarmee je kijkt. AX25Chat meldt via IPv4 (de server heeft geen IPv6); kijkt je browser via IPv6, dan zie
+je het daar niet en is de kaart de controle.</p></section>"""
