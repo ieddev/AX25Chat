@@ -89,6 +89,11 @@ en een tweede ontvanger op dezelfde frequentie.
 | C9 | Terug naar standaard | Voorkeuzelijst → Terug naar standaard | De lijst van AX25Chat staat er weer | ☐ |
 | C10 | CB alleen luisteren | IC-7300, Station: *27,235 · FM-D · 1200 baud · CB kanaal 24*, opslaan; daarna een chatbericht of CQ sturen, een BBS verbinden en een testuitzending doen | Set op 27,235 FM-D, balk toont *luisteren*; gehoorde pakketten in de Monitor; zenden wordt geweigerd met de CB-melding en de set zendt niet | ☐ |
 | C4 | Zelf instellen | Station: *Zelf instellen op de set* | Pi laat de frequentie met rust | ☐ |
+| C11 | Frequentie uit de balk (win-v0.60) | Chat open; tik op de frequentie rechtsboven, kies een frequentie uit Mijn frequenties (IC-9700, CAT) | Set wisselt, balk toont de nieuwe frequentie, groene melding *Gewisseld naar …*; je blijft in de chat; tabblad Radio → Station toont dezelfde keuze | ☐ |
+| C12 | Balk zonder CAT | Set zonder CAT (bijv. UV-5R), kies in de balk een andere 2 m-frequentie | Oranje melding *zet hem zelf op deze frequentie*; balk toont de nieuwe frequentie | ☐ |
+| C13 | Balk tijdens BBS | Verbind met een BBS, kies daarna in de balk een andere frequentie | Rode melding *Je bent verbonden met …*; balk en set blijven op de oude frequentie; ook de app krijgt deze melding | ☐ |
+| C14 | Balk op telefoon en donker | Webpagina op de telefoon, thema Donker, tik op de frequentie | Telefoonlijst klapt open; kiezen werkt; ook op een andere pagina dan Chat (bijv. Kaart) | ☐ |
+| C15 | Frequenties beheren… | Kies in de balk *Frequenties beheren…* | Pagina gaat naar Radio → Mijn frequenties; frequentie blijft ongewijzigd | ☐ |
 
 ## D. Luistertest en testuitzending
 

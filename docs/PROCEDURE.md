@@ -185,6 +185,23 @@ Haal je een frequentie weg die nu bij Station gekozen is, dan meldt Station dat 
   Zonder CAT is het de frequentie die je zelf op de set moet zetten; bij *Zelf instellen op de set* staat er
   *freq. op de set* met alleen de snelheid. De snelheid is die van Direwolf (Modem bij de set, of automatisch die
   van de frequentie). Wil je zien wat de set echt doet (S-meter, vermogen), kijk dan bij Status of op het tabblad Set.
+- **Frequentie kiezen vanuit de balk**: tik (of klik) op de frequentie rechtsboven in de balk (het pijltje ▾ laat
+  zien dat het kan). Er klapt een lijst open, net als de keuzelijst bij Radio → Station: bovenaan **Mijn frequenties**,
+  daaronder de voorkeuzelijst (2 m, 70 cm, HF, CB) en onderaan *Zelf instellen op de set* en *Frequenties
+  beheren…* (dat brengt je naar Radio → Mijn frequenties). Kies je een frequentie, dan wisselt AX25Chat meteen, zonder
+  Opslaan en zonder je pagina te verlaten: je blijft dus gewoon in de chat. Het gaat precies zoals bij Station →
+  Opslaan: met CAT zet AX25Chat de set op de nieuwe frequentie en mode, Direwolf krijgt de juiste snelheid
+  (bijv. 300 baud op HF, 9600 op 438,175) en de balk past zich aan. Bovenaan de pagina komt een korte melding:
+  - groen *Gewisseld naar 144,775 · FM-D · 1200 Bd.* (met CAT; verdwijnt na een paar seconden);
+  - oranje *Opgeslagen … Je set heeft geen CAT: zet hem zelf op deze frequentie.* (zonder CAT moet je zelf aan de
+    knop draaien);
+  - oranje bij een CB-kanaal: AX25Chat luistert alleen en zendt daar niet.
+
+  AX25Chat weigert te wisselen (rode melding, de balk blijft op de oude frequentie) als je **verbonden bent met een BBS
+  of node** (verbreek eerst op het tabblad BBS, anders valt de verbinding weg) of als het **APRS-baken net zendt**
+  (probeer het over een paar seconden opnieuw). De Android-app wisselt op dezelfde manier en krijgt dezelfde
+  meldingen. Voeg je een frequentie toe bij Mijn frequenties, dan staat hij na het verversen van de pagina ook in de
+  lijst in de balk.
 - **Over…** (rechts in de balk) opent een venstertje met de naam en versie van AX25Chat, de makers, het
   e-mailadres voor vragen, de licentie (EUPL-1.2), de link naar GitHub en de onderdelen van anderen die AX25Chat
   gebruikt (Direwolf, Hamlib, Leaflet, de kaart van PDOK). Sluiten met *Sluiten* of Esc.
