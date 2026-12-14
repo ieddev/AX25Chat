@@ -187,6 +187,27 @@ class TestMelden(unittest.TestCase):
         self.assertNotIn("Echt melden", rp.html("", self.r))
         self.assertIn("PSKReporter", rp.html("", self.r))
 
+    def test_laatst_gehoord_zegt_waarom(self):
+        self.hoor("PD4R-12")
+        self.assertIn("klaar om gemeld", self.r.laatst_gehoord[2])
+        self.r.stap()
+        self.nu += 400
+        self.hoor("PD4R-12")
+        self.assertIn("al gemeld", self.r.laatst_gehoord[2])
+        self.zet(station=144800000)
+        self.hoor("PA1AAA")
+        self.assertIn("144,8", self.r.laatst_gehoord[2])
+        self.assertIn("Laatst gehoord", rp.html("", self.r))
+
+    def test_fout_bij_versturen_niet_stil(self):
+        def kapot(d, w):
+            raise TypeError("iets onverwachts")
+        self.r._stuur = kapot
+        self.hoor("PD4R")
+        self.assertEqual(self.r.stap(), 0)
+        self.assertIn("iets onverwachts", self.r.stand)
+        self.assertIn("PD4R", self.r.wacht)                  # volgende keer opnieuw
+
     def test_tekstbakenzin_alleen_bij_andere_frequentie(self):
         zin = "daar luistert de set alleen even"
         self.zet(station=144925000, tekstbaken=144925000)

@@ -204,6 +204,7 @@ class Rapportage:
         self.sessie = random.getrandbits(32)
         self.aantal = 0                          # stations gemeld sinds de start
         self.laatst_gemeld = []                  # [(tijd, call, hz)] voor het tabblad
+        self.laatst_gehoord = None               # (tijd, roepnaam, wat ermee gebeurde) voor het tabblad
         self.stand = ""
         self.socks = {}                          # per adresfamilie (IPv6/IPv4) één socket: steeds dezelfde bronpoort
         self.via = ""                            # 'IPv6' of 'IPv4': waarlangs het laatste pakketje ging
@@ -248,26 +249,44 @@ class Rapportage:
     # -- horen --
 
     def gehoord(self, van, pad, tekst=""):
-        """Door Chat aangeroepen voor elk gehoord frame (niet mijn eigen)."""
+        """Door Chat aangeroepen voor elk gehoord frame (niet mijn eigen). Wat er met het laatst gehoorde frame
+        gebeurde, staat in self.laatst_gehoord (voor het tabblad), zodat je ziet waarom iets niet gemeld wordt."""
+        try:
+            reden = self._gehoord(van, pad)
+        except Exception as fout:                # nooit stil: in het log en op het tabblad
+            reden = f"fout: {fout}"
+            self.log(f"[-] Rapportage, gehoord {van}: {fout}")
+        if reden is not None:
+            self.laatst_gehoord = (self.klok(), str(van).upper(), reden)
+
+    def _gehoord(self, van, pad):
+        """Geeft wat er met het frame gebeurde (tekst), of None als melden uit staat."""
         if not kan_hier():
-            return
+            return None
         t = instellingen()
         if not t.get("aan"):
-            return
+            return None
         hz = rig.doelfrequentie()                # waar de set nu echt staat (ook tijdens een uitstapje)
-        if not hz or hz not in self.frequenties(t):
-            return
+        if not hz:
+            return "niet gemeld: de frequentie is niet bekend (Station staat op Zelf instellen)"
+        if hz not in self.frequenties(t):
+            return f"niet gemeld: gehoord op {rig.mhz(hz)}, daar wordt niet gemeld"
         wie = aprs.digipeater(list(pad or ()))
         call = basis(wie or van) if wie != "een digipeater" else ""
-        if not call or self.chat.is_mij(call):
-            return
+        if not call:
+            return "niet gemeld: geen gewone roepnaam" + (f" ({wie})" if wie else "")
+        if self.chat.is_mij(call):
+            return "niet gemeld: mijn eigen roepnaam"
         nu = self.klok()
+        loc = self.locator_van(call)
         with self.lock:
             vorig = self.gemeld.get(call)
             if vorig and (nu - vorig[1] < PER_CALL or (vorig[0] == hz and nu - vorig[1] < ZELFDE)):
-                return
+                return (f"{call} is om {time.strftime('%H:%M', time.localtime(vorig[1]))} al gemeld; "
+                        "zelfde frequentie: pas na een uur weer")
             if call not in self.wacht:
-                self.wacht[call] = {"call": call, "hz": hz, "tijd": nu, "locator": self.locator_van(call)}
+                self.wacht[call] = {"call": call, "hz": hz, "tijd": nu, "locator": loc}
+        return f"{call} staat klaar om gemeld te worden (binnen 5 minuten)"
 
     # -- versturen --
 
@@ -339,7 +358,7 @@ class Rapportage:
             data = pakket(self.records, self.sessie, rx, [r for _, r in records], met_t, nu)
             try:
                 self._stuur(data, waar)
-            except OSError as fout:
+            except Exception as fout:             # (ook andere fouten dan OSError: anders zou de melding stil verdwijnen)
                 self.stand = f"Versturen naar PSKReporter lukte niet ({fout}). Is er internet?"
                 with self.lock:                  # volgende keer opnieuw
                     for m, _ in records:
@@ -374,6 +393,7 @@ class Rapportage:
             try:
                 self.stap()
             except Exception as e:
+                self.stand = f"Fout in Rapportage: {e}"
                 self.log(f"[-] Rapportage: {e}")
             time.sleep(10)
 
@@ -434,10 +454,14 @@ def html(verborgen, rp=None):
         tb_txt = rig.mhz(tb_hz)
     eigen = rp.mijn_locator(t) if rp else locator.schoon(t.get("locator"))
     lijst = ""
+    if rp and rp.laatst_gehoord:
+        tijd, wie, wat = rp.laatst_gehoord
+        lijst += (f"<p class='uitleg'>Laatst gehoord: <b>{e(wie)}</b> om {time.strftime('%H:%M', time.localtime(tijd))}"
+                  f" – {e(wat)}.</p>")
     if rp and rp.laatst_gemeld:
         rijen = "".join(f"<tr><td>{time.strftime('%H:%M', time.localtime(tijd))}</td><td>{e(c)}</td>"
                         f"<td>{e(rig.mhz(hz))}</td></tr>" for tijd, c, hz in rp.laatst_gemeld[:10])
-        lijst = (f"<h3>Laatst gemeld</h3><table><tr><th>Tijd</th><th>Station</th><th>Frequentie</th></tr>{rijen}</table>"
+        lijst += (f"<h3>Laatst gemeld</h3><table><tr><th>Tijd</th><th>Station</th><th>Frequentie</th></tr>{rijen}</table>"
                  f"<p class='uitleg'>Sinds de start {rp.aantal} gemeld.</p>")
     kaart = (f"https://pskreporter.info/pskmap.html?preset&callsign={e(mij)}&mode={MODUS}&timerange=86400"
              if mij else "https://pskreporter.info/pskmap.html")

@@ -1219,7 +1219,7 @@ ontvangen, melden jou. Met het tabblad **Rapportage** doet AX25Chat hetzelfde vo
 meldt de packetstations die het hoort. Zo zien AX25Chat-gebruikers van elkaar op welke packetfrequentie ze QRV
 zijn.
 
-- **Alleen op een PC** (Linux, en Windows vanaf win-v0.59). De Pi draait als hotspot en heeft onderweg geen internet; daar is het
+- **Alleen op een PC** (Linux en Windows). De Pi draait als hotspot en heeft onderweg geen internet; daar is het
   tabblad er niet.
 - **Alleen wat echt gehoord is.** PSKReporter kent geen melding "ik ben QRV op 144,925", alleen "PD3PAM hoorde
   PD4R op 144,925". Je eigen roepnaam meldt AX25Chat dus nooit als zender. Je komt op de kaart (1) als luisteraar,
