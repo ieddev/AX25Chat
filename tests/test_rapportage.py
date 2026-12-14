@@ -187,5 +187,45 @@ class TestMelden(unittest.TestCase):
         self.assertIn("PSKReporter", rp.html("", self.r))
 
 
+class NepSock:
+    def __init__(self, familie, *a):
+        self.familie, self.verstuurd = familie, []
+
+    def bind(self, a):
+        pass
+
+    def sendto(self, data, adres):
+        if self.familie == NepSock.kapot:
+            raise OSError("Network is unreachable")
+        self.verstuurd.append(adres)
+
+
+class TestUdp(unittest.TestCase):
+    def setUp(self):
+        import socket
+        self.socket, self.oud = socket, socket.socket
+        socket.socket = NepSock
+        self.r = rp.Rapportage(NepChat(), start=False, log=lambda t: None)
+        self.adressen = [(socket.AF_INET6, socket.SOCK_DGRAM, 17, "", ("2001:db8::1", 4739, 0, 0)),
+                         (socket.AF_INET, socket.SOCK_DGRAM, 17, "", ("192.0.2.1", 4739))]
+
+    def tearDown(self):
+        self.socket.socket = self.oud
+
+    def test_ipv6_eerst_en_terugval(self):
+        NepSock.kapot = None
+        self.r._udp(b"x", rp.ECHT, opzoeken=lambda *a: self.adressen)
+        self.assertEqual(self.r.via, "IPv6")
+        sock6 = self.r.socks[self.socket.AF_INET6]
+        self.r._udp(b"x", rp.ECHT, opzoeken=lambda *a: self.adressen)
+        self.assertIs(self.r.socks[self.socket.AF_INET6], sock6)      # zelfde socket, dus zelfde bronpoort
+        NepSock.kapot = self.socket.AF_INET6                            # geen IPv6-route
+        self.r._udp(b"x", rp.ECHT, opzoeken=lambda *a: self.adressen)
+        self.assertEqual(self.r.via, "IPv4")
+        NepSock.kapot = None
+        with self.assertRaises(OSError):
+            self.r._udp(b"x", rp.ECHT, opzoeken=lambda *a: [])
+
+
 if __name__ == "__main__":
     unittest.main()
