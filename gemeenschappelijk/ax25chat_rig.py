@@ -350,8 +350,17 @@ def eigen_tekst(x):
 
 def html_frequentie_keuze(huidig, naam="frequentie"):
     """Keuzelijst: de vaste 2 m-kanalen, of 'zelf instellen' (sets zonder CAT, of een andere band)."""
-    opties = (f'<option value="0"{" selected" if not huidig else ""}>Zelf instellen op de set '
-              f'(geen CAT, of een andere band)</option>')
+    opties, let = html_frequentie_opties(huidig)
+    return f'{let}<select name="{naam}">{opties}</select>'
+
+
+def html_frequentie_opties(huidig, balk=""):
+    """De <option>s van de frequentiekeuze. Geeft (opties, waarschuwing). Tabblad Radio: 'zelf instellen' bovenaan en
+    Mijn frequenties onderaan. Keuzelijst in de balk (balk = extra opties): Mijn frequenties bovenaan, onderaan een
+    groep 'Anders' met 'zelf instellen' en de extra opties."""
+    zelf = (f'<option value="0"{" selected" if not huidig else ""}>Zelf instellen op de set '
+            f'(geen CAT, of een andere band)</option>')
+    opties = "" if balk else zelf
     mijn = eigen_frequenties()
     eigen_hz = {x["hz"] for x in mijn}
     groepen = voorkeuze_groepen()
@@ -365,17 +374,20 @@ def html_frequentie_keuze(huidig, naam="frequentie"):
             f'<option value="{x["hz"]}" data-mode="{_html.escape(MODE_NAAM.get(x["mode"], ""))}"'
             f'{" selected" if x["hz"] == huidig else ""}>{_html.escape(eigen_tekst(x))}</option>'
             for x in lijst) + '</optgroup>'
-    if mijn:
-        opties += '<optgroup label="Mijn frequenties">' + "".join(
-            f'<option value="{x["hz"]}" data-mode="{_html.escape(MODE_NAAM.get(x["mode"], ""))}"'
-            f'{" selected" if x["hz"] == huidig else ""}>{_html.escape(eigen_tekst(x))}</option>'
-            for x in mijn) + '</optgroup>'
+    mijn_html = ('<optgroup label="Mijn frequenties">' + "".join(
+        f'<option value="{x["hz"]}" data-mode="{_html.escape(MODE_NAAM.get(x["mode"], ""))}"'
+        f'{" selected" if x["hz"] == huidig else ""}>{_html.escape(eigen_tekst(x))}</option>'
+        for x in mijn) + '</optgroup>') if mijn else ""
+    if balk:
+        opties = mijn_html + opties + f'<optgroup label="Anders">{zelf}{balk}</optgroup>'
+    else:
+        opties += mijn_html
     let = ""
     if huidig and huidig not in frequentie_keuzes():
         opties += f'<option value="{int(huidig)}" selected>{_html.escape(mhz(huidig))} (eerder ingesteld)</option>'
         let = ('<p class="melding let" style="margin:6px 0">De ingestelde frequentie staat niet (meer) in de lijst. '
                'Kies er een en sla op, of voeg hem toe bij Mijn frequenties.</p>')
-    return f'{let}<select name="{naam}">{opties}</select>'
+    return opties, let
 
 
 def is_hf(hz):

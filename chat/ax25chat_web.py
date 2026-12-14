@@ -85,6 +85,12 @@ header{background:var(--kop);color:#fff;padding:12px 16px;display:flex;flex-wrap
 header b{font-size:18px}header>span{opacity:.85;font-size:14px}
 header .stand{margin-left:auto;opacity:1;background:rgba(255,255,255,.16);padding:2px 10px;border-radius:999px;
 white-space:nowrap;font-variant-numeric:tabular-nums}header .stand b{font-size:15px}header .smal{display:none}
+header label.stand{position:relative;display:inline-flex;align-items:center;gap:6px;margin-top:0;margin-bottom:0;font-weight:400;
+cursor:pointer}header label.stand:hover{background:rgba(255,255,255,.26)}
+header label.stand:focus-within{outline:2px solid #fff;outline-offset:2px}
+header .stand .pijl{display:inline-block;border:5px solid transparent;border-top-color:currentColor;border-bottom:0;margin-top:2px}
+header .stand.bezig{opacity:.6}
+header #freqkeuze{position:absolute;inset:0;width:100%;height:100%;opacity:0;cursor:pointer;padding:0;border:0;font-size:16px}
 @media(max-width:560px){header{padding:10px 12px}header .breed{display:none}header .smal{display:inline}}
 nav{display:flex;flex-wrap:wrap;gap:4px;padding:8px 12px;background:var(--kaart);border-bottom:1px solid var(--lijn);position:sticky;top:0;z-index:1100}
 nav a{padding:8px 12px;border-radius:8px;color:var(--tekst);text-decoration:none;font-weight:500}nav a.actief{background:var(--blauw-z);color:var(--blauw)}
@@ -218,7 +224,46 @@ PAGINA_JS = """(function () {
   }
   // Frequentie, mode en snelheid in de balk: live bijwerken als ze wisselen (ook vanuit de app)
   var stand = document.getElementById('stand');
-  function zetStand(d) { if (d && d.html) stand.innerHTML = d.html; }
+  var keuze = document.getElementById('freqkeuze');
+  function zetStand(d) {
+    if (d && d.html) stand.innerHTML = d.html;
+    if (d && keuze && d.huidig !== undefined && keuze.querySelector('option[value="' + d.huidig + '"]')) keuze.value = String(d.huidig);
+  }
+  // Keuzelijst over de frequentie in de balk: meteen wisselen (zelfde route als de app), melding bovenaan de pagina
+  if (keuze) {
+    var vorige = keuze.value;
+    function meld(soort, tekst) {
+      var m = document.getElementById('meld');
+      if (!m) return;
+      var el = document.createElement('div');
+      el.className = 'melding ' + soort; el.textContent = tekst;
+      m.querySelectorAll('.freqmeld').forEach(function (x) { x.remove(); });
+      el.classList.add('freqmeld'); m.prepend(el);
+      if (soort === 'ok') setTimeout(function () { el.remove(); }, 8000);
+    }
+    keuze.addEventListener('change', function () {
+      if (keuze.value === 'beheer') { keuze.value = vorige; location.href = '/radio#frequenties'; return; }
+      var hz = +keuze.value, lbl = keuze.parentNode;
+      lbl.classList.add('bezig'); keuze.disabled = true;
+      fetch('/api/frequentie', {method: 'POST', credentials: 'same-origin', headers: {'Content-Type': 'application/json'},
+                                body: JSON.stringify({hz: hz, bron: 'balk'})})
+        .then(function (r) { return r.json(); })
+        .then(function (d) {
+          if (d.html) zetStand(d);
+          if (d.fout && !d.html) { keuze.value = vorige; meld('fout', d.fout); return; }
+          vorige = keuze.value;
+          var st = d.stand || {};
+          if (d.fout) meld('let', d.fout);
+          else if (!hz) meld('ok', 'Opgeslagen. Stel de frequentie zelf in op de set.');
+          else if (st.luisteren) meld('let', (d.cat ? 'Gewisseld naar ' : 'Opgeslagen: ') + st.kort.replace(' · luisteren', '') +
+                                      '. CB 27 MHz: alleen luisteren, AX25Chat zendt hier niet.' + (d.cat ? '' : ' Zet de set zelf op deze frequentie.'));
+          else if (d.cat) meld('ok', 'Gewisseld naar ' + st.kort + '.');
+          else meld('let', 'Opgeslagen: ' + st.kort + '. Je set heeft geen CAT: zet hem zelf op deze frequentie.');
+        })
+        .catch(function () { keuze.value = vorige; meld('fout', 'Wisselen lukte niet: geen verbinding met AX25Chat.'); })
+        .then(function () { lbl.classList.remove('bezig'); keuze.disabled = false; });
+    });
+  }
   if (stand && window.EventSource) {
     var bron = axLive();
     bron.addEventListener('frequentie', function (ev) { zetStand(JSON.parse(ev.data)); });
@@ -415,9 +460,22 @@ def pagina(actief, inhoud, melding="", bij=""):
 <style>{CSS}</style>
 <script>window.axLive = function () {{ return window._axLive || (window._axLive = new EventSource('/api/live')); }};</script></head><body data-mij="{e(rn or '')}"{f' data-bij="{bij}"' if bij else ''}>
 <header><b>AX25Chat</b><span>{e(rn or 'roepnaam nog niet ingesteld')}{'<span class=breed> · versie ' + e(versie()) + '</span>' if versie() else ''}</span>{pcbijwerken.html_balk()}
-<span class="stand" id="stand" title="Frequentie, mode en snelheid">{radio.html_stand()}</span></header>
+{html_balkkeuze()}</header>
 <nav>{nav}</nav><main><div id="meld">{melding}</div>{inhoud}</main>{over.html_dialoog(versie())}
 <script>var NAAR_SET = {json.dumps(NAAR_SET)};{PAGINA_JS}</script>{KLOK_JS if systeem.IS_PI else ''}</body></html>"""
+
+
+def html_balkkeuze():
+    """Frequentie · mode · snelheid rechtsboven in de balk. Een onzichtbare keuzelijst ligt eroverheen: tikken opent de
+    lijst (voorkeuzelijst en Mijn frequenties) en een keuze wisselt meteen, net als Radio → Station → Opslaan.
+    Alleen op de PC (Linux en Windows); de Pi houdt de gewone balk."""
+    if systeem.IS_PI:                       # alleen op de PC; op de Pi wissel je met de app of via Radio
+        return f'<span class="stand" id="stand" title="Frequentie, mode en snelheid">{radio.html_stand()}</span>'
+    opties, _ = rig.html_frequentie_opties(radio.station().get("frequentie") or 0,
+                                         balk='<option value="beheer">Frequenties beheren…</option>')
+    return (f'<label class="stand" title="Frequentie, mode en snelheid. Klik om een andere frequentie te kiezen.">'
+            f'<span id="stand">{radio.html_stand()}</span><span class="pijl" aria-hidden="true"></span>'
+            f'<select id="freqkeuze" aria-label="Frequentie kiezen">{opties}</select></label>')
 
 
 def meldingen(ok=None, fouten=(), let=()):
@@ -960,6 +1018,9 @@ class Handler(BaseHTTPRequestHandler):
         if pad == "frequentie":                    # frequentie wisselen uit de app (Mijn frequenties)
             if BAKEN and BAKEN.weg:
                 return self._json({"fout": "Het APRS-baken zendt net. Probeer het over een paar seconden opnieuw."})
+            if d.get("bron") == "balk" and BBS and BBS.stand != "verbroken":     # alleen de balk op de PC; app ongewijzigd
+                return self._json({"fout": f"Je bent verbonden met {BBS.tegen or 'een BBS'}. Verbreek eerst de verbinding "
+                                           "(tabblad BBS) en wissel dan van frequentie."})
             s = radio.station()
             fouten, mis = station_opslaan({"roepnaam": s.get("roepnaam", ""), "frequentie": str(d.get("hz") or 0),
                                            "pad": s.get("pad") or ""})
