@@ -1248,10 +1248,9 @@ Het tabblad **Rapportage**:
 - **IPv6 of IPv4**: AX25Chat zoekt het adres van PSKReporter op en neemt het eerste dat werkt (IPv6 als de
   server dat heeft, anders IPv4). Op dit moment heeft report.pskreporter.info alleen een IPv4-adres, dus staat er
   bovenaan *gemeld aan PSKReporter via IPv4*. Dat is goed.
-- **Controle**: met de link [psk-analysis](https://pskreporter.info/cgi-bin/psk-analysis.pl) onder het formulier
-  zie je wat PSKReporter ontving, maar alleen van het adres waarmee je browser kijkt (dat staat bovenaan die
-  pagina). Kijkt je browser via IPv6 (een adres met dubbele punten, bijv. 2a02:...), dan zie je de meldingen van
-  AX25Chat daar niet. Kijk dan gewoon op de kaart (link onder het formulier); daar maakt het niets uit.
+- **Controle**: kijk op de kaart (link onder het formulier). Voor wie verder wil zoeken: op
+  [psk-analysis](https://pskreporter.info/cgi-bin/psk-analysis.pl) staan de ontvangen pakketjes, maar alleen als
+  je browser via IPv4 kijkt (AX25Chat meldt via IPv4).
 
 Met **Gehoorde stations melden** aan gaat het meteen naar de echte kaart (de proefstand met de testpoort uit de
 eerste Linux-versie is vervallen).
