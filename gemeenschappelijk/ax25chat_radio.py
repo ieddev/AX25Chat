@@ -1445,6 +1445,17 @@ def html_set_live(r=None):
     return live
 
 
+def html_geluidsverbetering():
+    """Alleen op Windows: Geluidsverbetering (audio enhancements) op de geluidskaart van de set filtert het packetgeluid
+    weg. Dan slaat de meter in Windows wel uit, maar hoort Direwolf (bijna) niets. Gevonden door PA7HS en PD3F (FT-991A)."""
+    if not usb.WINDOWS:
+        return ""
+    return ("<div class='melding let' id='geluidsverbetering'><b>Windows: zet Geluidsverbetering uit.</b> "
+            "Ga naar Instellingen, Systeem, Geluid. Kies bij <i>Invoer</i> de geluidskaart van de set (bijvoorbeeld "
+            "<i>Microfoon (USB Audio CODEC)</i>) en zet <b>Geluidsverbetering</b> (Audio enhancements) uit. Staat die "
+            "aan, dan filtert Windows het packetgeluid weg en hoort AX25Chat niets.</div>")
+
+
 def html_zoek(verborgen, zoeklog_open=False, voorstellen=""):
     """Zoek mijn set; na het zoeken staan de voorstellen in dit blok, onder de knop."""
     return f"""<section id="zoek"><h2>1 Zoek mijn set</h2><form method="post" action="/set_zoek" style="margin:0">{verborgen}
@@ -1453,7 +1464,7 @@ Bij CAT-sets probeert hij de bekende modellen en snelheden. Zet de set aan. Dit 
 Direwolf is zolang even uit.</p>
 <div class="melding let">Zorg voor een goede antenne of dummyload: sommige sets gaan kort zenden als AX25Chat een poort
 opent (als PTT via RTS/DTR in het menu van de set aan staat). Welke menu-instellingen jouw set nodig heeft, zie je na het
-zoeken bij het voorstel.</div>
+zoeken bij het voorstel.</div>{html_geluidsverbetering()}
 <button type="submit">Zoek mijn set</button></form>{f'<div class="voorstellen" style="margin-top:14px">{voorstellen}</div>' if voorstellen else ''}
 {html_zoeklog(zoeklog_open)}</section>{html_setprofielen(verborgen)}"""
 
@@ -1688,7 +1699,7 @@ def html_luister(verborgen, uitslag=None, r=None):
               "<div style='height:8px'></div>") if "ontvang" in m else ""
     return f"""<section id="luister"><h2>3 Luistertest</h2><p class="uitleg">Komt er geluid van de set binnen? Open de
 ruisonderdrukking (squelch) van de set, zodat je ruis hoort, en tik op de knop. AX25Chat luistert 5 tot 10 seconden.
-Werkt ook bij sets zonder CAT.</p>{meting}
+Werkt ook bij sets zonder CAT.</p>{meting}{html_geluidsverbetering()}
 <form method="post" action="/luistertest">{verborgen}{schuif}<button type="submit" class="licht">Luister 5 seconden</button></form></section>"""
 
 

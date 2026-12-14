@@ -387,6 +387,15 @@ class TestRadio(unittest.TestCase):
         with mock.patch.object(radio, "mixer", return_value={}):
             self.assertNotIn("niveau_ontvang", radio.html_luister("", None, {"geluidskaart": "Device"}))
 
+    def test_geluidsverbetering_alleen_windows(self):
+        """Windows: opvallende tip Geluidsverbetering uit bij Zoek mijn set en Luistertest; op Pi/Linux niet."""
+        with mock.patch.object(radio, "mixer", return_value={}), \
+                mock.patch.object(radio.setprofielen, "aan", return_value=True):
+            for win in (True, False):
+                with mock.patch.object(radio.usb, "WINDOWS", win):
+                    for h in (radio.html_zoek(""), radio.html_luister("", None, {})):
+                        self.assertEqual("id='geluidsverbetering'" in h, win)
+
     def test_direwolf_data_kopieren(self):
         bron, doel = tempfile.mkdtemp(), tempfile.mkdtemp()
         for naam in ("tocalls.yaml", "symbols-new.txt"):

@@ -1755,7 +1755,9 @@ Wat anders is dan op de Pi en op Linux:
 - **Geluidsverbetering uit:** zet bij *Invoer*, de geluidskaart van de set (bijv. *Microfoon (USB Audio CODEC)*),
   **Geluidsverbetering** (Audio enhancements) uit. Staat die aan, dan kan Windows het packetgeluid wegfilteren: de
   meter in Windows slaat dan wel uit, maar Direwolf hoort (bijna) niets (ontvangstniveau 0 of 1). Zo gevonden door
-  PA7HS (FT-991A, 12-12-2026). Kijk ook bij *Privacy en beveiliging, Microfoon* of bureaublad-apps de microfoon mogen
+  PA7HS (FT-991A, 12-12-2026) en daarna PD3F (FT-991A). Vanaf win-v0.63 staat deze tip daarom als oranje blok
+  bij **1 Zoek mijn set** en bij **3 Luistertest** (alleen op Windows; op de Pi en Linux bestaat die instelling niet).
+  Kijk ook bij *Privacy en beveiliging, Microfoon* of bureaublad-apps de microfoon mogen
   gebruiken, en sluit programma's als TeamSpeak die dezelfde geluidskaart gebruiken.
 - **Meldingen 'Could not open tocalls.yaml / symbols-new.txt'** in het log van Direwolf zijn onschuldig. Vanaf
   win-v0.55 levert AX25Chat die bestanden mee, zodat Direwolf het type set en de nieuwere APRS-symbolen van andere
