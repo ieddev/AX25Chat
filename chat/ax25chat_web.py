@@ -246,7 +246,7 @@ PAGINA_JS = """(function () {
       var hz = +keuze.value, lbl = keuze.parentNode;
       lbl.classList.add('bezig'); keuze.disabled = true;
       fetch('/api/frequentie', {method: 'POST', credentials: 'same-origin', headers: {'Content-Type': 'application/json'},
-                                body: JSON.stringify({hz: hz})})
+                                body: JSON.stringify({hz: hz, bron: 'balk'})})
         .then(function (r) { return r.json(); })
         .then(function (d) {
           if (d.html) zetStand(d);
@@ -467,7 +467,10 @@ def pagina(actief, inhoud, melding="", bij=""):
 
 def html_balkkeuze():
     """Frequentie · mode · snelheid rechtsboven in de balk. Een onzichtbare keuzelijst ligt eroverheen: tikken opent de
-    lijst (voorkeuzelijst en Mijn frequenties) en een keuze wisselt meteen, net als Radio → Station → Opslaan."""
+    lijst (voorkeuzelijst en Mijn frequenties) en een keuze wisselt meteen, net als Radio → Station → Opslaan.
+    Alleen op de PC (Linux en Windows); de Pi houdt de gewone balk."""
+    if systeem.IS_PI:                       # alleen op de PC; op de Pi wissel je met de app of via Radio
+        return f'<span class="stand" id="stand" title="Frequentie, mode en snelheid">{radio.html_stand()}</span>'
     opties, _ = rig.html_frequentie_opties(radio.station().get("frequentie") or 0,
                                          balk='<option value="beheer">Frequenties beheren…</option>')
     return (f'<label class="stand" title="Frequentie, mode en snelheid. Klik om een andere frequentie te kiezen.">'
@@ -1015,7 +1018,7 @@ class Handler(BaseHTTPRequestHandler):
         if pad == "frequentie":                    # frequentie wisselen uit de app (Mijn frequenties)
             if BAKEN and BAKEN.weg:
                 return self._json({"fout": "Het APRS-baken zendt net. Probeer het over een paar seconden opnieuw."})
-            if BBS and BBS.stand != "verbroken":
+            if d.get("bron") == "balk" and BBS and BBS.stand != "verbroken":     # alleen de balk op de PC; app ongewijzigd
                 return self._json({"fout": f"Je bent verbonden met {BBS.tegen or 'een BBS'}. Verbreek eerst de verbinding "
                                            "(tabblad BBS) en wissel dan van frequentie."})
             s = radio.station()

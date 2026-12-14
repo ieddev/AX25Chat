@@ -91,8 +91,8 @@ en een tweede ontvanger op dezelfde frequentie.
 | C4 | Zelf instellen | Station: *Zelf instellen op de set* | Pi laat de frequentie met rust | ☐ |
 | C11 | Frequentie uit de balk (win-v0.60) | Chat open; tik op de frequentie rechtsboven, kies een frequentie uit Mijn frequenties (IC-9700, CAT) | Set wisselt, balk toont de nieuwe frequentie, groene melding *Gewisseld naar …*; je blijft in de chat; tabblad Radio → Station toont dezelfde keuze | ☐ |
 | C12 | Balk zonder CAT | Set zonder CAT (bijv. UV-5R), kies in de balk een andere 2 m-frequentie | Oranje melding *zet hem zelf op deze frequentie*; balk toont de nieuwe frequentie | ☐ |
-| C13 | Balk tijdens BBS | Verbind met een BBS, kies daarna in de balk een andere frequentie | Rode melding *Je bent verbonden met …*; balk en set blijven op de oude frequentie; ook de app krijgt deze melding | ☐ |
-| C14 | Balk op telefoon en donker | Webpagina op de telefoon, thema Donker, tik op de frequentie | Telefoonlijst klapt open; kiezen werkt; ook op een andere pagina dan Chat (bijv. Kaart) | ☐ |
+| C13 | Balk tijdens BBS | Verbind met een BBS, kies daarna in de balk een andere frequentie | Rode melding *Je bent verbonden met …*; balk en set blijven op de oude frequentie | ☐ |
+| C14 | Balk smal en donker | PC-venster smal maken (of telefoon via Bereikbaar vanaf telefoon), thema Donker, klik op de frequentie; ook op de Pi-webpagina kijken | Lijst klapt open; kiezen werkt, ook op een andere pagina dan Chat (bijv. Kaart); op de Pi is de frequentie geen keuzelijst | ☐ |
 | C15 | Frequenties beheren… | Kies in de balk *Frequenties beheren…* | Pagina gaat naar Radio → Mijn frequenties; frequentie blijft ongewijzigd | ☐ |
 
 ## D. Luistertest en testuitzending
