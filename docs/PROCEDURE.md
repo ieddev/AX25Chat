@@ -652,20 +652,25 @@ uit; voor 9600 baud heb je pin 4 nodig. Een kant-en-klare kabel van DigiRig mag 
 | 69 DATA SQL | standaard laten (TX ON) | Gaat alleen over pin 6 (PK SQL) tijdens zenden; de DigiRig gebruikt die pin niet |
 | 66 COM PORT | maakt niet uit | Alleen GPS/waypoints, geen CAT |
 
-**Twee banden (A en B, dual receive).** De DATA-aansluiting geeft maar **één band** door, en zendt ook op die
-band: de band van menu 67 DATA BAND, regel **DATA**. AX25Chat hoort dus nooit A en B tegelijk, ook niet met *A-B DUAL
-RECEIVE* aan. Wat in de Monitor verschijnt, komt van die ene band, en een tekstbaken, chatbericht of APRS-bericht
-gaat op diezelfde band de lucht in. Voorbeeld: A = 144,925 (chat), B = 144,800 (APRS).
+**Twee banden (A en B, dual receive).** De FTM-200D heeft **één ontvanger**: A en B kan hij niet tegelijk
+ontvangen (zegt de handleiding). Menu 50 *DUAL RCV MODE* → *A-B DUAL RECEIVE* laat hem om de beurt naar A en B
+luisteren; komt er op een band iets binnen, dan blijft hij daar even staan (menu 53 *SCAN RESUME*). Zendt AX25Chat
+in die tijd, dan gaat dat uit op de band waar de set op dat moment staat (menu 52 *PRIORITY REVERT* **OFF**), of
+altijd op het HOME-kanaal (*PRIORITY REVERT* **ON**). Voorbeeld: A = 144,925 (chat met PD4R), B = 144,800 (APRS).
 
-- **DATA op A-BAND FIX:** AX25Chat hoort en zendt alleen op 144,925. B blijft voor je eigen oren (en de APRS van de
-  set zelf). APRS van 144,800 komt dan niet in de Monitor.
-- **DATA op MAIN BAND:** de DATA-aansluiting volgt de band die op de set geselecteerd is. Kies je op de set band B
-  (bijvoorbeeld om een APRS-bericht te lezen of te beantwoorden), dan schuift AX25Chat mee naar 144,800, en blijft
-  daar tot je band A weer kiest. Een tekstbaken gaat dan op 144,800 uit.
-- **DATA op B-BAND FIX** (standaard): AX25Chat zit altijd op 144,800.
-- Zet bij *Station* in AX25Chat dezelfde frequentie als de band van DATA BAND: AX25Chat kan de set niet uitlezen en
-  gelooft wat daar staat (bijvoorbeeld voor het APRS-baken, dat alleen op 144,800 zendt).
-- Menu 52 *PRIORITY REVERT* gaat over zenden met de microfoon tijdens dual receive, niet over de DATA-aansluiting.
+- Je ziet in de Monitor stations van **beide** frequenties, maar alleen wat binnenkomt terwijl de set net op die band
+  staat. De rest mis je.
+- Antwoord je meteen op een station dat net binnenkwam, dan staat de set meestal nog op die band en gaat je antwoord
+  (en de ack) daar uit. Zo kreeg PD3PAM op 15-12-2026 een ack van PA1ES (APRS op 144,800), terwijl A op 144,925 stond.
+  Dat is toeval van het moment, geen keuze van AX25Chat: wacht je langer, of zendt het tekstbaken, dan gaat het uit op
+  de band waar de set dan staat. AX25Chat kan de FTM niet bedienen (geen CAT) en weet niet welke band dat is.
+- Een **BBS- of nodeverbinding** (bijv. met PD4R) gaat met dual receive slecht: de set mist pakketten en acks als hij
+  net naar de andere band kijkt.
+- **Betrouwbaar:** zet *DUAL RCV MODE* op **OFF** en menu 67 DATA BAND, regel **DATA**, op de band waarop je packet
+  doet (bijv. **A-BAND FIX**). Dan hoort en zendt AX25Chat alleen op die frequentie. Wil je APRS op 144,800, zet die
+  band dan op 144,800 en kies bij *Station* ook 144,800 (zie het APRS-baken zonder CAT).
+- Met *MAIN BAND* bij DATA BAND volgt de DATA-aansluiting de band die je op de set kiest; met *A-* of *B-BAND FIX*
+  ligt hij vast.
 
 **Overige instellingen en valkuilen**
 
