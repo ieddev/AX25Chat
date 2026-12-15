@@ -369,8 +369,7 @@ Doe de luistertest opnieuw na elke aanpassing.
 - **Set zonder CAT via een data-aansluiting (Yaesu FTM-200D/300/400/500, en andere sets met een DATA- of
   packetaansluiting achter):** het geluid op een data-aansluiting heeft een **vast niveau**. De volumeknop doet dan
   niets; regel het met de schuif **Ontvangstniveau** (Capture, of op Windows het opnameniveau). Meet met een echt
-  signaal of met de squelch open: het geluid op de data-aansluiting kan achter de squelch zitten (bij de FTM hangt
-  dat af van menu *DATA SQL*), en dan meet je zonder signaal (bijna) niets. Een goed signaal om op te meten is
+  signaal of met de squelch open: het geluid op de data-aansluiting kan achter de squelch zitten, en dan meet je zonder signaal (bijna) niets. Een goed signaal om op te meten is
   144,800 (APRS), daar is bijna altijd wel iets te horen. Bij de FTM-200D gaf pin 5 (*RX 1200*) een laag, vast
   niveau; pin 4 (*RX 9600*) geeft meer niveau, en Direwolf haalt er ook 1200 baud uit. Zie
   [Yaesu FTM](#instellingen-op-de-yaesu-ftm-200300400500-digirig).
@@ -648,10 +647,25 @@ uit; voor 9600 baud heb je pin 4 nodig. Een kant-en-klare kabel van DigiRig mag 
 
 | Menu | Instelling | Waarom |
 |---|---|---|
-| **67 DATA BAND** | De band waarop je packet doet, bijv. **A-BAND FIX** | Standaard staat hij op **B-BAND FIX**: dan gaat de DATA-aansluiting naar de andere band dan waar je op luistert, en hoor en zend je niets |
+| **67 DATA BAND** | Twee regels: **APRS** (de APRS van de set zelf) en **DATA** (de DATA-aansluiting, dus AX25Chat). Zet **DATA** op de band waarop je packet doet, bijv. **A-BAND FIX** | Keuzes: *MAIN BAND*, *SUB BAND*, *A-BAND FIX* (bovenste band), *B-BAND FIX* (onderste band). Standaard **B-BAND FIX**: dan hoort en zendt AX25Chat op band B, ook als je naar A luistert. Kies geen *MAIN BAND*: dan gaat de DATA-aansluiting mee met de band die je op de set kiest (zie *Twee banden* hieronder) |
 | **68 DATA SPEED** | **1200** (9600 als je 9600 baud doet) | Hoort bij het modem in AX25Chat |
-| 69 DATA SQL | standaard laten | Bepaalt hoe de squelch meedoet op de data-aansluiting; meet de luistertest met een echt signaal of met de squelch open |
+| 69 DATA SQL | standaard laten (TX ON) | Gaat alleen over pin 6 (PK SQL) tijdens zenden; de DigiRig gebruikt die pin niet |
 | 66 COM PORT | maakt niet uit | Alleen GPS/waypoints, geen CAT |
+
+**Twee banden (A en B, dual receive).** De DATA-aansluiting geeft maar **één band** door, en zendt ook op die
+band: de band van menu 67 DATA BAND, regel **DATA**. AX25Chat hoort dus nooit A en B tegelijk, ook niet met *A-B DUAL
+RECEIVE* aan. Wat in de Monitor verschijnt, komt van die ene band, en een tekstbaken, chatbericht of APRS-bericht
+gaat op diezelfde band de lucht in. Voorbeeld: A = 144,925 (chat), B = 144,800 (APRS).
+
+- **DATA op A-BAND FIX:** AX25Chat hoort en zendt alleen op 144,925. B blijft voor je eigen oren (en de APRS van de
+  set zelf). APRS van 144,800 komt dan niet in de Monitor.
+- **DATA op MAIN BAND:** de DATA-aansluiting volgt de band die op de set geselecteerd is. Kies je op de set band B
+  (bijvoorbeeld om een APRS-bericht te lezen of te beantwoorden), dan schuift AX25Chat mee naar 144,800, en blijft
+  daar tot je band A weer kiest. Een tekstbaken gaat dan op 144,800 uit.
+- **DATA op B-BAND FIX** (standaard): AX25Chat zit altijd op 144,800.
+- Zet bij *Station* in AX25Chat dezelfde frequentie als de band van DATA BAND: AX25Chat kan de set niet uitlezen en
+  gelooft wat daar staat (bijvoorbeeld voor het APRS-baken, dat alleen op 144,800 zendt).
+- Menu 52 *PRIORITY REVERT* gaat over zenden met de microfoon tijdens dual receive, niet over de DATA-aansluiting.
 
 **Overige instellingen en valkuilen**
 
