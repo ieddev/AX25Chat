@@ -132,6 +132,20 @@ def dienst_status(naam):
     return uit([SYSTEMCTL, "is-active", naam]).strip() or "onbekend"
 
 
+def dienst_leeftijd(naam):
+    """Hoeveel seconden het programma van de dienst al draait, of None (draait niet of onbekend).
+    Nodig omdat rigctld pas gaat luisteren als de set geantwoord heeft: vlak na een (her)start weigert hij nog."""
+    if not IS_PI:
+        d = _DIENSTEN.get(naam)
+        p = d and d["proc"]
+        return time.time() - d["start"] if p and p.poll() is None and d.get("start") else None
+    try:
+        us = int(uit([SYSTEMCTL, "show", "-p", "ActiveEnterTimestampMonotonic", "--value", naam]).strip() or 0)
+    except ValueError:
+        return None
+    return time.monotonic() - us / 1e6 if us else None
+
+
 def pi_uitzetten(actie):
     """actie 'uit' of 'herstart'. Alleen op de Pi."""
     if not IS_PI:
@@ -282,7 +296,7 @@ def _bewaak(naam, d, gen):
                 p = subprocess.Popen(cmd, cwd=MAP, stdout=subprocess.PIPE, stderr=subprocess.STDOUT,
                                      stdin=subprocess.DEVNULL,
                                      creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))
-                d["proc"], d["fout"] = p, ""
+                d["proc"], d["fout"], d["start"] = p, "", time.time()
                 _logregel(naam, "[AX25Chat] gestart: " + " ".join(cmd))
             except OSError as fout:
                 d["fout"] = f"{cmd[0]} starten lukte niet: {fout}"

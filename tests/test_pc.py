@@ -206,6 +206,7 @@ class TestTelefoon(unittest.TestCase):
     def test_aan_en_uit(self):
         ip = eigen_ip()
         self.assertIn("Uit.", self.haal("127.0.0.1", "/status"))
+        self.assertIn('<section id="wakker">', self.haal("127.0.0.1", "/status"))   # laptop wakker houden
         uit = self.post({"actie": "aan"})                      # zonder wachtwoord: weigeren
         self.assertIn("Kies eerst een wachtwoord", urllib.parse.unquote(uit) + uit)
         self.assertFalse(os.path.exists(os.path.join(self.map, "telefoon.json")))

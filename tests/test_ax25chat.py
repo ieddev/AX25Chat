@@ -16,13 +16,15 @@ import tempfile
 import subprocess
 import time
 import unittest
+from unittest import mock
 
 HIER = os.path.dirname(os.path.abspath(__file__))
 TMP = tempfile.mkdtemp(prefix="ax25chat-test-")
 for k, v in {"AX25CHAT_MAP": os.path.join(TMP, "map"), "AX25CHAT_SYS": os.path.join(TMP, "sys"),
              "AX25CHAT_ASOUND_CARDS": os.path.join(TMP, "cards"),
              "AX25CHAT_SERIAL_BY_ID": os.path.join(TMP, "by-id"),
-             "AX25CHAT_SYSTEMCTL": "true", "AX25CHAT_SUDO": "true", "AX25CHAT_RIGCTL": "false"}.items():
+             "AX25CHAT_SYSTEMCTL": "true", "AX25CHAT_SUDO": "true", "AX25CHAT_RIGCTL": "false",
+             "AX25CHAT_SETPROFIELEN_URL": "http://127.0.0.1:9/alle"}.items():
     os.environ[k] = v
 os.makedirs(os.environ["AX25CHAT_MAP"])
 sys.path.insert(0, os.path.join(HIER, "..", "gemeenschappelijk"))
@@ -114,6 +116,28 @@ class TestUsb(unittest.TestCase):
         g = {x["kaart"]: x for x in usb.inventaris()}
         self.assertTrue(usb.ptt_poort(g["Device"]).endswith("9a8b7c6d5e4f-if00-port0"))
         self.assertTrue(usb.ptt_poort(g["Device_1"]).endswith("0f1e2d3c4b5a-if00-port0"))
+
+    def test_ic705_zonder_hubje(self):
+        """IC-705: geluid en twee poorten in één USB-apparaat, direct aan de Pi; een GPS-muisje ernaast hoort er niet bij."""
+        maak_hardware([(1, "IC705", "USB-Audio - IC-705", "Icom Inc. IC-705 at usb-3f980000.usb-1.3", "1-1.3",
+                        [("usb-Icom_Inc._IC-705_12008004-if00", "ttyACM0", "1-1.3"),
+                         ("usb-Icom_Inc._IC-705_12008004-if02", "ttyACM2", "1-1.3")]),
+                       (2, "Device", "USB-Audio - USB PnP Sound Device", "C-Media", "1-1.5", [])])
+        os.symlink(os.path.join(TMP, "dev", "ttyACM0"), os.path.join(TMP, "by-id", "usb-u-blox_AG_u-blox_7_GPS-if00"))
+        os.makedirs(os.path.join(TMP, "sys", "devices", "platform", "soc", "usb1", "1-1", "1-1.4", "1-1.4:1.0", "ttyACM9"))
+        os.makedirs(os.path.join(TMP, "sys", "class", "tty", "ttyACM9"))
+        os.symlink(os.path.join(TMP, "sys", "devices", "platform", "soc", "usb1", "1-1", "1-1.4", "1-1.4:1.0", "ttyACM9"),
+                   os.path.join(TMP, "sys", "class", "tty", "ttyACM9", "device"))
+        open(os.path.join(TMP, "dev", "ttyACM9"), "w").close()
+        os.remove(os.path.join(TMP, "by-id", "usb-u-blox_AG_u-blox_7_GPS-if00"))
+        os.symlink(os.path.join(TMP, "dev", "ttyACM9"), os.path.join(TMP, "by-id", "usb-u-blox_AG_u-blox_7_GPS-if00"))
+        g = {x["kaart"]: x for x in usb.inventaris()}
+        self.assertEqual((g["IC705"]["soort"], g["IC705"]["naam"]), ("icom", "Icom IC-705"))
+        self.assertEqual([usb.poortletter(usb.naam(p)) for p, _ in g["IC705"]["poorten"]], ["A", "B"])
+        self.assertTrue(usb.ptt_poort(g["IC705"]).endswith("-if00"))
+        self.assertEqual(rig.kandidaten("usb-Icom_Inc._IC-705_12008004-if00", "icom"), [3085])
+        self.assertNotIn("IC-705", " ".join(p for p, _ in g["Device"]["poorten"]))
+        self.assertNotIn("GPS", " ".join(p for p, _ in g["IC705"]["poorten"]))
 
     def test_alleen_geluidskaart(self):
         maak_hardware([(1, "Device", "USB-Audio - USB PnP Sound Device", "C-Media", "1-1.2", [])])
@@ -331,6 +355,65 @@ class TestRadio(unittest.TestCase):
         for f in (radio.RADIO_FILE, radio.STATION_FILE, radio.PROFIEL_FILE):
             if os.path.exists(f):
                 os.remove(f)
+
+    def test_mixer_cm108_capture_op_dezelfde_regel(self):
+        """DigiRig (CM108): 'Mic' heeft Playback en Capture op één regel; de schuif Ontvangstniveau moet er zijn."""
+        tekst = ("Simple mixer control 'Speaker',0\n"
+                 "  Capabilities: pvolume pswitch pswitch-joined\n"
+                 "  Playback channels: Front Left - Front Right\n"
+                 "  Limits: Playback 0 - 151\n"
+                 "  Front Left: Playback 113 [75%] [-10.00dB] [on]\n"
+                 "  Front Right: Playback 113 [75%] [-10.00dB] [on]\n"
+                 "Simple mixer control 'Mic',0\n"
+                 "  Capabilities: pvolume pvolume-joined cvolume cvolume-joined pswitch pswitch-joined cswitch cswitch-joined\n"
+                 "  Playback channels: Mono\n"
+                 "  Capture channels: Mono\n"
+                 "  Limits: Playback 0 - 127 Capture 0 - 16\n"
+                 "  Mono: Playback 0 [0%] [-23.00dB] [off] Capture 1 [6%] [-12.00dB] [on]\n"
+                 "Simple mixer control 'Auto Gain Control',0\n"
+                 "  Capabilities: pswitch pswitch-joined\n"
+                 "  Mono: Playback [off]\n")
+        with mock.patch.object(radio.systeem, "mixer_tekst", return_value=tekst):
+            m = radio.mixer("Device")
+        self.assertEqual(m["ontvang"], ("Mic", 6))
+        self.assertEqual(m["zend"], ("Speaker", 75))
+
+    def test_schuif_bij_luistertest(self):
+        """De schuif Ontvangstniveau staat ook in het formulier van de luistertest (die slaat hem eerst op)."""
+        with mock.patch.object(radio, "mixer", return_value={"ontvang": ("Mic", 6)}):
+            h = radio.html_luister("", None, {"geluidskaart": "Device", "niveau_ontvang": 50})
+        self.assertIn('name="niveau_ontvang"', h)
+        self.assertIn('value="50"', h)
+        with mock.patch.object(radio, "mixer", return_value={}):
+            self.assertNotIn("niveau_ontvang", radio.html_luister("", None, {"geluidskaart": "Device"}))
+
+    def test_geluidsverbetering_alleen_windows(self):
+        """Windows: opvallende tip Geluidsverbetering uit bij Zoek mijn set en Luistertest; op Pi/Linux niet."""
+        with mock.patch.object(radio, "mixer", return_value={}), \
+                mock.patch.object(radio.setprofielen, "aan", return_value=True):
+            for win in (True, False):
+                with mock.patch.object(radio.usb, "WINDOWS", win):
+                    for h in (radio.html_zoek(""), radio.html_luister("", None, {})):
+                        self.assertEqual("id='geluidsverbetering'" in h, win)
+
+    def test_direwolf_data_kopieren(self):
+        bron, doel = tempfile.mkdtemp(), tempfile.mkdtemp()
+        for naam in ("tocalls.yaml", "symbols-new.txt"):
+            with open(os.path.join(bron, naam), "w") as f:
+                f.write("x")
+        radio.kopieer_direwolf_data(bron, doel)
+        self.assertTrue(os.path.isfile(os.path.join(doel, "tocalls.yaml")))
+        self.assertTrue(os.path.isfile(os.path.join(doel, "symbols-new.txt")))
+        radio.kopieer_direwolf_data(os.path.join(bron, "bestaat-niet"), doel)      # geen bron: niets, geen fout
+
+    def test_niveaus_per_set(self):
+        r = dict(radio.STANDAARD, geluidskaart="Device", niveau_zend=40, niveau_ontvang=12)
+        radio.bewaar_profiel("GM-340", r)
+        self.assertEqual(radio.profielen()["GM-340"]["niveau_ontvang"], 12)
+        radio.bewaar_niveaus_bij_set(dict(r, set_naam="GM-340", niveau_ontvang=6))
+        self.assertEqual(radio.profielen()["GM-340"]["niveau_ontvang"], 6)
+        radio.bewaar_niveaus_bij_set(dict(r, set_naam="Onbekend", niveau_ontvang=50))   # geen profiel: niets
+        self.assertNotIn("Onbekend", radio.profielen())
 
     def test_direwolf_conf(self):
         t = radio.direwolf_tekst("PD3PAM-7", dict(radio.STANDAARD, geluidskaart="Device", ptt_methode="RTS",
@@ -567,6 +650,16 @@ class TestRadio(unittest.TestCase):
         self.assertEqual(soort, "let")
         self.assertIn("te zacht", tekst)
         self.assertIn("volumeknop", tekst)
+        # Yaesu FTM via de DATA-aansluiting (gekozen bij 'Welke set hangt eraan?'): vast niveau, volumeknop doet niets
+        soort, tekst = radio.advies_luister(3.6, -40.5, {"set_naam": "DigiRig", "set_type": "Yaesu FTM-200D"})
+        self.assertIn("volumeknop doet niets", tekst)
+        self.assertIn("DATA BAND", tekst)
+        self.assertIn("pin 4", tekst)
+        self.assertNotIn("Draai de volumeknop", tekst)
+        # Onbekende set zonder CAT: luidsprekeruitgang (volumeknop) of data-aansluiting (vast niveau)
+        tekst = radio.advies_luister(3.6, -40.5, {"set_naam": "DigiRig", "set_type": "Alinco DR-135"})[1]
+        self.assertIn("volumeknop van de set iets open", tekst)
+        self.assertIn("data-aansluiting", tekst)
         soort, tekst = radio.advies_luister(3.6, -40.5, {"set_naam": "Icom IC-7300", "cat_model": 3073})
         self.assertIn("AF Output Level", tekst)
         self.assertEqual(radio.advies_luister(90, -10)[0], "let")
@@ -574,23 +667,52 @@ class TestRadio(unittest.TestCase):
 
     def test_html_radio(self):
         tekst = radio.html_radio("<input type=hidden name=csrf value=x>")
-        for woord in ("Zoek mijn set", "Mijn sets", "Luistertest", "144,800 MHz · 1200 baud · APRS", "144,850 MHz", "Handmatig instellen"):
+        for woord in ("144,800 MHz · 1200 baud · APRS", "144,850 MHz", "Mijn frequenties"):
+            self.assertIn(woord, tekst)
+        self.assertNotIn("Zoek mijn set", tekst)          # de set staat op het tabblad Set
+        tekst = radio.html_setpagina("<input type=hidden name=csrf value=x>")
+        for woord in ("Zoek mijn set", "Mijn sets", "Luistertest", "Handmatig instellen", "Set instellen in 5 stappen"):
             self.assertIn(woord, tekst)
 
 
 class TestWebpagina(unittest.TestCase):
     def test_menu_en_segmenten(self):
         import ax25chat_web as web
-        tekst = radio.html_radio("<input type=hidden name=csrf value=x>")
+        import re
+        v = "<input type=hidden name=csrf value=x>"
+        tekst = radio.html_radio(v)
         for i, _, _ in web.MENU["radio"]:
             if i not in ("baken", "tekstbaken", "kaarten"):   # die voegt de webserver zelf toe
-                self.assertIn(f'id="{i}"', tekst.replace("id='set'", 'id="set"'))
-        self.assertIn("data-deel='gehoord'", tekst)
-        self.assertIn('<option value="115200" >115200 baud</option>', tekst)     # CAT-snelheid bij Handmatig instellen
+                self.assertIn(f'id="{i}"', tekst)
+        setp = radio.html_setpagina(v).replace("id='set'", 'id="set"')
+        for i, _, _ in web.MENU["set"]:
+            self.assertIn(f'id="{i}"', setp)
+        self.assertIn("data-deel='gehoord'", setp)
+        self.assertIn('<option value="115200" >115200 baud</option>', setp)     # CAT-snelheid bij Handmatig instellen
         nav = web.html_nav("radio")
         self.assertIn('href="/radio#baken"', nav)
+        self.assertIn('href="/set#zoek"', nav)
         self.assertIn('href="/status#bijwerken"', nav)
         self.assertNotIn('"lijst"', nav)            # de chatpagina gebruikt .lijst voor de berichten
+        self.assertIn("zoek", web.NAAR_SET)          # oude links /radio#zoek gaan naar /set#zoek
+        # Elke plek waar een formulier zijn melding heen stuurt (bij=...), moet een segment zijn; anders staat de
+        # melding bovenaan de pagina (zo stond 'Setprofielen staan aan' helemaal boven in beeld)
+        bron = open(web.__file__, encoding="utf-8").read()
+        for bij in set(re.findall(r'_terug\([^\n]*?,\s*"([a-z_]+)"\)\s*$', bron, re.M)):
+            if bij not in ("telefoon", "wakker", "hotspot", "pi"):   # alleen op de PC of alleen op de Pi
+                self.assertIn(bij, web.SEGMENTEN)
+
+    def test_stappen_en_werkte_het(self):
+        v = "<input type=hidden name=csrf value=x>"
+        setp = radio.html_setpagina(v, stap="test")
+        self.assertIn('class="stap nu"><b>4</b>', setp)
+        self.assertIn('class="stap klaar"><b>1</b>', setp)
+        uitslag = radio.html_test(v, dict(radio.STANDAARD, ptt_methode="VOX"), "ok" + radio.DELEN_PLEK)
+        self.assertIn('id="werkte"', uitslag)
+        self.assertIn("Werkte het niet?", uitslag)
+        voorstel = radio.html_setpagina(v, voorstellen="<div class='voorstel'>X</div>")
+        self.assertLess(voorstel.index('id="zoek"'), voorstel.index("class='voorstel'"))     # voorstellen in het blok
+        self.assertLess(voorstel.index("class='voorstel'"), voorstel.index('id="setprofielen"'))
 
     def test_thema(self):
         import ax25chat_web as web
@@ -628,5 +750,79 @@ class TestAx25(unittest.TestCase):
         self.assertEqual(ax25.KissDecoder().feed(k), [f + bytes([0xC0, 0xDB])])
 
 
+class TestRigctldOpstart(unittest.TestCase):
+    """rigctld luistert pas als de set geantwoord heeft: vlak na een herstart even wachten i.p.v. 'Connection refused'."""
+
+    def setUp(self):
+        self.oud = (radio.rig.status, radio.systeem.dienst_leeftijd, radio.time.sleep)
+        radio.time.sleep = lambda s: None
+
+    def tearDown(self):
+        radio.rig.status, radio.systeem.dienst_leeftijd, radio.time.sleep = self.oud
+
+    def test_wacht_na_herstart(self):
+        antwoorden = [{"fout": "geen verbinding met rigctld: [Errno 111] Connection refused"}] * 3 + [{"frequentie": 144925000}]
+        radio.rig.status = lambda: antwoorden.pop(0)
+        radio.systeem.dienst_leeftijd = lambda naam: 2.0
+        self.assertEqual(radio.set_status(), {"frequentie": 144925000})
+
+    def test_niet_wachten_als_rigctld_al_lang_draait(self):
+        teller = []
+        radio.rig.status = lambda: teller.append(1) or {"fout": "x"}
+        radio.systeem.dienst_leeftijd = lambda naam: 300.0
+        self.assertIn("fout", radio.set_status())
+        self.assertEqual(len(teller), 1)
+
+    def test_uitleg_met_logregels(self):
+        uit = radio.rigctld_uitleg("rig_open: error = Communication timed out")
+        self.assertIn("Communication timed out", uit)
+        self.assertIn("rigctld", uit)
+
+
 if __name__ == "__main__":
     unittest.main()
+
+
+class TestZoekSneller(unittest.TestCase):
+    def test_handshake_alleen_op_herkende_yaesu(self):
+        # Op een onbekend serieel apparaat geen tweede ronde zonder handshake: die kostte bij Gert 16 s extra.
+        geprobeerd = []
+
+        def nep(model, pad, baud, handshake=""):
+            geprobeerd.append((model, baud, handshake))
+            return None, "geen antwoord binnen 4 s", model
+        with mock.patch.object(rig, "probeer_model", nep), mock.patch.object(rig, "_bezet", lambda p: None), \
+                mock.patch.object(rig, "_setprofielen", lambda: (None, None)), \
+                mock.patch.object(rig, "kandidaten", lambda n, s="": [1035, 3081]):
+            rig.zoek([("/dev/x", "serieel")], max_seconden=999)
+            self.assertFalse([x for x in geprobeerd if x[2]])
+            geprobeerd.clear()
+            rig.zoek([("/dev/x", "yaesu")], max_seconden=999)
+            self.assertTrue([x for x in geprobeerd if x[2] == "geen"])
+
+    def test_losse_poort_overslaan(self):
+        """Losse seriële poort (geen geluidskaart, geen herkende set) als laatste en overgeslagen na een vondst."""
+        geprobeerd = []
+
+        def nep(model, pad, baud, handshake=""):
+            geprobeerd.append(pad)
+            return (144925000, "gevonden", model) if pad == "/dev/a" else (None, "geen antwoord binnen 4 s", model)
+        with mock.patch.object(rig, "probeer_model", nep), mock.patch.object(rig, "_bezet", lambda p: None), \
+                mock.patch.object(rig, "_setprofielen", lambda: (None, None)), \
+                mock.patch.object(rig, "kandidaten", lambda n, s="": [3081, 3073]):
+            proeven = []
+            gevonden, _ = rig.zoek([("/dev/los", "serieel"), ("/dev/a", "icom")], max_seconden=999,
+                                   proeven=proeven, los=["/dev/los"])
+            self.assertEqual([g[0] for g in gevonden], ["/dev/a"])
+            self.assertNotIn("/dev/los", geprobeerd)
+            self.assertIn("overgeslagen: losse seriële poort", proeven[-1]["uitleg"])
+            geprobeerd.clear()                                  # niets gevonden: de losse poort wel proberen
+            rig.zoek([("/dev/los", "serieel")], max_seconden=999, los=["/dev/los"])
+            self.assertIn("/dev/los", geprobeerd)
+
+    def test_voorstellen_beste_eerst(self):
+        groepen = [{"kaart": "Webcam", "poorten": [], "soort": "geluid", "naam": "USB-geluidskaart"},
+                   {"kaart": "Device", "poorten": [("/dev/dr", "digirig")], "soort": "digirig", "naam": "DigiRig"}]
+        with mock.patch.object(radio.usb, "ptt_poort", lambda g: "/dev/dr"):
+            v = radio.voorstellen(groepen, [])
+        self.assertEqual([x["set_naam"] for x in v], ["DigiRig", "USB-geluidskaart"])

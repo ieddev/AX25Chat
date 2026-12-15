@@ -8,7 +8,7 @@ Wat je nodig hebt:
 
 - Raspberry Pi Zero 2W (onderweg) of Pi 4 (shack), met voeding en een SD-kaart van minstens 16 GB
 - een set met USB-aansluiting: IC-9700, IC-7300, FT-818 met SCU-17, of een set met een DigiRig
-  (bijv. GM-340 of UV-5R)
+  (bijv. GM-340, UV-5R of Yaesu FTM-200D)
 - voor de eerste installatie: internet via wifi of netwerkkabel
 - de juiste **USB-kabel** tussen set (of DigiRig/SignaLink) en Pi: zie [Kabels](#kabels)
 
@@ -56,15 +56,17 @@ de Pi zit dan niet meer op je thuis-wifi.
    CAT (DigiRig), of gebruik je een frequentie die nergens in de lijst staat? Kies *Zelf instellen op de set*.
    **Mode** (alleen met CAT): *Automatisch* zet de set in FM-D (op HF in USB-D). Kies je een frequentie met een eigen
    mode (uit Mijn frequenties of de voorkeuzelijst), dan geldt die mode en doet deze keuzelijst niet mee. Packet met 1200 baud op 2 m is
-   FM-D; kies USB-D alleen als het tegenstation SSB-packet gebruikt. Draait iemand aan de set, dan zet de Pi
-   frequentie en mode binnen een minuut terug.
+   FM-D; kies USB-D alleen als het tegenstation SSB-packet gebruikt. Op een **FT-817/818/857/897** heet FM-D
+   **PKT**: AX25Chat zet de set dan in PKT, nooit in gewone FM (dan komt het geluid niet van de datapoort). Draait
+   iemand aan de set, dan zet de Pi frequentie en mode binnen een minuut terug.
    **Mijn frequenties**: voeg frequenties van stations, bakens en BBS'en bij jou in de buurt toe, elk met mode en
    snelheid (bijv. 144,775 USB-D, of 438,175 FM-D 9600 baud). Ze staan daarna in de lijst bij Station. Met
    Mode en Modem op *Automatisch* neemt de Pi de mode en snelheid van die frequentie over. 9600 baud werkt alleen
    met een set die daarvoor een aansluiting heeft; HF alleen met een HF-set (IC-7300, FT-818).
    Staat een frequentie zowel in de voorkeuzelijst als bij Mijn frequenties, dan gelden mode, snelheid en naam van
    Mijn frequenties.
-4. **Zoek mijn set**. Lees eerst de oranje waarschuwing (bij een Icom: *USB SEND* = OFF). De Pi toont
+4. **Zoek mijn set**. Lees eerst de oranje waarschuwing (antenne of dummyload). De menu-instellingen voor jouw set
+   (bij een Icom bijv. *USB SEND* = OFF) staan na het zoeken bij het voorstel, onder *Instellingen op de set*. De Pi toont
    wat hij gevonden heeft. Geef de set een naam (bijv. *UV-5R onderweg*) en tik op **Gebruiken en bewaren**.
    Wordt je set niet (goed) gevonden? Stuur het **zoeklog** naar de maker, zie
    [Zoeklog](#zoeklog-als-je-set-niet-gevonden-wordt).
@@ -168,10 +170,11 @@ Haal je een frequentie weg die nu bij Station gekozen is, dan meldt Station dat 
 
 ### De webpagina gebruiken: menu, meldingen en laden
 
-- **Menu**: tik in de balk op **Radio** of **Status**. Er klapt een lijstje open met de onderdelen van die pagina
-  (Radio: Station, Mijn frequenties, APRS-baken, Tekstbaken, Kaart, Set met daaronder Zoek mijn set, Mijn sets,
-  Luistertest, Testuitzending en Handmatig instellen; Status: Diensten, Wifi-hotspot, Bijwerken, Log van Direwolf,
-  Raspberry Pi). Tik op een onderdeel en de pagina springt er meteen naartoe. Tik ergens anders of druk op Esc om
+- **Menu**: tik in de balk op **Radio**, **Set** of **Status**. Er klapt een lijstje open met de onderdelen van die
+  pagina (Radio: Station, Mijn frequenties, APRS-baken, Tekstbaken, Kaart; Set: In 5 stappen, Huidige set, Zoek mijn
+  set, Setprofielen, Mijn sets, Luistertest, Testuitzending, Handmatig instellen; Status: Diensten, Wifi-hotspot,
+  Bijwerken, Log van Direwolf, Raspberry Pi). Alles over de set zelf staat sinds win-v0.37 op een eigen tabblad
+  **Set**, zodat Radio sneller opent. Oude links (bijv. `/radio#zoek`) springen vanzelf naar Set. Tik op een onderdeel en de pagina springt er meteen naartoe. Tik ergens anders of druk op Esc om
   het lijstje te sluiten. Dit werkt op de PC en op de telefoon (op de telefoon is het lijstje schermbreed).
 - **Frequentie in de balk**: rechtsboven in de blauwe balk staat op elke pagina de frequentie, mode en snelheid
   waar AX25Chat nu op staat, bijv. **144,925 MHz · FM-D · 1200 baud** (op een smal telefoonscherm korter:
@@ -181,7 +184,27 @@ Haal je een frequentie weg die nu bij Station gekozen is, dan meldt Station dat 
   gekozen: met CAT zet AX25Chat de set daar ook op (het korte uitstapje van het baken naar 144,800 zie je niet).
   Zonder CAT is het de frequentie die je zelf op de set moet zetten; bij *Zelf instellen op de set* staat er
   *freq. op de set* met alleen de snelheid. De snelheid is die van Direwolf (Modem bij de set, of automatisch die
-  van de frequentie). Wil je zien wat de set echt doet (S-meter, vermogen), kijk dan bij Status of Radio → Set.
+  van de frequentie). Wil je zien wat de set echt doet (S-meter, vermogen), kijk dan bij Status of op het tabblad Set.
+- **Frequentie kiezen vanuit de balk** (alleen op de PC, Linux en Windows; op de Pi wissel je met de app of via
+  Radio → Station): klik op de frequentie rechtsboven in de balk (het pijltje ▾ laat
+  zien dat het kan). Er klapt een lijst open, net als de keuzelijst bij Radio → Station: bovenaan **Mijn frequenties**,
+  daaronder de voorkeuzelijst (2 m, 70 cm, HF, CB) en onderaan *Zelf instellen op de set* en *Frequenties
+  beheren…* (dat brengt je naar Radio → Mijn frequenties). Kies je een frequentie, dan wisselt AX25Chat meteen, zonder
+  Opslaan en zonder je pagina te verlaten: je blijft dus gewoon in de chat. Het gaat precies zoals bij Station →
+  Opslaan: met CAT zet AX25Chat de set op de nieuwe frequentie en mode, Direwolf krijgt de juiste snelheid
+  (bijv. 300 baud op HF, 9600 op 438,175) en de balk past zich aan. De mode volgt altijd de gekozen frequentie: een keuze in
+  de balk zet *Mode* bij Station op *Automatisch*. Heeft de frequentie een eigen mode (bijv. *438,175 · FM-D*), dan
+  wordt het die; zonder eigen mode volgt hij de band (2 m en 70 cm FM-D, HF USB-D). Je hoeft dus geen extra regel
+  *144,925 · FM-D* te maken. Wil je op een frequentie toch een andere mode, geef hem dan die mode bij Mijn frequenties. Bovenaan de pagina komt een korte melding:
+  - groen *Gewisseld naar 144,775 · FM-D · 1200 Bd.* (met CAT; verdwijnt na een paar seconden);
+  - oranje *Opgeslagen … Je set heeft geen CAT: zet hem zelf op deze frequentie.* (zonder CAT moet je zelf aan de
+    knop draaien);
+  - oranje bij een CB-kanaal: AX25Chat luistert alleen en zendt daar niet.
+
+  AX25Chat weigert te wisselen (rode melding, de balk blijft op de oude frequentie) als je **verbonden bent met een BBS
+  of node** (verbreek eerst op het tabblad BBS, anders valt de verbinding weg) of als het **APRS-baken net zendt**
+  (probeer het over een paar seconden opnieuw). Voeg je een frequentie toe bij Mijn frequenties, dan staat hij na het verversen van de pagina ook in de
+  lijst in de balk.
 - **Over…** (rechts in de balk) opent een venstertje met de naam en versie van AX25Chat, de makers, het
   e-mailadres voor vragen, de licentie (EUPL-1.2), de link naar GitHub en de onderdelen van anderen die AX25Chat
   gebruikt (Direwolf, Hamlib, Leaflet, de kaart van PDOK). Sluiten met *Sluiten* of Esc.
@@ -235,16 +258,42 @@ dan is dat bijna altijd RF in de kabel of de voeding.
 
 ## Sets
 
+### De set instellen in 5 stappen (tabblad Set)
+
+Bovenaan het tabblad **Set** staan de stappen. De stap waar je bent is blauw, de stappen die klaar zijn groen. Na
+elke stap springt de pagina naar de volgende, met een korte melding in dat blok (niet bovenaan het scherm):
+
+1. **Zoek mijn set**: AX25Chat zoekt de set via USB. De voorstellen verschijnen in het blok Zoek mijn set zelf.
+2. **Gebruiken en bewaren** bij het voorstel dat bij jouw set hoort. Bij een DigiRig of losse USB-geluidskaart kies
+   je eerst bij **Welke set hangt eraan?** je set (zie *Sets zonder CAT* hieronder). De pagina springt naar de
+   luistertest. Elke set die je zo kiest, komt in het blok **2 Gebruiken** (met *Mijn sets*): daar wissel je later
+   met één tik van set (vanaf win-v0.43 heet dat blok zo; eerder *Mijn sets*).
+3. **Luistertest** (als je wilt): komt er geluid van de set binnen? Is het goed, dan springt de pagina door naar de
+   testuitzending. Is het niet goed, dan blijf je bij de luistertest met het advies.
+4. **Testuitzending**: AX25Chat zendt een kort testbericht. Lukt dat, dan springt de pagina naar stap 5.
+5. **Werkte het?** Ging de set op zenden en klonk het packet-geluid op een tweede ontvanger schoon? Dan is de set
+   klaar. Onder *Werkte het niet?* staan de tips (PTT, zendniveau, luistertest). Hier kun je ook je antwoord anoniem
+   delen (zie *Je instellingen delen*). Sla je de testuitzending over, dan vraagt AX25Chat het ook bovenaan Set
+   (*Werkt je set?*) en, na een poosje chatten, met een strook op Chat.
+
+**Andere USB-seriële apparaten** (bijvoorbeeld een ESP32- of Arduino-bordje, een GPS of een programmeerkabel) mogen
+aangesloten blijven. Zoek mijn set probeert eerst de herkende sets (Icom, Yaesu) en daarna pas zo'n losse poort
+zonder geluidskaart. Is er dan al een set via CAT gevonden, dan slaat hij die losse poort over (vanaf win-v0.56).
+Eerder probeerde hij daar alle modellen en snelheden, elk 4 seconden: met een ESP32 naast de IC-9700 duurde zoeken
+zo ruim een minuut. In het zoeklog staat bij die poort *overgeslagen: losse seriële poort, er is al een set gevonden*.
+
 | Set | Wat Zoek mijn set vindt | Let op |
 |---|---|---|
 | IC-9700 | CAT op poort A, geluid van de set | *MENU > SET > Connectors > USB SEND* op **OFF** (PTT gaat via CAT) |
+| IC-705 | CAT op poort A (CI-V), geluid van de set | Nog niet getest. Op Windows eerst de Icom USB-driver installeren; zie [IC-705](#instellingen-op-de-ic-705) |
 | IC-7300 | CAT, geluid van de set, modem 300 baud | Alleen HF: kies een HF-frequentie uit de voorkeuzelijst, of zet je eigen bij Mijn frequenties (bijv. 14,105 USB-D 300). APRS-baken: kies *HF 30 m* |
-| FT-818 + SCU-17 | CAT op poort A, geluid van de SCU-17 | Vermogen is niet uit te lezen; max 6 W |
+| FT-818 + SCU-17 | CAT op poort A, geluid van de SCU-17 | AX25Chat zet de set in **PKT** (FM-D); niet zelf op FM zetten. Vermogen is niet uit te lezen; max 6 W |
 | FT-991 / FT-991A | CAT op de *Enhanced COM Port* (poort A), geluid van de set | Chatten getest door PD3F (12-2026). Sluit eerst Ham Radio Deluxe e.d.; zie [Instellingen op de FT-991](#instellingen-op-de-ft-991--ft-991a) |
 | FTDX3000 | CAT op de *Enhanced COM Port*, modem 300 baud | Alleen HF en 6 m: APRS-baken op *HF 30 m*. Menu 037 CAT SELECT op USB; zie [FTDX3000](#instellingen-op-de-ftdx3000) |
 | FTX-1 (Field / Optima) | CAT op de *Enhanced COM Port*, geluid van de set | Nog niet getest (PA2CV gaat hem proberen). USB-C aan de zijkant; zie [FTX-1](#instellingen-op-de-ftx-1) |
 | GM-340 + DigiRig | DigiRig, PTT via RTS | Kanaal met de packetfrequentie vooraf programmeren. Geen CAT: APRS-baken alleen als de set zelf op 144,800 staat |
 | UV-5R + DigiRig | DigiRig, PTT via RTS | TXDELAY 300-400 ms (Handmatig instellen), lage zendstand, squelch laag, WN op WIDE, SAVE/TDR/VOX/R-CTCS/R-DCS uit, zendniveau ~30%, ferriet op de kabel; zie [UV-5R](#instellingen-op-de-baofeng-uv-5r). Geen CAT: APRS-baken alleen als de set zelf op 144,800 staat |
+| FTM-200D (en FTM-300/400/500) + DigiRig | DigiRig, PTT via RTS | Kabel op de DATA-aansluiting achter. Menu 67 DATA BAND op de band van packet, gewone FM (geen AMS). Geen CAT: frequentie zelf instellen; zie [Yaesu FTM](#instellingen-op-de-yaesu-ftm-200300400500-digirig) |
 
 ### Instellingen op de Baofeng UV-5R
 
@@ -265,7 +314,7 @@ eerst naar menu 5 WN.
 Gebruik de set bij voorkeur op **VFO** (knop VFO/MR) met de frequentie ingetikt. Een geheugenkanaal dat met CHIRP is
 geprogrammeerd, kan een toon bevatten.
 
-**Niveaus in AX25Chat** (Radio → Geluidsniveau en testuitzending):
+**Niveaus in AX25Chat** (Set → Geluidsniveau en testuitzending):
 
 - **Zendniveau ongeveer 30%.** Bij 50% ging de set steeds kort aan en uit zenden: te veel geluid of RF die terugkomt
   in de DigiRig.
@@ -291,7 +340,7 @@ vervormd (WN, overstuurd) of te zacht.
 ### Ontvangstniveau afstellen (luistertest)
 
 Zenden gaat goed maar je ontvangt niets? Dan staat het ontvangstniveau vaak verkeerd. Open de ruisonderdrukking
-(squelch) van de set, zodat je ruis hoort, en tik op Radio → **Luistertest** → *Luister 5 seconden*. AX25Chat geeft
+(squelch) van de set, zodat je ruis hoort, en tik op Set → **Luistertest** → *Luister 5 seconden*. AX25Chat geeft
 een van deze uitslagen:
 
 | Uitslag | Piek | Wat doen |
@@ -312,16 +361,44 @@ Doe de luistertest opnieuw na elke aanpassing.
   ontvangstniveau (Capture) vaak verrassend laag. De volumeknop van een UV-5R is bovendien heel steil: een klein
   stukje draaien gaat van te zacht naar overstuurd. Zet de volumeknop laag en regel fijn met Capture.
   Getest door PD3PAM (7-12-2026): UV-5R met volumeknop laag en Capture 9 geeft een piek van 55% (goed).
+- **Motorola GM-340 (en andere Motorola's zonder CAT):** druk tijdens de luistertest op de **Monitor**-knop, zodat
+  de squelch open is; anders komt er (bijna) niets door. Via de achteraansluiting is het geluidsniveau vast en doet de
+  volumeknop niets: regel het met Capture. Blijft het ook met Capture op 100% te zacht, kijk dan in de programmering
+  (CPS) welk geluid op de achteraansluiting staat en of dat op de pin zit die naar de DigiRig gaat. Via de
+  luidsprekeruitgang regel je het met de volumeknop, net als bij een Baofeng.
+- **Set zonder CAT via een data-aansluiting (Yaesu FTM-200D/300/400/500, en andere sets met een DATA- of
+  packetaansluiting achter):** het geluid op een data-aansluiting heeft een **vast niveau**. De volumeknop doet dan
+  niets; regel het met de schuif **Ontvangstniveau** (Capture, of op Windows het opnameniveau). Meet met een echt
+  signaal of met de squelch open: het geluid op de data-aansluiting kan achter de squelch zitten (bij de FTM hangt
+  dat af van menu *DATA SQL*), en dan meet je zonder signaal (bijna) niets. Een goed signaal om op te meten is
+  144,800 (APRS), daar is bijna altijd wel iets te horen. Bij de FTM-200D gaf pin 5 (*RX 1200*) een laag, vast
+  niveau; pin 4 (*RX 9600*) geeft meer niveau, en Direwolf haalt er ook 1200 baud uit. Zie
+  [Yaesu FTM](#instellingen-op-de-yaesu-ftm-200300400500-digirig).
 - **Icom (IC-7300, IC-9700):** het niveau van de USB-uitgang staat in het menu van de set (*Connectors > USB AF
   Output Level* of *AF Output Level*). De Icom USB Audio CODEC heeft geen opnameschuif.
-- **Yaesu (FT-991A, FTDX3000, FTX-1):** het niveau van de data-uitgang staat in het menu (*DATA OUT LEVEL* /
-  *RX DATA LEVEL*, per model anders), of met Capture als de geluidskaart dat heeft.
+- **Yaesu (FT-991A, FTDX3000, FTX-1):** het niveau van de data-uitgang staat in het menu, of met Capture als de
+  geluidskaart dat heeft. Let op de mode:
+  - **FM-packet (2 m, 70 cm, in DATA-FM):** *FM OUT LEVEL* (FT-991A menu ±075). Zet ook *FM PKT PORT SELECT* (±077) op
+    **USB** en *FM PKT MODE* (±079) op **1200** (of 9600 als je 9600 baud doet). Zoek op naam: de nummers kunnen per
+    firmware iets verschillen.
+  - **HF-packet (DATA-USB):** *DATA OUT LEVEL* (FT-991A menu ±073). Die werkt **niet** in FM: draai je daaraan bij
+    FM-packet, dan verandert het niveau in de luistertest niet.
+  - Andere modellen heten het soms *RX DATA LEVEL*.
 
 **Pi en Linux-PC: het ontvangstniveau (Capture)**
 
-- Makkelijkst: de schuif **Ontvangstniveau** op Radio → *Geluidsniveau en testuitzending*, daarna *Alleen opslaan*.
+- Makkelijkst: de schuif **Ontvangstniveau** op Set → *Geluidsniveau en testuitzending*, daarna *Alleen opslaan*.
   AX25Chat bewaart die waarde en zet hem terug bij elke start van Direwolf. Gebruik je deze schuif, dan wint hij
   het van alsamixer.
+- De schuif **Ontvangstniveau** staat ook bij **3 Luistertest**. Daar slaat *Luister 5 seconden* de stand eerst op
+  en meet dan met die stand. (Tot win-v0.50 sprong de schuif bij de luistertest terug naar de opgeslagen stand, omdat
+  alleen *Alleen opslaan* bij 4 hem bewaarde.)
+- **Per set:** de schuiven Zendniveau en Ontvangstniveau horen bij de set die in gebruik is. *Alleen opslaan* (of een
+  testuitzending) bewaart ze ook in het profiel bij **2 Gebruiken** (Mijn sets). Wissel je van set, dan zet AX25Chat
+  de niveaus van die set terug. Een profiel dat je eerder bewaarde, krijgt ze de eerste keer dat je opslaat terwijl
+  die set in gebruik is.
+- Tot 11-12-2026 ontbrak bij een DigiRig (CM108-geluidskaart) op de Pi en Linux de schuif Ontvangstniveau: AX25Chat
+  las de Capture-stand van *Mic* niet goed. Dat is opgelost; werk AX25Chat bij als je de schuif niet ziet.
 - Zelf in `alsamixer` (in een terminal of via ssh):
   1. `alsamixer`, druk **F6** en kies de geluidskaart van de set (bij een DigiRig *USB PnP Sound Device* of
      *USB Audio Device*, bij een Icom *USB Audio CODEC*).
@@ -346,7 +423,7 @@ Getest door PD3PAM (26-11-2026, HF packet 300 baud).
 | MENU > SET > Connectors > CI-V > **CI-V USB Port** | **Unlink from [REMOTE]** | Anders vindt Zoek mijn set de CAT niet |
 | RF POWER | bijv. **45 W** | Packet belast de eindtrap minder dan FT8, maar ga niet voluit |
 
-**Afstellen op de ALC-meter**: zend een testuitzending (tabblad Radio) en kijk naar de ALC. Die mag net een
+**Afstellen op de ALC-meter**: zend een testuitzending (tabblad Set) en kijk naar de ALC. Die mag net een
 beetje uitslaan, niet tot het einde: dan wordt je signaal vervormd. Te weinig, ook met USB MOD Level hoog?
 Zet dan op de Pi het afspeelvolume van de geluidskaart hoger: `alsamixer`, F6, kies *USB Audio CODEC*.
 
@@ -381,7 +458,37 @@ een antenne of dummyload), en daarna weer terug.
 tegenstation (of een tweede ontvanger) je zonder vervorming hoort; begin rond 50%. In USB-D geldt hetzelfde
 als bij de IC-7300: ALC net een beetje laten uitslaan. 9600 baud (438,175) is met de IC-9700 nog niet getest.
 
+### Instellingen op de IC-705
+
+Nog niet getest met een echte IC-705 (vanaf win-v0.46 herkent Zoek mijn set hem). De IC-705 kan HF, 6 m, 2 m en
+70 cm, dus AX25Chat zet hem op 2 m in FM-D en op HF in USB-D (300 baud). Anders dan de IC-7300 en IC-9700 heeft hij
+geen hubje met losse chips in de set: één USB-kabel (micro-USB) geeft twee COM-poorten (*Serial Port A (CI-V)* en
+*Serial Port B*) en de *USB Audio CODEC*. Zoek mijn set kijkt welke geluidskaart en poorten in hetzelfde USB-apparaat
+zitten, probeert CAT op poort A en slaat poort B over als A antwoordt.
+
+- **Windows:** installeer eerst de *IC-705 USB Driver* van Icom. Zonder die driver zijn er geen COM-poorten en
+  vindt Zoek mijn set alleen een geluidskaart (dan lijkt het een set zonder CAT).
+- Kies bij een voorstel nooit de geluidskaart van een **dock of USB-scherm** (*DisplayLink Audio*): dat is geen
+  set. Vanaf win-v0.46 laat Zoek mijn set die weg, net als de microfoon van een webcam.
+
+| Menu | Instelling | Waarom |
+|---|---|---|
+| MENU > SET > Connectors > MOD Input > **DATA MOD** | **USB** | Anders zoekt de set het geluid bij de microfoon |
+| MENU > SET > Connectors > MOD Input > **USB MOD Level** | **50%** als begin | Afstellen zoals bij de IC-9700 (zwaai in FM-D, ALC in USB-D) |
+| MENU > SET > Connectors > USB SEND/Keying > **USB SEND** | **OFF** | PTT gaat via CAT |
+| MENU > SET > Connectors > CI-V > **CI-V USB Port** | **Unlink from [REMOTE]** | Anders antwoordt de set niet op CAT via USB |
+| MENU > SET > Connectors > CI-V > **CI-V USB Baud Rate** | **Auto** of **115200** | AX25Chat probeert 115200, 19200 en 9600 |
+| MENU > SET > Connectors > CI-V > **CI-V Address** | **A4h** (standaard) | AX25Chat gaat uit van het standaardadres |
+
+Op de eigen accu zendt de IC-705 hooguit 5 W, met 13,8 V 10 W. Het ontvangstniveau regel je op de set
+(*Connectors > USB AF/IF Output > AF Output Level*).
+
 ### Instellingen op de FT-991 / FT-991A
+
+Zenden via CAT (standaard in AX25Chat): de set laat tijdens het zenden *FM* zien, ook als hij in DATA-FM staat (gezien
+bij PD3F, 12-2026); daarna staat hij weer op DATA-FM. Voor 1200 baud packet maakt dat niet uit. Het geluid komt dan van **074 FM MIC SELECT**: zet die op **REAR**,
+anders zendt hij het geluid van de microfoon (Set controleren meldt dat). Wil je dat hij echt in DATA-FM zendt, kies
+dan bij Handmatig PTT via RTS op de *Standard COM Port* en zet **076 FM PKT PTT SELECT** op **RTS**.
 
 Nog niet zelf getest door PD3PAM; dit volgt de handleiding van Yaesu en Hamlib. De FT-991 en de FT-991A gebruiken in
 Hamlib hetzelfde model (1035) en hebben in de set één USB-chip (CP2105) met twee poorten:
@@ -503,8 +610,79 @@ De exacte menunamen kunnen per firmware iets verschillen; zoek dan naar de woord
 - **Main en Sub.** AX25Chat stelt de hoofdontvanger (VFO A / MAIN) in. Gebruik die voor packet.
 - **Eigen APRS van de set.** De FTX-1 heeft zelf een APRS-modem en GPS. Zet het eigen APRS-baken van de set uit als
   AX25Chat het baken doet, anders zend je twee bakens.
-- **Wordt hij niet gevonden?** Stuur het zoeklog (Radio → Zoek mijn set → Zoeklog → Mailen). Daarin staat hoe de
+- **Wordt hij niet gevonden?** Stuur het zoeklog (Set → Zoek mijn set → Zoeklog → Mailen). Daarin staat hoe de
   USB-poorten heten en wat de set op elke proef antwoordde.
+
+### Instellingen op de Yaesu FTM-200/300/400/500 (DigiRig)
+
+Getest met een **FTM-200D** en een **DigiRig Mobile** op Linux door PD3PAM (15-12-2026): ontvangen en zenden werken,
+PTT via RTS van de DigiRig. De FTM-300, FTM-400 en FTM-500 hebben dezelfde DATA-aansluiting (DigiRig verkoopt één
+kabel *Yaesu FTM Mini-DIN-10* voor de hele reeks), maar zijn **nog niet getest**, en de menunummers kunnen bij die
+sets anders zijn: zoek dan op de naam (*DATA BAND*, *DATA SPEED*, *DATA SQL*).
+
+**Geen CAT.** Hamlib kent geen enkele FTM-set, en de COM-poort van de FTM (menu 66 *COM PORT*) is alleen voor GPS-
+en waypointgegevens, niet om de set te bedienen. Zoek mijn set vindt dus alleen de DigiRig: kies daarna bij
+**Welke set hangt eraan?** de *Yaesu FTM-200D* (zie [Sets zonder CAT](#sets-zonder-cat-welke-set-hangt-eraan-vanaf-win-v039)).
+De frequentie zet je met de hand op de set; zie [APRS-baken](#aprs-baken-je-positie-op-de-kaart) voor het baken
+zonder CAT (alleen als de set zelf op 144,800 staat).
+
+**De DATA-aansluiting** zit achter op de set: een 10-pins mini-DIN (uit de *FTM-200 Advance Manual*):
+
+| Pin | Naam | Wat | Naar de DigiRig (TRRS) |
+|---|---|---|---|
+| 1 | PKD | Data in (geluid van de DigiRig naar de set) | **Ring 1** |
+| 2 | GND | Massa | **Sleeve** |
+| 3 | PSK (PTT) | Zenden | **Ring 2** |
+| 4 | RX 9600 | Geluid uit voor 9600 baud (meer niveau) | (of deze op Tip, zie hieronder) |
+| 5 | RX 1200 | Geluid uit voor 1200 baud (vast niveau) | **Tip** |
+| 6 | PK SQL | Squelch-signaal | - |
+| 7 | TXD | GPS-/seriële data | - |
+| 8 | RXD | GPS-/seriële data | - |
+| 9 | CTS | | - |
+| 10 | RTS | | - |
+
+Zo heeft PD3PAM zijn kabel gemaakt (pin 5 op Tip). Pin 4 geeft meer geluid, en Direwolf decodeert daar ook 1200 baud
+uit; voor 9600 baud heb je pin 4 nodig. Een kant-en-klare kabel van DigiRig mag natuurlijk ook.
+
+**Menu op de set** (nummers van de FTM-200D):
+
+| Menu | Instelling | Waarom |
+|---|---|---|
+| **67 DATA BAND** | De band waarop je packet doet, bijv. **A-BAND FIX** | Standaard staat hij op **B-BAND FIX**: dan gaat de DATA-aansluiting naar de andere band dan waar je op luistert, en hoor en zend je niets |
+| **68 DATA SPEED** | **1200** (9600 als je 9600 baud doet) | Hoort bij het modem in AX25Chat |
+| 69 DATA SQL | standaard laten | Bepaalt hoe de squelch meedoet op de data-aansluiting; meet de luistertest met een echt signaal of met de squelch open |
+| 66 COM PORT | maakt niet uit | Alleen GPS/waypoints, geen CAT |
+
+**Overige instellingen en valkuilen**
+
+- **Gewone FM, geen AMS.** Staat er *FM* met een streepje (AMS, automatische keuze tussen FM en C4FM digitaal), zet
+  de mode dan op gewone FM. In AMS of DN gaat packet niet goed.
+- **Ontvangstniveau.** Op de DATA-aansluiting is het niveau vast: de volumeknop doet niets. Regel het met de schuif
+  **Ontvangstniveau** (Set → 3 Luistertest, of bij *Geluidsniveau en testuitzending*), en meet met signaal (bijv. op 144,800).
+- **Kabel solderen.** De tekening van de aansluiting in de handleiding is van voren gezien. Aan de soldeerkant van
+  de stekker zie je de pinnen in **spiegelbeeld**. PD3PAM soldeerde zijn eerste kabel gespiegeld; controleer het met
+  een meter voordat je gaat testen.
+- **TX Power grijs.** Op 144,925 stond bij PD3PAM de zendstand (TX Power) grijs en kon hij niet kiezen. Na een
+  reset van de set was dat weg.
+- **Eigen APRS van de set.** De FTM-200D heeft zelf APRS en GPS. Zet het eigen APRS-baken van de set uit als
+  AX25Chat het baken doet, anders zend je twee bakens.
+
+### Geen verbinding met de set via CAT (rigctld)
+
+Zie je op tabblad Set *Geen verbinding met de set via CAT: geen verbinding met rigctld*, klap dan het regeltje
+**rigctld: ...** eronder open. Daar staat hoe rigctld (het programmaatje dat de CAT-poort bedient) ervoor staat en
+wat hij als laatste in zijn logboek schreef:
+
+- **draait**: rigctld gaat pas luisteren als de set geantwoord heeft. Vlak na *Zoek mijn set*, *Toepassen* of
+  *Herstart* wacht de Radio-pagina daarom zelf tot 20 seconden op rigctld (*De set wordt uitgelezen…*). Zie je de
+  melding daarna toch, ververs de pagina dan nog eens; blijft hij, kijk dan naar de logregels.
+- **start op** of **gestopt met een fout**: hij start om de 5 seconden opnieuw, omdat de set niet antwoordt op die
+  poort of snelheid. De logregels zeggen waarom (bijv. *Communication timed out*, *Permission denied*, *Device or
+  resource busy*). Kijk ook bij *CAT-poort bezet door een ander programma* hieronder.
+- **staat uit**: start hem op Status → Diensten met *Herstart*.
+
+Op de PC staat hetzelfde logboek ook in een bestand: Linux `~/.local/share/ax25chat/logboek/ax25chat-rigctld.log`,
+Windows `%APPDATA%\AX25Chat\logboek\ax25chat-rigctld.log`.
 
 ### CAT-poort bezet door een ander programma
 
@@ -519,7 +697,7 @@ AX25Chat kijkt daar vanaf win-v0.25 zelf naar:
   en zegt hij welk programma het waarschijnlijk is, bijvoorbeeld: *COM5 is bezet door Ham Radio Deluxe (HRD). Sluit
   dat programma (kijk ook rechtsonder bij de klok) en probeer het opnieuw.* In het zoeklog staat *overgeslagen:
   poort bezet*.
-- **Tijdens gebruik**: antwoordt de set niet via CAT (tabblad Radio → Set), dan kijkt AX25Chat of de poort bezet is
+- **Tijdens gebruik**: antwoordt de set niet via CAT (tabblad Set), dan kijkt AX25Chat of de poort bezet is
   en noemt hij het programma. Na het sluiten van dat programma probeert AX25Chat het vanzelf opnieuw (rigctld start
   elke 5 seconden opnieuw); je hoeft niets te doen.
 
@@ -550,6 +728,22 @@ USB to UART Bridge: Enhanced COM Port (COM5)* en *... Standard COM Port (COM6)*.
 *Andere apparaten* een *CP2105* met een geel uitroepteken, dan ontbreekt de driver: installeer de *Virtual COM Port
 Driver* van de site van Yaesu (of de *CP210x*-driver van Silicon Labs).
 
+### Wat Zoek mijn set overslaat (vanaf win-v0.38)
+
+Elke mislukte CAT-proef kost tot 4 seconden, en het zoeken stopt na anderhalve minuut. Daarom slaat Zoek mijn set over
+wat zeker geen radio is:
+
+- **Microcontrollerbordjes** op een COM-poort: ESP32 (bijv. een LoRa- of Meshtastic-bordje, USB-chip 303a),
+  Raspberry Pi Pico, Arduino, Adafruit, Nordic nRF en Seeed. In het zoeklog staat *CAT proberen: nee (geen radio: …)*.
+  Ze komen ook niet in de voorstellen.
+- **Webcams**: de microfoon van een webcam (bijv. *Webcam C170*) is geen geluidskaart van een set en wordt geen
+  voorstel *USB-geluidskaart (PTT via VOX)* meer.
+- **Tweede ronde zonder handshake** (FT-991/991A, FTDX3000, TS-2000 …): alleen nog op een poort die als Yaesu of Icom
+  herkend is, of waar de naam het model zegt. Op een onbekend serieel apparaat probeert AX25Chat elk model één keer.
+
+De voorstellen staan in volgorde van wat het beste werkt: eerst een set met CAT, dan een DigiRig, dan een herkende
+set zonder CAT (PTT via RTS) en als laatste een losse USB-geluidskaart (VOX).
+
 ### Zoeklog: als je set niet gevonden wordt
 
 Elke keer dat je op **Zoek mijn set** tikt, schrijft AX25Chat een zoeklog. Daarin staat:
@@ -560,7 +754,7 @@ Elke keer dat je op **Zoek mijn set** tikt, schrijft AX25Chat een zoeklog. Daari
 - elke poging: model, snelheid, hoe lang het duurde en wat Hamlib antwoordde (bijv. *Communication timed out*);
 - wat er uiteindelijk gevonden en voorgesteld is.
 
-Je vindt het op het tabblad **Radio → Zoek mijn set**, onder de knop, bij *Zoeklog van de laatste keer zoeken*. Is er
+Je vindt het op het tabblad **Set → Zoek mijn set**, onder de knop, bij *Zoeklog van de laatste keer zoeken*. Is er
 geen set met CAT gevonden, dan staat het daar meteen open. Er zijn drie knoppen:
 
 - **Kopiëren**: zet het hele log op het klembord; plak het in een mail of bericht.
@@ -575,6 +769,144 @@ geen set met CAT gevonden, dan staat het daar meteen open. Er zijn drie knoppen:
 Het zoeklog staat ook als bestand op de Pi of PC, in de map `logboek`: op de Pi `~/ax25chat/logboek/zoeklog.txt`,
 op Linux `~/.local/share/ax25chat/logboek/zoeklog.txt` en op Windows `%APPDATA%\AX25Chat\logboek\zoeklog.txt`.
 Er staan geen wachtwoorden in, wel de namen en serienummers van je USB-apparaten.
+
+### Set controleren: menu-instellingen uitlezen (vanaf win-v0.51)
+
+Bij een aantal sets kan AX25Chat via CAT in het menu kijken of de packet-instellingen goed staan. Veel problemen
+(geen geluid, niet zenden) komen door één verkeerde menu-instelling, bijvoorbeeld bij de FT-991A *075 FM OUT LEVEL* te
+laag of *077 FM PKT PORT SELECT* niet op USB.
+
+- **Wanneer**: vanzelf bij **Zoek mijn set** (het resultaat staat in het voorstel, boven *Instellingen op de set*),
+  en later met de knop **Set controleren** in het bovenste blok van Set.
+- **Ook vanzelf** (vanaf win-v0.57, vaker vanaf win-v0.58): bestuurt AX25Chat de set via CAT (rigctld), dan leest hij
+  het menu ongeveer een halve minuut na het starten uit, en opnieuw na een andere set, poort, PTT, modem of mode.
+  Zolang de webpagina (of het venster) open is, kijkt hij daarna zelf opnieuw: **elke minuut** als er iets afwijkt
+  (zet je het goed, of kies je de goede preset, dan verdwijnt de strook binnen een minuut) en **elk kwartier** als
+  alles goed stond (kies je een andere preset, bijvoorbeeld voor FT8, dan zie je dat binnen een kwartier). Niet terwijl
+  het APRS-baken de set even op 144,800 heeft.
+  Staat er iets anders dan aangeraden, dan verschijnt op **Chat** een oranje strook *"2 menu-instellingen van je set
+  staan niet goed (…) · Bekijk"*. **Bekijk** opent Set met de uitslag; **Verbergen** laat de strook in deze browser weg
+  tot er iets anders afwijkt. De laatste uitslag blijft op Set staan (*Laatst uitgelezen: …*). Heb je het menu
+  aangepast en wil je niet wachten, druk dan op *Set controleren*: staat alles goed, dan verdwijnt de strook meteen. Bij PTT via RTS/DTR leest
+  AX25Chat niet vanzelf (Direwolf houdt de poort dan bezet), wel met de knop.
+- **Alleen lezen**: AX25Chat verandert niets in het menu van de set. Staat iets anders dan aangeraden, dan zie je een
+  oranje regel met de waarde, wat aangeraden is en waar je het in het menu vindt. Pas het zelf aan op de set en druk
+  daarna nog eens op *Set controleren*.
+- **Welke sets**: alleen sets met CAT die hun menu via CAT laten uitlezen. Nu: **FT-991 / FT-991A**, **IC-9700** en
+  **IC-7300**; komt er in de setprofielen een set met controles bij, dan werkt het daar meteen ook (ook de strook op Chat). Sets zonder CAT (UV-5R, GM-340) en de FT-817/818 (geen menu-opdracht via CAT) vallen af.
+- **Wat**: alleen wat bij de gekozen mode, PTT en modem hoort. FT-991A in DATA-FM: 075 FM OUT LEVEL (55–70),
+  077 FM PKT PORT SELECT (USB), bij PTT via CAT 074 FM MIC SELECT (REAR), 079 FM PKT MODE (1200 of 9600), 078 FM PKT TX GAIN (alleen laten zien) en bij PTT
+  via RTS 076. Op HF in DATA-USB: 062, 070, 071, 072 en 073. IC-9700/IC-7300: DATA MOD (USB), USB SEND (OFF bij PTT
+  via CAT, op Windows bij de IC-9700 ook USB(B) RTS; RTS bij PTT via RTS), USB MOD Level (20–80%), USB AF Output Level (alleen laten zien) en CI-V USB Port
+  (Unlink).
+- Regels met een **·** laten alleen de waarde zien (bijvoorbeeld het ontvangstniveau: dat stel je af met de
+  luistertest). Een **?** betekent dat de set geen antwoord gaf; dat is geen fout van de set.
+- De controles staan in de **setprofielen** op ied.nl (veld *Controles* per set), en ook in AX25Chat zelf voor als er
+  geen internet is. Een nieuwe set of controle kan er dus bij zonder nieuwe versie van AX25Chat. Hoe zo'n regel eruitziet:
+  zie *docs/BEHEER.md* in github.com/ieddev/setprofielen.
+- Het zoeklog heeft een blok *Set controleren* met alle waarden (`ok`, `!!` = anders dan aangeraden, `?` = geen antwoord),
+  met tussen [ ] het getal dat de set zelf antwoordde (vanaf win-v0.53). Klopt de naam niet met het display van de set,
+  stuur dan het zoeklog: bij de FT-991A bleek 077 = USB als 1 terug te komen, niet als 2 zoals de CAT-handleiding zegt.
+- Werkt het via Hamlib: de vraag gaat ruw naar de set (Hamlib-opdracht `W`), via rigctld als die draait, anders met
+  een losse rigctl. Staat bij een Icom *CI-V USB Echo Back* aan, dan vraagt AX25Chat het nog één keer (duurt iets langer).
+
+### Setprofielen: gedeelde instellingen per set
+
+Op ied.nl staat een gedeelde lijst met **setprofielen**: per transceiver de instellingen die bij een echte gebruiker
+werkten (Hamlib-model, CAT-snelheid, handshake, PTT-methode en -poort, mode, modem en geluidskaart), met de
+menu-instellingen op de set als tips. Zo hoeft een nieuwe set geen nieuwe versie van AX25Chat meer te kosten: de maker
+zet hem in de lijst en Zoek mijn set kent hem meteen. De lijst wordt beheerd in een eigen project,
+[ieddev/setprofielen](https://github.com/ieddev/setprofielen), dat Noodnet en WeSC ook gaan gebruiken.
+
+**Wat AX25Chat ermee doet (vanaf win-v0.32):**
+
+- **Bij Zoek mijn set** haalt AX25Chat eerst de nieuwste lijst op. Is er geen internet (de Pi op zijn eigen hotspot),
+  dan gaat hij na hooguit een paar seconden verder met de lijst die hij al had. AX25Chat heeft ook een lijst bij zich
+  (van de dag dat deze versie uitkwam), dus het werkt ook als hij nog nooit online is geweest.
+- **De profielen voor jouw set worden als eerste geprobeerd.** AX25Chat herkent de set aan de USB-chip (VID:PID) en de
+  naam van de poort: bij een Icom staat het model in de naam (*IC-9700*), bij een Yaesu met een CP2105 passen meerdere
+  sets en maakt het antwoord op `ID;` het daarna precies. In het zoeklog staat per poort *setprofielen eerst: …* en
+  achter de proef *(uit setprofiel)*.
+- **Het voorstel** krijgt de mode en het modem uit het profiel, en het blok **Instellingen op de set** met de
+  menu-instellingen (bijvoorbeeld *USB SEND: OFF*, *CI-V USB Port: Unlink from [REMOTE]*). Die tips zie je ook als
+  de set wel herkend wordt maar (nog) niet op CAT antwoordt.
+- Profielen die nog niet bevestigd zijn (pas door één station gemeld) krijgt AX25Chat niet. Profielen die pas in een
+  nieuwere Hamlib werken (de FTX-1 vanaf 4.7) krijgt hij alleen als zijn Hamlib nieuw genoeg is.
+- Er wordt **niets over jou of je set verstuurd**. Bij het ophalen gaan alleen de versie van AX25Chat, het soort
+  toestel (Pi, Linux of Windows) en een **willekeurig nummer** mee (vanaf win-v0.33). Daarmee kan de maker anoniem
+  tellen hoeveel stations de lijst gebruiken. Het nummer maakt AX25Chat één keer (`setprofielen-id.txt` in de
+  gegevensmap) en het zegt niets over wie je bent. Weggooien mag: dan maakt AX25Chat een nieuw nummer. Je eigen
+  instellingen delen kan ook, maar alleen als je dat zelf aanzet (zie hieronder).
+
+**Instellen:** Set → Zoek mijn set → **Setprofielen (gedeelde instellingen per set)**.
+
+| Knop of vinkje | Wat het doet |
+|---|---|
+| **Setprofielen gebruiken** + Opslaan | Aan (standaard): zoals hierboven. Uit: AX25Chat haalt niets op en Zoek mijn set gebruikt alleen wat in AX25Chat zelf staat |
+| **Vragen of ik werkende instellingen wil delen** + Opslaan | Aan (standaard, vanaf win-v0.40): AX25Chat vraagt of je wilt delen (zie *Je instellingen delen*); er gaat pas iets weg als je op een knop tikt. Uit: AX25Chat vraagt het niet meer |
+| **Lijst nu bijwerken** | De lijst nu ophalen (ook handig om te zien of ied.nl bereikbaar is) |
+| *Lijst: …* | Welke lijst er gebruikt wordt: *opgehaald van ied.nl* of *meegeleverd met deze versie*, met de datum en het aantal sets en profielen |
+
+#### Je instellingen delen (vanaf win-v0.34; vanzelf gevraagd vanaf win-v0.40)
+
+Werkt jouw set met AX25Chat, dan kun je andere gebruikers met dezelfde set helpen: je meldt anoniem dat deze
+instellingen werken. Na twee meldingen van verschillende stations (of na goedkeuring door de maker) staan ze in de
+lijst, en dan stelt Zoek mijn set die set bij iedereen meteen goed in. Een **nieuwe set** (die AX25Chat nog niet kent en
+die je met *Handmatig instellen* aan de praat kreeg) komt zo ook in de lijst: de maker krijgt er een mailtje van.
+
+AX25Chat vraagt het je op drie plekken, zolang je deze instellingen nog niet deelde:
+
+- **Bovenaan het tabblad Set**: het blok **Werkt je set? Help anderen: deel het anoniem**. Dat staat er ook als je
+  geen testuitzending doet (lukt chatten, dan werkt de set ook). Na het delen staat er een minuut *Al gedeeld op …*,
+  daarna verdwijnt het blok, ook na opnieuw starten. AX25Chat vraagt het pas weer als je de set anders instelt
+  (ander model, snelheid, PTT, mode of modem) of een andere set kiest.
+- **Na een testuitzending**: stap 5 **Werkte het?**
+- **Op Chat**: is de set al 10 minuten zo ingesteld, dan staat boven de chat een oranje strook *Werkt je set goed?
+  … deel je instellingen anoniem*. Die brengt je naar het blok op Set. **Later** verbergt de strook een week (in
+  deze browser).
+
+Zo deel je:
+
+1. Open *Wat er verstuurd wordt* om precies te zien wat er meegaat.
+2. Tik op **Ja, het werkt: anoniem delen** (de set zendt en het packet-geluid klinkt schoon, of chatten lukt) of op
+   **Nee, het werkt niet: anoniem delen**. Pas dan gaat de melding naar ied.nl. Tik je nergens op, dan gebeurt er
+   **niets**: AX25Chat verstuurt nooit vanzelf iets.
+
+Wil je niet gevraagd worden? Zet op Set → Zoek mijn set → Setprofielen het vinkje **Vragen of ik werkende instellingen
+wil delen** uit en tik op **Opslaan**. Dan vraagt AX25Chat het nergens meer (ook niet na een nieuwe versie). Tot
+win-v0.39 stond dit vinkje standaard uit.
+
+Wat er meegaat: het Hamlib-model, de CAT-snelheid en handshake, hoe er gezonden wordt (CAT, of RTS op poort A/B), mode,
+modem, TXDELAY, de naam van de geluidskaart, de USB-chip van de CAT-poort (**zonder serienummer**), de versie van
+AX25Chat en Hamlib, het soort toestel (Pi, Linux, Windows) en het willekeurige installatienummer. **Nooit** je
+roepnaam, de naam van je computer of een serienummer. Per installatie telt één stem per profiel: deel je later nog
+eens (bijv. eerst *werkt niet*, na een andere instelling *werkt*), dan vervangt dat je vorige melding. AX25Chat
+onthoudt wat je deelde (`setprofielen-gedeeld.json` in de gegevensmap) en zegt *Al gedeeld op …*.
+
+#### Sets zonder CAT: Welke set hangt eraan? (vanaf win-v0.39)
+
+Bij een **DigiRig**, een **losse USB-geluidskaart** (VOX) of een eigen PTT-kabel ziet AX25Chat alleen dat kastje, niet
+de set erachter (een UV-5R, GM-340, FT-2980 …). Daarom vraagt AX25Chat het je:
+
+- **In het voorstel na Zoek mijn set** staat **Welke set hangt eraan?** Kies je set uit de lijst (die komt uit de
+  setprofielen) of typ de naam als hij er niet bij staat. Bovenaan de lijst staan de sets waarvan andere gebruikers al
+  werkende instellingen met dit kastje deelden; onder *Sets met een DigiRig die bij anderen werken* zie je per set de
+  PTT, TXDELAY, het modem en de instellingen op de set (bijv. squelch). Kies je zo'n set, dan neemt AX25Chat bij
+  **Gebruiken en bewaren** de TXDELAY en het modem van dat profiel over. Kies je niets (*weet ik niet*), dan blijft het
+  voorstel zoals het was.
+- **Bij Werkt je set? / Werkte het?** staat dezelfde vraag; wat je bij het voorstel
+  koos, staat er al. Delen kan pas als je een set kiest of intypt. Wat je kiest, onthoudt AX25Chat (`radio.json`,
+  ook in het profiel bij 2 Gebruiken, Mijn sets).
+
+Wat er dan meegaat: de naam van de set (zoals gekozen of getypt), hoe hij aangesloten is (*digirig*, *geluidskaart* of
+*anders*), PTT (RTS, DTR of VOX), modem, TXDELAY, de naam van de geluidskaart en bij een DigiRig de USB-chip (zonder
+serienummer). Een set die nog niet in de lijst staat, komt er pas in als de maker hem heeft nagekeken. Zo ontstaan
+profielen als *Baofeng UV-5R + DigiRig* waar anderen uit kunnen putten. Bij RTS op een Icom of Yaesu (die heeft CAT)
+vraagt AX25Chat niets: gebruik daar Zoek mijn set met CAT.
+
+De opgehaalde lijst staat in de gegevensmap als `setprofielen.json` (op de Pi `~/ax25chat`, op Linux
+`~/.local/share/ax25chat`, op Windows `%APPDATA%\AX25Chat`). Weggooien mag: dan gebruikt AX25Chat weer de meegeleverde
+lijst tot de volgende keer ophalen.
 
 ## Chatten
 
@@ -829,14 +1161,14 @@ het ook op **HF 30 m** (10,1476 MHz, 300 baud), zie [APRS-baken op HF](#aprs-bak
   eigen frequentie de lucht in. **Terugzetten** (vanaf win-v0.26): vlak na het zenden kan de PTT nog even aan
   staan (zeker bij zenden via CAT, zoals bij de FT-991A), en dan weigert de set een nieuwe frequentie. AX25Chat
   probeert het daarom tot ongeveer 20 seconden lang opnieuw, en kijkt daarna of de set echt terug is. Lukt het niet,
-  dan staat dat bij **Radio → Set → Laatste acties** (*Na het baken lukte terugzetten ... niet*), en zet de bewaker
+  dan staat dat bij **Set → Laatste acties** (*Na het baken lukte terugzetten ... niet*), en zet de bewaker
   hem binnen een minuut alsnog terug. Dit kan alleen:
   - met **CAT** (de Pi moet de set kunnen bedienen). Zie hieronder voor sets zonder CAT;
   - met een set die op **2 m** kan (de IC-7300 niet: kies dan bij *Waar zenden* **HF 30 m**);
   - als op je eigen frequentie ook **1200 baud** gebruikt wordt. Op 9600 baud (bijv. 438,175) of 300 baud (HF)
     wacht het baken, want dan zou Direwolf twee keer opnieuw moeten starten.
   Kan het niet, dan staat in de status waarom het baken wacht.
-- **Set zonder CAT** (bijv. **Baofeng UV-5R** of **Motorola GM-340** met een DigiRig): de Pi kan de frequentie
+- **Set zonder CAT** (bijv. **Baofeng UV-5R**, **Motorola GM-340** of **Yaesu FTM-200D** met een DigiRig): de Pi kan de frequentie
   niet veranderen, die stel je met de hand op de set in (of het kanaal is vooraf geprogrammeerd). Het baken kan dan
   **niet** aan terwijl je op een andere frequentie chat: het blijft wachten met de melding *heeft geen CAT*. Wil je
   toch een baken zenden, zet dan de set zelf op 144,800 (FM, squelch laag) en kies bij Station ook **144,800**. Dan
@@ -1003,6 +1335,59 @@ Goed om te weten:
   seconden); daarna volgens *Hoe vaak*.
 - Antwoordt iemand niet op je tekstbaken? Een ID-baken is alleen een melding, geen oproep. Wil je contact, roep
   dan CQ (tabblad Chat) of stuur een bericht.
+
+## Rapportage: melden aan PSKReporter (PC)
+
+[PSKReporter](https://pskreporter.info) is een wereldkaart van **wie wie hoort**. Bekend van FT8: roep je CQ,
+dan zie je even later op de kaart wie je gehoord heeft. Dat meldt WSJT-X niet zelf; de stations die jou
+ontvangen, melden jou. Met het tabblad **Rapportage** doet AX25Chat hetzelfde voor packet (modus **PKT**): het
+meldt de packetstations die het hoort. Zo zien AX25Chat-gebruikers van elkaar op welke packetfrequentie ze QRV
+zijn.
+
+- **Alleen op een PC** (Linux, en Windows vanaf win-v0.59). De Pi draait als hotspot en heeft onderweg geen internet; daar is het
+  tabblad er niet.
+- **Alleen wat echt gehoord is.** PSKReporter kent geen melding "ik ben QRV op 144,925", alleen "PD3PAM hoorde
+  PD4R op 144,925". Je eigen roepnaam meldt AX25Chat dus nooit als zender. Je komt op de kaart (1) als luisteraar,
+  zodra je iemand meldt, en (2) als zender, als een ander jou hoort en meldt, bijvoorbeeld je tekstbaken, CQ of
+  chatbericht. Zijn PD3F en PD3PAM met elkaar in QSO en hebben ze allebei Rapportage aan, dan staan ze allebei op
+  de kaart met een lijn ertussen. Hoe meer gebruikers het aanzetten, hoe meer het oplevert.
+- **Via een digipeater** meldt AX25Chat de digipeater (die heb je gehoord), niet de oorspronkelijke afzender.
+  Roepnamen gaan zonder SSID (PD4R-12 wordt PD4R). Woorden als ID, CQ of WIDE2 worden niet gemeld.
+- **Nooit gemeld:** 144,800 en 10,1476 (APRS: daar is [aprs.fi](https://aprs.fi) voor), CB (27 MHz), en
+  'Zelf instellen' (dan weet AX25Chat de frequentie niet).
+
+Het tabblad **Rapportage**:
+
+- **Gehoorde stations melden aan PSKReporter**: aan of uit (standaard uit).
+- **Chatfrequentie**: meld wat je hoort op de frequentie van Station (Radio → Station).
+- **Tekstbakenfrequentie**: meld ook wat je hoort op de frequentie van het tekstbaken, als die afwijkt en het
+  tekstbaken aan staat. Let op: de set staat daar alleen even rond het tekstbaken (het uitstapje), dus daar hoor
+  je weinig. Staat het tekstbaken op 'Waar Station staat', dan is het dezelfde frequentie als de chat.
+  Onder de vinkjes staat op welke frequenties nu gemeld wordt.
+- **Mijn locator**: 6 tekens, bijv. JO32BG. Leeg = uitgerekend uit de positie van het APRS-baken (GPS of vaste
+  positie). Zonder locator meldt AX25Chat niets: PSKReporter heeft hem nodig om je op de kaart te zetten.
+- **Frequentie op HF (SSB)**: bij USB-D en LSB-D meldt AX25Chat de dial-frequentie plus (USB) of min (LSB)
+  1700 Hz, het midden van de tonen (300 baud 1600/1800, 1200 baud 1200/2200), net als WSJT-X dial plus audiotoon
+  meldt. Op 14,1025 USB-D wordt dat 14,1042 MHz. Op FM gaat de frequentie zelf.
+- **Antenne**: mag leeg. PSKReporter laat het zien als je met de muis op je station op de kaart staat.
+- **IPv6 of IPv4**: AX25Chat zoekt het adres van PSKReporter op en neemt het eerste dat werkt (IPv6 als de
+  server dat heeft, anders IPv4). Op dit moment heeft report.pskreporter.info alleen een IPv4-adres, dus staat er
+  bovenaan *gemeld aan PSKReporter via IPv4*. Dat is goed.
+- **Controle**: kijk op de kaart (link onder het formulier). Voor wie verder wil zoeken: op
+  [psk-analysis](https://pskreporter.info/cgi-bin/psk-analysis.pl) staan de ontvangen pakketjes, maar alleen als
+  je browser via IPv4 kijkt (AX25Chat meldt via IPv4).
+
+Met **Gehoorde stations melden** aan gaat het meteen naar de echte kaart (de proefstand met de testpoort uit de
+eerste Linux-versie is vervallen).
+
+Na het opslaan staat bovenaan wat AX25Chat doet (bijv. *om 10:15 3 station(s) gemeld*), en onder het formulier
+**Laatst gemeld**, met een link naar de kaart van PSKReporter met jouw roepnaam en modus PKT.
+
+AX25Chat houdt zich aan de regels van PSKReporter: hoogstens één melding per 5 minuten (met wat willekeur), elk
+station hoogstens eens per 5 minuten en eens per 25 minuten als er niets veranderd is (zelfde frequentie), zodat een tekstbaken van elke 30 minuten steeds meekomt. Het kan dus
+5 tot 10 minuten duren voor iemand op de kaart staat. De gehoorde stations krijgen een locator mee als AX25Chat die
+kent (van hun APRS-positie of uit hun baken). Er gaat alleen uit: jouw roepnaam, locator, antenne en
+"AX25Chat" met versie, en per gehoord station roepnaam, frequentie, PKT, tijd en (als bekend) locator.
 
 ## Kaart (gehoorde stations)
 
@@ -1266,7 +1651,7 @@ niets met de klok: die heeft een eigen klokbatterij en internettijd.
 
 ## Wisselen van set
 
-Sluit de andere set aan en kies op het tabblad Radio bij **Mijn sets** het profiel en *Gebruiken*.
+Sluit de andere set aan en kies op het tabblad Set bij **2 Gebruiken** (Mijn sets) het profiel en *Gebruiken*.
 Een nieuwe set? Doe **Zoek mijn set** opnieuw.
 
 ## Bijwerken
@@ -1327,7 +1712,7 @@ Lukt het eigen venster niet (pywebview ontbreekt), dan opent AX25Chat in je brow
 Klik je nog een keer op het pictogram terwijl AX25Chat al draait, dan krijg je een tweede venster naar hetzelfde
 programma.
 
-Stel daarna alles in zoals op de Pi: tabblad **Radio**, roepnaam bij *Station*, dan **Zoek mijn set**.
+Stel daarna alles in zoals op de Pi: tabblad **Radio**, roepnaam bij *Station*, dan tabblad **Set**, **Zoek mijn set**.
 
 Zonder eigen venster, alleen in de browser: `python3 ~/AX25Chat/pc/ax25chat_pc.py`. Sluit dan af met Ctrl+C.
 
@@ -1340,12 +1725,18 @@ Wat anders is dan op de Pi:
   `~/.local/share/ax25chat`. Het tabblad Status laat zien waar precies.
 - **Bijwerken:** tabblad **Status**, blok *Bijwerken*: **Controleren op nieuwe versie**, daarna **Nu bijwerken**. AX25Chat haalt de nieuwste versie van GitHub en start vanzelf opnieuw (ook Direwolf). Het installatiescript nog een keer draaien kan ook. `sudo apt update` werkt alleen Direwolf en Hamlib bij, niet AX25Chat.
 - **Melding bij een nieuwe versie:** AX25Chat kijkt zelf of er een nieuwe versie op GitHub staat: kort na het
-  starten en daarna eens per dag, zolang hij draait. Is er een nieuwe, dan staat er midden in de blauwe balk
-  **Nieuwe versie beschikbaar · Bijwerken**, tussen je roepnaam en de frequentie in. Is het venster of scherm te smal
-  (telefoon, klein venster), dan komt de melding als lichte strook onder de balk, zodat hij nooit over de frequentie
-  valt. De melding verschijnt vanzelf, ook als de pagina al openstaat: een paar seconden na het starten, zonder
-  verversen. Tik erop: je komt bij *Bijwerken* op het tabblad Status, waar de
-  wijzigingen staan en de knop **Nu bijwerken**. AX25Chat werkt nooit vanzelf bij; dat doe jij. Zonder internet
+  starten en daarna eens per dag, zolang hij draait. Is er een nieuwe, dan verschijnt een **popup** *Nieuwe versie
+  beschikbaar* met welke versie klaarstaat en twee knoppen:
+  - **Bijwerken** brengt je naar *Bijwerken* op het tabblad Status, waar de wijzigingen staan en de knop **Nu bijwerken**.
+  - **Later** sluit de popup. Hij komt dan niet steeds terug: pas bij de volgende keer dat je AX25Chat start (of als er
+    daarna nóg een nieuwere versie verschijnt) zie je hem weer. Op het tabblad Status zelf komt de popup nooit.
+
+  Daarnaast blijft er midden in de blauwe balk een kleine melding **Nieuwe versie beschikbaar · Bijwerken** staan,
+  tussen je roepnaam en de frequentie in, zodat je na *Later* toch snel kunt bijwerken. Is het venster of scherm te
+  smal (telefoon, klein venster), dan staat die melding als lichte strook onder de balk. De melding staat altijd
+  náást de frequentie, nooit erin: klikken op de frequentie opent de frequentiekeuze, klikken op de melding gaat naar
+  Bijwerken. Popup en melding verschijnen vanzelf, ook als de pagina al openstaat: een paar seconden na het starten,
+  zonder verversen. AX25Chat werkt nooit vanzelf bij; dat doe jij. Zonder internet
   gebeurt er niets en zie je ook geen foutmelding. (Linux kijkt met `git fetch` naar GitHub; Windows kijkt naar de
   nieuwste release `win-v…`.)
 - **Kaart downloaden** gaat gewoon via het internet van de PC.
@@ -1382,6 +1773,65 @@ Wat je dan hebt:
 - **Werkt het niet?** Kijk of er een firewall op de PC aan staat. Op Linux met `ufw`: `sudo ufw allow 8080/tcp`.
   Windows: zie hieronder bij *AX25Chat op Windows*.
 
+### Laptop wakker houden (slaapstand en dichtklappen)
+
+Gaat een laptop in slaapstand, dan stopt AX25Chat ook: geen chat, geen baken, Direwolf en de set liggen stil. Dat
+gebeurt na een tijdje niets doen, of als je de klep dichtdoet. Vaak lijkt de laptop dan nog aan (lampje brandt,
+ventilator draait even), maar hij slaapt wel. Daarom houdt AX25Chat op een PC de slaapstand tegen **zolang hij
+draait**. Dit staat standaard aan.
+
+- **Het scherm gaat wel gewoon uit** (en de schermbeveiliging werkt gewoon). AX25Chat houdt alleen de computer zelf
+  wakker, niet het scherm. Dat scheelt stroom, belangrijk als je op een accu of noodstroom werkt.
+- Sluit je AX25Chat, dan mag de PC weer slapen zoals je hebt ingesteld. Ook als AX25Chat vastloopt of crasht, is
+  het blok meteen weg.
+- **Aan of uit:** tabblad **Status**, blok **Wakker houden**: **Uitzetten** of **Wakker houden**. De keuze blijft
+  bewaard (`wakker.json` in de map met instellingen).
+- Wat het blok kost: niets extra. De PC blijft wel aan, dus een laptop op de accu raakt leger dan in slaapstand.
+  Wil je stroom sparen als je niet aan het werk bent: sluit AX25Chat of zet *Wakker houden* uit.
+
+**Linux.** AX25Chat vraagt het aan het systeem (`systemd-inhibit`, geen root nodig): geen slaapstand en geen actie
+bij dichtklappen (`sleep:handle-lid-switch`). In het blok staat dan **Aan. Geen slaapstand en dichtklappen mag**.
+Controleren in een terminal: `systemd-inhibit --list`; daar staat *AX25Chat* bij.
+
+- Staat er **Aan, maar alleen tegen slaapstand**, dan mocht AX25Chat het dichtklappen niet tegenhouden (sommige
+  systemen staan dat niet toe). Stel het dan zelf in, zie hieronder.
+- Staat er **Lukt niet**, dan heeft je Linux geen systemd/logind (of draait AX25Chat niet in je eigen sessie,
+  bijvoorbeeld via ssh). Stel het dan ook zelf in.
+
+**Zelf instellen op Linux** (als het blok het niet kan, of als je het altijd zo wilt):
+
+1. Makkelijkst: **Instellingen, Energie** (GNOME, Ubuntu) of **Energiebeheer** (Linux Mint, KDE): zet *Bij
+   dichtklappen* (*Wanneer de klep gesloten wordt*) op **Niets doen**, voor netstroom en accu. Zet ook *Automatische
+   pauzestand* / *Pauzestand na* op **Uit** als hij na een tijdje toch gaat slapen.
+2. Werkt dat niet, of heb je geen bureaublad: open `/etc/systemd/logind.conf` als root
+   (`sudo nano /etc/systemd/logind.conf`) en zet daarin (zonder `#` ervoor):
+
+   ```ini
+   HandleLidSwitch=ignore
+   HandleLidSwitchExternalPower=ignore
+   HandleLidSwitchDocked=ignore
+   ```
+
+   Sla op en herstart de laptop (of `sudo systemctl restart systemd-logind`; dan log je wel uit).
+3. Nog steeds stil na dichtklappen? Kijk wat er gebeurde: `journalctl -b | grep -iE "lid|suspend|sleep"`. Staat
+   daar *Suspending system...*, dan ging hij toch slapen. Stuur dat stuk op als je er niet uitkomt.
+
+**Windows.** AX25Chat vraagt Windows om geen slaapstand na een tijdje niets doen (net als een
+mediaspeler). Wat er gebeurt als je **de klep dichtdoet**, beslist Windows zelf; dat kan geen programma
+tegenhouden. Wil je de laptop dichtklappen terwijl AX25Chat doorwerkt:
+
+1. **Configuratiescherm**, **Energiebeheer** (of zoek in Start op *klep*), **Het gedrag van het sluiten van de klep
+   bepalen** (*Het gedrag van de aan/uit-knoppen bepalen*).
+2. Bij **Wanneer ik de klep sluit**: **Niets doen**, voor *Op accu* en *Aangesloten*. **Wijzigingen opslaan**.
+
+Of in een opdrachtprompt: `powercfg /setacvalueindex SCHEME_CURRENT SUB_BUTTONS LIDACTION 0`,
+`powercfg /setdcvalueindex SCHEME_CURRENT SUB_BUTTONS LIDACTION 0` en daarna `powercfg /setactive SCHEME_CURRENT`.
+Controleren of AX25Chat de slaapstand tegenhoudt: als beheerder `powercfg /requests`; onder *SYSTEM* staat dan
+*AX25Chat.exe*.
+
+**Let op met een dichte laptop:** in een tas of op een kussen kan hij warm worden. Laat hem ergens liggen waar de
+lucht erbij kan. En laat een dichte laptop op de accu niet onbedoeld leeg lopen.
+
 **Opties bij het starten** (achter `ax25chat` of achter `ax25chat_pc.py`):
 
 | Optie | Wat het doet |
@@ -1413,9 +1863,22 @@ Wat anders is dan op de Pi en op Linux:
 - **Geluidsniveaus** stel je in bij Windows: *Instellingen, Systeem, Geluid*. Kies bij *Uitvoer* de geluidskaart
   van de set voor het zendniveau (begin rond 50%) en bij *Invoer* voor het ontvangstniveau. AX25Chat heeft hier
   geen schuifjes.
+- **Geluidsverbetering uit:** zet bij *Invoer*, de geluidskaart van de set (bijv. *Microfoon (USB Audio CODEC)*),
+  **Geluidsverbetering** (Audio enhancements) uit. Staat die aan, dan kan Windows het packetgeluid wegfilteren: de
+  meter in Windows slaat dan wel uit, maar Direwolf hoort (bijna) niets (ontvangstniveau 0 of 1). Zo gevonden door
+  PA7HS (FT-991A, 12-12-2026) en daarna PD3F (FT-991A). Vanaf win-v0.63 staat deze tip daarom als oranje blok
+  bij **1 Zoek mijn set** en bij **3 Luistertest** (alleen op Windows; op de Pi en Linux bestaat die instelling niet).
+  Kijk ook bij *Privacy en beveiliging, Microfoon* of bureaublad-apps de microfoon mogen
+  gebruiken, en sluit programma's als TeamSpeak die dezelfde geluidskaart gebruiken.
+- **Meldingen 'Could not open tocalls.yaml / symbols-new.txt'** in het log van Direwolf zijn onschuldig. Vanaf
+  win-v0.55 levert AX25Chat die bestanden mee, zodat Direwolf het type set en de nieuwere APRS-symbolen van andere
+  stations kan benoemen.
 - **Luistertest:** AX25Chat vraagt Direwolf om het ontvangstniveau (0 tot 100). Rond 50 is goed, onder 25 te zacht,
   boven 90 te hard; het advies zegt waar je het regelt (volumeknop van de set of het opnameniveau in Windows). Open
-  even de ruisonderdrukking (squelch) van de set en tik op de knop; het duurt hooguit 10 seconden.
+  even de ruisonderdrukking (squelch) van de set en tik op de knop; het duurt hooguit 15 seconden. Tot en met
+  win-v0.46 zei de luistertest op Windows vaak *Direwolf meldde geen geluidsniveau*, ook als er wel geluid binnenkwam:
+  Direwolf hield zijn meldingen minutenlang vast in een buffer. Vanaf win-v0.47 komen ze meteen door (ook het
+  *Log van Direwolf* en de regels na een testuitzending).
 - **GPS-muis** voor het baken werkt op Windows nog niet. Gebruik een vaste positie of de GPS van je telefoon (app).
 - **Zenden met een Icom via USB:** vanaf win-v0.9 gaat dit net als op Linux via CAT: Direwolf vraagt rigctld de
   set op zenden te zetten. Daarvoor zit in AX25Chat een eigen Direwolf, gebouwd mét Hamlib (de gewone Direwolf voor
@@ -1427,6 +1890,9 @@ Wat anders is dan op de Pi en op Linux:
     kies het voorstel.
   - In het log van Direwolf (Status) zie je bij het starten een regel over Hamlib. Staat daar een fout, dan kan
     Direwolf rigctld niet bereiken: kijk of de set aan staat en CAT werkt (frequentie in de balk).
+- **Wakker houden** (vanaf versie 0.45): AX25Chat houdt de slaapstand tegen zolang hij draait; het scherm gaat wel
+  uit. Wat er bij het **dichtklappen** gebeurt, stel je in bij Windows: zie *Laptop wakker houden* in het hoofdstuk
+  over Linux hierboven, deel *Windows*.
 - Het logboek van AX25Chat zelf staat in `%APPDATA%\AX25Chat\logboek\ax25chat.log`, dat van Direwolf ernaast.
 - Het eigen venster gebruikt Microsoft Edge WebView2 (zit in Windows 10 en 11). Ontbreekt dat, dan opent AX25Chat
   in je browser op `http://localhost:8080`.
@@ -1434,7 +1900,7 @@ Wat anders is dan op de Pi en op Linux:
   8000 en 8001 voor AX25Chat zelf. Je mag *Annuleren* kiezen: AX25Chat praat met Direwolf op dezelfde PC, en
   dat houdt de firewall niet tegen. Alleen als een ander programma op een andere computer Direwolf wil gebruiken,
   kies je *Toegang toestaan* (alleen privénetwerken). rigctld luistert alleen op de PC zelf en vraagt niets.
-- De Radio-pagina zoekt bij de eerste keer openen de USB-apparaten op via Windows. Dat kan een paar seconden
+- Het tabblad Set zoekt bij de eerste keer openen de USB-apparaten op via Windows. Dat kan een paar seconden
   duren; daarna onthoudt AX25Chat het een halve minuut. **Zoek mijn set** kijkt altijd opnieuw.
 - In het Startmenu staat ook **AX25Chat (in de browser)**: dat opent AX25Chat zonder eigen venster in je gewone
   browser (`AX25Chat.exe --browser`). Handig als het eigen venster niet wil.

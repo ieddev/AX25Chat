@@ -18,6 +18,7 @@ import os
 import re
 import socket
 import subprocess
+import sys
 import threading
 import time
 
@@ -41,12 +42,15 @@ APRS_HF_FREQ = 10147600                   # HF-APRS op 30 m: dial USB-D, 300 bau
 STANDAARD_FREQ = 144900000
 PAKKET_MODES = {"PKTFM", "FM-D", "FMD", "DATA-FM", "FM-DATA", "PKTUSB", "PKTLSB", "USB-D", "LSB-D"}
 # Keuze bij Station (naast de frequentie). "" = automatisch: FM-D op 2 m en 70 cm, USB-D op HF.
-MODES = [("", "Automatisch (FM-D, op HF USB-D)"), ("PKTFM", "FM-D (FM-packet, bijv. 1200 baud)"),
+MODES = [("", "Automatisch (FM-D, op HF USB-D)"), ("PKTFM", "FM-D / PKT (FM-packet, bijv. 1200 baud; FT-817/818: PKT)"),
          ("PKTUSB", "USB-D (SSB-packet)"), ("PKTLSB", "LSB-D"), ("FM", "FM (set zonder datamode)")]
 _FAMILIE = {"PKTFM": "PKTFM", "FM-D": "PKTFM", "FMD": "PKTFM", "DATA-FM": "PKTFM", "FM-DATA": "PKTFM",
             "PKTUSB": "PKTUSB", "USB-D": "PKTUSB", "PKTLSB": "PKTLSB", "LSB-D": "PKTLSB", "FM": "FM"}
 MODE_NAAM = {"PKTFM": "FM-D", "PKTUSB": "USB-D", "PKTLSB": "LSB-D", "FM": "FM"}
 _GEEN_DATAMODE = set()                    # sets (hamlib-model) die PKTFM weigerden; daar is FM goed
+# Sets met een eigen PKT-mode die Hamlib als PKTFM zet (FT-817/818/857/897): nooit terugvallen op FM, want in FM
+# komt het packet-geluid niet van de datapoort achterop
+MET_PKT = {1020, 1041, 1022, 1023}
 HF_GRENS = 30000000                       # onder 30 MHz: HF, modem 300 baud, mode PKTUSB
 
 # (hamlib-nummer, merk, model, snelheden om te proberen). Gecontroleerd met Hamlib 4.5 (rigctl -l).
@@ -346,8 +350,17 @@ def eigen_tekst(x):
 
 def html_frequentie_keuze(huidig, naam="frequentie"):
     """Keuzelijst: de vaste 2 m-kanalen, of 'zelf instellen' (sets zonder CAT, of een andere band)."""
-    opties = (f'<option value="0"{" selected" if not huidig else ""}>Zelf instellen op de set '
-              f'(geen CAT, of een andere band)</option>')
+    opties, let = html_frequentie_opties(huidig)
+    return f'{let}<select name="{naam}">{opties}</select>'
+
+
+def html_frequentie_opties(huidig, balk=""):
+    """De <option>s van de frequentiekeuze. Geeft (opties, waarschuwing). Tabblad Radio: 'zelf instellen' bovenaan en
+    Mijn frequenties onderaan. Keuzelijst in de balk (balk = extra opties): Mijn frequenties bovenaan, onderaan een
+    groep 'Anders' met 'zelf instellen' en de extra opties."""
+    zelf = (f'<option value="0"{" selected" if not huidig else ""}>Zelf instellen op de set '
+            f'(geen CAT, of een andere band)</option>')
+    opties = "" if balk else zelf
     mijn = eigen_frequenties()
     eigen_hz = {x["hz"] for x in mijn}
     groepen = voorkeuze_groepen()
@@ -361,17 +374,20 @@ def html_frequentie_keuze(huidig, naam="frequentie"):
             f'<option value="{x["hz"]}" data-mode="{_html.escape(MODE_NAAM.get(x["mode"], ""))}"'
             f'{" selected" if x["hz"] == huidig else ""}>{_html.escape(eigen_tekst(x))}</option>'
             for x in lijst) + '</optgroup>'
-    if mijn:
-        opties += '<optgroup label="Mijn frequenties">' + "".join(
-            f'<option value="{x["hz"]}" data-mode="{_html.escape(MODE_NAAM.get(x["mode"], ""))}"'
-            f'{" selected" if x["hz"] == huidig else ""}>{_html.escape(eigen_tekst(x))}</option>'
-            for x in mijn) + '</optgroup>'
+    mijn_html = ('<optgroup label="Mijn frequenties">' + "".join(
+        f'<option value="{x["hz"]}" data-mode="{_html.escape(MODE_NAAM.get(x["mode"], ""))}"'
+        f'{" selected" if x["hz"] == huidig else ""}>{_html.escape(eigen_tekst(x))}</option>'
+        for x in mijn) + '</optgroup>') if mijn else ""
+    if balk:
+        opties = mijn_html + opties + f'<optgroup label="Anders">{zelf}{balk}</optgroup>'
+    else:
+        opties += mijn_html
     let = ""
     if huidig and huidig not in frequentie_keuzes():
         opties += f'<option value="{int(huidig)}" selected>{_html.escape(mhz(huidig))} (eerder ingesteld)</option>'
         let = ('<p class="melding let" style="margin:6px 0">De ingestelde frequentie staat niet (meer) in de lijst. '
                'Kies er een en sla op, of voeg hem toe bij Mijn frequenties.</p>')
-    return f'{let}<select name="{naam}">{opties}</select>'
+    return opties, let
 
 
 def is_hf(hz):
@@ -393,6 +409,8 @@ def doelmode(r, doel=None):
     gekozen = d.get("mode") if isinstance(d, dict) else ""
     if gekozen in MODE_NAAM:
         return gekozen
+    if doel and not is_hf(doel) and r.get("cat_mode") == "FM":    # set zonder datamode (uit het setprofiel)
+        return "FM"
     if doel:
         return "PKTUSB" if is_hf(doel) else "PKTFM"
     return r.get("cat_mode") or "PKTFM"
@@ -406,6 +424,18 @@ def lees_mode():
     return _waarde(m, "Mode") if ok else None
 
 
+def _lees_mode_wacht(mode, keer=4, pauze=0.3):
+    """Terugkijken na het zetten. Trage sets (FT-817/818 via de SCU-17) geven vlak na het omzetten nog de oude mode
+    terug; zonder wachten dacht AX25Chat dat PKT niet kon en zette hij de set op FM."""
+    nu = lees_mode()
+    for _ in range(keer - 1):
+        if _FAMILIE.get((nu or "").upper()) == mode:
+            break
+        time.sleep(pauze)
+        nu = lees_mode()
+    return nu
+
+
 def zet_mode(r, mode):
     """Zet de mode en controleer hem door terug te lezen. Geeft (gelukt, mode van de set, fouttekst).
 
@@ -415,7 +445,7 @@ def zet_mode(r, mode):
     """
     ok, uit = opdracht(f"M {mode} 0")
     fout = "" if ok else " ".join(uit)
-    nu = lees_mode()
+    nu = _lees_mode_wacht(mode) if ok else lees_mode()
     if _FAMILIE.get((nu or "").upper()) == mode:
         return True, nu, ""
     adres = ICOM_ADRES.get(int(r.get("cat_model") or 0))
@@ -566,7 +596,7 @@ def zet_set(r, freq=None):
             return ["Frequentie zetten lukte niet: " + " ".join(uit)]
     mode = doelmode(r)
     ok, nu, fout = zet_mode(r, mode)
-    if not ok and mode == "PKTFM":
+    if not ok and mode == "PKTFM" and int(r.get("cat_model") or 0) not in MET_PKT:
         ok, nu, _ = zet_mode(r, "FM")
         if ok:
             _GEEN_DATAMODE.add(int(r.get("cat_model") or 0))
@@ -650,8 +680,8 @@ def start_bewaker(lees_instellingen, schrijf_log=None, interval=60):
 def kandidaten(poortnaam, soort=""):
     """Modellen om te proberen voor een USB-poort, op basis van de naam en (indien bekend) de soort aansluiting."""
     n = poortnaam.lower()
-    if soort in ("digirig", "ptt"):
-        return []          # DigiRig: alleen PTT (RTS), geen CAT. SCU-17 poort B: PTT-poort. Nooit CAT proberen.
+    if soort in ("digirig", "ptt", "overig"):
+        return []          # DigiRig: alleen PTT (RTS), geen CAT. SCU-17 poort B: PTT-poort. Overig: geen radio.
     if "cp2105" in n and "if01" in n:
         return []          # Yaesu SCU-17 / FT-991 poort B: dat is de PTT-poort (RTS = zenden). Nooit openen.
     for m, merk, naam, _ in MODELLEN:
@@ -683,6 +713,23 @@ def hamlib_modellen():
         except (OSError, subprocess.TimeoutExpired):
             _HAMLIB_MODELLEN = set()
     return _HAMLIB_MODELLEN
+
+
+_HAMLIB_VERSIE = None
+
+
+def hamlib_versie():
+    """'4.5.5' uit rigctl --version, eenmaal opgevraagd; '' als onbekend."""
+    global _HAMLIB_VERSIE
+    if _HAMLIB_VERSIE is None:
+        try:
+            r = subprocess.run([RIGCTL, "--version"], capture_output=True, text=True, timeout=10,
+                               creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))
+            m = re.search(r"Hamlib\s+(\d+(?:\.\d+){0,2})", r.stdout or "")
+            _HAMLIB_VERSIE = m.group(1) if m else ""
+        except (OSError, subprocess.TimeoutExpired):
+            _HAMLIB_VERSIE = ""
+    return _HAMLIB_VERSIE
 
 
 def hamlib_kent(model):
@@ -799,19 +846,35 @@ def bezet_uitleg(r, logtekst=""):
     return systeem.bezet_tekst(pad, bezet) if bezet is not None else ""
 
 
-def zoek(poorten, max_seconden=90, proeven=None):
+def zoek(poorten, max_seconden=90, proeven=None, los=()):
     """poorten: [(pad, soort)]. Geeft (gevonden [(pad, model, baud, freq)] of, als het alleen zonder handshake lukte,
     (pad, model, baud, freq, 'geen'), [meldingen]).
     proeven: lijst waar elke poging in komt (voor het zoeklog): {pad, model, baud, hz, uitleg, seconden};
-    een poort zonder kandidaten krijgt één regel met model 0."""
+    een poort zonder kandidaten krijgt één regel met model 0.
+    los: poorten zonder geluidskaart erbij en zonder herkende set; die komen als laatste en worden overgeslagen als
+    er al een set via CAT gevonden is."""
     gevonden, meld, begin = [], [], time.time()
     proeven = [] if proeven is None else proeven
+    sp, data = _setprofielen()
     snelheden = {**{m: b for m, _, _, b in MODELLEN}, **ZOEK_SNELHEDEN}
+    # Herkende sets (Icom, Yaesu) eerst; een losse USB-seriële poort zonder naam (bijv. een kabel of DigiRig zonder
+    # geluidskaart erbij) daarna. Is er dan al een set via CAT gevonden, dan wordt die losse poort overgeslagen:
+    # daar alle modellen en snelheden proberen kost elk 4 s (bij Gerts IC-9700 + losse CP2102 ruim een minuut).
+    los = set(los or ())
+    poorten = sorted(poorten, key=lambda x: 1 if x[0] in los else 0)
     for pad, soort in poorten:
+        if soort == "icom" and any(_zelfde_set(pad, g[0]) for g in gevonden):
+            continue           # IC-705/IC-9700: CAT al gevonden op poort A, poort B hoeft niet (scheelt tot 12 s)
+        if pad in los and gevonden:
+            proeven.append({"pad": pad, "model": 0, "baud": 0, "hz": None, "seconden": 0,
+                            "uitleg": f"overgeslagen: losse seriële poort, er is al een set gevonden "
+                                      f"({MODEL_NAAM.get(gevonden[0][1], gevonden[0][1])})"})
+            continue
         lijst = kandidaten(usb.naam(pad), soort)
         if not lijst:
             proeven.append({"pad": pad, "model": 0, "baud": 0, "hz": None, "seconden": 0,
-                            "uitleg": f"overgeslagen: {soort or 'PTT-poort'} (geen CAT)"})
+                            "uitleg": f"overgeslagen: geen radio ({usb.geen_radio(pad)})" if soort == "overig" else
+                            f"overgeslagen: {soort or 'PTT-poort'} (geen CAT)"})
             continue
         bezet = _bezet(pad)
         if bezet is not None:
@@ -821,9 +884,20 @@ def zoek(poorten, max_seconden=90, proeven=None):
                             "uitleg": "overgeslagen: poort bezet" + (f" ({', '.join(bezet)} draait)" if bezet else "")})
             meld.append(tekst)
             continue
-        # Eerst gewoon; sets met RTS/CTS-handshake daarna nog eens zonder handshake (RTS aan).
-        rondes = [(m, b, h) for m in lijst for h in (("", "geen") if m in HANDSHAKE_HW else ("",))
+        # Eerst gewoon; sets met RTS/CTS-handshake daarna nog eens zonder handshake (RTS aan). Dat laatste alleen
+        # op een poort die als Yaesu/Icom herkend is: op een onbekend serieel apparaat kost het alleen tijd.
+        hw = soort in ("yaesu", "icom") or len(lijst) == 1
+        rondes = [(m, b, h) for m in lijst for h in (("", "geen") if m in HANDSHAKE_HW and hw else ("",))
                   for b in snelheden.get(m, [19200, 9600])]
+        # Setprofielen (werkende combinaties van andere gebruikers) eerst, als deze Hamlib het model kent.
+        voorkeur = []
+        if sp:
+            try:
+                voorkeur = [x for x in sp.rondes(usb.usb_kenmerk(pad), hamlib_versie(), data)
+                            if hamlib_kent(x[0]) or x[0] in VERVANGER]
+            except Exception:
+                voorkeur = []
+        rondes = voorkeur + [x for x in rondes if x not in voorkeur]
         for model, baud, handshake in rondes:
             if time.time() - begin > max_seconden:
                 meld.append("Zoeken gestopt na anderhalve minuut; kies de set eventueel zelf in de lijst.")
@@ -832,6 +906,8 @@ def zoek(poorten, max_seconden=90, proeven=None):
                 return gevonden, meld
             t = time.time()
             hz, uitleg, echt = probeer_model(model, pad, baud, handshake=handshake)
+            if (model, baud, handshake) in voorkeur:
+                uitleg += " (uit setprofiel)"
             if not hz and re.search(r"denied|toegang|permission|in use|busy", uitleg, re.I):
                 bezet = _bezet(pad)                       # tijdens het zoeken geopend door een ander programma
                 if bezet is not None:
@@ -849,6 +925,26 @@ def zoek(poorten, max_seconden=90, proeven=None):
                 meld.append(systeem.bezet_tekst(pad, bezet))
                 break
     return gevonden, meld
+
+
+def _zelfde_set(pad1, pad2):
+    """Twee poorten van dezelfde set (poort A en B van een IC-9700 of IC-705), aan hun naam te zien."""
+    kern = lambda p: re.sub(r"(_[AB])?-if0\d.*$", "", usb.naam(p))
+    return pad1 != pad2 and kern(pad1) == kern(pad2) and "-if0" in usb.naam(pad1)
+
+
+def _setprofielen():
+    """(module, lijst) van de setprofielen, met de sets die de code nog niet kent toegevoegd; (None, None) als het
+    niet lukt of uit staat. Zoek mijn set mag hier nooit op vastlopen."""
+    try:
+        import ax25chat_setprofielen as sp
+        data, bron = sp.lijst()
+        if not bron:
+            return None, None
+        sp.vul_rig(sys.modules[__name__], data)
+        return sp, data
+    except Exception:
+        return None, None
 
 
 def wacht_en_zet(max_s=25):

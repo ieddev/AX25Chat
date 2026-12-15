@@ -241,3 +241,129 @@ class TestFT991AZonderOuder(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+# Gerts nieuwe PC (zoeklog 9-12-2026, win-v0.37): DigiRig + UV-5R, een webcam C170 en een ESP32-bordje (LoRa) op COM4.
+# Zoek mijn set probeerde 100 s lang alle modellen op het ESP32-bordje en zette de webcam vóór de DigiRig.
+H = "PCIROOT(0)#PCI(1A00)#USBROOT(0)#USB(1)#USB(3)"
+W = "PCIROOT(0)#PCI(1C06)#PCI(0000)#USBROOT(0)#USB(2)"
+PC_GERT = [
+    {"klasse": "AudioEndpoint", "naam": "Microfoon (2- Webcam C170)", "id": "SWD\\MMDEVAPI\\{0.0.1.00000000}.{FB}",
+     "usb": "USB\\VID_046D&PID_082B\\8&1823ca98&0&1", "pad": W + "#USB(1)#USB(1)"},
+    {"klasse": "Ports", "naam": "Silicon Labs CP210x USB to UART Bridge (COM5)",
+     "id": "USB\\VID_10C4&PID_EA60\\9855535359C6EF1191E86D527A5E3BAA",
+     "usb": "USB\\VID_10C4&PID_EA60\\9855535359C6EF1191E86D527A5E3BAA", "pad": H + "#USB(1)"},
+    {"klasse": "AudioEndpoint", "naam": "Luidsprekers (USB Audio Device)", "id": "SWD\\MMDEVAPI\\{0.0.0.00000000}.{B1}",
+     "usb": "USB\\VID_0D8C&PID_0012\\7&38e31f41&0&2", "pad": H + "#USB(2)"},
+    {"klasse": "AudioEndpoint", "naam": "Microfoon (USB Audio Device)", "id": "SWD\\MMDEVAPI\\{0.0.1.00000000}.{44}",
+     "usb": "USB\\VID_0D8C&PID_0012\\7&38e31f41&0&2", "pad": H + "#USB(2)"},
+    {"klasse": "Ports", "naam": "Serieel USB-apparaat (COM4)", "id": "USB\\VID_303A&PID_0002&MI_00\\8&18AE7B8E&6&0000",
+     "usb": "USB\\VID_303A&PID_0002\\F09E9E3B1BCC", "pad": W + "#USB(2)"},
+    {"klasse": "Ports", "naam": "Communicatiepoort (COM1)", "id": "ACPI\\PNP0501\\1", "usb": "", "pad": ""},
+]
+
+
+class TestDigirigMetEsp32EnWebcam(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        cls.json = os.path.join(tempfile.mkdtemp(prefix="ax25chat-win-"), "pnp.json")
+        with open(cls.json, "w", encoding="utf-8") as f:
+            json.dump(PC_GERT, f)
+        os.environ["AX25CHAT_WIN_USB_JSON"] = cls.json
+        import ax25chat_usb
+        cls.usb = importlib.reload(ax25chat_usb)
+
+    @classmethod
+    def tearDownClass(cls):
+        os.environ.pop("AX25CHAT_WIN_USB_JSON", None)
+        importlib.reload(cls.usb)
+
+    def test_geen_cat_proeven_op_esp32(self):
+        groepen = self.usb.inventaris()
+        self.assertEqual(sorted(g["soort"] for g in groepen), ["digirig", "overig"])     # de webcam doet niet mee
+        self.assertEqual([x for g in groepen for x in self.usb.cat_poorten(g)], [])     # dus ook niets te proberen
+        self.assertIn("ESP32", self.usb.geen_radio("COM4"))
+        import ax25chat_rig as rig
+        proeven = []
+        gevonden, meld = rig.zoek([("COM4", "overig")], proeven=proeven)
+        self.assertEqual(gevonden, [])
+        self.assertEqual(len(proeven), 1)
+        self.assertIn("geen radio", proeven[0]["uitleg"])
+
+    def test_alleen_het_digirig_voorstel(self):
+        import ax25chat_radio as radio
+        v = radio.voorstellen(self.usb.inventaris(), [])
+        self.assertEqual([x["set_naam"] for x in v], ["DigiRig"])
+        self.assertEqual(v[0]["geluidskaart"], "USB Audio Device")
+
+
+# Icom IC-705 direct aan de PC (geen hubje in de set): één USB-apparaat VID 0C26 PID 0036 met twee seriële poorten
+# (MI_00 = poort A, CI-V; MI_02 = poort B) en de USB Audio CODEC. Plus het geluid van een DisplayLink-dock.
+# Aanleiding: profiel 10-12-2026 'IC-705, geen CAT: geluidskaart, 2- DisplayLink Audio'.
+P705 = "PCIROOT(0)#PCI(1400)#USBROOT(0)#USB(3)"
+U705 = "USB\\VID_0C26&PID_0036\\12008004"
+IC705 = [
+    {"klasse": "Ports", "naam": "IC-705 Serial Port A (CI-V) (COM5)", "id": "USB\\VID_0C26&PID_0036&MI_00\\7&1a2b3c&0&0000",
+     "usb": U705, "pad": P705},
+    {"klasse": "Ports", "naam": "IC-705 Serial Port B (COM6)", "id": "USB\\VID_0C26&PID_0036&MI_02\\7&1a2b3c&0&0002",
+     "usb": U705, "pad": P705},
+    {"klasse": "AudioEndpoint", "naam": "Microfoon (USB Audio CODEC )", "id": "SWD\\MMDEVAPI\\{0.0.1.00000000}.{71}",
+     "usb": U705, "pad": P705},
+    {"klasse": "AudioEndpoint", "naam": "Luidsprekers (USB Audio CODEC )", "id": "SWD\\MMDEVAPI\\{0.0.0.00000000}.{72}",
+     "usb": U705, "pad": P705},
+    {"klasse": "AudioEndpoint", "naam": "Luidsprekers (2- DisplayLink Audio)", "id": "SWD\\MMDEVAPI\\{0.0.0.00000000}.{81}",
+     "usb": "USB\\VID_17E9&PID_6000\\0123", "pad": "PCIROOT(0)#PCI(1400)#USBROOT(0)#USB(4)"},
+    {"klasse": "AudioEndpoint", "naam": "Microfoon (2- DisplayLink Audio)", "id": "SWD\\MMDEVAPI\\{0.0.1.00000000}.{82}",
+     "usb": "USB\\VID_17E9&PID_6000\\0123", "pad": "PCIROOT(0)#PCI(1400)#USBROOT(0)#USB(4)"},
+]
+
+
+class TestIC705(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        cls.json = os.path.join(tempfile.mkdtemp(prefix="ax25chat-win-"), "pnp.json")
+        with open(cls.json, "w", encoding="utf-8") as f:
+            json.dump(IC705, f)
+        os.environ["AX25CHAT_WIN_USB_JSON"] = cls.json
+        import ax25chat_usb
+        cls.usb = importlib.reload(ax25chat_usb)
+
+    @classmethod
+    def tearDownClass(cls):
+        os.environ.pop("AX25CHAT_WIN_USB_JSON", None)
+        importlib.reload(cls.usb)
+
+    def test_een_icom_met_geluid(self):
+        groepen = self.usb.inventaris()
+        self.assertEqual(len(groepen), 1)                                   # DisplayLink is geen set
+        g = groepen[0]
+        self.assertEqual((g["soort"], g["naam"], g["kaart"]), ("icom", "Icom IC-705", "USB Audio CODEC"))
+        self.assertEqual(dict(g["poorten"]), {"COM5": "icom", "COM6": "icom"})
+        self.assertEqual(self.usb.naam("COM5"), "usb-Icom_Inc._IC-705_12008004-if00-port0")
+        self.assertEqual((self.usb.poortletter(self.usb.naam("COM5")), self.usb.poortletter(self.usb.naam("COM6"))),
+                         ("A", "B"))
+        self.assertTrue(self.usb.usb_kenmerk("COM5").startswith("0c26:0036 "))
+
+    def test_alleen_ic705_proberen_en_poort_b_overslaan(self):
+        import ax25chat_rig as rig
+        groep = self.usb.inventaris()[0]
+        self.assertEqual(rig.kandidaten(self.usb.naam("COM5"), "icom"), [3085])
+        oud = rig.probeer_model
+        rig.probeer_model = lambda m, pad, baud, handshake="": ((145000000, "ok", m) if pad == "COM5" else (None, "x", m))
+        try:
+            proeven = []
+            gevonden, _ = rig.zoek(self.usb.cat_poorten(groep), proeven=proeven)
+        finally:
+            rig.probeer_model = oud
+        self.assertEqual(gevonden, [("COM5", 3085, 115200, 145000000)])
+        self.assertEqual({p["pad"] for p in proeven}, {"COM5"})              # poort B niet meer geprobeerd
+
+    def test_voorstel_cat(self):
+        import ax25chat_radio as radio
+        os.environ["AX25CHAT_DW_HAMLIB"] = "1"
+        try:
+            v = radio.voorstellen(self.usb.inventaris(), [("COM5", 3085, 115200, 145000000)])
+        finally:
+            os.environ.pop("AX25CHAT_DW_HAMLIB", None)
+        self.assertEqual((v[0]["cat_poort"], v[0]["ptt_methode"], v[0]["geluidskaart"], v[0]["cat_model"]),
+                         ("COM5", "CAT", "USB Audio CODEC", 3085))

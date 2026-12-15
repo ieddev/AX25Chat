@@ -135,10 +135,25 @@ def start_automatisch(eerst=5, elke=ELKE):
 
 
 def html_balk():
-    """Melding bovenin de pagina als er een nieuwe versie is."""
+    """Melding bovenin de pagina als er een nieuwe versie is (blijft staan, ook na 'Later' in de popup)."""
     if not nieuw():
         return ""
     return '<a class="nieuwversie" href="/status#bijwerken">Nieuwe versie beschikbaar · Bijwerken</a>'
+
+
+def html_popup():
+    """Popup 'Nieuwe versie beschikbaar' met Bijwerken (naar Status → Bijwerken) en Later. De pagina laat hem één keer
+    per sessie zien; na Later niet opnieuw, tot er weer een nieuwere versie is (data-kenmerk)."""
+    if not nieuw():
+        return ""
+    tekst = _LAATST.get("tekst") or "Er staat een nieuwe versie van AX25Chat klaar."
+    return (f'<dialog id="nieuwversie" aria-labelledby="nieuwversie_titel" data-kenmerk="{e(tekst)}"><form method="dialog">'
+            '<h2 id="nieuwversie_titel" style="margin:0 0 6px">Nieuwe versie beschikbaar</h2>'
+            f'<p style="margin:0 0 6px">{e(tekst)}</p>'
+            '<p class="uitleg" style="margin:0">Bijwerken brengt je naar Status → Bijwerken, waar je ziet wat er nieuw is. '
+            'Je instellingen en berichten blijven bewaard.</p>'
+            '<div class="balk" style="margin-top:14px"><a class="knop" href="/status#bijwerken" data-bijwerken>Bijwerken</a>'
+            '<button type="submit" class="licht" value="later">Later</button></div></form></dialog>')
 
 
 def _controleer_git():

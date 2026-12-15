@@ -45,8 +45,11 @@ import ax25chat_kaartpagina as kaartpagina
 import ax25chat_locator as locator
 import ax25chat_over as over
 import ax25chat_radio as radio
+import ax25chat_rapportage as rapportage
+import ax25chat_setcontrole as setcontrole
 import ax25chat_systeem as systeem
 import ax25chat_telefoon as telefoon
+import ax25chat_wakker as wakker
 
 rig = radio.rig
 e = html.escape
@@ -65,6 +68,7 @@ CHAT = None                                # ax25chat_chat.Chat, gestart in main
 BBS = None                                 # ax25chat_bbs.Sessie (connected mode), gestart in main()
 BAKEN = None                               # ax25chat_baken.Baken (APRS-positie), gestart in main()
 TEKSTBAKEN = None                          # ax25chat_tekstbaken.TekstBaken (ID-baken), gestart in main()
+RAPPORTAGE = None                          # ax25chat_rapportage.Rapportage (PSKReporter, alleen PC), gestart in main()
 
 CSS = """
 :root{--bg:#f6f7f9;--kaart:#fff;--tekst:#1b1f24;--zacht:#5b6470;--lijn:#dde1e6;--rood:#b3261e;--rood-z:#fbe9e7;
@@ -81,6 +85,12 @@ header{background:var(--kop);color:#fff;padding:12px 16px;display:flex;flex-wrap
 header b{font-size:18px}header>span{opacity:.85;font-size:14px}
 header .stand{margin-left:auto;opacity:1;background:rgba(255,255,255,.16);padding:2px 10px;border-radius:999px;
 white-space:nowrap;font-variant-numeric:tabular-nums}header .stand b{font-size:15px}header .smal{display:none}
+header label.stand{position:relative;display:inline-flex;align-items:center;gap:6px;margin-top:0;margin-bottom:0;font-weight:400;
+cursor:pointer}header label.stand:hover{background:rgba(255,255,255,.26)}
+header label.stand:focus-within{outline:2px solid #fff;outline-offset:2px}
+header .stand .pijl{display:inline-block;border:5px solid transparent;border-top-color:currentColor;border-bottom:0;margin-top:2px}
+header .stand.bezig{opacity:.6}
+header #freqkeuze{position:absolute;inset:0;width:100%;height:100%;opacity:0;cursor:pointer;padding:0;border:0;font-size:16px}
 @media(max-width:560px){header{padding:10px 12px}header .breed{display:none}header .smal{display:inline}}
 nav{display:flex;flex-wrap:wrap;gap:4px;padding:8px 12px;background:var(--kaart);border-bottom:1px solid var(--lijn);position:sticky;top:0;z-index:1100}
 nav a{padding:8px 12px;border-radius:8px;color:var(--tekst);text-decoration:none;font-weight:500}nav a.actief{background:var(--blauw-z);color:var(--blauw)}
@@ -101,6 +111,12 @@ th{color:var(--zacht);font-weight:600;font-size:13px}
 .mono{font-family:ui-monospace,Menlo,Consolas,monospace;font-size:13px;word-break:break-all}
 pre{background:var(--bg);border:1px solid var(--lijn);border-radius:8px;padding:10px;overflow:auto;max-height:420px;font-size:12.5px;white-space:pre-wrap}
 details summary{cursor:pointer;color:var(--blauw);font-weight:600;margin:8px 0}
+.stapbalk{display:flex;flex-wrap:wrap;gap:6px;margin:4px 0 8px}.stap{padding:6px 12px;border-radius:999px;
+border:1px solid var(--lijn);color:var(--tekst);text-decoration:none;font-size:15px}.stap b{display:inline-block;
+min-width:1.4em;text-align:center}.stap.nu{background:var(--blauw);border-color:var(--blauw);color:#fff}
+.stap.klaar{background:var(--groen-z);color:var(--groen);border-color:transparent}
+.werkte,.voorstel{border:2px solid var(--blauw);border-radius:10px;padding:10px 14px;margin-top:12px}
+.werkte h3,.voorstel h3{margin:0 0 4px}
 html{scroll-padding-top:72px}
 nav details.navmenu{position:relative}
 nav summary{list-style:none;margin:0;padding:8px 12px;border-radius:8px;color:var(--tekst);font-weight:500;user-select:none}
@@ -119,8 +135,11 @@ nav a.overknop{margin-left:auto}
 dialog#over{border:1px solid var(--lijn);border-radius:12px;padding:18px 20px;max-width:min(480px,calc(100vw - 32px));
 background:var(--kaart);color:var(--tekst);box-shadow:0 10px 40px rgba(0,0,0,.25)}
 dialog#over::backdrop{background:rgba(0,0,0,.35)}
+dialog#nieuwversie{border:1px solid var(--lijn);border-radius:12px;padding:18px 20px;max-width:min(440px,calc(100vw - 32px));
+background:var(--kaart);color:var(--tekst);box-shadow:0 10px 40px rgba(0,0,0,.25)}
+dialog#nieuwversie::backdrop{background:rgba(0,0,0,.35)}
 header a.nieuwversie{background:#fff3e0;color:#a85d00;padding:3px 12px;border-radius:999px;white-space:nowrap;
-font-size:14px;font-weight:600;text-decoration:none;margin:0 auto}header a.nieuwversie~.stand{margin-left:0}
+font-size:14px;font-weight:600;text-decoration:none;margin:0 auto}
 @media(max-width:960px){header a.nieuwversie{order:5;flex-basis:100%;text-align:center;border-radius:8px;padding:5px 10px;
 margin:6px 0 0;white-space:normal}header a.nieuwversie~.stand{margin-left:auto}}
 a{color:var(--blauw)}
@@ -133,18 +152,27 @@ table.over{border-collapse:collapse;width:100%}table.over th{text-align:left;fon
 white-space:nowrap;vertical-align:top}table.over td{padding:3px 0}ul.over{margin:0;padding-left:20px}
 """
 
-PAGINAS = [("chat", "Chat"), ("bbs", "BBS"), ("kaart", "Kaart"), ("radio", "Radio"), ("status", "Status")]
+PAGINAS = [("chat", "Chat"), ("bbs", "BBS"), ("kaart", "Kaart"), ("radio", "Radio"), ("set", "Set"), ("status", "Status")]
+if not systeem.IS_PI:                      # PC: melden aan PSKReporter (de Pi heeft als hotspot geen internet)
+    PAGINAS.insert(5, ("rapportage", "Rapportage"))
 # Dropdownmenu's in de balk: (id van het segment, naam, ingesprongen onder Set)
 MENU = {"radio": [("station", "Station", 0), ("frequenties", "Mijn frequenties", 0), ("baken", "APRS-baken", 0),
                   ("tekstbaken", "Tekstbaken", 0),
-                  ("kaarten", "Kaart", 0), ("set", "Set", 0), ("zoek", "Zoek mijn set", 1), ("sets", "Mijn sets", 1),
-                  ("luister", "Luistertest", 1), ("test", "Testuitzending", 1), ("handmatig", "Handmatig instellen", 1)],
+                  ("kaarten", "Kaart", 0)],
+        "set": [("stappen", "In 5 stappen", 0), ("set", "Huidige set", 0), ("zoek", "Zoek mijn set", 0),
+                ("setprofielen", "Setprofielen", 1), ("sets", "Mijn sets", 0), ("luister", "Luistertest", 0),
+                ("test", "Testuitzending", 0), ("handmatig", "Handmatig instellen", 0)],
         "status": [("diensten", "Diensten", 0), ("hotspot", "Wifi-hotspot", 0), ("bijwerken", "Bijwerken", 0),
                    ("log", "Log van Direwolf", 0), ("pi", "Raspberry Pi", 0)]}
 if not systeem.IS_PI:                      # PC: geen hotspot, geen Pi uitzetten; bijwerken gaat anders; wel Telefoon
     MENU["status"] = [x for x in MENU["status"] if x[0] not in ("hotspot", "pi")]
     MENU["status"].insert(1, ("telefoon", "Telefoon en app", 0))
-SEGMENTEN = {i for lijst in MENU.values() for i, _, _ in lijst}
+    MENU["status"].insert(2, ("wakker", "Wakker houden", 0))
+# Segmenten waar een melding bij kan staan: alles uit de menu's, plus onderdelen die niet in een menu staan
+# (Werkte het? verschijnt alleen na een testuitzending)
+SEGMENTEN = {i for lijst in MENU.values() for i, _, _ in lijst} | {"werkte", "deelvraag"}
+# Oude links naar de set op het tabblad Radio (/radio#zoek, ook in de app en de handleiding) gaan naar Set
+NAAR_SET = [i for i, _, _ in MENU["set"]]
 
 # Voor elke pagina: menu's open/dicht, melding naar het segment waar je op Opslaan tikte, trage delen later laden
 PAGINA_JS = """(function () {
@@ -185,6 +213,9 @@ PAGINA_JS = """(function () {
   nav.querySelectorAll('.menulijst a').forEach(function (a) {
     a.addEventListener('click', function () { sluit(); if (a.pathname === location.pathname) open(a.hash.slice(1)); });
   });
+  if (location.pathname === '/radio' && NAAR_SET.indexOf(location.hash.slice(1)) >= 0) {
+    location.replace('/set' + location.hash); return;
+  }
   var bij = document.body.getAttribute('data-bij'), doel = open(bij || location.hash.slice(1)), m = document.getElementById('meld');
   if (bij && doel) {
     if (m && m.children.length) {
@@ -194,20 +225,78 @@ PAGINA_JS = """(function () {
     doel.scrollIntoView();
     if (history.replaceState) history.replaceState(null, '', location.pathname + '#' + bij);
   }
+  // Popup 'Nieuwe versie beschikbaar': één keer per sessie; na Later niet opnieuw (tot er weer een nieuwere is).
+  // Niet op het tabblad Status, daar staat Bijwerken al.
+  function toonNieuweVersie() {
+    var dlg = document.getElementById('nieuwversie');
+    if (!dlg || location.pathname === '/status') return;
+    var kenmerk = dlg.getAttribute('data-kenmerk') || '1';
+    try { if (sessionStorage.getItem('ax-nieuwversie-gezien') === kenmerk) return; } catch (x) {}
+    function gezien() { try { sessionStorage.setItem('ax-nieuwversie-gezien', kenmerk); } catch (x) {} }
+    dlg.addEventListener('close', gezien);
+    var bw = dlg.querySelector('[data-bijwerken]');
+    if (bw) bw.addEventListener('click', gezien);
+    if (dlg.showModal) dlg.showModal(); else dlg.setAttribute('open', '');
+  }
+  toonNieuweVersie();
   // Frequentie, mode en snelheid in de balk: live bijwerken als ze wisselen (ook vanuit de app)
   var stand = document.getElementById('stand');
-  function zetStand(d) { if (d && d.html) stand.innerHTML = d.html; }
+  var keuze = document.getElementById('freqkeuze');
+  function zetStand(d) {
+    if (d && d.html) stand.innerHTML = d.html;
+    if (d && keuze && d.huidig !== undefined && keuze.querySelector('option[value="' + d.huidig + '"]')) keuze.value = String(d.huidig);
+  }
+  // Keuzelijst over de frequentie in de balk: meteen wisselen (zelfde route als de app), melding bovenaan de pagina
+  if (keuze) {
+    var vorige = keuze.value;
+    function meld(soort, tekst) {
+      var m = document.getElementById('meld');
+      if (!m) return;
+      var el = document.createElement('div');
+      el.className = 'melding ' + soort; el.textContent = tekst;
+      m.querySelectorAll('.freqmeld').forEach(function (x) { x.remove(); });
+      el.classList.add('freqmeld'); m.prepend(el);
+      if (soort === 'ok') setTimeout(function () { el.remove(); }, 8000);
+    }
+    keuze.addEventListener('change', function () {
+      if (keuze.value === 'beheer') { keuze.value = vorige; location.href = '/radio#frequenties'; return; }
+      var hz = +keuze.value, lbl = keuze.parentNode;
+      lbl.classList.add('bezig'); keuze.disabled = true;
+      fetch('/api/frequentie', {method: 'POST', credentials: 'same-origin', headers: {'Content-Type': 'application/json'},
+                                body: JSON.stringify({hz: hz, bron: 'balk'})})
+        .then(function (r) { return r.json(); })
+        .then(function (d) {
+          if (d.html) zetStand(d);
+          if (d.fout && !d.html) { keuze.value = vorige; meld('fout', d.fout); return; }
+          vorige = keuze.value;
+          var st = d.stand || {};
+          if (d.fout) meld('let', d.fout);
+          else if (!hz) meld('ok', 'Opgeslagen. Stel de frequentie zelf in op de set.');
+          else if (st.luisteren) meld('let', (d.cat ? 'Gewisseld naar ' : 'Opgeslagen: ') + st.kort.replace(' · luisteren', '') +
+                                      '. CB 27 MHz: alleen luisteren, AX25Chat zendt hier niet.' + (d.cat ? '' : ' Zet de set zelf op deze frequentie.'));
+          else if (d.cat) meld('ok', 'Gewisseld naar ' + st.kort + '.');
+          else meld('let', 'Opgeslagen: ' + st.kort + '. Je set heeft geen CAT: zet hem zelf op deze frequentie.');
+        })
+        .catch(function () { keuze.value = vorige; meld('fout', 'Wisselen lukte niet: geen verbinding met AX25Chat.'); })
+        .then(function () { lbl.classList.remove('bezig'); keuze.disabled = false; });
+    });
+  }
   if (stand && window.EventSource) {
     var bron = axLive();
     bron.addEventListener('frequentie', function (ev) { zetStand(JSON.parse(ev.data)); });
     bron.addEventListener('open', function () {           // na een onderbreking: misschien iets gemist
       fetch('/api/frequenties').then(function (r) { return r.json(); }).then(zetStand).catch(function () {});
     });
-    // Nieuwe versie gevonden terwijl de pagina al openstaat: melding meteen in de balk zetten
+    // Nieuwe versie gevonden terwijl de pagina al openstaat: melding in de balk en de popup meteen tonen.
+    // De melding gaat vóór het hele frequentieblok, nooit erin: daar ligt de onzichtbare keuzelijst overheen.
     bron.addEventListener('nieuweversie', function (ev) {
       var d = JSON.parse(ev.data);
-      if (!d.html || document.querySelector('header a.nieuwversie')) return;
-      stand.insertAdjacentHTML('beforebegin', d.html);
+      if (d.html && !document.querySelector('header a.nieuwversie'))
+        (stand.closest('label.stand') || stand).insertAdjacentHTML('beforebegin', d.html);
+      if (d.popup && !document.getElementById('nieuwversie')) {
+        document.body.insertAdjacentHTML('beforeend', d.popup);
+        toonNieuweVersie();
+      }
     });
   }
   // Melding 'Direwolf start nog op / draait niet' (chatpagina): live bijwerken, verdwijnt vanzelf
@@ -218,8 +307,21 @@ PAGINA_JS = """(function () {
       if (dw.innerHTML !== d.html) dw.innerHTML = d.html;
     });
   }
+  // Strook 'menu-instellingen van je set staan niet goed': live na het automatisch controleren; 'Verbergen' onthouden
+  var sm = document.getElementById('setmelding');
+  function zetSet(h) {
+    if (!sm) return;
+    sm.innerHTML = h || '';
+    var m = sm.querySelector('[data-kenmerk]');
+    if (m && localStorage.getItem('ax-setstrook-weg') === m.getAttribute('data-kenmerk')) sm.innerHTML = '';
+  }
+  if (sm) {
+    zetSet(sm.innerHTML);
+    if (window.EventSource) axLive().addEventListener('setcontrole', function (ev) { zetSet(JSON.parse(ev.data).html); });
+  }
   var begin = Date.now();
   document.querySelectorAll('[data-deel]').forEach(function (el) {
+    if (el.getAttribute('data-deel') === 'deelstrook' && +localStorage.getItem('ax-deel-later') > Date.now()) return;
     fetch('/deel/' + el.getAttribute('data-deel'), {credentials: 'same-origin'})
       .then(function (r) { if (!r.ok) throw r.status; return r.text(); })
       .then(function (t) {
@@ -228,7 +330,7 @@ PAGINA_JS = """(function () {
         el.innerHTML = t; el.style.minHeight = '';
         if (na && Date.now() - begin < 5000) scrollBy(0, d.getBoundingClientRect().top - y);   // segment blijft staan
       })
-      .catch(function () { el.innerHTML = "<p class='uitleg'>Laden lukte niet. Ververs de pagina.</p>"; });
+      .catch(function () { el.innerHTML = el.hasAttribute('data-stil') ? '' : "<p class='uitleg'>Laden lukte niet. Ververs de pagina.</p>"; });
   });
 })();"""
 # Pi zonder internettijd: de klok van de telefoon (of laptop) meesturen; de Pi beslist zelf of hij hem gebruikt
@@ -380,9 +482,22 @@ def pagina(actief, inhoud, melding="", bij=""):
 <style>{CSS}</style>
 <script>window.axLive = function () {{ return window._axLive || (window._axLive = new EventSource('/api/live')); }};</script></head><body data-mij="{e(rn or '')}"{f' data-bij="{bij}"' if bij else ''}>
 <header><b>AX25Chat</b><span>{e(rn or 'roepnaam nog niet ingesteld')}{'<span class=breed> · versie ' + e(versie()) + '</span>' if versie() else ''}</span>{pcbijwerken.html_balk()}
-<span class="stand" id="stand" title="Frequentie, mode en snelheid">{radio.html_stand()}</span></header>
-<nav>{nav}</nav><main><div id="meld">{melding}</div>{inhoud}</main>{over.html_dialoog(versie())}
-<script>{PAGINA_JS}</script>{KLOK_JS if systeem.IS_PI else ''}</body></html>"""
+{html_balkkeuze()}</header>
+<nav>{nav}</nav><main><div id="meld">{melding}</div>{inhoud}</main>{over.html_dialoog(versie())}{pcbijwerken.html_popup()}
+<script>var NAAR_SET = {json.dumps(NAAR_SET)};{PAGINA_JS}</script>{KLOK_JS if systeem.IS_PI else ''}</body></html>"""
+
+
+def html_balkkeuze():
+    """Frequentie · mode · snelheid rechtsboven in de balk. Een onzichtbare keuzelijst ligt eroverheen: tikken opent de
+    lijst (voorkeuzelijst en Mijn frequenties) en een keuze wisselt meteen, net als Radio → Station → Opslaan.
+    Alleen op de PC (Linux en Windows); de Pi houdt de gewone balk."""
+    if systeem.IS_PI:                       # alleen op de PC; op de Pi wissel je met de app of via Radio
+        return f'<span class="stand" id="stand" title="Frequentie, mode en snelheid">{radio.html_stand()}</span>'
+    opties, _ = rig.html_frequentie_opties(radio.station().get("frequentie") or 0,
+                                         balk='<option value="beheer">Frequenties beheren…</option>')
+    return (f'<label class="stand" title="Frequentie, mode en snelheid. Klik om een andere frequentie te kiezen.">'
+            f'<span id="stand">{radio.html_stand()}</span><span class="pijl" aria-hidden="true"></span>'
+            f'<select id="freqkeuze" aria-label="Frequentie kiezen">{opties}</select></label>')
 
 
 def meldingen(ok=None, fouten=(), let=()):
@@ -400,9 +515,12 @@ def html_chat():
     rn = s.get("roepnaam", "")
     klaar = not rn.startswith("N0CALL") and r.get("geluidskaart")
     stap = ("" if klaar else
-            "<div class='melding let'>Nog niet ingesteld: ga naar <a href='/radio'>Radio</a>, vul je roepnaam in en "
-            "gebruik <b>Zoek mijn set</b>.</div>")
+            "<div class='melding let'>Nog niet ingesteld: vul op <a href='/radio#station'>Radio</a> je roepnaam in en "
+            "gebruik op <a href='/set#zoek'>Set</a> <b>Zoek mijn set</b>.</div>")
     stap += f"<div id='dwmelding'>{html_direwolf()}</div>"
+    stap += f"<div id='setmelding'>{_setstrook()}</div>"
+    if klaar:                       # werkt de set al een poosje? Vragen om te delen (los opgehaald: kan even duren)
+        stap += "<div data-deel='deelstrook' data-stil=''></div>"
     return chatpagina.html(stap)
 
 
@@ -449,6 +567,37 @@ def bewaak_direwolf():
             CHAT._meld("direwolf", {"html": h})
 
 
+def _setstrook():
+    try:
+        return radio.html_setstrook()
+    except Exception:
+        return ""
+
+
+def bewaak_setcontrole():
+    """Set controleren zonder dat iemand erom vraagt: kort na het starten, na elke andere set of instelling, en
+    zolang de webpagina open is af en toe opnieuw (radio.automatisch_controleren). De strook op de chatpagina komt
+    en gaat live mee."""
+    time.sleep(20)
+    vorige = None
+    while True:
+        try:
+            with CHAT.llock:
+                iemand = bool(CHAT.luisteraars)
+            weg = bool(BAKEN and BAKEN.weg)                 # set staat even op de APRS-frequentie: niet storen
+            if not weg and radio.dienst_status(radio.RIGD) == "active" and time.time() - GESTART > 30:
+                uit = radio.automatisch_controleren(iemand_kijkt=iemand)
+                if uit is not None:
+                    h = _setstrook()
+                    if h != vorige:                         # alleen in Laatste acties als er iets veranderde
+                        rig.log("Set gecontroleerd: " + setcontrole.samenvatting(uit))
+                        vorige = h
+                    CHAT._meld("setcontrole", {"html": h})
+        except Exception as fout:
+            print(f"Set controleren lukte niet: {fout}", flush=True)
+        time.sleep(20)
+
+
 def html_status():
     rijen = ""
     for d, titel in radio.DIENSTEN:
@@ -457,7 +606,7 @@ def html_status():
         if st == "niet nodig":
             kl = "p-ok"
         tekst = {"active": "draait", "inactive": "staat uit", "failed": "GESTOPT MET FOUT", "activating": "start op...",
-                 "niet nodig": "niet nodig (geen CAT)" if d == radio.RIGD else "wacht op instellingen (tabblad Radio)"}.get(st, st)
+                 "niet nodig": "niet nodig (geen CAT)" if d == radio.RIGD else "wacht op instellingen (tabblad Set)"}.get(st, st)
         knop = "" if d == "ax25chat-web" else (
             f"<form method='post' action='/herstart' style='margin:0'>{verborgen()}<input type='hidden' name='dienst' "
             f"value='{e(d)}'><button class='licht' type='submit'>Herstart</button></form>")
@@ -467,6 +616,7 @@ def html_status():
         return f"""<section id="diensten"><h2>Diensten</h2><table>{rijen}</table>
 {laden(deel="setkort", tekst="De set wordt uitgelezen…", hoog=40)}</section>
 {telefoon.html_sectie(verborgen(), POORT, bool(radio.lees(WW_FILE)), not LOKAAL, TELEFOON_FOUT)}
+{wakker.html_sectie(verborgen())}
 {pcbijwerken.html_sectie(verborgen())}
 <section id="log"><h2>Log van Direwolf</h2>{laden(deel="log", tekst="Het log wordt opgehaald…", hoog=200)}</section>"""
     h = radio.hotspot_status()
@@ -496,7 +646,7 @@ def html_log():
 
 
 # Trage delen van Radio en Status: de pagina haalt ze los op (GET /deel/<naam>), zodat hij zelf meteen verschijnt
-DELEN = {"set": lambda: radio.html_set_live(), "gehoord": radio.html_gehoord, "log": html_log,
+DELEN = {"set": lambda: radio.html_set_live(), "deelstrook": radio.html_deelstrook, "gehoord": radio.html_gehoord, "log": html_log,
          "setkort": lambda: "<table>" + radio.html_set_kort() + "</table>"}
 
 
@@ -726,8 +876,13 @@ class Handler(BaseHTTPRequestHandler):
             return self._stuur(json.dumps({"roepnaam": s.get("roepnaam"), "frequentie": rig.doelfrequentie(),
                                            "set": r.get("set_naam"), "direwolf": radio.dienst_status(radio.DW)}),
                                soort="application/json; charset=utf-8")
-        if pad not in ("radio", "status", "bijwerken", "bijwerken.json", "zoeklog.txt") and not pad.startswith("deel/"):
+        if pad not in ("radio", "set", "status", "rapportage", "bijwerken", "bijwerken.json", "zoeklog.txt") and not pad.startswith("deel/"):
             return self._stuur("Niet gevonden", 404, "text/plain; charset=utf-8")
+        if pad == "deel/deelstrook":              # strook op de chatpagina (die is ook zonder inloggen open)
+            try:
+                return self._stuur(radio.html_deelstrook())
+            except Exception:
+                return self._stuur("")
         if not self._auth():
             return
         if pad.startswith("deel/"):
@@ -738,7 +893,7 @@ class Handler(BaseHTTPRequestHandler):
                 return self._stuur(maak())
             except Exception as fout:                  # bijv. journalctl of de set antwoordt niet op tijd
                 return self._stuur(f"<div class='melding fout'>Ophalen lukte niet: {e(str(fout))}</div>")
-        if pad == "zoeklog.txt":                      # Radio → Zoek mijn set → Opslaan
+        if pad == "zoeklog.txt":                      # Set → Zoek mijn set → Opslaan
             tekst = radio.lees_zoeklog()
             if not tekst:
                 return self._stuur("Nog geen zoeklog: tik eerst op Zoek mijn set.", 404, "text/plain; charset=utf-8")
@@ -757,6 +912,11 @@ class Handler(BaseHTTPRequestHandler):
             return self._stuur(bijwerken.als_json(), soort="application/json; charset=utf-8")
         if pad == "radio":
             return self._stuur(pagina("radio", radio.html_radio(verborgen()), meld, bij))
+        if pad == "rapportage":
+            return self._stuur(pagina("rapportage", rapportage.html(verborgen(), RAPPORTAGE), meld))
+        if pad == "set":
+            stap = bij if bij in ("zoek", "luister", "test") else ""          # de stap waar de melding bij hoort
+            return self._stuur(pagina("set", radio.html_setpagina(verborgen(), stap=stap), meld, bij))
         return self._stuur(pagina("status", html_status(), meld, bij))
 
     def _formulier(self):
@@ -880,9 +1040,14 @@ class Handler(BaseHTTPRequestHandler):
         if pad == "frequentie":                    # frequentie wisselen uit de app (Mijn frequenties)
             if BAKEN and BAKEN.weg:
                 return self._json({"fout": "Het APRS-baken zendt net. Probeer het over een paar seconden opnieuw."})
+            if d.get("bron") == "balk" and BBS and BBS.stand != "verbroken":     # alleen de balk op de PC; app ongewijzigd
+                return self._json({"fout": f"Je bent verbonden met {BBS.tegen or 'een BBS'}. Verbreek eerst de verbinding "
+                                           "(tabblad BBS) en wissel dan van frequentie."})
             s = radio.station()
-            fouten, mis = station_opslaan({"roepnaam": s.get("roepnaam", ""), "frequentie": str(d.get("hz") or 0),
-                                           "pad": s.get("pad") or ""})
+            f = {"roepnaam": s.get("roepnaam", ""), "frequentie": str(d.get("hz") or 0), "pad": s.get("pad") or ""}
+            if d.get("bron") == "balk":     # mode op Automatisch: zonder eigen mode volgt hij de band (2 m FM-D, HF USB-D)
+                f["mode"] = ""
+            fouten, mis = station_opslaan(f)
             if fouten:
                 return self._json({"fout": "; ".join(fouten)})
             uit = frequenties()
@@ -995,6 +1160,11 @@ class Handler(BaseHTTPRequestHandler):
                 melding = ("Baken verzonden: " + info) if info else BAKEN.stand
                 return self._terug("/radio", ("ok:" if info else "fout:") + melding, "baken")
             return self._terug("/radio", "ok:" + melding, "baken")
+        if pad == "rapportage":
+            fouten, melding = rapportage.verwerk(f)
+            if not fouten and RAPPORTAGE:
+                RAPPORTAGE.stand = ""                # meteen de nieuwe stand, niet de oude melding
+            return self._terug("/rapportage", ("fout:" + "; ".join(fouten)) if fouten else ("ok:" + melding))
         if pad == "tekstbaken":
             fouten, melding = tekstbaken.verwerk(f)
             if fouten:
@@ -1016,50 +1186,73 @@ class Handler(BaseHTTPRequestHandler):
             return self._terug("/radio", ("fout:" + "; ".join(fouten)) if fouten else "ok:" + melding, "frequenties")
         if pad == "set_zoek":
             if not ZOEK_LOCK.acquire(blocking=False):
-                return self._terug("/radio", "fout:Er wordt al gezocht; wacht even.", "zoek")
+                return self._terug("/set", "fout:Er wordt al gezocht; wacht even.", "zoek")
             try:
                 vs, meld = radio.zoek_mijn_set(s["roepnaam"], versie())
             finally:
                 ZOEK_LOCK.release()
             zonder_cat = not any(v["ptt_methode"] == "CAT" for v in vs)      # dan het zoeklog meteen open
-            return self._stuur(pagina("radio", radio.html_voorstellen(vs, meld, verborgen()) +
-                                      radio.html_radio(verborgen(), zoeklog_open=zonder_cat)))
+            return self._stuur(pagina("set", radio.html_setpagina(verborgen(), voorstellen=radio.html_voorstellen(vs, meld, verborgen()),
+                                                                  zoeklog_open=zonder_cat, stap="gebruik" if vs else "zoek"),
+                                      bij="zoek"))
+        if pad == "setprofielen":
+            gelukt, melding = radio.verwerk_setprofielen(f)
+            return self._terug("/set", ("ok:" if gelukt else "fout:") + melding, "setprofielen")
         if pad == "set_kies":
             fouten, let = radio.kies_voorstel(f)
             if fouten:
-                return self._stuur(pagina("radio", radio.html_radio(verborgen()), meldingen(fouten=fouten, let=let), "zoek"))
-            return self._terug("/radio", "ok:Set ingesteld en bewaard. Doe nu de luistertest en een testuitzending.", "set")
+                return self._stuur(pagina("set", radio.html_setpagina(verborgen()), meldingen(fouten=fouten, let=let), "zoek"))
+            return self._terug("/set", "ok:Set ingesteld en bewaard. Stap 3: doe de luistertest (komt er geluid van de set "
+                                       "binnen?), of ga meteen door naar de testuitzending.", "luister")
         if pad == "profiel":
             actie, naam = f.get("actie"), f.get("naam", "")
             if actie == "gebruik":
                 fouten, let = radio.gebruik_profiel(naam)
-                return self._stuur(pagina("radio", radio.html_radio(verborgen()),
+                return self._stuur(pagina("set", radio.html_setpagina(verborgen()),
                                           meldingen(ok=None if fouten else f"{naam} in gebruik.", fouten=fouten, let=let), "sets"))
             if actie == "weg":
                 radio.verwijder_profiel(naam)
-                return self._terug("/radio", "ok:Profiel verwijderd.", "sets")
+                return self._terug("/set", "ok:Profiel verwijderd.", "sets")
             fout = radio.bewaar_profiel(naam, radio.instellingen())
             if not fout:
                 r = radio.instellingen()
                 r["set_naam"] = naam.strip()[:40]
                 radio.schrijf(radio.RADIO_FILE, r)
-            return self._terug("/radio", ("fout:" + fout) if fout else "ok:Profiel bewaard.", "sets")
+            return self._terug("/set", ("fout:" + fout) if fout else "ok:Profiel bewaard.", "sets")
         if pad == "radio":
             fouten, r = radio.verwerk_handmatig(f)
             if fouten:
-                return self._stuur(pagina("radio", radio.html_radio(verborgen()), meldingen(fouten=fouten), "handmatig"))
+                return self._stuur(pagina("set", radio.html_setpagina(verborgen()), meldingen(fouten=fouten), "handmatig"))
             mis = radio.pas_toe(r)
-            return self._terug("/radio", ("fout:Opgeslagen, maar " + "; ".join(mis)) if mis else "ok:Opgeslagen; Direwolf is herstart.",
+            return self._terug("/set", ("fout:Opgeslagen, maar " + "; ".join(mis)) if mis else "ok:Opgeslagen; Direwolf is herstart.",
                                "handmatig")
+        if pad == "setprofiel_delen":
+            gelukt, melding = radio.verwerk_delen(f)
+            return self._terug("/set", ("ok:" if gelukt else "fout:") + melding,
+                               "deelvraag" if f.get("plek") == "deelvraag" else "test")
         if pad == "luistertest":
+            if f.get("niveau_ontvang") not in (None, ""):     # schuif bij de luistertest: eerst opslaan
+                radio.bewaar_niveaus({"niveau_ontvang": f.get("niveau_ontvang")})
             uitslag = radio.luistertest()
-            return self._stuur(pagina("radio", radio.html_radio(verborgen(), luister=uitslag), bij="luister"))
+            if uitslag and uitslag[0] == "ok":          # geluid komt goed binnen: door naar stap 4
+                return self._stuur(pagina("set", radio.html_setpagina(verborgen(), luister=uitslag, stap="test"),
+                                          meldingen(ok="Luistertest goed. Stap 4: doe nu een testuitzending om te zien of "
+                                                       "de set goed reageert."), "test"))
+            return self._stuur(pagina("set", radio.html_setpagina(verborgen(), luister=uitslag, stap="luister"), bij="luister"))
         if pad == "radiotest":
-            return self._stuur(pagina("radio", radio.html_radio(verborgen(), test=radio.verwerk_test(s["roepnaam"], f)), bij="test"))
+            uitslag = radio.verwerk_test(s["roepnaam"], f)
+            werkte = radio.DELEN_PLEK in uitslag                  # testuitzending gelukt: door naar stap 5
+            return self._stuur(pagina("set", radio.html_setpagina(verborgen(), test=uitslag, stap="werkte" if werkte else "test"),
+                                      bij="werkte" if werkte else "test"))
+        if pad == "set_controle":
+            uit = radio.controleer_set()
+            CHAT._meld("setcontrole", {"html": _setstrook()})        # strook op Chat meteen mee
+            rig.log("Set gecontroleerd: " + setcontrole.samenvatting(uit))
+            return self._stuur(pagina("set", radio.html_setpagina(verborgen(), controle=uit), bij="set"))
         if pad == "set_nu":
             meld = rig.zet_set(radio.instellingen())
             rig.log("Set ingesteld via de webpagina" + (": " + "; ".join(meld) if meld else ""))
-            return self._terug("/radio", ("fout:" + "; ".join(meld)) if meld else "ok:Set ingesteld.", "set")
+            return self._terug("/set", ("fout:" + "; ".join(meld)) if meld else "ok:Set ingesteld.", "set")
         if pad == "herstart":
             ok, fout = radio.dienst("restart", f.get("dienst", ""))
             return self._terug("/status", "ok:Dienst herstart." if ok else "fout:Herstart lukte niet: " + fout, "diensten")
@@ -1077,6 +1270,8 @@ location.href='/status#bijwerken';else setTimeout(kijk,2000)}).catch(function(){
             return self._terug("/status", (soort + ":" + tekst) if tekst else "", "bijwerken")
         if pad == "telefoon" and not systeem.IS_PI:
             return self._terug("/status", telefoon_actie(f), "telefoon")
+        if pad == "wakker" and not systeem.IS_PI:
+            return self._terug("/status", wakker.actie(f, log=lambda t: print(t, flush=True)), "wakker")
         if pad == "pi":
             uit = pi_actie(f.get("actie", ""))
             return self._stuur(uit) if uit else self._terug("/status", "fout:Ongeldige opdracht.", "pi")
@@ -1170,6 +1365,8 @@ def main(argv=None):
         for fout in systeem.start_diensten():
             print("Let op: " + fout, flush=True)
         atexit.register(systeem.stop_diensten)
+        wakker.start(log=lambda t: print(t, flush=True))   # laptop: geen slaapstand zolang AX25Chat draait
+        atexit.register(wakker.stop)
         radio.usb.win_vooraf()                  # Windows: USB-apparaten alvast opvragen (duurt even)
     rig.start_bewaker(radio.instellingen, lambda t: print("Set: " + t, flush=True))
     global CHAT
@@ -1190,6 +1387,11 @@ def main(argv=None):
     TEKSTBAKEN = tekstbaken.TekstBaken(CHAT, BAKEN, log=lambda t: print(t, flush=True),
                                        verbonden=lambda: BBS.tegen if BBS.stand != "verbroken" else "")
     radio.NA_EIGEN.append(lambda verborgen: tekstbaken.html(verborgen, TEKSTBAKEN))
+    global RAPPORTAGE
+    if rapportage.kan_hier():
+        RAPPORTAGE = rapportage.Rapportage(CHAT, mijn_positie=eigen_positie,
+                                           software=lambda: ("AX25Chat " + versie()).strip(),
+                                           log=lambda t: print(t, flush=True))
     radio.NA_EIGEN.append(lambda verborgen: kaart.html_beheer(verborgen, _vaste_positie()))
     SERVER, LOKAAL = _maak_server()
     if LOKAAL:
@@ -1199,8 +1401,9 @@ def main(argv=None):
               "".join(f"  (telefoon/app: {ip}:{args.poort})" for ip in ([] if systeem.IS_PI else telefoon.adressen())),
               flush=True)
     threading.Thread(target=bewaak_direwolf, daemon=True).start()
+    threading.Thread(target=bewaak_setcontrole, daemon=True, name="setcontrole").start()
     if not systeem.IS_PI:
-        pcbijwerken.BIJ_NIEUW.append(lambda h: CHAT._meld("nieuweversie", {"html": h}))   # live in de balk
+        pcbijwerken.BIJ_NIEUW.append(lambda h: CHAT._meld("nieuweversie", {"html": h, "popup": pcbijwerken.html_popup()}))   # live in de balk
         pcbijwerken.start_automatisch()          # bovenin melden als er een nieuwe versie is
     if KLAAR:
         KLAAR(f"http://localhost:{args.poort}/")
@@ -1225,6 +1428,7 @@ def main(argv=None):
     finally:
         if not systeem.IS_PI:
             systeem.stop_diensten()
+            wakker.stop()
 
 
 if __name__ == "__main__":

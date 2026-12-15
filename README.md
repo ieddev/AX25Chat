@@ -18,7 +18,8 @@ versleuteld: berichten gaan als gewone, leesbare tekst.
 
 **Stand van zaken:** de Pi (hotspot, Direwolf, CAT, Zoek mijn set), chatten (berichten met bevestiging, CQ,
 monitor), de BBS-terminal, het APRS-baken, het tekstbaken, de kaart, de Android-app en de versies voor Linux en
-Windows werken en worden door gebruikers getest. Op het tabblad BBS verbind je met een bestaande BBS of node
+Windows werken en worden door gebruikers getest. Zoek mijn set gebruikt gedeelde **setprofielen** van
+[ied.nl](https://ied.nl/ax25chat/geteste-sets/): instellingen die bij andere gebruikers werkten, anoniem gedeeld. Op het tabblad BBS verbind je met een bestaande BBS of node
 (AX25Chat is zelf geen BBS).
 
 ## Hoe het chatten werkt
@@ -52,6 +53,11 @@ ophalen**, **automatisch opnieuw verbinden** als de verbinding wegvalt, en van e
 **Tekstbaken:** naast het APRS-baken kan AX25Chat om de zoveel minuten een korte tekst zenden, zoals nodes en BBS'en
 doen (bijv. `PD3PAM>ID:PD3PAM mobiel bij Deventer`), op de frequentie van Station of een vaste frequentie zoals
 144,925. Zie [docs/PROCEDURE.md](docs/PROCEDURE.md#tekstbaken-laten-zien-dat-je-er-bent).
+
+**Rapportage (PC):** op een Linux- of Windows-PC kan AX25Chat de packetstations die het hoort op je chat- en
+tekstbakenfrequentie melden aan [PSKReporter](https://pskreporter.info) (modus PKT). Zo zien gebruikers van elkaar
+op welke packetfrequentie ze QRV zijn. Standaard uit. Zie
+[docs/PROCEDURE.md](docs/PROCEDURE.md#rapportage-melden-aan-pskreporter-pc).
 
 ## Frequenties
 
@@ -109,8 +115,8 @@ bash <(curl -sL https://raw.githubusercontent.com/ieddev/AX25Chat/main/installee
 
 3. Beantwoord de vragen (roepnaam met SSID, wachtwoorden) en herstart.
 4. Verbind je telefoon met de wifi **AX25Chat-&lt;roepnaam&gt;** en open **http://10.42.0.1**.
-   Op het tabblad **Radio** (gebruiker *beheer*): **Zoek mijn set**, daarna de **luistertest** en een
-   **testuitzending**.
+   Op het tabblad **Radio** (gebruiker *beheer*) je roepnaam, dan op het tabblad **Set** de 5 stappen: **Zoek mijn
+   set**, **Gebruiken**, de **luistertest**, een **testuitzending** en *Werkte het?*
 
 Bijwerken: tabblad **Status**, *AX25Chat bijwerken*. Een Pi Zero zet daarvoor even de hotspot uit en gaat via je
 thuis-wifi; daarna komt de hotspot vanzelf terug. Of via ssh: `ax25chat-bijwerken`. Instellingen blijven bewaard.
@@ -128,10 +134,12 @@ Thuis vanuit de huiskamer met je telefoon of de app op die PC werken: tabblad **
 
 Staat er een nieuwe versie op GitHub, dan meldt AX25Chat dat bovenin: **Nieuwe versie beschikbaar · Bijwerken**.
 
+Op een laptop houdt AX25Chat de slaapstand tegen zolang hij draait (op Linux ook bij dichtklappen); het scherm gaat wel uit. Zie *Laptop wakker houden* in de procedure.
+
 **Op Windows** (testfase): download `AX25Chat-setup-<versie>.exe` bij de nieuwste `win-v`-release. Zie *AX25Chat op Windows* in de procedure.
 
 De volledige procedure, met per set waar je op moet letten, staat in [docs/PROCEDURE.md](docs/PROCEDURE.md).
-Om te printen of offline te lezen is er per variant een handleiding (stand 07-12-2026):
+Om te printen of offline te lezen is er per variant een handleiding (stand 12-12-2026):
 
 | Handleiding | Voor |
 |---|---|

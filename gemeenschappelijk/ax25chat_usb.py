@@ -8,6 +8,10 @@ achter één klein USB-hubje in de set of kabel:
   Icom IC-7300      hub met USB Audio CODEC + CP2102 (één poort)
   Yaesu SCU-17      hub met USB Audio CODEC + CP2105 (if00 = CAT, if01 = PTT)
   DigiRig Mobile    hub met C-Media CM108 (geluid) + CP2102N (alleen PTT via RTS, geen CAT)
+  Icom IC-705       géén hubje: één USB-apparaat (VID 0c26) met twee seriële poorten (A = CI-V, B) en geluid
+
+Hangen een geluidskaart en een poort aan hetzelfde USB-apparaat (IC-705), dan horen ze bij elkaar, ook als het
+apparaat direct aan de PC hangt (dan is er geen hubje om op te groeperen).
 
 Door te kijken welke geluidskaart en welke poort aan hetzelfde hubje hangen (via /sys), weet de Pi
 welke geluidskaart bij welke poort hoort, en kan hij een DigiRig herkennen: een CP2102 naast een
@@ -37,6 +41,13 @@ WINDOWS = sys.platform == "win32" or bool(WIN_JSON)
 
 USB_APPARAAT = re.compile(r"^\d+-\d+(\.\d+)*$")          # 1-1.3 (een apparaat; 1-1.3:1.0 is een interface)
 CMEDIA = ("c-media", "cm108", "cm119", "usb audio device", "usb pnp sound")
+# USB-chips (VID) die nooit een radio zijn: microcontrollerbordjes (LoRa/Meshtastic, Arduino ...). Zoek mijn set
+# probeert daar geen CAT op; elke mislukte proef kost tot 4 s en het zoeken stopt na 90 s.
+GEEN_RADIO = {"303a": "Espressif (ESP32, bijv. een LoRa- of Meshtastic-bordje)", "2e8a": "Raspberry Pi Pico",
+              "2341": "Arduino", "239a": "Adafruit", "1915": "Nordic nRF", "2886": "Seeed (bijv. XIAO)"}
+# Geluidskaarten die geen radio zijn: de microfoon van een webcam, het geluid van een dock of USB-scherm (DisplayLink)
+WEBCAM = re.compile(r"webcam|camera|\bcam\b|lifecam|brio|\bc(170|270|310|505|920|922|930)\b|displaylink", re.I)
+ICOM_VID = "0c26"     # Icom met eigen USB-chip (IC-705, IC-905, ID-52, ID-50): poorten heten 'IC-705 Serial Port A'
 
 
 def geluidskaarten(vers=False):
@@ -72,6 +83,9 @@ def poortletter(naam):
     m = re.search(r"_([AB])-if0\d", naam)
     if m:
         return m.group(1)
+    if "icom_inc" in naam.lower():                      # IC-705: if00 = poort A (CI-V), if02 = poort B
+        m = re.search(r"-if0([02])", naam)
+        return {"0": "A", "2": "B"}[m.group(1)] if m else ""
     if "-if00" in naam and "cp2105" in naam.lower():
         return "A"
     if "-if01" in naam:
@@ -80,6 +94,7 @@ def poortletter(naam):
 
 
 _NAMEN = {}          # Windows: "COM5" -> naam zoals onder /dev/serial/by-id
+_VIDPID = {}         # Windows: "COM5" -> "10c4:ea70"
 
 
 def naam(pad):
@@ -126,10 +141,18 @@ def usb_poort(pad):
     return _usb_apparaat(os.path.join(SYS, "class", "tty", tty, "device"))
 
 
+def geen_radio(pad):
+    """Beschrijving als de poort bij een chip hoort die nooit een radio is (GEEN_RADIO), anders ''."""
+    vid = (usb_kenmerk(pad)[:4] or "").lower()
+    return GEEN_RADIO.get(vid, "")
+
+
 def soort_poort(pad, kaartbeschrijving=""):
-    """Wat voor poort is dit? 'icom', 'yaesu', 'ptt' (SCU-17 poort B), 'digirig' of 'serieel'."""
+    """Wat voor poort is dit? 'icom', 'yaesu', 'ptt' (SCU-17 poort B), 'digirig', 'overig' (geen radio) of 'serieel'."""
     n = naam(pad).lower()
-    if re.search(r"ic-?\d{3,4}|id-?\d{3,4}", n):
+    if geen_radio(pad):
+        return "overig"
+    if re.search(r"ic-?\d{3,4}|id-?\d{3,4}", n) or "icom_inc" in n or usb_kenmerk(pad)[:4].lower() == ICOM_VID:
         return "icom"
     if "cp2105" in n:
         return "ptt" if "if01" in n else "yaesu"
@@ -156,29 +179,38 @@ def inventaris():
         kaarten = [k for k in kaarten if k[3]]                # alleen USB (niet de HDMI-/koptelefoonuitgang)
         poorten = [(p, usb_poort(p)) for p in seriele_poorten()]
         hub = hub_van
+    kaarten = [k for k in kaarten if not WEBCAM.search(f"{k[1]} {k[2]}")]      # webcam-microfoon is geen set
     groepen, gebruikt = [], set()
     for nr, kid, tekst, app in kaarten:
         h = hub(app)
-        eigen = [p for p, pa in poorten if h and hub(pa) == h]
+        eigen = [p for p, pa in poorten if app and pa == app and p not in gebruikt]
+        if eigen:                                         # IC-705: geluid en poorten in één USB-apparaat
+            h = app
+        else:
+            eigen = [p for p, pa in poorten if h and hub(pa) == h and p not in gebruikt]
         gebruikt.update(eigen)
         groepen.append({"hub": h, "kaart": kid, "kaart_tekst": tekst,
                         "poorten": [(p, soort_poort(p, tekst)) for p in eigen]})
     for p, pa in poorten:
         if p not in gebruikt:
             h = hub(pa)
-            zelfde = next((g for g in groepen if h and g["hub"] == h and not g["kaart"]), None)
+            zelfde = next((g for g in groepen if (h and g["hub"] == h or pa and g.get("_app") == pa) and not g["kaart"]),
+                          None)
             if zelfde:                                    # meer poorten aan één hubje zonder geluidskaart
                 zelfde["poorten"].append((p, soort_poort(p)))
             else:
-                groepen.append({"hub": h, "kaart": "", "kaart_tekst": "", "poorten": [(p, soort_poort(p))]})
+                groepen.append({"hub": h, "kaart": "", "kaart_tekst": "", "poorten": [(p, soort_poort(p))], "_app": pa})
     _koppel_onbekend(groepen)
     for g in groepen:
+        g.pop("_app", None)
         soorten = [s for _, s in g["poorten"]]
         g["soort"] = next((s for s in ("icom", "yaesu", "digirig") if s in soorten),
-                          "geluid" if not soorten else "serieel")
+                          "geluid" if not soorten else "overig" if set(soorten) == {"overig"} and not g["kaart"]
+                          else "serieel")
         g["naam"] = next((setnaam(p) for p, _ in g["poorten"] if setnaam(p)), "") or {
             "yaesu": "Yaesu met SCU-17 (of FT-991)", "digirig": "DigiRig (set zonder CAT)",
-            "geluid": "USB-geluidskaart (PTT via VOX)", "icom": "Icom", "serieel": "USB-serieel apparaat"}[g["soort"]]
+            "geluid": "USB-geluidskaart (PTT via VOX)", "icom": "Icom", "serieel": "USB-serieel apparaat",
+            "overig": "Ander USB-apparaat (geen radio)"}[g["soort"]]
     return groepen
 
 
@@ -325,6 +357,13 @@ def _byid_naam(x, usb_id):
     vidpid = (m.group(1) + ":" + m.group(2)).upper() if m else ""
     chip = {"10C4:EA60": "Silicon_Labs_CP2102", "10C4:EA70": "Silicon_Labs_CP2105", "10C4:EA71": "Silicon_Labs_CP2108",
             "0403:6001": "FTDI_FT232R", "0403:6015": "FTDI_FT231X", "067B:2303": "Prolific_PL2303"}.get(vidpid)
+    model = re.search(r"\b(I[CDR]-?\d{2,4}[A-Z]*)\b", x.get("naam", ""), re.I)
+    if vidpid[:4] == ICOM_VID.upper() and model:
+        # IC-705: 'IC-705 Serial Port A (CI-V) (COM5)', USB\VID_0C26&PID_0036&MI_00 -> zoals op Linux:
+        # usb-Icom_Inc._IC-705_12008004-if00 (poort A), -if02 (poort B)
+        chip = "Icom_Inc._" + model.group(1).upper()
+        if not re.search(r"&MI_\d\d", eigen, re.I) and re.search(r"port\s*b\b", x.get("naam", ""), re.I):
+            eigen += "&MI_02"
     if not chip:
         chip = re.sub(r"\W+", "_", re.sub(r"\s*\(COM\d+\)\s*$", "", x.get("naam", ""))).strip("_") or "Serieel"
     serie = (usb_id or eigen).split("\\")[-1]
@@ -338,6 +377,7 @@ def _windows(vers=False):
     kaarten, poorten = {}, []
     ruw = _windows_ruw(vers)
     _NAMEN.clear()
+    _VIDPID.clear()
     _WIN_KAARTEN.clear()
     los = []                                                # geluid zonder bekende USB-ouder
     for x in ruw:
@@ -350,6 +390,9 @@ def _windows(vers=False):
                 usb_id, pad = x["id"], _nagemaakt_pad(x["id"])
             if m and usb_id:
                 _NAMEN[m.group(1)] = _byid_naam(x, usb_id)
+                vp = re.search(r"VID_([0-9A-F]{4})&PID_([0-9A-F]{4})", x.get("id", "") + usb_id, re.I)
+                if vp:
+                    _VIDPID[m.group(1)] = f"{vp.group(1)}:{vp.group(2)}".lower()
                 poorten.append((m.group(1), pad))
         elif x.get("klasse") == "AudioEndpoint":
             if not x.get("usb"):
@@ -456,6 +499,31 @@ def zoeklog_regels():
     return uit
 
 
+def usb_kenmerk(pad):
+    """'10c4:ea70 Silicon Labs CP2105 ... usb-Silicon_Labs_CP2105_..._00A1B2C3-if00-port0' voor de setprofielen:
+    VID:PID, de USB-gegevens en de naam van de poort (bij een Icom staat daar het model in). '' als onbekend."""
+    try:
+        if WINDOWS:
+            vp = _VIDPID.get(pad, "")
+            return f"{vp} {naam(pad)}" if vp else ""
+        app = usb_poort(pad)
+        gegevens = usb_gegevens(app)
+        if gegevens:
+            return f"{gegevens} {naam(pad)}"
+        m = re.search(r"VID_([0-9A-F]{4})&PID_([0-9A-F]{4})", pad, re.I)
+        if m:
+            return f"{m.group(1)}:{m.group(2)} {naam(pad)}".lower()
+        # /sys gaf niets: VID:PID afleiden uit de chipnaam in de by-id-naam
+        n = naam(pad).lower()
+        for chip, vp in (("cp2105", "10c4:ea70"), ("cp2108", "10c4:ea71"), ("cp210", "10c4:ea60"),
+                         ("ft232r", "0403:6001"), ("ft231x", "0403:6015"), ("pl2303", "067b:2303")):
+            if chip in n:
+                return f"{vp} {naam(pad)}"
+        return ""
+    except Exception:
+        return ""
+
+
 def ptt_poort(groep):
     """De poort voor PTT via RTS: DigiRig = zijn CP2102; SCU-17 = poort B; Icom = poort A (USB SEND)."""
     poorten = groep["poorten"]
@@ -471,7 +539,7 @@ def ptt_poort(groep):
 
 def cat_poorten(groep):
     """Poorten om CAT op te proberen (nooit de DigiRig of de PTT-poort van een SCU-17)."""
-    return [(p, s) for p, s in groep["poorten"] if s not in ("digirig", "ptt")]
+    return [(p, s) for p, s in groep["poorten"] if s not in ("digirig", "ptt", "overig")]
 
 
 if __name__ == "__main__":

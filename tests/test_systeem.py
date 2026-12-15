@@ -138,6 +138,14 @@ class TestPcDiensten(unittest.TestCase):
         self.assertEqual(self.wacht("active"), "active")
         self.assertIn("gestopt", self.s.logboek("test"))
 
+    def test_leeftijd(self):
+        self.assertIsNone(self.s.dienst_leeftijd("test"))
+        self.s.start_diensten()
+        self.assertEqual(self.wacht("active"), "active")
+        self.assertLess(self.s.dienst_leeftijd("test"), 5)
+        self.s.dienst("stop", "test")
+        self.assertIsNone(self.s.dienst_leeftijd("test"))
+
     def test_niet_nodig(self):
         self.nodig = False
         self.s.start_diensten()

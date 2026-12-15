@@ -33,19 +33,45 @@ en een tweede ontvanger op dezelfde frequentie.
 | B5 | UV-5R + DigiRig | Zoek mijn set | Idem B4 | ☐ |
 | B6 | Twee sets tegelijk | IC-9700 en DigiRig samen aan de Pi | Twee voorstellen, elk met de eigen geluidskaart | ☐ |
 | B7 | Set uit | Zoek met de Icom uitgeschakeld | Voorstel met RTS en de uitleg dat CAT niet antwoordde | ☐ |
-| B8 | Zoeklog | Na B7: Radio → Zoek mijn set → *Zoeklog* | Staat open; USB-apparaten, elke CAT-poging met het antwoord van Hamlib | ☐ |
+| B8 | Zoeklog | Na B7: Set → Zoek mijn set → *Zoeklog* | Staat open; USB-apparaten, elke CAT-poging met het antwoord van Hamlib | ☐ |
 | B9 | Zoeklog delen | Kopiëren, Opslaan en Mailen naar de maker (Pi via telefoon, Linux- en Windows-venster) | Klembord gevuld, `zoeklog.txt` bewaard, mailprogramma opent met ieddev@gmail.com | ☐ |
 | B10 | FT-991 / FT-991A | Zoek mijn set (CAT RATE 4800, CAT RTS ON) | "Yaesu FT-991 / FT-991A", CAT op de Enhanced COM Port, niet op de Standard COM Port | ☐ |
 | B11 | FT-991A op Windows (win-v0.15) | Zoek mijn set; JTDX/WSJT-X dicht | Zoeklog: COM-poorten met USB-pad (of *hub onbekend*), CAT-pogingen op de Enhanced COM Port, voorstel met de USB Audio CODEC | ☐ |
 | B12 | FT-991A met HRD open (win-v0.25) | HRD verbonden met de set; Zoek mijn set | Melding *COM.. is bezet door Ham Radio Deluxe (HRD)*; zoeklog *overgeslagen: poort bezet*; voorstel PTT via RTS. HRD sluiten, opnieuw zoeken: CAT gevonden | ☐ |
 | B13 | FT-991A, APRS-baken (win-v0.25) | CAT gevonden; baken op 2 m | Set springt naar 144,800 en terug | ☐ |
-| B14 | HRD openen terwijl AX25Chat loopt | Radio → Set | *Geen verbinding met de set via CAT: COM.. is bezet door ...* (als HRD de poort kreeg) | ☐ |
+| B14 | HRD openen terwijl AX25Chat loopt | tabblad Set | *Geen verbinding met de set via CAT: COM.. is bezet door ...* (als HRD de poort kreeg) | ☐ |
 | B15 | FTDX3000 (win-v0.25) | Menu 037 CAT SELECT USB; Zoek mijn set | "Yaesu FTDX3000" (zoeklog: *ID0462*), modem 300, geen 2 m | ☐ |
 | B16 | Handshake | FT-991A menu 033 CAT RTS DISABLE; Zoek mijn set | Gevonden; eventueel *alleen zonder handshake*; Handmatig → Handshake toont de keuze | ☐ |
 | B17 | FT-991A terug na baken (win-v0.26) | Station 144,925, baken 2 m, Nu zenden | Set naar 144,800, zendt, binnen ~10 s terug op 144,925 (Laatste acties) | ☐ |
 | B18 | FTX-1 op Windows (win-v0.29) | USB-C zijkant, driver van Yaesu, CAT-1 RATE 38400, RPTT SELECT OFF; Zoek mijn set | "Yaesu FTX-1" (zoeklog: *ID0840*), CAT op de Enhanced COM Port, geluid van de set, mode DATA-FM op 2 m | ☐ |
 | B19 | FTX-1 op de Pi / Linux | Idem, met Hamlib uit de pakketbron (`rigctl --version` 4.5/4.6) | "Yaesu FTX-1"; zoeklog *kent die nog niet; rigctld gebruikt het Yaesu FT-991 / FT-991A-model*; frequentie en zenden werken | ☐ |
 | B20 | FTX-1 zenden en baken | Chat + APRS-baken op 2 m | Set zendt via CAT, springt naar 144,800 en terug; eigen APRS-baken van de set uit | ☐ |
+| B21 | Setprofielen ophalen (win-v0.32) | Met internet: Set → Zoek mijn set → Setprofielen → Lijst nu bijwerken | *Setprofielen opgehaald: versie N, 21 sets*; regel *Lijst: opgehaald van ied.nl …*. Nog eens: *Setprofielen zijn bij* | ☐ |
+| B22 | Setprofiel eerst | IC-9700 of FT-991A (Windows); Zoek mijn set; zoeklog openen | Bij de poort *setprofielen eerst: …*; eerste CAT-poging *(uit setprofiel)*; voorstel met *Instellingen uit een setprofiel* en het blok *Instellingen op de set* | ☐ |
+| B23 | Zonder internet | Pi op eigen hotspot; Zoek mijn set | Binnen ~4 s verder; zoeklog *Setprofielen ophalen lukte niet … bewaarde lijst*; zoeken werkt als altijd | ☐ |
+| B24 | Setprofielen uit | Vinkje *Setprofielen gebruiken* uit, Opslaan; Zoek mijn set | Geen *(uit setprofiel)* in het zoeklog; regel *Setprofielen: uit* | ☐ |
+| B25 | Vragen staat uit | Vinkje *Vragen of ik werkende instellingen wil delen* uit, Opslaan; testuitzending met een CAT-set | Geen blok *Werkt je set?* op Set, geen strook op Chat; onder de uitslag alleen de uitleg *Je hebt dat vragen uitgezet*; niets verstuurd | ☐ |
+| B26 | Delen na testuitzending | Vinkje *Vragen of ik …* aan, Opslaan; testuitzending; *Wat er verstuurd wordt* openen; *Ja, het werkt: delen* | In het voorbeeld geen roepnaam of serienummer; groene melding *Dank je…*; in wp-admin Setprofielen een melding (of nieuw profiel + mailtje); daarna *Al gedeeld op …* | ☐ |
+| B27 | Tabblad Set en stappen (win-v0.37) | Tabblad Set openen; Radio openen; `/radio#zoek` in de adresbalk | Set toont *Set instellen in 5 stappen*; Radio heeft geen Zoek mijn set meer en opent sneller; `/radio#zoek` springt naar Set → Zoek mijn set | ☐ |
+| B28 | Door de stappen | Zoek mijn set → Gebruiken en bewaren → Luistertest → Opslaan + testuitzending | Voorstellen in het blok Zoek mijn set; na Gebruiken springt de pagina naar Luistertest met melding *Stap 3*; luistertest goed → Testuitzending met *Stap 4*; na de testuitzending blok **5 Werkte het?** in beeld | ☐ |
+| B29 | Geen proeven op een ESP32/webcam (win-v0.38) | DigiRig + webcam + ESP32-bordje (LoRa) aangesloten; Zoek mijn set | Klaar binnen enkele seconden; zoeklog bij het ESP32-bordje *CAT proberen: nee (geen radio: Espressif …)*; alleen het voorstel DigiRig, geen webcam-voorstel | ☐ |
+| B30 | Welke set hangt eraan? (win-v0.39, plugin v0.4.0) | Alleen DigiRig + UV-5R aangesloten; Zoek mijn set | Voorstel DigiRig met keuzelijst *Welke set hangt eraan?*; bovenaan *Met werkende instellingen: Baofeng UV-5R*; *Sets met een DigiRig die bij anderen werken* met TXDELAY en tips | ☐ |
+| B31 | Set kiezen | Baofeng UV-5R kiezen, Gebruiken en bewaren; Handmatig instellen openen | TXDELAY 350 ms en modem 1200 uit het profiel | ☐ |
+| B32 | Delen zonder CAT | Delen aan; testuitzending; bij Werkte het? staat UV-5R al gekozen; *Ja, het werkt: delen* | *Wat er verstuurd wordt* toont `cat_model` 0, `aansluiting` digirig, `set_naam`; in wp-admin telt het UV-5R-profiel 1 op. Zonder set gekozen: melding *Kies eerst welke set …* | ☐ |
+| B33 | Nieuwe set intypen | Kies *weet ik niet*, typ *Wouxun KG-UV9D*; delen | In wp-admin een nieuwe set zonder merk met profiel *nieuw* (mailtje); pas na een merk in de keuzelijst | ☐ |
+| B34 | Vragen zonder testuitzending (win-v0.40) | Vers geïnstalleerd (of nooit iets met het vinkje gedaan); Zoek mijn set, Gebruiken; tabblad Set | Bovenaan Set het blok *Werkt je set? Help anderen: deel het anoniem* met *Anoniem: geen roepnaam …*; niets verstuurd zonder klik | ☐ |
+| B35 | Strook op Chat | Set 10 minuten in gebruik, nog niet gedeeld; Chat openen (ook op de telefoon via de Pi) | Oranje strook *Werkt je set goed?* met link naar Set; *Later* verbergt hem; na delen geen strook meer | ☐ |
+| B36 | Na delen weg, ook na herstart (win-v0.41) | Deel via *Werkt je set?*; AX25Chat afsluiten en opnieuw starten; Set en Chat openen | Geen blok *Werkt je set?* en geen strook meer (ook niet als je eerder met win-v0.40 deelde) | ☐ |
+| B37 | FT-818 in PKT (win-v0.44) | FT-818 + SCU-17; Zoek mijn set, Gebruiken; Station op 144,900 (mode Automatisch of FM-D / PKT) | Set gaat naar **PKT**, niet naar FM; geen melding *FM gekozen*; zet je hem zelf op FM, dan staat hij binnen een minuut weer op PKT | ☐ |
+| B38 | IC-705 (win-v0.46) | IC-705 met één USB-kabel (Windows: Icom USB-driver geïnstalleerd); Zoek mijn set | Eén voorstel *Icom IC-705*: CAT op poort A (*Serial Port A*), geluidskaart *USB Audio CODEC*; in het zoeklog geen proeven op poort B; geen voorstel voor *DisplayLink Audio* of een webcam | ☐ |
+| B39 | Set controleren bij Zoek mijn set (win-v0.51) | FT-991A, Station op 2 m; menu 075 FM OUT LEVEL op 45; Zoek mijn set | In het voorstel oranje *Menu van de set: 1 menu-instelling … staat anders dan aangeraden*, regel *FM OUT LEVEL 45 (aangeraden: 55 tot 70)*; 077 FM PKT PORT SELECT *USB* met ✓ (de set antwoordt 1); zoeklog blok *Set controleren* met het getal tussen [ ] | ☐ |
+| B40 | Knop Set controleren | Menu 075 op 60 zetten; Set → *Set controleren* | Groen *De menu-instellingen … staan goed voor packet*; in *Laatste acties* *Set gecontroleerd: …*; de set is niet veranderd (zelfde frequentie en mode) | ☐ |
+| B41 | IC-9700 | IC-9700 (Pi of Linux, PTT via CAT); USB SEND op USB(B) RTS; *Set controleren* | Oranje regel *USB SEND USB(B) RTS (aangeraden: OFF)*; DATA MOD *USB* ✓; USB MOD Level in % | ☐ |
+| B42 | IC-9700 Windows met RTS | Windows, PTT via CAT of via RTS op poort B, USB SEND op USB(B) RTS; *Set controleren* | USB SEND *USB(B) RTS* met ✓ (op Windows goed, ook bij PTT via CAT; op Pi/Linux bij PTT via CAT oranje) | ☐ |
+| B43 | IC-7300 | IC-7300 op HF; *Set controleren* | DATA MOD, USB SEND, USB MOD Level, CI-V USB Port uitgelezen | ☐ |
+| B44 | Set zonder controles | UV-5R + DigiRig, of FT-818; tabblad Set | Geen knop *Set controleren*; Zoek mijn set zonder blok *Menu van de set* | ☐ |
+| B45 | Losse USB-seriële poort | IC-9700 plus een ESP32 (of ander USB-serieel bordje zonder geluidskaart); Zoek mijn set | 9700 binnen enkele seconden gevonden; zoeklog: ESP32-poort *overgeslagen: losse seriële poort*. Zonder set aan: de losse poort wordt wel geprobeerd | ☐ |
+| B46 | Strook op Chat | FT-991A/IC-9700/IC-7300 met PTT via CAT; één menu-instelling expres verkeerd (bijv. FT-991A 075 op 30); AX25Chat starten, ± 1 min wachten op Chat | Oranje strook *1 menu-instelling van je set staat niet goed (…) · Bekijk*; Bekijk opent Set met de uitslag; *Verbergen* houdt hem weg na verversen; na terugzetten verdwijnt de strook binnen een minuut (of meteen met *Set controleren*); na herstart met een verkeerde preset komt de strook binnen ± 1 min; alles goed en dan een andere preset: strook binnen een kwartier | ☐ |
 
 ## C. Frequentie en CAT
 
@@ -63,6 +89,12 @@ en een tweede ontvanger op dezelfde frequentie.
 | C9 | Terug naar standaard | Voorkeuzelijst → Terug naar standaard | De lijst van AX25Chat staat er weer | ☐ |
 | C10 | CB alleen luisteren | IC-7300, Station: *27,235 · FM-D · 1200 baud · CB kanaal 24*, opslaan; daarna een chatbericht of CQ sturen, een BBS verbinden en een testuitzending doen | Set op 27,235 FM-D, balk toont *luisteren*; gehoorde pakketten in de Monitor; zenden wordt geweigerd met de CB-melding en de set zendt niet | ☐ |
 | C4 | Zelf instellen | Station: *Zelf instellen op de set* | Pi laat de frequentie met rust | ☐ |
+| C11 | Frequentie uit de balk (win-v0.60) | Chat open; tik op de frequentie rechtsboven, kies een frequentie uit Mijn frequenties (IC-9700, CAT) | Set wisselt, balk toont de nieuwe frequentie, groene melding *Gewisseld naar …*; je blijft in de chat; tabblad Radio → Station toont dezelfde keuze | ☐ |
+| C12 | Balk zonder CAT | Set zonder CAT (bijv. UV-5R), kies in de balk een andere 2 m-frequentie | Oranje melding *zet hem zelf op deze frequentie*; balk toont de nieuwe frequentie | ☐ |
+| C13 | Balk tijdens BBS | Verbind met een BBS, kies daarna in de balk een andere frequentie | Rode melding *Je bent verbonden met …*; balk en set blijven op de oude frequentie | ☐ |
+| C14 | Balk smal en donker | PC-venster smal maken (of telefoon via Bereikbaar vanaf telefoon), thema Donker, klik op de frequentie; ook op de Pi-webpagina kijken | Lijst klapt open; kiezen werkt, ook op een andere pagina dan Chat (bijv. Kaart); op de Pi is de frequentie geen keuzelijst | ☐ |
+| C16 | Mode volgt de balk (win-v0.61) | Station: Mode USB-D, opslaan; dan in de balk 438,175 kiezen, daarna 144,925 | 438,175 in FM-D 9600; 144,925 in FM-D 1200 (niet USB-D); Radio → Station toont Mode *Automatisch* | ☐ |
+| C15 | Frequenties beheren… | Kies in de balk *Frequenties beheren…* | Pagina gaat naar Radio → Mijn frequenties; frequentie blijft ongewijzigd | ☐ |
 
 ## D. Luistertest en testuitzending
 
@@ -71,20 +103,25 @@ en een tweede ontvanger op dezelfde frequentie.
 | D1 | elke set | Squelch open, niveau goed, Luister 5 seconden | "Het ontvangstniveau is goed" (piek 20-80%) | ☐ |
 | D1a | UV-5R + DigiRig (Pi/Linux) | Volumeknop bijna dicht, squelch open | "te zacht", tip volumeknop / schuif Ontvangstniveau (Capture) | ☐ |
 | D1b | UV-5R + DigiRig (Pi/Linux) | Volumeknop half open | "overstuurd", tip volumeknop terug | ☐ |
+| D1c | FTM-200D + DigiRig (win-v0.65) | Welke set hangt eraan? *Yaesu FTM-200D*; Ontvangstniveau laag, luistertest | "te zacht", tip: volumeknop doet niets, Ontvangstniveau hoger, meten met signaal, DATA BAND, pin 4 | ☐ |
 | D1c | IC-7300 | Niveau te laag | "te zacht", tip AF Output Level | ☐ |
 | D1d | Windows, elke set | Invoervolume Windows laag | "Ontvangstniveau N: te zacht", tip Windows Invoer | ☐ |
+| D1e | Windows, elke set | Squelch open, Luister 5 seconden, kort na elkaar 3 keer | Elke keer binnen 15 s "Ontvangstniveau N: …", nooit "geen geluidsniveau"; *Log van Direwolf* loopt elke 10 s bij | ☐ |
 | D2 | elke set | Volume dicht of verkeerde geluidskaart | "Er komt (bijna) geen geluid binnen" | ☐ |
 | D3 | elke set | Opslaan + testuitzending | Set zendt kort; tweede ontvanger hoort packet | ☐ |
 | D4 | elke set | Lang (6 s) | Set zendt ongeveer 6 seconden | ☐ |
 | D5 | elke set | Een ander station zendt een packet | Station staat bij *Gehoorde stations* met niveau rond 50 | ☐ |
 
-## E. Mijn sets
+## E. Mijn sets (blok 2 Gebruiken)
 
 | # | Scenario | Hoe | Verwacht | OK |
 |---|---|---|---|---|
-| E1 | Profiel bewaren | Na B1 en B5 | Beide in de lijst Mijn sets | ☐ |
+| E1 | Profiel bewaren | Na B1 en B5 | Beide in de lijst bij *2 Gebruiken* (Mijn sets) | ☐ |
 | E2 | Wisselen | UV-5R aansluiten, profiel *Gebruiken* | Direwolf herstart met de DigiRig; testuitzending werkt | ☐ |
 | E3 | Set niet aangesloten | Profiel gebruiken zonder de set | Waarschuwing "niet aangesloten" | ☐ |
+| E5 | DigiRig (Pi/Linux) | Set → 4 Geluidsniveau | Schuif **Ontvangstniveau** (regelaar Mic) is er en staat gelijk aan Capture in alsamixer | ☐ |
+| E6 | Niveaus per set | Set A: niveaus zetten, *Alleen opslaan*; set B gebruiken, andere niveaus, opslaan; terug naar A | Bij A staan de niveaus van A weer (schuif en alsamixer) | ☐ |
+| E7 | DigiRig (Pi/Linux) | Bij 3 Luistertest de schuif Ontvangstniveau verzetten en *Luister 5 seconden* | Schuif blijft op de nieuwe stand; meting met die stand; alsamixer Capture gelijk | ☐ |
 | E4 | Na herstart | Pi herstarten | Laatst gekozen set is nog actief | ☐ |
 
 ## F. Chatten
@@ -172,6 +209,17 @@ TNC of via geluid), of een set met APRS-berichten. Spreek een frequentie af.
 | T5 | BBS-verbinding | Verbinden met PD4R-12 terwijl het tekstbaken aan staat | Melding *Gepauzeerd*; na verbreken weer *Tekstbaken staat aan* | ☐ |
 | T6 | Samen met het APRS-baken | Beide bakens aan, beide Nu zenden kort na elkaar | Ze zenden na elkaar, nooit tegelijk; de set komt steeds terug op Station | ☐ |
 
+## H3. Rapportage (PSKReporter, PC)
+
+| # | Test | Stappen | Verwacht | ✓ |
+|---|------|---------|----------|---|
+| R1 | Tabblad | Linux-PC: tabblad Rapportage openen; op de Pi kijken | PC: tabblad met formulier, *Melden staat uit*; Pi: geen tabblad Rapportage | ☐ |
+| R2 | Melden | Station 144,925; Rapportage aan, Chatfrequentie aan, locator invullen; opslaan; wachten tot er iemand gehoord is | Binnen ~10 min *... station(s) gemeld aan PSKReporter via IPv6* (of IPv4); op psk-analysis (op dezelfde PC geopend) staat het pakketje | ☐ |
+| R3 | Niet op APRS | Station op 144,800 zetten | *Gemeld wordt nu op: geen*; niets gemeld | ☐ |
+| R4 | Via digipeater | Een frame horen dat via een digipeater kwam (bijv. `PA1ABC>ID,PI1APA*`) | Gemeld wordt PI1APA, niet PA1ABC | ☐ |
+| R5 | Op de kaart | Een uur laten staan | Op pskreporter.info (link onder het formulier) sta je als luisteraar met PKT-meldingen; elk station hoogstens eens per 5 min | ☐ |
+| R6 | Samen | PD3F en PD3PAM beide Rapportage aan, chat of tekstbaken naar elkaar | Beide roepnamen op de kaart, met een lijn | ☐ |
+
 ## I. Kaart
 
 | # | Wat | Hoe | Verwacht | OK |
@@ -226,12 +274,19 @@ TNC of via geluid), of een set met APRS-berichten. Spreek een frequentie af.
 | K4 | Inloggen | Browser op de telefoon: Radio | Vraagt om inloggen (beheer + wachtwoord); op de PC zelf niet | ☐ |
 | K5 | Blijft bewaard | AX25Chat sluiten en weer starten | Nog steeds *Aan*, zelfde adres; app verbindt weer | ☐ |
 | K6 | Uitzetten | **Uitzetten** | App: *geen verbinding*; op de PC werkt alles gewoon | ☐ |
-| K7 | Nieuwe versie | Linux: `git -C ~/AX25Chat reset --hard HEAD~1`, AX25Chat opnieuw starten, half minuutje wachten, **niet** verversen | Midden in de balk *Nieuwe versie beschikbaar · Bijwerken*, niet over de frequentie (smal venster: strook onder de balk); tik → Status, Bijwerken met **Nu bijwerken** | ☐ |
+| K7 | Nieuwe versie | Linux: `git -C ~/AX25Chat reset --hard HEAD~1`, AX25Chat opnieuw starten, half minuutje wachten, **niet** verversen | Popup *Nieuwe versie beschikbaar*; **Bijwerken** → Status, Bijwerken met **Nu bijwerken**. Daarnaast midden in de balk *Nieuwe versie beschikbaar · Bijwerken*, naast (niet in) de frequentie (smal venster: strook onder de balk); klik erop gaat naar Bijwerken, niet naar de frequentiekeuze | ☐ |
+| K7b | Later | Als K7, in de popup **Later**, daarna naar Chat, Kaart en Radio | Popup komt niet terug; balkmelding blijft. AX25Chat opnieuw starten: popup komt weer | ☐ |
 | K8 | Zonder internet | Internet uit, AX25Chat starten | Geen balk en geen foutmelding | ☐ |
 | K9 | Windows: firewall | Windows 0.8: Status → Telefoon en app → aanzetten | Windows vraagt toestemming; *Ja*: regel *AX25Chat (telefoon, poort 8080)*, app verbindt. *Nee*: melding in AX25Chat | ☐ |
 | K10 | Windows: bijwerken | Windows 0.7: Status → Bijwerken → Nu bijwerken | Installer 0.8 start; daarna staat Telefoon en app op Status en Over… toont 0.8 | ☐ |
 | K11 | Direwolf start traag | PC met IC-7300 (CAT): AX25Chat starten, Chat open laten, **niet** verversen | Eerst oranje *Direwolf start nog op*; zodra Status *draait* toont, is de melding vanzelf weg | ☐ |
 | K12 | Direwolf echt stuk | Geluidskaart van de set loskoppelen, AX25Chat starten, ruim een minuut wachten | Oranje melding wordt rood *Direwolf draait niet*; kabel terug → melding verdwijnt vanzelf | ☐ |
+| K13 | rigctld net herstart | Linux-PC met IC-9700 (CAT): Zoek mijn set → Toepassen, meteen tabblad Set | *De set wordt uitgelezen…* en daarna frequentie/mode, geen *Connection refused* | ☐ |
+| K14 | rigctld krijgt de set niet | CAT-kabel los, tabblad Set | Melding plus uitklapregel *rigctld: ...* met de laatste logregels | ☐ |
+| K15 | Laptop dichtklappen (Linux) | Linux-laptop, AX25Chat starten, Status → *Wakker houden*; klep dicht, 5 minuten wachten, iemand stuurt je een bericht | Status: *Aan. Geen slaapstand en dichtklappen mag*; na openen staat het bericht in de chat, Direwolf draait nog; `systemd-inhibit --list` toont AX25Chat met *sleep:handle-lid-switch* | ☐ |
+| K16 | Scherm gaat uit | Als K15, klep open, niets doen tot de schermbeveiliging/het scherm uit gaat | Scherm gaat gewoon uit (AX25Chat houdt alleen de slaapstand tegen) | ☐ |
+| K17 | Uitzetten | Status → Wakker houden → **Uitzetten**, AX25Chat herstarten | Blijft *Uit*; `systemd-inhibit --list` toont AX25Chat niet meer; klep dicht = slaapstand | ☐ |
+| K18 | Windows | Windows 0.45: Status → Wakker houden; als beheerder `powercfg /requests` | *Aan*; onder SYSTEM staat AX25Chat.exe; na een tijdje niets doen geen slaapstand. Klep dicht: volgt de Windows-instelling (zie procedure) | ☐ |
 
 ## L. Klok van de Pi
 

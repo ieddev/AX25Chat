@@ -15,6 +15,8 @@ import tty
 ADRES = 0xA2
 stand = {"freq": 144900000, "mode": 0x05, "data": 1, "filter": 1}     # 144,900 FM-D
 WEIGER_26 = "--weiger-26" in sys.argv
+# Menu (1A 05): DATA MOD USB, USB SEND USB(B) RTS, USB MOD Level 128 (50%), AF Output 100, CI-V USB Port Link
+MENU = {"0116": "03", "0120": "04", "0113": "0128", "0106": "0100", "0129": "00"}
 LOG = open(os.environ["NEP_LOG"], "a") if os.environ.get("NEP_LOG") else None
 
 
@@ -50,6 +52,11 @@ def antwoord(cmd, data):
         if WEIGER_26:
             return b"\xfa"
         stand["mode"], stand["data"] = data[1], data[2]
+    elif cmd == 0x1A and data[:1] == b"\x05" and len(data) == 3:       # menu lezen (Set controleren)
+        nr = data[1:3].hex()
+        if nr in MENU:
+            return bytes([0x1A, 0x05]) + data[1:3] + bytes.fromhex(MENU[nr])
+        return b"\xfa"
     elif cmd == 0x19:
         return bytes([0x19, 0x00, ADRES])
     elif cmd == 0x1C and data == b"\x00":
