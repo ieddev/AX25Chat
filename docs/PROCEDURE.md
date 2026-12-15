@@ -1620,12 +1620,18 @@ Wat anders is dan op de Pi:
   `~/.local/share/ax25chat`. Het tabblad Status laat zien waar precies.
 - **Bijwerken:** tabblad **Status**, blok *Bijwerken*: **Controleren op nieuwe versie**, daarna **Nu bijwerken**. AX25Chat haalt de nieuwste versie van GitHub en start vanzelf opnieuw (ook Direwolf). Het installatiescript nog een keer draaien kan ook. `sudo apt update` werkt alleen Direwolf en Hamlib bij, niet AX25Chat.
 - **Melding bij een nieuwe versie:** AX25Chat kijkt zelf of er een nieuwe versie op GitHub staat: kort na het
-  starten en daarna eens per dag, zolang hij draait. Is er een nieuwe, dan staat er midden in de blauwe balk
-  **Nieuwe versie beschikbaar · Bijwerken**, tussen je roepnaam en de frequentie in. Is het venster of scherm te smal
-  (telefoon, klein venster), dan komt de melding als lichte strook onder de balk, zodat hij nooit over de frequentie
-  valt. De melding verschijnt vanzelf, ook als de pagina al openstaat: een paar seconden na het starten, zonder
-  verversen. Tik erop: je komt bij *Bijwerken* op het tabblad Status, waar de
-  wijzigingen staan en de knop **Nu bijwerken**. AX25Chat werkt nooit vanzelf bij; dat doe jij. Zonder internet
+  starten en daarna eens per dag, zolang hij draait. Is er een nieuwe, dan verschijnt een **popup** *Nieuwe versie
+  beschikbaar* met welke versie klaarstaat en twee knoppen:
+  - **Bijwerken** brengt je naar *Bijwerken* op het tabblad Status, waar de wijzigingen staan en de knop **Nu bijwerken**.
+  - **Later** sluit de popup. Hij komt dan niet steeds terug: pas bij de volgende keer dat je AX25Chat start (of als er
+    daarna nóg een nieuwere versie verschijnt) zie je hem weer. Op het tabblad Status zelf komt de popup nooit.
+
+  Daarnaast blijft er midden in de blauwe balk een kleine melding **Nieuwe versie beschikbaar · Bijwerken** staan,
+  tussen je roepnaam en de frequentie in, zodat je na *Later* toch snel kunt bijwerken. Is het venster of scherm te
+  smal (telefoon, klein venster), dan staat die melding als lichte strook onder de balk. De melding staat altijd
+  náást de frequentie, nooit erin: klikken op de frequentie opent de frequentiekeuze, klikken op de melding gaat naar
+  Bijwerken. Popup en melding verschijnen vanzelf, ook als de pagina al openstaat: een paar seconden na het starten,
+  zonder verversen. AX25Chat werkt nooit vanzelf bij; dat doe jij. Zonder internet
   gebeurt er niets en zie je ook geen foutmelding. (Linux kijkt met `git fetch` naar GitHub; Windows kijkt naar de
   nieuwste release `win-v…`.)
 - **Kaart downloaden** gaat gewoon via het internet van de PC.
