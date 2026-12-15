@@ -650,6 +650,16 @@ class TestRadio(unittest.TestCase):
         self.assertEqual(soort, "let")
         self.assertIn("te zacht", tekst)
         self.assertIn("volumeknop", tekst)
+        # Yaesu FTM via de DATA-aansluiting (gekozen bij 'Welke set hangt eraan?'): vast niveau, volumeknop doet niets
+        soort, tekst = radio.advies_luister(3.6, -40.5, {"set_naam": "DigiRig", "set_type": "Yaesu FTM-200D"})
+        self.assertIn("volumeknop doet niets", tekst)
+        self.assertIn("DATA BAND", tekst)
+        self.assertIn("pin 4", tekst)
+        self.assertNotIn("Draai de volumeknop", tekst)
+        # Onbekende set zonder CAT: luidsprekeruitgang (volumeknop) of data-aansluiting (vast niveau)
+        tekst = radio.advies_luister(3.6, -40.5, {"set_naam": "DigiRig", "set_type": "Alinco DR-135"})[1]
+        self.assertIn("volumeknop van de set iets open", tekst)
+        self.assertIn("data-aansluiting", tekst)
         soort, tekst = radio.advies_luister(3.6, -40.5, {"set_naam": "Icom IC-7300", "cat_model": 3073})
         self.assertIn("AF Output Level", tekst)
         self.assertEqual(radio.advies_luister(90, -10)[0], "let")

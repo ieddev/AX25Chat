@@ -1,6 +1,6 @@
 {
  "formaat": 1,
- "versie": 2,
+ "versie": 3,
  "bijgewerkt": "2026-12-09T10:07:34Z",
  "bron": "https://ied.nl/",
  "sets": [
@@ -467,6 +467,78 @@
      "naam": ""
     }
    ],
+   "profielen": [],
+   "controles": ""
+  },
+  {
+   "id": 24,
+   "merk": "Yaesu",
+   "model": "FTM-200D",
+   "hamlib_model": 0,
+   "yaesu_id": [],
+   "alleen_hf": false,
+   "geen_hf": true,
+   "tips": "Getest door PD3PAM met een DigiRig Mobile (Linux, 12-2026).\nMenu 67 DATA BAND op de band van packet (standaard B-BAND FIX!), 68 DATA SPEED 1200, 69 DATA SQL standaard.\nGeen CAT (de COM-poort is alleen voor GPS): zet de frequentie op de set zelf. APRS-baken alleen op 144,800.\nDigiRig-kabel Yaesu FTM Mini-DIN-10 op de DATA-aansluiting achter. PTT via RTS. Gewone FM, niet AMS of DN.\nVast niveau: de volumeknop doet niets, regel met Ontvangstniveau. Meet met signaal (squelch).",
+   "usb": [],
+   "profielen": [
+    {
+     "id": 8,
+     "platform": "alle",
+     "cat_model": 0,
+     "cat_baud": 0,
+     "cat_handshake": "",
+     "ptt_methode": "RTS",
+     "ptt_letter": "",
+     "cat_mode": "",
+     "modem": "1200",
+     "txdelay_ms": 300,
+     "geluid": "USB Audio Device",
+     "aansluiting": "digirig",
+     "hamlib_min": "",
+     "status": "goedgekeurd",
+     "werkt": 0,
+     "mislukt": 0,
+     "notitie": "Getest door PD3PAM: FTM-200D met DigiRig (DATA-aansluiting), PTT via RTS."
+    }
+   ],
+   "controles": ""
+  },
+  {
+   "id": 25,
+   "merk": "Yaesu",
+   "model": "FTM-300D",
+   "hamlib_model": 0,
+   "yaesu_id": [],
+   "alleen_hf": false,
+   "geen_hf": true,
+   "tips": "Nog niet getest; zoals de FTM-200D. Menunummers kunnen anders zijn: zoek DATA BAND, DATA SPEED, DATA SQL.\nGeen CAT (de COM-poort is alleen voor GPS): zet de frequentie op de set zelf. APRS-baken alleen op 144,800.\nDigiRig-kabel Yaesu FTM Mini-DIN-10 op de DATA-aansluiting achter. PTT via RTS. Gewone FM, niet AMS of DN.\nVast niveau: de volumeknop doet niets, regel met Ontvangstniveau. Meet met signaal (squelch).",
+   "usb": [],
+   "profielen": [],
+   "controles": ""
+  },
+  {
+   "id": 26,
+   "merk": "Yaesu",
+   "model": "FTM-400D",
+   "hamlib_model": 0,
+   "yaesu_id": [],
+   "alleen_hf": false,
+   "geen_hf": true,
+   "tips": "Nog niet getest; zoals de FTM-200D. Menunummers kunnen anders zijn: zoek DATA BAND, DATA SPEED, DATA SQL.\nGeen CAT (de COM-poort is alleen voor GPS): zet de frequentie op de set zelf. APRS-baken alleen op 144,800.\nDigiRig-kabel Yaesu FTM Mini-DIN-10 op de DATA-aansluiting achter. PTT via RTS. Gewone FM, niet AMS of DN.\nVast niveau: de volumeknop doet niets, regel met Ontvangstniveau. Meet met signaal (squelch).",
+   "usb": [],
+   "profielen": [],
+   "controles": ""
+  },
+  {
+   "id": 27,
+   "merk": "Yaesu",
+   "model": "FTM-500D",
+   "hamlib_model": 0,
+   "yaesu_id": [],
+   "alleen_hf": false,
+   "geen_hf": true,
+   "tips": "Nog niet getest; zoals de FTM-200D. Menunummers kunnen anders zijn: zoek DATA BAND, DATA SPEED, DATA SQL.\nGeen CAT (de COM-poort is alleen voor GPS): zet de frequentie op de set zelf. APRS-baken alleen op 144,800.\nDigiRig-kabel Yaesu FTM Mini-DIN-10 op de DATA-aansluiting achter. PTT via RTS. Gewone FM, niet AMS of DN.\nVast niveau: de volumeknop doet niets, regel met Ontvangstniveau. Meet met signaal (squelch).",
+   "usb": [],
    "profielen": [],
    "controles": ""
   }

@@ -8,7 +8,7 @@ Wat je nodig hebt:
 
 - Raspberry Pi Zero 2W (onderweg) of Pi 4 (shack), met voeding en een SD-kaart van minstens 16 GB
 - een set met USB-aansluiting: IC-9700, IC-7300, FT-818 met SCU-17, of een set met een DigiRig
-  (bijv. GM-340 of UV-5R)
+  (bijv. GM-340, UV-5R of Yaesu FTM-200D)
 - voor de eerste installatie: internet via wifi of netwerkkabel
 - de juiste **USB-kabel** tussen set (of DigiRig/SignaLink) en Pi: zie [Kabels](#kabels)
 
@@ -293,6 +293,7 @@ zo ruim een minuut. In het zoeklog staat bij die poort *overgeslagen: losse seri
 | FTX-1 (Field / Optima) | CAT op de *Enhanced COM Port*, geluid van de set | Nog niet getest (PA2CV gaat hem proberen). USB-C aan de zijkant; zie [FTX-1](#instellingen-op-de-ftx-1) |
 | GM-340 + DigiRig | DigiRig, PTT via RTS | Kanaal met de packetfrequentie vooraf programmeren. Geen CAT: APRS-baken alleen als de set zelf op 144,800 staat |
 | UV-5R + DigiRig | DigiRig, PTT via RTS | TXDELAY 300-400 ms (Handmatig instellen), lage zendstand, squelch laag. Geen CAT: APRS-baken alleen als de set zelf op 144,800 staat |
+| FTM-200D (en FTM-300/400/500) + DigiRig | DigiRig, PTT via RTS | Kabel op de DATA-aansluiting achter. Menu 67 DATA BAND op de band van packet, gewone FM (geen AMS). Geen CAT: frequentie zelf instellen; zie [Yaesu FTM](#instellingen-op-de-yaesu-ftm-200300400500-digirig) |
 
 ### Ontvangstniveau afstellen (luistertest)
 
@@ -323,6 +324,14 @@ Doe de luistertest opnieuw na elke aanpassing.
   volumeknop niets: regel het met Capture. Blijft het ook met Capture op 100% te zacht, kijk dan in de programmering
   (CPS) welk geluid op de achteraansluiting staat en of dat op de pin zit die naar de DigiRig gaat. Via de
   luidsprekeruitgang regel je het met de volumeknop, net als bij een Baofeng.
+- **Set zonder CAT via een data-aansluiting (Yaesu FTM-200D/300/400/500, en andere sets met een DATA- of
+  packetaansluiting achter):** het geluid op een data-aansluiting heeft een **vast niveau**. De volumeknop doet dan
+  niets; regel het met de schuif **Ontvangstniveau** (Capture, of op Windows het opnameniveau). Meet met een echt
+  signaal of met de squelch open: het geluid op de data-aansluiting kan achter de squelch zitten (bij de FTM hangt
+  dat af van menu *DATA SQL*), en dan meet je zonder signaal (bijna) niets. Een goed signaal om op te meten is
+  144,800 (APRS), daar is bijna altijd wel iets te horen. Bij de FTM-200D gaf pin 5 (*RX 1200*) een laag, vast
+  niveau; pin 4 (*RX 9600*) geeft meer niveau, en Direwolf haalt er ook 1200 baud uit. Zie
+  [Yaesu FTM](#instellingen-op-de-yaesu-ftm-200300400500-digirig).
 - **Icom (IC-7300, IC-9700):** het niveau van de USB-uitgang staat in het menu van de set (*Connectors > USB AF
   Output Level* of *AF Output Level*). De Icom USB Audio CODEC heeft geen opnameschuif.
 - **Yaesu (FT-991A, FTDX3000, FTX-1):** het niveau van de data-uitgang staat in het menu, of met Capture als de
@@ -561,6 +570,60 @@ De exacte menunamen kunnen per firmware iets verschillen; zoek dan naar de woord
   AX25Chat het baken doet, anders zend je twee bakens.
 - **Wordt hij niet gevonden?** Stuur het zoeklog (Set → Zoek mijn set → Zoeklog → Mailen). Daarin staat hoe de
   USB-poorten heten en wat de set op elke proef antwoordde.
+
+### Instellingen op de Yaesu FTM-200/300/400/500 (DigiRig)
+
+Getest met een **FTM-200D** en een **DigiRig Mobile** op Linux door PD3PAM (15-12-2026): ontvangen en zenden werken,
+PTT via RTS van de DigiRig. De FTM-300, FTM-400 en FTM-500 hebben dezelfde DATA-aansluiting (DigiRig verkoopt één
+kabel *Yaesu FTM Mini-DIN-10* voor de hele reeks), maar zijn **nog niet getest**, en de menunummers kunnen bij die
+sets anders zijn: zoek dan op de naam (*DATA BAND*, *DATA SPEED*, *DATA SQL*).
+
+**Geen CAT.** Hamlib kent geen enkele FTM-set, en de COM-poort van de FTM (menu 66 *COM PORT*) is alleen voor GPS-
+en waypointgegevens, niet om de set te bedienen. Zoek mijn set vindt dus alleen de DigiRig: kies daarna bij
+**Welke set hangt eraan?** de *Yaesu FTM-200D* (zie [Sets zonder CAT](#sets-zonder-cat-welke-set-hangt-eraan-vanaf-win-v039)).
+De frequentie zet je met de hand op de set; zie [APRS-baken](#aprs-baken-je-positie-op-de-kaart) voor het baken
+zonder CAT (alleen als de set zelf op 144,800 staat).
+
+**De DATA-aansluiting** zit achter op de set: een 10-pins mini-DIN (uit de *FTM-200 Advance Manual*):
+
+| Pin | Naam | Wat | Naar de DigiRig (TRRS) |
+|---|---|---|---|
+| 1 | PKD | Data in (geluid van de DigiRig naar de set) | **Ring 1** |
+| 2 | GND | Massa | **Sleeve** |
+| 3 | PSK (PTT) | Zenden | **Ring 2** |
+| 4 | RX 9600 | Geluid uit voor 9600 baud (meer niveau) | (of deze op Tip, zie hieronder) |
+| 5 | RX 1200 | Geluid uit voor 1200 baud (vast niveau) | **Tip** |
+| 6 | PK SQL | Squelch-signaal | - |
+| 7 | TXD | GPS-/seriële data | - |
+| 8 | RXD | GPS-/seriële data | - |
+| 9 | CTS | | - |
+| 10 | RTS | | - |
+
+Zo heeft PD3PAM zijn kabel gemaakt (pin 5 op Tip). Pin 4 geeft meer geluid, en Direwolf decodeert daar ook 1200 baud
+uit; voor 9600 baud heb je pin 4 nodig. Een kant-en-klare kabel van DigiRig mag natuurlijk ook.
+
+**Menu op de set** (nummers van de FTM-200D):
+
+| Menu | Instelling | Waarom |
+|---|---|---|
+| **67 DATA BAND** | De band waarop je packet doet, bijv. **A-BAND FIX** | Standaard staat hij op **B-BAND FIX**: dan gaat de DATA-aansluiting naar de andere band dan waar je op luistert, en hoor en zend je niets |
+| **68 DATA SPEED** | **1200** (9600 als je 9600 baud doet) | Hoort bij het modem in AX25Chat |
+| 69 DATA SQL | standaard laten | Bepaalt hoe de squelch meedoet op de data-aansluiting; meet de luistertest met een echt signaal of met de squelch open |
+| 66 COM PORT | maakt niet uit | Alleen GPS/waypoints, geen CAT |
+
+**Overige instellingen en valkuilen**
+
+- **Gewone FM, geen AMS.** Staat er *FM* met een streepje (AMS, automatische keuze tussen FM en C4FM digitaal), zet
+  de mode dan op gewone FM. In AMS of DN gaat packet niet goed.
+- **Ontvangstniveau.** Op de DATA-aansluiting is het niveau vast: de volumeknop doet niets. Regel het met de schuif
+  **Ontvangstniveau** (Set → 3 Luistertest, of bij *Geluidsniveau en testuitzending*), en meet met signaal (bijv. op 144,800).
+- **Kabel solderen.** De tekening van de aansluiting in de handleiding is van voren gezien. Aan de soldeerkant van
+  de stekker zie je de pinnen in **spiegelbeeld**. PD3PAM soldeerde zijn eerste kabel gespiegeld; controleer het met
+  een meter voordat je gaat testen.
+- **TX Power grijs.** Op 144,925 stond bij PD3PAM de zendstand (TX Power) grijs en kon hij niet kiezen. Na een
+  reset van de set was dat weg.
+- **Eigen APRS van de set.** De FTM-200D heeft zelf APRS en GPS. Zet het eigen APRS-baken van de set uit als
+  AX25Chat het baken doet, anders zend je twee bakens.
 
 ### Geen verbinding met de set via CAT (rigctld)
 
@@ -1063,7 +1126,7 @@ het ook op **HF 30 m** (10,1476 MHz, 300 baud), zie [APRS-baken op HF](#aprs-bak
   - als op je eigen frequentie ook **1200 baud** gebruikt wordt. Op 9600 baud (bijv. 438,175) of 300 baud (HF)
     wacht het baken, want dan zou Direwolf twee keer opnieuw moeten starten.
   Kan het niet, dan staat in de status waarom het baken wacht.
-- **Set zonder CAT** (bijv. **Baofeng UV-5R** of **Motorola GM-340** met een DigiRig): de Pi kan de frequentie
+- **Set zonder CAT** (bijv. **Baofeng UV-5R**, **Motorola GM-340** of **Yaesu FTM-200D** met een DigiRig): de Pi kan de frequentie
   niet veranderen, die stel je met de hand op de set in (of het kanaal is vooraf geprogrammeerd). Het baken kan dan
   **niet** aan terwijl je op een andere frequentie chat: het blijft wachten met de melding *heeft geen CAT*. Wil je
   toch een baken zenden, zet dan de set zelf op 144,800 (FM, squelch laag) en kies bij Station ook **144,800**. Dan
