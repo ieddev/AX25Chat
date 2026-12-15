@@ -433,8 +433,8 @@ def tip_niveau(r, omhoog):
                 return (f"Yaesu FTM via de DATA-aansluiting: het niveau is vast en de volumeknop doet niets. Zet {pc} "
                         "lager.")
             return ("Yaesu FTM via de DATA-aansluiting: het niveau is vast en de volumeknop doet niets. Meet met een "
-                    "echt signaal (bijv. op 144,800) of met de squelch open: het geluid kan achter de squelch zitten "
-                    f"(menu DATA SQL). Zet {pc} hoger. Staat menu DATA BAND op de band waar je op luistert? (standaard "
+                    "echt signaal (bijv. op 144,800) of met de squelch open: het geluid kan achter de squelch zitten. "
+                    f"Zet {pc} hoger. Staat menu DATA BAND (regel DATA) op de band waar je op luistert? (standaard "
                     "B-BAND FIX). Blijft het te zacht: pin 4 (RX 9600) geeft meer niveau dan pin 5 (RX 1200), en "
                     "Direwolf haalt er ook 1200 baud uit.")
         if "motorola" in naam or re.search(r"\b(gm|dm|cm)-?\d", naam):
