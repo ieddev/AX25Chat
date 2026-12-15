@@ -369,8 +369,7 @@ Doe de luistertest opnieuw na elke aanpassing.
 - **Set zonder CAT via een data-aansluiting (Yaesu FTM-200D/300/400/500, en andere sets met een DATA- of
   packetaansluiting achter):** het geluid op een data-aansluiting heeft een **vast niveau**. De volumeknop doet dan
   niets; regel het met de schuif **Ontvangstniveau** (Capture, of op Windows het opnameniveau). Meet met een echt
-  signaal of met de squelch open: het geluid op de data-aansluiting kan achter de squelch zitten (bij de FTM hangt
-  dat af van menu *DATA SQL*), en dan meet je zonder signaal (bijna) niets. Een goed signaal om op te meten is
+  signaal of met de squelch open: het geluid op de data-aansluiting kan achter de squelch zitten, en dan meet je zonder signaal (bijna) niets. Een goed signaal om op te meten is
   144,800 (APRS), daar is bijna altijd wel iets te horen. Bij de FTM-200D gaf pin 5 (*RX 1200*) een laag, vast
   niveau; pin 4 (*RX 9600*) geeft meer niveau, en Direwolf haalt er ook 1200 baud uit. Zie
   [Yaesu FTM](#instellingen-op-de-yaesu-ftm-200300400500-digirig).
@@ -648,10 +647,30 @@ uit; voor 9600 baud heb je pin 4 nodig. Een kant-en-klare kabel van DigiRig mag 
 
 | Menu | Instelling | Waarom |
 |---|---|---|
-| **67 DATA BAND** | De band waarop je packet doet, bijv. **A-BAND FIX** | Standaard staat hij op **B-BAND FIX**: dan gaat de DATA-aansluiting naar de andere band dan waar je op luistert, en hoor en zend je niets |
+| **67 DATA BAND** | Twee regels: **APRS** (de APRS van de set zelf) en **DATA** (de DATA-aansluiting, dus AX25Chat). Zet **DATA** op de band waarop je packet doet, bijv. **A-BAND FIX** | Keuzes: *MAIN BAND*, *SUB BAND*, *A-BAND FIX* (bovenste band), *B-BAND FIX* (onderste band). Standaard **B-BAND FIX**: dan hoort en zendt AX25Chat op band B, ook als je naar A luistert. Kies geen *MAIN BAND*: dan gaat de DATA-aansluiting mee met de band die je op de set kiest (zie *Twee banden* hieronder) |
 | **68 DATA SPEED** | **1200** (9600 als je 9600 baud doet) | Hoort bij het modem in AX25Chat |
-| 69 DATA SQL | standaard laten | Bepaalt hoe de squelch meedoet op de data-aansluiting; meet de luistertest met een echt signaal of met de squelch open |
+| 69 DATA SQL | standaard laten (TX ON) | Gaat alleen over pin 6 (PK SQL) tijdens zenden; de DigiRig gebruikt die pin niet |
 | 66 COM PORT | maakt niet uit | Alleen GPS/waypoints, geen CAT |
+
+**Twee banden (A en B, dual receive).** De FTM-200D heeft **één ontvanger**: A en B kan hij niet tegelijk
+ontvangen (zegt de handleiding). Menu 50 *DUAL RCV MODE* → *A-B DUAL RECEIVE* laat hem om de beurt naar A en B
+luisteren; komt er op een band iets binnen, dan blijft hij daar even staan (menu 53 *SCAN RESUME*). Zendt AX25Chat
+in die tijd, dan gaat dat uit op de band waar de set op dat moment staat (menu 52 *PRIORITY REVERT* **OFF**), of
+altijd op het HOME-kanaal (*PRIORITY REVERT* **ON**). Voorbeeld: A = 144,925 (chat met PD4R), B = 144,800 (APRS).
+
+- Je ziet in de Monitor stations van **beide** frequenties, maar alleen wat binnenkomt terwijl de set net op die band
+  staat. De rest mis je.
+- Antwoord je meteen op een station dat net binnenkwam, dan staat de set meestal nog op die band en gaat je antwoord
+  (en de ack) daar uit. Zo kreeg PD3PAM op 15-12-2026 een ack van PA1ES (APRS op 144,800), terwijl A op 144,925 stond.
+  Dat is toeval van het moment, geen keuze van AX25Chat: wacht je langer, of zendt het tekstbaken, dan gaat het uit op
+  de band waar de set dan staat. AX25Chat kan de FTM niet bedienen (geen CAT) en weet niet welke band dat is.
+- Een **BBS- of nodeverbinding** (bijv. met PD4R) gaat met dual receive slecht: de set mist pakketten en acks als hij
+  net naar de andere band kijkt.
+- **Betrouwbaar:** zet *DUAL RCV MODE* op **OFF** en menu 67 DATA BAND, regel **DATA**, op de band waarop je packet
+  doet (bijv. **A-BAND FIX**). Dan hoort en zendt AX25Chat alleen op die frequentie. Wil je APRS op 144,800, zet die
+  band dan op 144,800 en kies bij *Station* ook 144,800 (zie het APRS-baken zonder CAT).
+- Met *MAIN BAND* bij DATA BAND volgt de DATA-aansluiting de band die je op de set kiest; met *A-* of *B-BAND FIX*
+  ligt hij vast.
 
 **Overige instellingen en valkuilen**
 
