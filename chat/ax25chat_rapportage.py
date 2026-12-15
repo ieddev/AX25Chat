@@ -265,24 +265,26 @@ class Rapportage:
 
     # -- horen --
 
-    def gehoord(self, van, pad, tekst=""):
+    def gehoord(self, van, pad, tekst="", aan=""):
         """Door Chat aangeroepen voor elk gehoord frame (niet mijn eigen). Wat er met het laatst gehoorde frame
         gebeurde, staat in self.laatst_gehoord (voor het tabblad), zodat je ziet waarom iets niet gemeld wordt."""
         try:
-            reden = self._gehoord(van, pad)
+            reden = self._gehoord(van, pad, tekst, aan)
         except Exception as fout:                # nooit stil: in het log en op het tabblad
             reden = f"fout: {fout}"
             self.log(f"[-] Rapportage, gehoord {van}: {fout}")
         if reden is not None:
             self.laatst_gehoord = (self.klok(), str(van).upper(), reden)
 
-    def _gehoord(self, van, pad):
+    def _gehoord(self, van, pad, tekst="", aan=""):
         """Geeft wat er met het frame gebeurde (tekst), of None als melden uit staat."""
         if not kan_hier():
             return None
         t = instellingen()
         if not t.get("aan"):
             return None
+        if aprs.is_aprs(aan, tekst):             # APRS hoort op 144,800 (ook bij dual receive zonder CAT): nooit melden
+            return "niet gemeld: APRS-pakket (APRS wordt niet gemeld)"
         hz = rig.doelfrequentie()                # waar de set nu echt staat (ook tijdens een uitstapje)
         if not hz:
             return "niet gemeld: de frequentie is niet bekend (Station staat op Zelf instellen)"

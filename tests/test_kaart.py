@@ -147,6 +147,37 @@ class TestStations(unittest.TestCase):
         self.assertNotIn("km", l["PD4R-12"])
         self.assertAlmostEqual(web.km_tussen({"lat": 52.2, "lon": 6.2}, {"lat": 45.46, "lon": 9.19}), 785, delta=10)
 
+    def test_aprs_zonder_cat_op_144800(self):
+        """FTM-200D zonder CAT, dual receive A 144,925 / B 144,800: APRS komt van 144,800, chat en node van Station."""
+        self.chat.lees_station = lambda: {"roepnaam": "PD3PAM-7", "frequentie": 144925000}
+        self.chat.ontvangen("DB0PBG-5", "APNU19", ["PD1RAC-10*", "WIDE2-1"], b"!5212.34N/00612.34E#PHG")
+        self.chat.ontvangen("PA1ES-7", "T2SP0W", [], b"`c_Vm6hk/`\"49}")             # Mic-E
+        self.chat.ontvangen("PD2V-9", "APDR16", [], b":PA1XYZ   :Hoi{1")              # APRS-bericht (APRSdroid)
+        self.chat.ontvangen("PA1CD-10", "APRS", [], b";PI1APA   *111111z5212.34N/00612.34E#")  # object
+        self.chat.ontvangen("PA1ABC-9", "APZAXC", [], b":PD3PAM-7 :Hoi{3")           # chat van AX25Chat
+        self.chat.ontvangen("PD4R-12", "ID", [], b"PD4R-12 node")                   # node-baken
+        g = {x["call"]: x["frequentie"] for x in self.opslag.gehoord_lijst()}
+        self.assertEqual(g, {"DB0PBG-5": 144800000, "PA1ES-7": 144800000, "PD2V-9": 144800000,
+                             "PA1CD-10": 144800000, "PA1ABC-9": 144925000, "PD4R-12": 144925000})
+        # met CAT staat de set waar AX25Chat hem zette: dan blijft alles op de Station-frequentie
+        self.chat.met_cat = lambda: True
+        self.chat.ontvangen("PA1ES-7", "T2SP0W", [], b"`c_Vm6hk/`\"49}")
+        self.assertEqual({x["call"]: x["frequentie"] for x in self.opslag.gehoord_lijst()}["PA1ES-7"], 144925000)
+        # HF zonder CAT: geen 144,800
+        self.chat.met_cat = lambda: False
+        self.chat.lees_station = lambda: {"roepnaam": "PD3PAM-7", "frequentie": 10147600}
+        self.chat.ontvangen("PA1ES-7", "APRS", [], b"!5212.34N/00612.34E#")
+        self.assertEqual({x["call"]: x["frequentie"] for x in self.opslag.gehoord_lijst()}["PA1ES-7"], 10147600)
+
+    def test_is_aprs(self):
+        for bestemming, info in (("APDR16", "=5212.34N/00612.34E>"), ("T2SP0W", "`abc"), ("APRS", ">status"),
+                                 ("APRS", "T#001,1,2,3"), ("APRS", "?APRS?"), ("APRS", "}PA1ABC>APRS::X"),
+                                 ("APDR16", ":PD3PAM   :ack1")):
+            self.assertTrue(aprs.is_aprs(bestemming, info), info)
+        for bestemming, info in (("APZAXC", ":CQ       :CQ CQ"), ("ID", "PD4R-12 node"), ("ID", "Test"),
+                                 ("BEACON", "?help"), ("ID", "")):
+            self.assertFalse(aprs.is_aprs(bestemming, info), info)
+
     def test_oude_gehoord_tabel(self):
         import sqlite3
         pad = os.path.join(self.map, "oud.db")

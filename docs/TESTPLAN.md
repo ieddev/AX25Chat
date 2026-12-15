@@ -219,6 +219,7 @@ TNC of via geluid), of een set met APRS-berichten. Spreek een frequentie af.
 | R4 | Via digipeater | Een frame horen dat via een digipeater kwam (bijv. `PA1ABC>ID,PI1APA*`) | Gemeld wordt PI1APA, niet PA1ABC | ☐ |
 | R5 | Op de kaart | Een uur laten staan | Op pskreporter.info (link onder het formulier) sta je als luisteraar met PKT-meldingen; elk station hoogstens eens per 5 min | ☐ |
 | R6 | Samen | PD3F en PD3PAM beide Rapportage aan, chat of tekstbaken naar elkaar | Beide roepnamen op de kaart, met een lijn | ☐ |
+| R7 | Geen APRS melden | Rapportage aan, Station 144,925, set met dual receive hoort ook 144,800 (of iemand stuurt een APRS-positie op 144,925) | *Laatst gehoord*: *niet gemeld: APRS-pakket*; geen APRS-stations op 144,925 op de PSKReporter-kaart | ☐ |
 
 ## I. Kaart
 
@@ -240,6 +241,8 @@ TNC of via geluid), of een set met APRS-berichten. Spreek een frequentie af.
 | I14 | Locator zelf invullen | Onder de kaart: PD4R-12, JO32CD, Opslaan | Vierkantje bij Warnsveld, *zelf ingevuld*; Verwijderen haalt het weg | ☐ |
 | I15 | APRS gaat voor | Een station met een locator stuurt ook een APRS-positie | Vierkantje weg, station op de APRS-positie | ☐ |
 | I16 | Onlangs gehoord | Een tijdje luisteren op 144,800, dan Kaart openen | Onder de kaart de lijst met roepnaam, tijd, rechtstreeks/via, frequentie, afstand en aantal pakketten; *Op de kaart* zoomt in | ☐ |
+| I17 | APRS op 144,800 zonder CAT | Set zonder CAT met dual receive (bijv. FTM-200D, A 144,925 en B 144,800), Station op 144,925; een tijdje luisteren, dan Kaart → Onlangs gehoord | APRS-stations (bijv. DB0PBG-5, PA1ES-7) staan op *144,800*; PD4R-12 (node) en chatpartners op *144,925* | ☐ |
+| I18 | Met CAT niets anders | Set met CAT (bijv. IC-9700) op 144,925 | Alles wat binnenkomt staat op 144,925, ook een APRS-positie | ☐ |
 
 ## J. Android-app
 

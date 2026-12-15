@@ -1374,6 +1374,11 @@ zijn.
   Roepnamen gaan zonder SSID (PD4R-12 wordt PD4R). Woorden als ID, CQ of WIDE2 worden niet gemeld.
 - **Nooit gemeld:** 144,800 en 10,1476 (APRS: daar is [aprs.fi](https://aprs.fi) voor), CB (27 MHz), en
   'Zelf instellen' (dan weet AX25Chat de frequentie niet).
+- **APRS-pakketten worden nooit gemeld**, ook niet als ze op de chatfrequentie binnenkomen: posities, Mic-E,
+  objecten, status, weer, telemetrie en APRS-berichten van bijv. APRSdroid of een Kenwood/Yaesu. Een set met dual
+  receive (zoals de FTM-200D: A 144,925, B 144,800) hoort APRS op de andere band, en zonder CAT weet AX25Chat dat
+  niet. Chatberichten van AX25Chat (herkenbaar aan bestemming APZAXC) en het baken van een node worden wel gemeld.
+  Bij *Laatst gehoord* staat dan *niet gemeld: APRS-pakket*.
 
 Het tabblad **Rapportage**:
 
@@ -1535,7 +1540,14 @@ staat wie het laatst gehoord is. Per station zie je:
 - **wanneer** je het laatst iets van het station hoorde;
 - **hoe**: *rechtstreeks*, of *via PI1APA* als een digipeater het herhaalde (*via een digipeater* als die zijn
   roepnaam niet in het pad zette). Dit gaat over het laatst gehoorde pakket;
-- op welke **frequentie** (handig als je wisselt tussen 2 m en HF);
+- op welke **frequentie** (handig als je wisselt tussen 2 m en HF). Meestal is dat de frequentie van Station.
+  **APRS-pakketten staan altijd op 144,800** als je set geen CAT heeft (bijv. FTM-200D via DigiRig of de
+  datapoort). Zo'n set met dual receive (A 144,925, B 144,800) hoort beide banden om de beurt, en AX25Chat weet
+  niet van welke band een pakket kwam. APRS (posities, Mic-E, objecten, status, weer, telemetrie, en
+  APRS-berichten van bijv. APRSdroid) komt op 2 m altijd van 144,800, dus dat zet AX25Chat daar. Chatberichten
+  van AX25Chat (bestemming APZAXC) en gewone tekst, zoals het baken van een node, blijven op de frequentie van
+  Station. Met CAT zet AX25Chat de set zelf op een frequentie en luistert de datapoort alleen daar; dan staat alles
+  op de frequentie van Station. Op HF en CB verandert er niets;
 - hoe **ver** weg, als de positie bekend is en die van jou ook (GPS of de vaste positie van het baken). Bij een
   station met alleen een locator staat er *ca.* en *(locator)*: dat is het midden van het locatorvak;
 - hoeveel **pakketten** je ervan hoorde (de laatste week);

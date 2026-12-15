@@ -1371,7 +1371,8 @@ def main(argv=None):
     rig.start_bewaker(radio.instellingen, lambda t: print("Set: " + t, flush=True))
     global CHAT
     import ax25chat_chat
-    CHAT = ax25chat_chat.open_chat(MAP, radio.station, log=lambda t: print(t, flush=True))
+    CHAT = ax25chat_chat.open_chat(MAP, radio.station, log=lambda t: print(t, flush=True),
+                                   met_cat=lambda: bool(rig.cat_actief(radio.instellingen())))
     r = radio.instellingen()
     if r.get("geluidskaart") and not radio.direwolf_met_agw():     # oudere direwolf.conf: AGW-poort en v2.0 erbij
         print("direwolf.conf bijwerken (AGW-poort 8000 en AX.25 v2.0 voor BBS'en)", flush=True)

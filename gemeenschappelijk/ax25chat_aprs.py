@@ -135,6 +135,30 @@ def lees_positie(info, bestemming=""):
 _DERDE = re.compile(r"^([A-Z0-9]{1,6}(?:-[0-9]{1,2})?)>([A-Z0-9]{1,6}(?:-[0-9]{1,2})?)((?:,[A-Za-z0-9-]{1,9}\*?)*)$")
 
 
+APRS_FREQ = 144800000               # Hz: de APRS-frequentie op 2 m
+CHAT_BESTEMMING = "APZAXC"          # AX.25-bestemming van AX25Chat (ax25chat_ax25.TOCALL): chat, geen APRS-net
+# Eerste teken van het info-veld bij APRS (APRS 1.0.1, hoofdstuk 5): positie, Mic-E, object, item, status,
+# weer, telemetrie, doorgegeven frame (}) enz. Een bericht (:) telt alleen als het niet van AX25Chat komt.
+_APRS_SOORT = set("!=/@;)`'>_<#$*{}[\x1c\x1d")
+
+
+def is_aprs(bestemming, info):
+    """Komt dit frame uit het APRS-net (posities, Mic-E, objecten, APRS-berichten van APRSdroid of een set)?
+    De chat van AX25Chat gebruikt ook het APRS-berichtformaat, maar met bestemming APZAXC: dat is chat, geen APRS.
+    Gewone tekst, zoals het baken van een node, is ook geen APRS."""
+    if isinstance(info, (bytes, bytearray)):
+        info = info.decode("utf-8", "replace")
+    if not info:
+        return False
+    if info[0] == ":":
+        return str(bestemming or "").upper().split("-")[0] != CHAT_BESTEMMING
+    if info.startswith("T#"):                                     # telemetrie
+        return True
+    if info[0] == "?":                                            # vraag, bijv. ?APRS? of ?IGATE?
+        return bool(re.match(r"^\?[A-Z]+\?", info))
+    return info[0] in _APRS_SOORT
+
+
 def derde_partij(info):
     """Een frame dat een ander doorgeeft (APRS 'third party', begint met '}'), meestal van een iGate die een
     bericht van internet op de lucht zet: '}PA1ABC-9>APDR16,TCPIP,PD0XYZ*::PD3PAM-9 :Hoi{12'.

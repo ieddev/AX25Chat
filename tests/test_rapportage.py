@@ -120,6 +120,19 @@ class TestMelden(unittest.TestCase):
         self.hoor("PD4R")
         self.assertEqual(self.r.stap(), 1)
 
+    def test_aprs_wordt_nooit_gemeld(self):
+        """Een FTM-200D zonder CAT met dual receive hoort ook 144,800: die APRS-pakketten niet als 144,925 melden."""
+        for f in self.chat.bij_gehoord:
+            f("DB0PBG-5", ["PD1RAC-10*", "WIDE2-1"], "!5212.34N/00612.34E#PHG", aan="APNU19")
+            f("PA1ES-7", [], "`c_Vm6hk/`\"49}", aan="T2SP0W")                     # Mic-E
+            f("PD2V-9", [], ":PD3PAM   :Hoi{1", aan="APDR16")                     # APRS-bericht van APRSdroid
+        self.assertIn("APRS", self.r.laatst_gehoord[2])
+        self.assertEqual(self.r.stap(), 0)
+        for f in self.chat.bij_gehoord:
+            f("PA1ABC-7", [], ":PD3PAM   :Hoi{1", aan="APZAXC")                   # chat van AX25Chat: wel
+            f("PD4R-12", [], "PD4R-12 BPQ node", aan="ID")                       # node-baken: wel
+        self.assertEqual(self.r.stap(), 2)
+
     def test_templates_eerste_drie_pakketten(self):
         soorten = []
         for i in range(5):
