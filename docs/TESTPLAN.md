@@ -103,6 +103,7 @@ en een tweede ontvanger op dezelfde frequentie.
 | D1 | elke set | Squelch open, niveau goed, Luister 5 seconden | "Het ontvangstniveau is goed" (piek 20-80%) | ☐ |
 | D1a | UV-5R + DigiRig (Pi/Linux) | Volumeknop bijna dicht, squelch open | "te zacht", tip volumeknop / schuif Ontvangstniveau (Capture) | ☐ |
 | D1b | UV-5R + DigiRig (Pi/Linux) | Volumeknop half open | "overstuurd", tip volumeknop terug | ☐ |
+| D1c | FTM-200D + DigiRig (win-v0.65) | Welke set hangt eraan? *Yaesu FTM-200D*; Ontvangstniveau laag, luistertest | "te zacht", tip: volumeknop doet niets, Ontvangstniveau hoger, meten met signaal, DATA BAND, pin 4 | ☐ |
 | D1c | IC-7300 | Niveau te laag | "te zacht", tip AF Output Level | ☐ |
 | D1d | Windows, elke set | Invoervolume Windows laag | "Ontvangstniveau N: te zacht", tip Windows Invoer | ☐ |
 | D1e | Windows, elke set | Squelch open, Luister 5 seconden, kort na elkaar 3 keer | Elke keer binnen 15 s "Ontvangstniveau N: …", nooit "geen geluidsniveau"; *Log van Direwolf* loopt elke 10 s bij | ☐ |

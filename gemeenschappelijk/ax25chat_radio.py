@@ -424,8 +424,19 @@ def tip_niveau(r, omhoog):
     pc = ("het opnameniveau in Windows (Instellingen, Systeem, Geluid, Invoer: de geluidskaart van de set; zet daar "
           "ook Geluidsverbetering uit)") \
         if usb.WINDOWS else "de schuif Ontvangstniveau hieronder (in alsamixer: Capture; daarna Alleen opslaan)"
-    naam = (r.get("set_naam") or "").lower()
+    # set_naam is de naam van het profiel (bijv. 'DigiRig' of 'UV-5R onderweg'); set_type is wat er bij 'Welke set
+    # hangt eraan?' gekozen is (bijv. 'Yaesu FTM-200D')
+    naam = f"{r.get('set_naam') or ''} {r.get('set_type') or ''}".lower()
     if set_zonder_cat(r):
+        if re.search(r"\bftm-?\d", naam):
+            if not omhoog:
+                return (f"Yaesu FTM via de DATA-aansluiting: het niveau is vast en de volumeknop doet niets. Zet {pc} "
+                        "lager.")
+            return ("Yaesu FTM via de DATA-aansluiting: het niveau is vast en de volumeknop doet niets. Meet met een "
+                    "echt signaal (bijv. op 144,800) of met de squelch open: het geluid kan achter de squelch zitten "
+                    f"(menu DATA SQL). Zet {pc} hoger. Staat menu DATA BAND op de band waar je op luistert? (standaard "
+                    "B-BAND FIX). Blijft het te zacht: pin 4 (RX 9600) geeft meer niveau dan pin 5 (RX 1200), en "
+                    "Direwolf haalt er ook 1200 baud uit.")
         if "motorola" in naam or re.search(r"\b(gm|dm|cm)-?\d", naam):
             if not omhoog:
                 return (f"Motorola via de achteraansluiting: het niveau is vast, zet {pc} lager. Via de "
@@ -441,6 +452,9 @@ def tip_niveau(r, omhoog):
         else:
             knop = ("Draai de volumeknop van de set iets open, in kleine stapjes." if omhoog
                     else "Draai de volumeknop van de set iets terug.")
+            return (f"Via de luidspreker- of oortelefoonuitgang: {knop[0].lower()}{knop[1:]} Via een data-aansluiting "
+                    f"achter (vast niveau) doet de volumeknop niets: zet dan {pc} {richting}"
+                    + (", en meet met een echt signaal of met de squelch open." if omhoog else "."))
         return f"{knop} Of zet {pc} {richting}."
     if "icom" in naam or re.search(r"\bic-?\d", naam):
         set_tip = "op de set het niveau van de USB-uitgang (Icom: AF Output Level / USB AF Output Level in het Connectors-menu)"
