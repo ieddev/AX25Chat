@@ -49,6 +49,7 @@ class TestGit(unittest.TestCase):
     def test_niets_nieuw(self):
         self.assertFalse(pb.controleer()["nieuw"])
         self.assertEqual(pb.html_balk(), "")
+        self.assertEqual(pb.html_popup(), "")
 
     def test_stil_zonder_internet(self):
         """De controle die vanzelf gaat: lukt fetch niet, dan geen foutmelding op de pagina en geen balk."""
@@ -104,6 +105,11 @@ class TestGit(unittest.TestCase):
         self.assertIn("Kaart: menu boven de kaart", uit["wijzigingen"][0])
         self.assertIn("Nu bijwerken", pb.html_sectie(""))
         self.assertIn("Nieuwe versie beschikbaar", pb.html_balk())
+        popup = pb.html_popup()
+        self.assertIn('<dialog id="nieuwversie"', popup)
+        self.assertIn('href="/status#bijwerken"', popup)
+        self.assertIn(">Later<", popup)
+        self.assertIn('data-kenmerk="Er is een nieuwe versie (1 wijziging)."', popup)
         ok, tekst = pb.bijwerken()
         self.assertTrue(ok, tekst)
         self.assertEqual(pathlib.Path(self.kopie, "a.txt").read_text(), "2")

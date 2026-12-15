@@ -135,8 +135,11 @@ nav a.overknop{margin-left:auto}
 dialog#over{border:1px solid var(--lijn);border-radius:12px;padding:18px 20px;max-width:min(480px,calc(100vw - 32px));
 background:var(--kaart);color:var(--tekst);box-shadow:0 10px 40px rgba(0,0,0,.25)}
 dialog#over::backdrop{background:rgba(0,0,0,.35)}
+dialog#nieuwversie{border:1px solid var(--lijn);border-radius:12px;padding:18px 20px;max-width:min(440px,calc(100vw - 32px));
+background:var(--kaart);color:var(--tekst);box-shadow:0 10px 40px rgba(0,0,0,.25)}
+dialog#nieuwversie::backdrop{background:rgba(0,0,0,.35)}
 header a.nieuwversie{background:#fff3e0;color:#a85d00;padding:3px 12px;border-radius:999px;white-space:nowrap;
-font-size:14px;font-weight:600;text-decoration:none;margin:0 auto}header a.nieuwversie~.stand{margin-left:0}
+font-size:14px;font-weight:600;text-decoration:none;margin:0 auto}
 @media(max-width:960px){header a.nieuwversie{order:5;flex-basis:100%;text-align:center;border-radius:8px;padding:5px 10px;
 margin:6px 0 0;white-space:normal}header a.nieuwversie~.stand{margin-left:auto}}
 a{color:var(--blauw)}
@@ -222,6 +225,20 @@ PAGINA_JS = """(function () {
     doel.scrollIntoView();
     if (history.replaceState) history.replaceState(null, '', location.pathname + '#' + bij);
   }
+  // Popup 'Nieuwe versie beschikbaar': één keer per sessie; na Later niet opnieuw (tot er weer een nieuwere is).
+  // Niet op het tabblad Status, daar staat Bijwerken al.
+  function toonNieuweVersie() {
+    var dlg = document.getElementById('nieuwversie');
+    if (!dlg || location.pathname === '/status') return;
+    var kenmerk = dlg.getAttribute('data-kenmerk') || '1';
+    try { if (sessionStorage.getItem('ax-nieuwversie-gezien') === kenmerk) return; } catch (x) {}
+    function gezien() { try { sessionStorage.setItem('ax-nieuwversie-gezien', kenmerk); } catch (x) {} }
+    dlg.addEventListener('close', gezien);
+    var bw = dlg.querySelector('[data-bijwerken]');
+    if (bw) bw.addEventListener('click', gezien);
+    if (dlg.showModal) dlg.showModal(); else dlg.setAttribute('open', '');
+  }
+  toonNieuweVersie();
   // Frequentie, mode en snelheid in de balk: live bijwerken als ze wisselen (ook vanuit de app)
   var stand = document.getElementById('stand');
   var keuze = document.getElementById('freqkeuze');
@@ -270,11 +287,16 @@ PAGINA_JS = """(function () {
     bron.addEventListener('open', function () {           // na een onderbreking: misschien iets gemist
       fetch('/api/frequenties').then(function (r) { return r.json(); }).then(zetStand).catch(function () {});
     });
-    // Nieuwe versie gevonden terwijl de pagina al openstaat: melding meteen in de balk zetten
+    // Nieuwe versie gevonden terwijl de pagina al openstaat: melding in de balk en de popup meteen tonen.
+    // De melding gaat vóór het hele frequentieblok, nooit erin: daar ligt de onzichtbare keuzelijst overheen.
     bron.addEventListener('nieuweversie', function (ev) {
       var d = JSON.parse(ev.data);
-      if (!d.html || document.querySelector('header a.nieuwversie')) return;
-      stand.insertAdjacentHTML('beforebegin', d.html);
+      if (d.html && !document.querySelector('header a.nieuwversie'))
+        (stand.closest('label.stand') || stand).insertAdjacentHTML('beforebegin', d.html);
+      if (d.popup && !document.getElementById('nieuwversie')) {
+        document.body.insertAdjacentHTML('beforeend', d.popup);
+        toonNieuweVersie();
+      }
     });
   }
   // Melding 'Direwolf start nog op / draait niet' (chatpagina): live bijwerken, verdwijnt vanzelf
@@ -461,7 +483,7 @@ def pagina(actief, inhoud, melding="", bij=""):
 <script>window.axLive = function () {{ return window._axLive || (window._axLive = new EventSource('/api/live')); }};</script></head><body data-mij="{e(rn or '')}"{f' data-bij="{bij}"' if bij else ''}>
 <header><b>AX25Chat</b><span>{e(rn or 'roepnaam nog niet ingesteld')}{'<span class=breed> · versie ' + e(versie()) + '</span>' if versie() else ''}</span>{pcbijwerken.html_balk()}
 {html_balkkeuze()}</header>
-<nav>{nav}</nav><main><div id="meld">{melding}</div>{inhoud}</main>{over.html_dialoog(versie())}
+<nav>{nav}</nav><main><div id="meld">{melding}</div>{inhoud}</main>{over.html_dialoog(versie())}{pcbijwerken.html_popup()}
 <script>var NAAR_SET = {json.dumps(NAAR_SET)};{PAGINA_JS}</script>{KLOK_JS if systeem.IS_PI else ''}</body></html>"""
 
 
@@ -1381,7 +1403,7 @@ def main(argv=None):
     threading.Thread(target=bewaak_direwolf, daemon=True).start()
     threading.Thread(target=bewaak_setcontrole, daemon=True, name="setcontrole").start()
     if not systeem.IS_PI:
-        pcbijwerken.BIJ_NIEUW.append(lambda h: CHAT._meld("nieuweversie", {"html": h}))   # live in de balk
+        pcbijwerken.BIJ_NIEUW.append(lambda h: CHAT._meld("nieuweversie", {"html": h, "popup": pcbijwerken.html_popup()}))   # live in de balk
         pcbijwerken.start_automatisch()          # bovenin melden als er een nieuwe versie is
     if KLAAR:
         KLAAR(f"http://localhost:{args.poort}/")
