@@ -272,8 +272,9 @@ CREATE INDEX IF NOT EXISTS berichten_gewijzigd ON berichten(gewijzigd);
 class Chat:
     """Verbindt Direwolf (KISS) met de opslag. lees_station() geeft {'roepnaam', 'pad'} (pad: 'WIDE1-1' of '')."""
 
-    def __init__(self, opslag, lees_station, link=None, log=print, direwolf=ax25.DIREWOLF):
+    def __init__(self, opslag, lees_station, link=None, log=print, direwolf=ax25.DIREWOLF, met_cat=None):
         self.opslag, self.lees_station, self.log = opslag, lees_station, log
+        self.met_cat = met_cat or (lambda: False)         # f() -> True als AX25Chat de set via CAT bedient
         self.luisteraars, self.llock = [], threading.Lock()
         self.link = link or ax25.KissLink(direwolf[0], direwolf[1], self.mijn_call(), self.ontvangen,
                                           log=log, met_pad=True)
@@ -413,6 +414,27 @@ class Chat:
 
     # -- ontvangen --
 
+    def frequentie_van(self, aan, info):
+        """Op welke frequentie een frame gehoord is, voor 'Onlangs gehoord'. Meestal de Station-frequentie.
+        Maar zonder CAT weet AX25Chat niet waar de set staat, en een set met dual receive (bijv. FTM-200D:
+        A 144,925 en B 144,800) hoort APRS op de andere band. APRS-pakketten (posities, Mic-E, objecten,
+        APRS-berichten die niet van AX25Chat komen) komen op 2 m altijd van 144,800, dus die tonen we daar.
+        Met CAT staat de set waar AX25Chat hem zette; dan blijft het de Station-frequentie."""
+        hz = self.lees_station().get("frequentie")
+        try:
+            hz = int(hz) if hz else None
+        except (TypeError, ValueError):
+            hz = None
+        if hz and hz < 30000000:                          # HF of CB: daar is geen 144,800
+            return hz
+        try:
+            met_cat = self.met_cat()
+        except Exception:
+            met_cat = False
+        if not met_cat and aprs.is_aprs(aan, info):
+            return aprs.APRS_FREQ
+        return hz
+
     def ontvangen(self, van, aan, pad, info):
         """Door de KISS-verbinding aangeroepen voor elk gehoord UI-frame."""
         tekst = info.decode("utf-8", "replace") if isinstance(info, (bytes, bytearray)) else str(info)
@@ -424,10 +446,10 @@ class Chat:
                     self.log(f"[-] eigen frame: {fout}")
             return
         self._meld("monitor", self.opslag.monitor_toe(van, aan, pad, tekst))
-        self.opslag.gehoord_toe(van, pad=pad, frequentie=self.lees_station().get("frequentie"))
+        self.opslag.gehoord_toe(van, pad=pad, frequentie=self.frequentie_van(aan, info))
         for f in list(self.bij_gehoord):
             try:
-                f(van, pad, tekst)
+                f(van, pad, tekst, aan=aan)
             except Exception as fout:
                 self.log(f"[-] gehoord: {fout}")
         igate = ""
@@ -468,8 +490,8 @@ class Chat:
                                                   via=aprs.route(pad, igate)))
 
 
-def open_chat(map_, lees_station, log=print):
+def open_chat(map_, lees_station, log=print, met_cat=None):
     opslag = Opslag(os.path.join(map_, "berichten.db"))
-    chat = Chat(opslag, lees_station, log=log)
+    chat = Chat(opslag, lees_station, log=log, met_cat=met_cat)
     chat.start()
     return chat
