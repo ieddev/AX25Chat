@@ -207,7 +207,7 @@ Haal je een frequentie weg die nu bij Station gekozen is, dan meldt Station dat 
   lijst in de balk.
 - **Over…** (rechts in de balk) opent een venstertje met de naam en versie van AX25Chat, de makers, het
   e-mailadres voor vragen, de licentie (EUPL-1.2), de link naar GitHub en de onderdelen van anderen die AX25Chat
-  gebruikt (Direwolf, Hamlib, Leaflet, de kaart van PDOK). Sluiten met *Sluiten* of Esc.
+  gebruikt (Direwolf, Hamlib, Leaflet, de kaarten van PDOK en OpenStreetMap). Sluiten met *Sluiten* of Esc.
 - **Thema (licht of donker)**: helemaal rechts in de balk staat een rondje dat half gevuld is (op de PC met het
   woord *Thema*). Tik erop en kies:
   - **Systeem volgen** (standaard): licht of donker zoals je telefoon of PC zelf is ingesteld. Staat je telefoon in
@@ -1423,12 +1423,17 @@ kaart werkt **zonder internet**: de kaarttegels en het kaartprogramma (Leaflet) 
 
 | Keuze | Uitleg |
 |---|---|
-| **Automatisch** (standaard) | De offline kaart waar je die hebt gedownload; daaromheen, en bij verder inzoomen, de kaart van internet (PDOK) als het apparaat waarop je kijkt internet heeft. Zonder internet zie je gewoon alleen de offline kaart. |
+| **Automatisch** (standaard) | De offline kaart waar je die hebt gedownload; daaromheen, en bij verder inzoomen, de kaart van internet (OpenStreetMap, heel Europa) als het apparaat waarop je kijkt internet heeft. Zonder internet zie je gewoon alleen de offline kaart. |
 | **Alleen offline** | Nooit internet gebruiken, alleen de gedownloade kaart. |
-| **Alleen online** | Altijd de kaart van internet, ook zonder gedownloade kaart. Handig op een PC met internet. Werkt niet op de hotspot van de Pi (daar is geen internet). |
+| **Alleen online** | Altijd de kaart van internet (OpenStreetMap), ook zonder gedownloade kaart. Laat heel Europa zien, dus ook stations in België en Duitsland op een echte ondergrond. Handig op een PC met internet. Werkt niet op de hotspot van de Pi (daar is geen internet). |
 
-Online haalt de browser (of het venster op de PC) de kaart zelf bij PDOK, niet de Pi. De Android-app gebruikt altijd
-de offline kaart.
+Online haalt de browser (of het venster op de PC) de kaart zelf bij OpenStreetMap, niet de Pi. De offline kaart
+blijft de kaart van PDOK (alleen Nederland): heel Europa downloaden zou een enorm bestand worden. Bij *Automatisch*
+ligt de offline kaart over de online kaart heen; buiten je gedownloade gebied zie je OpenStreetMap. Langs de grens
+kan de offline PDOK-kaart een stukje grijs buitenland laten zien; kies dan *Alleen online*. De online kaart van
+OpenStreetMap is gratis voor gewoon gebruik; AX25Chat downloadt die kaart nooit in bulk (dat mag niet volgens de
+regels van OpenStreetMap). De Android-app toont dezelfde kaartpagina en volgt dezelfde keuze: zonder internet op de
+telefoon (bijv. op de hotspot van de Pi) zie je alleen de offline kaart.
 
 **Eenmalig de kaart downloaden** (met internet: thuis-wifi of netwerkkabel), op het tabblad **Radio**, onderaan bij
 *Kaart*, onder *Offline kaart*:
@@ -1594,7 +1599,7 @@ Alles over de app staat ook in een eigen handleiding om te printen: [AX25Chat-Ap
 | **Frequentie** (knop bovenaan) | Kies een frequentie uit Mijn frequenties (★) of de voorkeuzelijst (2 m, 70 cm, HF); de Pi of PC zet de set erop (met CAT) en Direwolf op de goede snelheid, net als bij Station op de webpagina. Zonder CAT zet je de set zelf goed. Bovenaan, onder je roepnaam, staan de huidige frequentie, mode en snelheid (bijv. *144,925 · FM-D · 1200 Bd*); die wisselen vanzelf mee, ook als je de frequentie op de webpagina verandert. Met een Pi of PC van vóór deze versie staat er alleen de frequentie. |
 | **Instellingen** | Adres van AX25Chat (Pi of PC), meldingen aan of uit, *Weergave* (licht/donker), *GPS van de telefoon*, de webpagina van AX25Chat openen, *Over AX25Chat…*, stoppen. |
 | **Weergave** | Bij Instellingen: **Systeem volgen** (standaard: licht of donker zoals Android is ingesteld), **Licht** of **Donker**. De app wisselt meteen van kleur en blijft op Instellingen staan. De tabbladen Kaart en BBS in de app volgen dezelfde keuze; de kaarttegels zelf blijven licht. Los daarvan kies je op de webpagina in de browser met het rondje rechts in de balk (zie *De webpagina gebruiken*). |
-| **Over AX25Chat** | Knop *Over AX25Chat…* bij Instellingen, of tik bovenin op de naam **AX25Chat**. Je ziet de versie van de app, waarmee hij verbonden is (Pi of PC), de makers, het e-mailadres voor vragen, de link naar GitHub, de licentie (EUPL-1.2) en de onderdelen van anderen (Direwolf, Hamlib, Leaflet, PDOK). Links openen in je mail-app of browser. |
+| **Over AX25Chat** | Knop *Over AX25Chat…* bij Instellingen, of tik bovenin op de naam **AX25Chat**. Je ziet de versie van de app, waarmee hij verbonden is (Pi of PC), de makers, het e-mailadres voor vragen, de link naar GitHub, de licentie (EUPL-1.2) en de onderdelen van anderen (Direwolf, Hamlib, Leaflet, PDOK, OpenStreetMap). Links openen in je mail-app of browser. |
 
 **Gesprekken in de app:** heb je veel stations gewerkt, dan worden het geen rij vol knoppen meer. Bovenaan staan
 altijd dezelfde knoppen: **CQ**, **Monitor**, het station waarmee je nu chat, en **Gesprekken (n) ▾** (n = aantal

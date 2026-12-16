@@ -44,7 +44,8 @@ class TestKaartbron(unittest.TestCase):
         self.assertEqual(kaart.kaartbron(), "auto")
         d = kaart.voor_kaart()
         self.assertEqual(d["kaartbron"], "auto")
-        self.assertIn("pdok", d["online_url"])
+        self.assertIn("openstreetmap", d["online_url"])
+        self.assertIn("OpenStreetMap", d["online_bron"])
 
     def test_opslaan(self):
         self.assertEqual(kaart.zet_kaartbron("online"), "")

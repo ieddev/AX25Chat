@@ -94,7 +94,8 @@ dan klopt hij altijd. Op 2 m en 70 cm (FM) hoef je niets af te stemmen. Uitleg i
 
 Op het tabblad **Kaart** staan de stations die je hoort met een APRS-positie, op een offline kaart van
 Nederland (PDOK). Nodes en BBS'en zonder APRS-positie staan er ook op als hun locator bekend is (uit hun baken,
-of zelf ingevuld), met een eigen symbool op het midden van het locatorvak. De kaart download je eenmalig met internet op het tabblad Radio; daarna werkt hij zonder internet.
+of zelf ingevuld), met een eigen symbool op het midden van het locatorvak. De kaart download je eenmalig met internet op het tabblad Radio; daarna werkt hij zonder internet. Met internet
+laat de online kaart (OpenStreetMap) ook de rest van Europa zien.
 Onder de kaart staat **Onlangs gehoord**: iedereen die je hoorde, ook zonder positie, rechtstreeks of via welke
 digipeater, met frequentie en afstand.
 

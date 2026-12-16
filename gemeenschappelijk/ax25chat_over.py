@@ -22,6 +22,7 @@ ONDERDELEN = [
     ("Hamlib", "CAT-besturing van de set (rigctl, rigctld)", "LGPL", "https://github.com/Hamlib/Hamlib"),
     ("Leaflet", "kaart", "BSD-2", "https://leafletjs.com"),
     ("PDOK / Kadaster", "BRT-Achtergrondkaart", "CC BY 4.0", "https://www.pdok.nl"),
+    ("OpenStreetMap", "online kaart buiten Nederland", "ODbL", "https://www.openstreetmap.org/copyright"),
 ]
 
 

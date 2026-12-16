@@ -243,6 +243,8 @@ TNC of via geluid), of een set met APRS-berichten. Spreek een frequentie af.
 | I16 | Onlangs gehoord | Een tijdje luisteren op 144,800, dan Kaart openen | Onder de kaart de lijst met roepnaam, tijd, rechtstreeks/via, frequentie, afstand en aantal pakketten; *Op de kaart* zoomt in | ☐ |
 | I17 | APRS op 144,800 zonder CAT | Set zonder CAT met dual receive (bijv. FTM-200D, A 144,925 en B 144,800), Station op 144,925; een tijdje luisteren, dan Kaart → Onlangs gehoord | APRS-stations (bijv. DB0PBG-5, PA1ES-7) staan op *144,800*; PD4R-12 (node) en chatpartners op *144,925* | ☐ |
 | I18 | Met CAT niets anders | Set met CAT (bijv. IC-9700) op 144,925 | Alles wat binnenkomt staat op 144,925, ook een APRS-positie | ☐ |
+| I19 | Online kaart buiten Nederland | PC met internet, Radio → Kaart: *Alleen online*, Opslaan; tabblad Kaart, uitzoomen naar België en Duitsland | Overal een echte ondergrond (OpenStreetMap), geen grijs; rechtsonder *© OpenStreetMap-bijdragers* (opent in de browser) | ☐ |
+| I20 | Automatisch | Als I19 met *Automatisch* en een gedownloade kaart | Rond je eigen plek de PDOK-kaart, daarbuiten OpenStreetMap; rechtsonder beide bronnen | ☐ |
 
 ## J. Android-app
 
