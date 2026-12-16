@@ -61,18 +61,23 @@ var center = D.midden || [52.2, 5.5];
 var map = L.map('kaart', {minZoom: 6, maxZoom: 17}).setView(center, D.kaart ? 10 : 8);
 map.attributionControl.setPrefix('Leaflet');
 var bron = D.kaartbron || 'auto';
-if (bron !== 'offline' && D.online_url) {                       // online (PDOK), onder de offline kaart
-  L.tileLayer(D.online_url, {maxZoom: 17, attribution: D.bron}).addTo(map);
+if (bron !== 'offline' && D.online_url) {                       // online (OpenStreetMap, heel Europa), onder de offline kaart
+  L.tileLayer(D.online_url, {maxZoom: 17, attribution: D.online_bron || ''}).addTo(map);
 }
 if (D.kaart && bron !== 'online') {
   L.tileLayer('/tegels/{z}/{x}/{y}.png', {maxNativeZoom: D.max_zoom, maxZoom: 17,
-    attribution: bron === 'offline' ? D.bron : ''}).addTo(map);
+    attribution: D.bron}).addTo(map);
   if (D.detail_gebied && D.detail_zoom > D.max_zoom) {          // meer detail rond het midden
     var g = D.detail_gebied;
     L.tileLayer('/tegels/{z}/{x}/{y}.png', {minZoom: D.max_zoom + 1, maxNativeZoom: D.detail_zoom, maxZoom: 17,
       bounds: [[g[0], g[1]], [g[2], g[3]]]}).addTo(map);
   }
 }
+// Bronvermelding komt pas later in beeld: links daarin in het PC-venster via het systeem openen
+document.getElementById('kaart').addEventListener('click', function (ev) {
+  var a = ev.target.closest && ev.target.closest('a[data-extern]'), api = window.pywebview && window.pywebview.api;
+  if (a && api && api.extern) { ev.preventDefault(); api.extern(a.href); }
+});
 var laag = L.layerGroup().addTo(map), stations = {}, locs = {}, zonder = [], eigen = null, eerste = true;
 function esc(t) { var d = document.createElement('div'); d.textContent = t == null ? '' : t; return d.innerHTML; }
 function geleden(t) {

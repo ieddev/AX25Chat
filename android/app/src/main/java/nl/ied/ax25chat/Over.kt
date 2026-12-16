@@ -20,5 +20,6 @@ object Over {
         Onderdeel("Hamlib", "CAT-besturing van de set (rigctl, rigctld)", "LGPL", "https://github.com/Hamlib/Hamlib"),
         Onderdeel("Leaflet", "kaart", "BSD-2", "https://leafletjs.com"),
         Onderdeel("PDOK / Kadaster", "BRT-Achtergrondkaart", "CC BY 4.0", "https://www.pdok.nl"),
+        Onderdeel("OpenStreetMap", "online kaart buiten Nederland", "ODbL", "https://www.openstreetmap.org/copyright"),
     )
 }

@@ -51,6 +51,11 @@ ZOEK_URL = ("https://api.pdok.nl/bzk/locatieserver/search/v3_1/free?rows=1&fl=we
             "&fq=type:(gemeente%20OR%20woonplaats)&q=")
 AGENT = "AX25Chat/1.0 (+https://github.com/ieddev/AX25Chat)"
 BRON = "Kaart: Kadaster / PDOK, BRT-Achtergrondkaart (CC BY 4.0)"
+# Online kaart (alleen in de browser, nooit gedownload): OpenStreetMap dekt heel Europa en de rest van de wereld.
+# Tegelbeleid OSM: https://operations.osmfoundation.org/policies/tiles/ (zichtbare bronvermelding, niet bulk downloaden).
+ONLINE_URL = "https://tile.openstreetmap.org/{z}/{x}/{y}.png"
+ONLINE_BRON = ('© <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener" data-extern>'
+               'OpenStreetMap</a>-bijdragers')
 
 # Grof overzicht van de regio rond het gebied (voor het uitzoomen): 3x de straal, min. 150 km
 REGIO_FACTOR = 3
@@ -334,7 +339,8 @@ def zet_kaartbron(v):
 def voor_kaart():
     """Wat de kaartpagina en de app nodig hebben: {'kaart': bool (offline kaart aanwezig), midden, zoom's, gebieden,
     bron, kaartbron (auto/offline/online), online_url}."""
-    basis = {"kaart": False, "kaartbron": kaartbron(), "online_url": TEGEL_URL, "bron": BRON}
+    basis = {"kaart": False, "kaartbron": kaartbron(), "online_url": ONLINE_URL, "online_bron": ONLINE_BRON,
+             "bron": BRON}
     k = info()
     if not k or not os.path.isdir(TEGELS):
         return basis
@@ -451,7 +457,9 @@ het ook: <span class="mono">ax25chat-kaart</span> (zie de procedure).</p>""" if 
 <div style="flex:0 0 auto"><button type="submit" class="licht">Opslaan</button></div></form>
 <p class="uitleg" style="margin-top:-6px"><b>Automatisch:</b> de offline kaart waar je die hebt gedownload,
 daaromheen en bij verder inzoomen de kaart van internet. <b>Alleen offline:</b> nooit internet.
-<b>Alleen online:</b> altijd van internet, ook zonder gedownloade kaart. Online haalt de browser de kaart zelf van PDOK; dat werkt alleen als het
+<b>Alleen online:</b> altijd van internet, ook zonder gedownloade kaart. De online kaart is OpenStreetMap en
+laat heel Europa zien, dus ook Belgische en Duitse stations op een echte ondergrond. De browser haalt die kaart zelf
+van internet; dat werkt alleen als het
 apparaat waarop je kijkt internet heeft. Op de hotspot van de Pi is dat meestal niet zo: daar helpt alleen de offline
 kaart. De app gebruikt altijd de offline kaart.</p>"""
     return f"""<section id="kaarten"><h2>Kaart</h2>{keuze}<h3 style="margin:10px 0 4px">Offline kaart</h3>
