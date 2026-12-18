@@ -732,6 +732,26 @@ class TestWebpagina(unittest.TestCase):
         self.assertIn(":root[data-thema=donker]", web.CSS)
         self.assertIn(":root:not([data-thema=licht])", web.CSS)
 
+    def test_kleur(self):
+        import ax25chat_web as web
+        self.assertEqual(web.kleur_uit_cookie(None), "blauw")
+        self.assertEqual(web.kleur_uit_cookie("ax25chat-thema=donker; ax25chat-kleur=paars"), "paars")
+        try:
+            web.VERZOEK.kleur = "kwaad\"><script>"          # onbekende waarde: gewoon blauw
+            tekst = web.pagina("chat", "")
+            self.assertIn('<html lang="nl">', tekst)
+            self.assertIn('data-kleur="blauw" class=gekozen', tekst)
+            web.VERZOEK.thema, web.VERZOEK.kleur = "donker", "oranje"
+            tekst = web.pagina("chat", "")
+            self.assertIn('<html lang="nl" data-thema="donker" data-kleur="oranje">', tekst)
+            self.assertIn('data-kleur="oranje" class=gekozen', tekst)
+        finally:
+            web.VERZOEK.thema, web.VERZOEK.kleur = "systeem", "blauw"
+        for k, _ in web.KLEUREN[1:]:                         # elke kleur heeft licht, donker en systeem-donker
+            self.assertIn(f":root[data-kleur={k}]{{", web.CSS)
+            self.assertIn(f":root[data-kleur={k}][data-thema=donker]", web.CSS)
+            self.assertIn(f":root[data-kleur={k}]:not([data-thema=licht])", web.CSS)
+
     def test_inlog_onthouden(self):
         import ax25chat_web as web
         kop = "Basic " + "YmVoZWVyOmdlaGVpbQ=="

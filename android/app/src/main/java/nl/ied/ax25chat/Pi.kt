@@ -76,6 +76,14 @@ object Pi {
         ctx.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit().putString("thema", t).apply()
     }
 
+    /** Accentkleur: "blauw" (standaard), "groen", "oranje", "paars" of "antraciet". Gelijk aan de webpagina. */
+    fun kleur(ctx: Context): String =
+        ctx.getSharedPreferences(PREFS, Context.MODE_PRIVATE).getString("kleur", "blauw") ?: "blauw"
+
+    fun zetKleur(ctx: Context, k: String) {
+        ctx.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit().putString("kleur", k).apply()
+    }
+
     fun gpsAan(ctx: Context): Boolean =
         ctx.getSharedPreferences(PREFS, Context.MODE_PRIVATE).getBoolean("gps", false)
 

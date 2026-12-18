@@ -62,10 +62,23 @@ class MainActivity : Activity() {
         private var ROOD: Int = 0xFFB3261E.toInt()
         private var GROEN: Int = 0xFF1E7A3A.toInt()
 
-        private fun zetKleuren(donker: Boolean) {
-            KOP = if (donker) 0xFF173A6B.toInt() else 0xFF1D4F91.toInt()
-            BLAUW = if (donker) 0xFF8AB4F8.toInt() else 0xFF1D4F91.toInt()
-            BLAUW_Z = if (donker) 0xFF1C2A40.toInt() else 0xFFE8EEF8.toInt()
+        // Accentkleur (Instellingen → Weergave), zoals op de webpagina: kop, accent en accent zacht, licht en donker
+        private val KLEUREN = listOf("blauw" to "Blauw", "groen" to "Groen", "oranje" to "Oranje", "paars" to "Paars",
+            "antraciet" to "Antraciet")
+        private val KLEUR_LICHT = mapOf(
+            "blauw" to longArrayOf(0xFF1D4F91, 0xFF1D4F91, 0xFFE8EEF8), "groen" to longArrayOf(0xFF1E6B45, 0xFF1E6B45, 0xFFE4F2EA),
+            "oranje" to longArrayOf(0xFFA34E0C, 0xFFA34E0C, 0xFFFCEDE1), "paars" to longArrayOf(0xFF5B3EA6, 0xFF5B3EA6, 0xFFEFEBF8),
+            "antraciet" to longArrayOf(0xFF3B434D, 0xFF3B434D, 0xFFECEEF1))
+        private val KLEUR_DONKER = mapOf(
+            "blauw" to longArrayOf(0xFF173A6B, 0xFF8AB4F8, 0xFF1C2A40), "groen" to longArrayOf(0xFF17402C, 0xFF7FD1A3, 0xFF15301F),
+            "oranje" to longArrayOf(0xFF6B3510, 0xFFF5A86A, 0xFF3A2414), "paars" to longArrayOf(0xFF35246B, 0xFFB9A6F2, 0xFF272040),
+            "antraciet" to longArrayOf(0xFF2A3038, 0xFFC3CAD3, 0xFF2A2F36))
+
+        private fun zetKleuren(donker: Boolean, kleur: String) {
+            val k = (if (donker) KLEUR_DONKER else KLEUR_LICHT).let { it[kleur] ?: it.getValue("blauw") }
+            KOP = k[0].toInt()
+            BLAUW = k[1].toInt()
+            BLAUW_Z = k[2].toInt()
             GRIJS = if (donker) 0xFFA0A8B3.toInt() else 0xFF5B6470.toInt()
             LIJN = if (donker) 0xFF30353C.toInt() else 0xFFDDE1E6.toInt()
             ACHTER = if (donker) 0xFF14171B.toInt() else 0xFFF6F7F9.toInt()
@@ -115,7 +128,7 @@ class MainActivity : Activity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         val donker = donker()
-        zetKleuren(donker)
+        zetKleuren(donker, Pi.kleur(this))
         setTheme(if (donker) android.R.style.Theme_Material_NoActionBar else android.R.style.Theme_Material_Light_NoActionBar)
         super.onCreate(savedInstanceState)
         Pi.volgWifi(this)
@@ -265,6 +278,7 @@ class MainActivity : Activity() {
         // Kaart en BBS in hetzelfde thema als de app (de webpagina leest de keuze uit deze cookie)
         CookieManager.getInstance().setCookie(Pi.basis(this),
             "ax25chat-thema=" + (if (donker()) "donker" else "licht") + "; path=/; max-age=315360000")
+        CookieManager.getInstance().setCookie(Pi.basis(this), "ax25chat-kleur=" + Pi.kleur(this) + "; path=/; max-age=315360000")
         w.loadUrl(Pi.basis(this) + pad)
         return w
     }
@@ -318,7 +332,26 @@ class MainActivity : Activity() {
                 }
             }
         })
-        s.addView(uitleg("Systeem volgen: licht of donker zoals de rest van je telefoon. Geldt ook voor Kaart en BBS in de app."))
+        s.addView(TextView(this).apply { text = "Kleur"; setPadding(0, dp(8), 0, 0) })
+        val kleurKeuze = RadioGroup(this).apply { orientation = RadioGroup.VERTICAL }
+        for ((k, t) in KLEUREN) kleurKeuze.addView(RadioButton(this).apply {
+            id = View.generateViewId(); tag = k; isChecked = Pi.kleur(this@MainActivity) == k
+            // gekleurd bolletje voor de naam, in de kleur van de balk
+            text = android.text.SpannableString("●  $t").apply {
+                setSpan(android.text.style.ForegroundColorSpan(KLEUR_LICHT.getValue(k)[0].toInt()), 0, 1,
+                    android.text.Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
+            }
+        })
+        kleurKeuze.setOnCheckedChangeListener { g, id ->
+            val k = g.findViewById<RadioButton>(id)?.tag as? String ?: return@setOnCheckedChangeListener
+            if (k != Pi.kleur(this@MainActivity)) {
+                Pi.zetKleur(this@MainActivity, k)
+                recreate()
+            }
+        }
+        s.addView(kleurKeuze)
+        s.addView(uitleg("Systeem volgen: licht of donker zoals de rest van je telefoon. De kleur geldt voor de balk, " +
+            "knoppen en het gekozen gesprek. Beide gelden ook voor Kaart en BBS in de app."))
 
         s.addView(label("GPS van de telefoon"))
         val gpsStand = uitleg(Chat.gpsStand)

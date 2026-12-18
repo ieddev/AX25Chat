@@ -147,10 +147,40 @@ nav .thema summary{display:flex;align-items:center;gap:6px}nav .thema svg{flex:n
 @media(max-width:560px){nav .thema .breed{display:none}nav .thema summary::after{display:none}}
 nav .thema .menulijst{left:auto;right:0;min-width:200px}nav .thema .menulijst a::before{content:"";display:inline-block;width:20px}
 nav .thema .menulijst a.gekozen::before{content:"✓"}
+nav .thema .menulijst hr{border:0;border-top:1px solid var(--lijn);margin:6px 4px}
+nav .thema .menulijst i{display:inline-block;width:12px;height:12px;border-radius:50%;margin-right:8px;vertical-align:-1px}
 @media(max-width:560px){nav .thema .menulijst{left:auto;right:8px;width:220px}}
 table.over{border-collapse:collapse;width:100%}table.over th{text-align:left;font-weight:600;padding:3px 12px 3px 0;
 white-space:nowrap;vertical-align:top}table.over td{padding:3px 0}ul.over{margin:0;padding-left:20px}
 """
+
+# Accentkleur (zoals DDAC-Exporter): balk, knoppen, links en gekozen tabblad. Per kleur licht (balk en knoppen,
+# accent, accent zacht) en donker (balk, knoppen, accent, accent zacht). Blauw is de standaard en staat al in CSS
+# hierboven. Achtergrond, tekst en de kleuren voor goed/fout/let op veranderen niet.
+KLEUREN = [("blauw", "Blauw"), ("groen", "Groen"), ("oranje", "Oranje"), ("paars", "Paars"), ("antraciet", "Antraciet")]
+KLEUR_WAARDEN = {
+    "groen": (("#1e6b45", "#1e6b45", "#e4f2ea"), ("#17402c", "#2c7a52", "#7fd1a3", "#15301f")),
+    "oranje": (("#a34e0c", "#a34e0c", "#fcede1"), ("#6b3510", "#a8540f", "#f5a86a", "#3a2414")),
+    "paars": (("#5b3ea6", "#5b3ea6", "#efebf8"), ("#35246b", "#6a4fc0", "#b9a6f2", "#272040")),
+    "antraciet": (("#3b434d", "#3b434d", "#eceef1"), ("#2a3038", "#56606d", "#c3cad3", "#2a2f36")),
+}
+
+
+# Gekleurde stip in het menu: de kleur van de balk in licht
+KLEUR_STIP = {"blauw": "#1d4f91", **{k: v[0][0] for k, v in KLEUR_WAARDEN.items()}}
+
+
+def _kleur_css():
+    licht, donker = "", ""
+    for k, ((kop, acc, z), (dkop, dknop, dacc, dz)) in KLEUR_WAARDEN.items():
+        licht += f":root[data-kleur={k}]{{--kop:{kop};--knop:{kop};--blauw:{acc};--blauw-z:{z}}}\n"
+        d = f"{{--kop:{dkop};--knop:{dknop};--blauw:{dacc};--blauw-z:{dz}}}"
+        donker += (f"@media (prefers-color-scheme:dark){{:root[data-kleur={k}]:not([data-thema=licht]){d}}}\n"
+                   f":root[data-kleur={k}][data-thema=donker]{d}\n")
+    return licht + donker                   # donker na licht en specifieker, zodat donker wint
+
+
+CSS += _kleur_css()
 
 PAGINAS = [("chat", "Chat"), ("bbs", "BBS"), ("kaart", "Kaart"), ("radio", "Radio"), ("set", "Set"), ("status", "Status")]
 if not systeem.IS_PI:                      # PC: melden aan PSKReporter (de Pi heeft als hotspot geen internet)
@@ -201,6 +231,16 @@ PAGINA_JS = """(function () {
       if (m) m.content = t === 'licht' ? 'light' : t === 'donker' ? 'dark' : 'light dark';
       document.cookie = 'ax25chat-thema=' + t + ';path=/;max-age=' + (10 * 365 * 86400) + ';SameSite=Lax';
       nav.querySelectorAll('[data-thema]').forEach(function (b) { b.classList.toggle('gekozen', b === a); });
+    });
+  });
+  // Accentkleur (Blauw, Groen, Oranje, Paars, Antraciet): net zo, in een eigen cookie
+  nav.querySelectorAll('[data-kleur]').forEach(function (a) {
+    a.addEventListener('click', function (ev) {
+      ev.preventDefault();
+      var k = a.getAttribute('data-kleur'), html = document.documentElement;
+      if (k === 'blauw') html.removeAttribute('data-kleur'); else html.setAttribute('data-kleur', k);
+      document.cookie = 'ax25chat-kleur=' + k + ';path=/;max-age=' + (10 * 365 * 86400) + ';SameSite=Lax';
+      nav.querySelectorAll('[data-kleur]').forEach(function (b) { b.classList.toggle('gekozen', b === a); });
     });
   });
   function ruimte() { document.documentElement.style.scrollPaddingTop = (nav.offsetHeight + 8) + 'px'; }
@@ -441,8 +481,11 @@ def html_nav(actief):
             uit += f'<a href="/{"" if p == "chat" else p}" class="{kl}">{t}</a>'
     gekozen = thema()
     keuzes = "".join(f'<a href="#" data-thema="{k}"{" class=gekozen" if k == gekozen else ""}>{n}</a>' for k, n in THEMAS)
+    kl = kleur()
+    keuzes += "<hr>" + "".join(f'<a href="#" data-kleur="{k}"{" class=gekozen" if k == kl else ""}>'
+                               f'<i style="background:{KLEUR_STIP[k]}"></i>{n}</a>' for k, n in KLEUREN)
     return (uit + '<a href="#over" class="overknop" data-over="1">Over…</a>'
-            '<details class="navmenu thema"><summary title="Licht of donker" aria-label="Licht of donker">'
+            '<details class="navmenu thema"><summary title="Licht of donker, en kleur" aria-label="Thema: licht of donker, en kleur">'
             '<svg viewBox="0 0 20 20" width="18" height="18" aria-hidden="true"><circle cx="10" cy="10" r="8" fill="none" '
             'stroke="currentColor" stroke-width="2"/><path d="M10 2a8 8 0 0 1 0 16z" fill="currentColor"/></svg>'
             '<span class="breed">Thema</span></summary>'
@@ -460,12 +503,25 @@ def thema():
     return t if t in ("licht", "donker") else "systeem"
 
 
-def thema_uit_cookie(kop):
+def kleur():
+    k = getattr(VERZOEK, "kleur", "blauw")
+    return k if k in KLEUR_STIP else "blauw"
+
+
+def uit_cookie(kop, naam, standaard):
     for deel in (kop or "").split(";"):
         k, _, v = deel.strip().partition("=")
-        if k == "ax25chat-thema":
+        if k == naam:
             return v.strip()
-    return "systeem"
+    return standaard
+
+
+def thema_uit_cookie(kop):
+    return uit_cookie(kop, "ax25chat-thema", "systeem")
+
+
+def kleur_uit_cookie(kop):
+    return uit_cookie(kop, "ax25chat-kleur", "blauw")
 
 
 def pagina(actief, inhoud, melding="", bij=""):
@@ -476,7 +532,8 @@ def pagina(actief, inhoud, melding="", bij=""):
     rn = "" if str(s.get("roepnaam")).startswith("N0CALL") else s.get("roepnaam")
     t = thema()
     schema = {"licht": "light", "donker": "dark"}.get(t, "light dark")
-    return f"""<!doctype html><html lang="nl"{f' data-thema="{t}"' if t != "systeem" else ''}><head><meta charset="utf-8">
+    kl = kleur()
+    return f"""<!doctype html><html lang="nl"{f' data-thema="{t}"' if t != "systeem" else ''}{f' data-kleur="{kl}"' if kl != "blauw" else ''}><head><meta charset="utf-8">
 <meta name="color-scheme" content="{schema}">
 <meta name="viewport" content="width=device-width,initial-scale=1"><title>AX25Chat {e(rn or '')}</title>
 <style>{CSS}</style>
@@ -846,6 +903,7 @@ class Handler(BaseHTTPRequestHandler):
 
     def do_GET(self):
         VERZOEK.thema = thema_uit_cookie(self.headers.get("Cookie"))
+        VERZOEK.kleur = kleur_uit_cookie(self.headers.get("Cookie"))
         url = urlparse(self.path)
         pad = url.path.strip("/")
         m = parse_qs(url.query).get("m", [""])[0]
@@ -1127,6 +1185,7 @@ class Handler(BaseHTTPRequestHandler):
 
     def do_POST(self):
         VERZOEK.thema = thema_uit_cookie(self.headers.get("Cookie"))
+        VERZOEK.kleur = kleur_uit_cookie(self.headers.get("Cookie"))
         pad = urlparse(self.path).path.strip("/")
         if pad.startswith("api/"):
             return self._api_post(pad[4:])
