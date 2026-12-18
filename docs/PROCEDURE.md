@@ -358,8 +358,33 @@ een van deze uitslagen:
 | Aan de harde kant | 80 tot 99% | Iets lager zetten |
 | **Overstuurd** | 100% | Volume van de set of het ontvangstniveau lager |
 
-Een piek van 50% komt ongeveer overeen met *audio level 50* in het log van Direwolf; dat is wat Direwolf aanraadt.
+Een piek van 50% komt ongeveer overeen met *receive audio level 100* in het log van Direwolf (volle schaal is daar
+200). Direwolf raadt aan: squelch open, en dan ruis tussen **30 en 150**; 20 tot 80% piek komt daar ongeveer op uit.
 Doe de luistertest opnieuw na elke aanpassing.
+
+**Op Windows** neemt AX25Chat zelf niets op: het leest het niveau dat Direwolf elke 5 seconden meldt (*receive audio
+level CH0 ...*). Sinds win-v0.71 wacht de luistertest op **3 meldingen** (hooguit 20 seconden) en neemt hij het
+**midden**. Eén meting van ruis springt flink, vooral op HF (fading, storingspieken); het midden van drie is
+betrouwbaarder. De grenzen zijn die van Direwolf:
+
+| Uitslag (Windows) | Niveau Direwolf | Wat doen |
+|---|---|---|
+| (Bijna) geen geluid | onder 5 | Geluidskaart, Geluidsverbetering uit, microfoonprivacy, squelch open |
+| **Te zacht** | 5 tot 30 | Eerst het niveau op de set hoger, daarna eventueel Windows |
+| **Goed** | 30 tot 150 | Squelch weer terugzetten, klaar |
+| Aan de harde kant | 150 tot 190 | Iets lager zetten |
+| **Overstuurd** | 190 en hoger | Niveau op de set of in Windows lager |
+
+Tot en met win-v0.70 gold op Windows 25 tot 90 als goed, en telde één meting.
+
+**Regel het eerst op de set, daarna pas in Windows.** De opnameschuif van Windows loopt niet gelijkmatig. Bij PA7HS
+(FT-991A, HF, 12-2026) gaf Windows 60 / 70 / 80 / 90 / 100 het niveau 2 / 3 / 6 / 13 / 55: de laatste stap is een
+veel grotere sprong dan de eerste. DATA OUT LEVEL van 50 naar 100 gaf daar ongeveer 4,5 keer zoveel. Zet dus eerst het
+niveau op de set (DATA OUT LEVEL, FM OUT LEVEL, AF Output Level) hoog genoeg, en gebruik Windows om bij te stellen.
+
+**De echte controle** is het niveau van pakketten die binnenkomen: dat staat bij **Gehoorde stations** (*audio
+level* in het log). Met de squelch open komt een pakket 2 à 3 keer zachter binnen dan de ruis; rond **50** is daar
+goed.
 
 **Waar regel je het?**
 
@@ -442,7 +467,8 @@ goed, daarom luistert Direwolf met 9 decoders, 30 Hz uit elkaar: een station dat
 1600/1800 zit, wordt toch gelezen. In direwolf.conf staat dat als `MODEM 300 1600:1800 9@30 A`.
 Hoor je packet maar verschijnt er niets in de Monitor, kijk dan op de audioscope (MENU > AUDIO) waar de tonen
 zitten. Liggen ze verder weg dan ±120 Hz, schuif dan de dial bij tot ze rond 1600/1800 Hz staan. Het
-ontvangstniveau (*receive audio level* in Status → Log) is goed tussen ongeveer 30 en 70.
+ontvangstniveau (*receive audio level* in Status → Log) is goed tussen ongeveer 30 en 150; het niveau van een
+ontvangen pakket (*audio level* bij Gehoorde stations) rond 50.
 
 ### Instellingen op de IC-9700
 

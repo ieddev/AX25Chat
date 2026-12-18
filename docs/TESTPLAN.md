@@ -106,7 +106,9 @@ en een tweede ontvanger op dezelfde frequentie.
 | D1c | FTM-200D + DigiRig (win-v0.65) | Welke set hangt eraan? *Yaesu FTM-200D*; Ontvangstniveau laag, luistertest | "te zacht", tip: volumeknop doet niets, Ontvangstniveau hoger, meten met signaal, DATA BAND, pin 4 | ☐ |
 | D1c | IC-7300 | Niveau te laag | "te zacht", tip AF Output Level | ☐ |
 | D1d | Windows, elke set | Invoervolume Windows laag | "Ontvangstniveau N: te zacht", tip Windows Invoer | ☐ |
-| D1e | Windows, elke set | Squelch open, Luister 5 seconden, kort na elkaar 3 keer | Elke keer binnen 15 s "Ontvangstniveau N: …", nooit "geen geluidsniveau"; *Log van Direwolf* loopt elke 10 s bij | ☐ |
+| D1e | Windows, elke set (win-v0.71) | Squelch open, Luister 5 seconden, kort na elkaar 3 keer | Elke keer binnen 20 s "Ontvangstniveau N (het midden van 3 metingen: …)", nooit "geen geluidsniveau"; *Log van Direwolf* loopt elke 5 s bij | ☐ |
+| D1h | Windows, set met CAT (win-v0.71) | Niveau rond 15 | "te zacht", 30 tot 150 is goed; tip begint bij de set, daarna Windows | ☐ |
+| D1i | Windows (win-v0.71) | Niveau rond 120 | "goed" (tot en met 0.70 heette dat "te hard") | ☐ |
 | D1f | FT-991A of FTDX3000 (win-v0.70) | Stel op HF in (bijv. 14,1025), set eerst op NARROW, luistertest | Set gaat naar DATA-USB **en WIDE** (3000 Hz, geen *NAR* in beeld); luistertest geeft uitslag met DATA OUT LEVEL en Windows rond 50 | ☐ |
 | D1g | FT-991A (win-v0.70) | Daarna 144,900 | DATA-FM, verder niets veranderd | ☐ |
 | D2 | elke set | Volume dicht of verkeerde geluidskaart | "Er komt (bijna) geen geluid binnen" | ☐ |

@@ -406,8 +406,9 @@ def meet_geluid(data):
     return round(piek, 1), round(20 * math.log10(rms), 1) if rms > 0 else -120.0
 
 
-# Grenzen voor de luistertest (piek in %). Direwolf meet 'audio level' als top-tot-top t.o.v. volle schaal:
-# piek 50% is ongeveer niveau 50, en dat is wat Direwolf aanraadt. 20-80% is prima, daaronder te zacht.
+# Grenzen voor de luistertest (piek in %). Direwolf rekent 'audio level' als top-tot-top met sample/16384 * 50:
+# volle schaal is niveau 200, dus piek 50% is ongeveer niveau 100. Direwolf raadt aan (User Guide 7.3): squelch open,
+# ruis tussen niveau 30 en 150. Piek 20-80% komt daar ongeveer op uit (niveau 40-160).
 PIEK_ZACHT = 20
 PIEK_HARD = 80
 
@@ -460,10 +461,14 @@ def tip_niveau(r, omhoog):
         set_tip = "op de set het niveau van de USB-uitgang (Icom: AF Output Level / USB AF Output Level in het Connectors-menu)"
     elif "yaesu" in naam or re.search(r"\bft", naam):
         set_tip = ("op de set het niveau van de data-uitgang. Yaesu in FM (packet op 2 m/70 cm): FM OUT LEVEL, en "
-                   "FM PKT PORT SELECT moet op USB staan; DATA OUT LEVEL werkt alleen in DATA-USB (HF). Andere "
-                   "Yaesu's: RX DATA LEVEL")
+                   "FM PKT PORT SELECT moet op USB staan. Op HF (DATA-USB): DATA OUT LEVEL, die mag gerust tot 100. "
+                   "Andere Yaesu's: RX DATA LEVEL")
     else:
         set_tip = "op de set het niveau van de data- of USB-uitgang (in het menu)"
+    if usb.WINDOWS:
+        return (f"Begin op de set en zet daar {set_tip.removeprefix('op de set ')} {richting}. Daarna eventueel "
+                f"{pc} {richting}. Die Windows-schuif loopt "
+                "niet gelijkmatig: de laatste stappen naar 100 geven een veel grotere sprong dan de eerste.")
     return f"Zet {pc} {richting}, of {set_tip}."
 
 
@@ -484,41 +489,70 @@ def advies_luister(piek, dbfs, r=None):
                   "(squelch) daarna weer terug.")
 
 
+def niveaus_uit_log(tekst):
+    """Alle 'receive audio level CH0 34' van Direwolf (-a), oudste eerst."""
+    return [int(x) for x in re.findall(r"receive audio levels? CH0 (\d+)", tekst or "")]
+
+
 def niveau_uit_log(tekst):
     """Laatste 'receive audio level CH0 34' van Direwolf (-a), of None."""
-    m = re.findall(r"receive audio levels? CH0 (\d+)", tekst or "")
-    return int(m[-1]) if m else None
+    m = niveaus_uit_log(tekst)
+    return m[-1] if m else None
 
 
-def advies_niveau(niveau, r=None):
-    """Advies bij het ontvangstniveau dat Direwolf zelf meet (0-100; rond 50 is goed)."""
+# Grenzen voor het niveau dat Direwolf zelf meet (volle schaal = 200). Direwolf User Guide 7.3: "leave the squelch
+# open and set audio input gain so this is somewhere in the 30 to 150 range". Pakketten komen dan 2 à 3 keer zachter
+# binnen dan de ruis; bij Gehoorde stations is rond 50 goed.
+NIVEAU_ZACHT = 30
+NIVEAU_HARD = 150
+NIVEAU_VOL = 190
+
+
+def advies_niveau(niveau, r=None, metingen=None, seconden=20):
+    """Advies bij het ontvangstniveau dat Direwolf zelf meet (ruis met de squelch open: 30-150 is goed)."""
     if niveau is None:
-        return "fout", ("Direwolf gaf binnen 15 seconden geen geluidsniveau door. Probeer het nog een keer; lukt het "
-                        "weer niet, kijk dan bij Status → Log van Direwolf of Direwolf draait en de geluidskaart kan openen.")
+        return "fout", (f"Direwolf gaf binnen {seconden} seconden geen geluidsniveau door. Probeer het nog een keer; lukt "
+                        "het weer niet, kijk dan bij Status → Log van Direwolf of Direwolf draait en de geluidskaart kan "
+                        "openen.")
+    wat = f"Ontvangstniveau {niveau}"
+    if metingen and len(metingen) > 1:
+        wat += f" (het midden van {len(metingen)} metingen: {', '.join(str(x) for x in metingen)})"
     if niveau < 5:
         windows = (" Slaat de meter in Windows wel uit? Zet dan bij de geluidskaart van de set Geluidsverbetering uit "
                    "(Instellingen, Systeem, Geluid, Invoer, de geluidskaart) en kijk of bureaublad-apps de microfoon "
                    "mogen gebruiken (Privacy en beveiliging, Microfoon).") if usb.WINDOWS else ""
-        return "fout", (f"Ontvangstniveau {niveau}: er komt (bijna) geen geluid binnen. Klopt de geluidskaart, staat de "
+        return "fout", (f"{wat}: er komt (bijna) geen geluid binnen. Klopt de geluidskaart, staat de "
                         "set aan en is de ruisonderdrukking (squelch) even open? " + tip_niveau(r, True) + windows)
-    if niveau < 25:
-        return "let", f"Ontvangstniveau {niveau}: te zacht; rond 50 is goed. " + tip_niveau(r, True)
-    if niveau > 90:
-        return "let", f"Ontvangstniveau {niveau}: te hard; rond 50 is goed. " + tip_niveau(r, False)
-    return "ok", f"Ontvangstniveau {niveau}: goed (rond 50 is ideaal). Zet de ruisonderdrukking (squelch) daarna weer terug."
+    if niveau < NIVEAU_ZACHT:
+        return "let", (f"{wat}: te zacht. Met de squelch open is {NIVEAU_ZACHT} tot {NIVEAU_HARD} goed (zo raadt "
+                       "Direwolf het aan). " + tip_niveau(r, True))
+    if niveau >= NIVEAU_VOL:
+        return "let", f"{wat}: overstuurd (het maximum is ongeveer 200). " + tip_niveau(r, False)
+    if niveau > NIVEAU_HARD:
+        return "let", f"{wat}: aan de harde kant; {NIVEAU_ZACHT} tot {NIVEAU_HARD} is goed. " + tip_niveau(r, False)
+    return "ok", (f"{wat}: goed (met de squelch open is {NIVEAU_ZACHT} tot {NIVEAU_HARD} goed). Zet de "
+                  "ruisonderdrukking (squelch) daarna weer terug. Bij Gehoorde stations zie je straks het niveau van "
+                  "echte pakketten; daar is rond 50 goed.")
 
 
-def luistertest_direwolf(seconden=15, r=None):
-    """Windows (geen arecord): wacht op de volgende niveaumelding van Direwolf (die draait met -a 10)."""
+def midden(getallen):
+    """Mediaan (bij een even aantal: de lagere van de twee middelste), zodat één storingspiek niet telt."""
+    g = sorted(getallen)
+    return g[(len(g) - 1) // 2]
+
+
+def luistertest_direwolf(seconden=20, r=None, aantal=3):
+    """Windows (geen arecord): Direwolf draait met -a 5 en meldt elke 5 s het niveau. Wacht op `aantal` meldingen
+    en neem het midden: één meting van ruis springt flink (QSB, storingspieken op HF)."""
     if dienst_status(DW) != "active":
         return "fout", "Direwolf draait niet. Kies de geluidskaart en sla op.", None, None
     begin = time.strftime("%Y-%m-%d %H:%M:%S")
     eind = time.time() + seconden
-    niveau = None
-    while time.time() < eind and niveau is None:
+    metingen = []
+    while time.time() < eind and len(metingen) < aantal:
         time.sleep(1)
-        niveau = niveau_uit_log(systeem.logboek(DW, sinds=begin))
-    soort, tekst = advies_niveau(niveau, r)
+        metingen = niveaus_uit_log(systeem.logboek(DW, sinds=begin))[:aantal]
+    soort, tekst = advies_niveau(midden(metingen) if metingen else None, r, metingen, seconden)
     return soort, tekst, None, None
 
 
@@ -1712,7 +1746,7 @@ def html_luister(verborgen, uitslag=None, r=None):
     schuif = (niveau_balk(m, r, "ontvang", "Ontvangstniveau", "wordt opgeslagen bij de luistertest") +
               "<div style='height:8px'></div>") if "ontvang" in m else ""
     return f"""<section id="luister"><h2>3 Luistertest</h2><p class="uitleg">Komt er geluid van de set binnen? Open de
-ruisonderdrukking (squelch) van de set, zodat je ruis hoort, en tik op de knop. AX25Chat luistert 5 tot 10 seconden.
+ruisonderdrukking (squelch) van de set, zodat je ruis hoort, en tik op de knop. AX25Chat luistert 5 tot 20 seconden.
 Werkt ook bij sets zonder CAT.</p>{meting}{html_geluidsverbetering()}
 <form method="post" action="/luistertest">{verborgen}{schuif}<button type="submit" class="licht">Luister 5 seconden</button></form></section>"""
 
@@ -1898,8 +1932,9 @@ def _pc_rigctld():
 
 
 def _pc_direwolf():
-    # -a 10: elke 10 s het ontvangstniveau in het logboek (luistertest op Windows, zonder Direwolf te stoppen)
-    return [DIREWOLF, "-c", DIREWOLF_CONF, "-t", "0", "-q", "d", "-a", "10"] if os.path.exists(DIREWOLF_CONF) else None
+    # -a 5: elke 5 s het ontvangstniveau in het logboek (luistertest op Windows: midden van 3 metingen, zonder
+    # Direwolf te stoppen)
+    return [DIREWOLF, "-c", DIREWOLF_CONF, "-t", "0", "-q", "d", "-a", "5"] if os.path.exists(DIREWOLF_CONF) else None
 
 
 def kopieer_direwolf_data(bron=None, doel=None):

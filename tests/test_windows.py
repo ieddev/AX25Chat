@@ -172,6 +172,24 @@ class TestWindowsNiveau(unittest.TestCase):
         self.assertEqual(radio.advies_niveau(48)[0], "ok")
         self.assertEqual(radio.advies_niveau(2)[0], "fout")
         self.assertEqual(radio.advies_niveau(15)[0], "let")
+        # grenzen van Direwolf: 30-150 goed (ook 100 en 140), daarboven hard/overstuurd
+        self.assertEqual(radio.advies_niveau(140)[0], "ok")
+        self.assertIn("harde kant", radio.advies_niveau(170)[1])
+        self.assertIn("overstuurd", radio.advies_niveau(195)[1])
+
+    def test_midden_van_drie(self):
+        """Een storingspiek (55) telt niet: het midden van 12, 55, 14 is 14."""
+        import ax25chat_radio as radio
+        from unittest import mock
+        log = "".join(f"ADEVICE0: Sample rate approx. 44.1 k, 0 errors, receive audio level CH0 {n}\n"
+                      for n in (12, 55, 14, 60))
+        with mock.patch.object(radio, "dienst_status", return_value="active"), \
+                mock.patch.object(radio.systeem, "logboek", return_value=log), \
+                mock.patch.object(radio.time, "sleep"):
+            soort, tekst, _, _ = radio.luistertest_direwolf(r={})
+        self.assertEqual(soort, "let")
+        self.assertIn("Ontvangstniveau 14 (het midden van 3 metingen: 12, 55, 14)", tekst)
+        self.assertEqual(radio.midden([12, 55]), 12)
 
 
 
