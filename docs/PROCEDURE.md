@@ -389,6 +389,9 @@ Doe de luistertest opnieuw na elke aanpassing.
     firmware iets verschillen.
   - **HF-packet (DATA-USB):** *DATA OUT LEVEL* (FT-991A menu ±073). Die werkt **niet** in FM: draai je daaraan bij
     FM-packet, dan verandert het niveau in de luistertest niet.
+    Kijk ook of de set op **WIDE** staat (3000 Hz) en niet op NARROW (500 Hz): met het smalle filter komt er veel
+    minder geluid naar de PC en vallen de packettonen half buiten het filter. Vanaf win-v0.70 zet AX25Chat dat zelf
+    (zie [FT-991 / FT-991A](#instellingen-op-de-ft-991--ft-991a)).
   - Andere modellen heten het soms *RX DATA LEVEL*.
 
 **Pi en Linux-PC: het ontvangstniveau (Capture)**
@@ -513,6 +516,24 @@ Hamlib hetzelfde model (1035) en hebben in de set één USB-chip (CP2105) met tw
 | FM PKT PTT SELECT (076) | **RTS** (alleen bij PTT via RTS op poort B) | Voor FM-packet (1200 baud) heeft de FT-991A eigen menu's |
 | FM PKT PORT SELECT (077) | **USB** | Geluid voor FM-packet via USB |
 | Mode | **DATA-FM** (FM-packet) of **DATA-USB** | AX25Chat zet dat zelf via CAT (FM-D / USB-D) |
+
+**HF: breed filter (WIDE, 3000 Hz).** Zet AX25Chat de set op HF in DATA-USB, dan koos Hamlib tot en met win-v0.69
+het *normale* datafilter van de FT-991A, en dat is het smalle filter van **500 Hz** (NARROW, in het display *NAR*).
+Dat doet FT8-software ook vaak. Gevolgen voor packet op HF:
+
+- De tonen van 300 baud packet (1600 en 1800 Hz) vallen voor een deel buiten dat smalle filter.
+- Er komt veel minder geluid naar de PC: de luistertest geeft dan weinig of geen uitslag, ook met DATA OUT LEVEL
+  op 50. Alleen met het opnameniveau van Windows op 100 kwam er genoeg door (gezien bij PA7HS, 12-2026).
+
+Vanaf win-v0.70 vraagt AX25Chat bij Yaesu-sets (FT-991/991A, FTDX3000, FTX-1) in DATA-USB en DATA-LSB om
+**3000 Hz**: de set gaat dan op WIDE. Op 2 m en 70 cm (DATA-FM) en bij andere merken verandert er niets. Zet je
+het filter daarna zelf smaller, dan laat AX25Chat dat staan tot hij de mode opnieuw zet (bij een andere frequentie
+of na het baken). Het niveau stel je daarna af met **DATA OUT LEVEL** (±073) en het opnameniveau van Windows;
+begin met beide rond **50** en doe de luistertest.
+
+Werk je liever in gewone USB (zonder DATA)? Dat kan niet als keuze in AX25Chat: in gewone USB neemt de FT-991A het
+zendgeluid van de microfoon, tenzij je het menu *SSB MOD SOURCE* op REAR zet. DATA-USB met een breed filter
+doet hetzelfde en laat het microfoonmenu met rust.
 
 De menunummers kunnen per firmware een paar plaatsen verschillen; zoek dan op de naam. Op Windows hoort de
 *Silicon Labs CP210x*-driver bij de set (Windows installeert hem meestal zelf; anders de *Virtual COM Port Driver*
