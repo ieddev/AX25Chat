@@ -436,6 +436,19 @@ def _lees_mode_wacht(mode, keer=4, pauze=0.3):
     return nu
 
 
+# Yaesu (FT-991/991A, FTDX3000, FTX-1) in DATA-USB/LSB: met doorlaat 0 ('normaal') kiest Hamlib het smalle
+# RTTY/DATA-filter van 500 Hz en zet de set op NARROW. Daar vallen de HF-packettonen (1600/1800 Hz) half buiten,
+# en het geluid naar de PC wordt veel zachter. Daarom vragen we daar 3000 Hz (WIDE), net als je met FT8 zelf doet.
+HF_DOORLAAT = 3000
+
+
+def doorlaat(r, mode):
+    """De doorlaat (Hz) bij 'M mode doorlaat'. 0 = wat Hamlib normaal vindt; alleen Yaesu op HF-packet krijgt breed."""
+    if mode in ("PKTUSB", "PKTLSB") and int(r.get("cat_model") or 0) in YAESU_NEWCAT:
+        return HF_DOORLAAT
+    return 0
+
+
 def zet_mode(r, mode):
     """Zet de mode en controleer hem door terug te lezen. Geeft (gelukt, mode van de set, fouttekst).
 
@@ -443,7 +456,7 @@ def zet_mode(r, mode):
     nieuwe modecommando (0x26) weigert: FM-D wordt dan nooit USB-D. Daarom terugkijken, en bij een Icom
     de mode zelf met het oude CI-V-commando 0x06 zetten en daarna de datamode via hamlib.
     """
-    ok, uit = opdracht(f"M {mode} 0")
+    ok, uit = opdracht(f"M {mode} {doorlaat(r, mode)}")
     fout = "" if ok else " ".join(uit)
     nu = _lees_mode_wacht(mode) if ok else lees_mode()
     if _FAMILIE.get((nu or "").upper()) == mode:
