@@ -292,6 +292,8 @@ TNC of via geluid), of een set met APRS-berichten. Spreek een frequentie af.
 | K16 | Scherm gaat uit | Als K15, klep open, niets doen tot de schermbeveiliging/het scherm uit gaat | Scherm gaat gewoon uit (AX25Chat houdt alleen de slaapstand tegen) | ☐ |
 | K17 | Uitzetten | Status → Wakker houden → **Uitzetten**, AX25Chat herstarten | Blijft *Uit*; `systemd-inhibit --list` toont AX25Chat niet meer; klep dicht = slaapstand | ☐ |
 | K18 | Windows | Windows 0.45: Status → Wakker houden; als beheerder `powercfg /requests` | *Aan*; onder SYSTEM staat AX25Chat.exe; na een tijdje niets doen geen slaapstand. Klep dicht: volgt de Windows-instelling (zie procedure) | ☐ |
+| K19 | Kleur kiezen (win-v0.69) | Webpagina: rondje rechts in de balk → *Groen*, daarna *Donker*, dan *Oranje*, *Paars*, *Antraciet*, *Blauw* | Balk, knoppen, links en gekozen tabblad wisselen meteen van kleur, in licht en donker; groen/rood/oranje meldingen blijven gelijk; na verversen of herstart van het venster blijft de keuze staan | ☐ |
+| K20 | Kleur in de app (app-v0.15) | App: Instellingen → Weergave → Kleur *Paars* | App en tabbladen Kaart en BBS worden paars; de webpagina in de browser houdt zijn eigen keuze | ☐ |
 
 ## L. Klok van de Pi
 
