@@ -1953,6 +1953,14 @@ Wat anders is dan op de Pi en op Linux:
 - **Geluidsniveaus** stel je in bij Windows: *Instellingen, Systeem, Geluid*. Kies bij *Uitvoer* de geluidskaart
   van de set voor het zendniveau (begin rond 50%) en bij *Invoer* voor het ontvangstniveau. AX25Chat heeft hier
   geen schuifjes.
+- **De schuif van direwolf in de Volumemixer** (*Instellingen, Systeem, Geluid, Volumemixer*, onder *Apps*): Windows
+  geeft elk programma dat geluid afspeelt een eigen schuif, en Direwolf speelt geluid af als hij zendt. Die schuif
+  regelt dus het **zenden** (de zwaai), bovenop het uitvoerniveau van de geluidskaart. Met het **ontvangen** heeft
+  hij niets te maken: dat is de *Invoer*-schuif. Getest door PD3PAM (19-12-2026): direwolf-schuif op 20 gaf dezelfde
+  luistertest als op 80, de Invoer-schuif wel (IC-7300: Invoer 20 → niveau 7, Invoer 60 → 47; IC-9700: 20 → 9,
+  60 → 60). Windows onthoudt de schuif per programma, dus hij kan ongemerkt laag staan. Vanaf win-v0.72 laat
+  **4 Geluidsniveau en testuitzending** zien waar hij staat; staat hij lager dan 100, dan zet de knop *Zet direwolf
+  op 100* hem goed. Regel de zwaai daarna met het uitvoerniveau van de geluidskaart: zo is er maar één knop.
 - **Geluidsverbetering uit:** zet bij *Invoer*, de geluidskaart van de set (bijv. *Microfoon (USB Audio CODEC)*),
   **Geluidsverbetering** (Audio enhancements) uit. Staat die aan, dan kan Windows het packetgeluid wegfilteren: de
   meter in Windows slaat dan wel uit, maar Direwolf hoort (bijna) niets (ontvangstniveau 0 of 1). Zo gevonden door

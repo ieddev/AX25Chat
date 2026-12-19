@@ -111,6 +111,7 @@ en een tweede ontvanger op dezelfde frequentie.
 | D1i | Windows (win-v0.71) | Niveau rond 120 | "goed" (tot en met 0.70 heette dat "te hard") | ☐ |
 | D1f | FT-991A of FTDX3000 (win-v0.70) | Stel op HF in (bijv. 14,1025), set eerst op NARROW, luistertest | Set gaat naar DATA-USB **en WIDE** (3000 Hz, geen *NAR* in beeld); luistertest geeft uitslag met DATA OUT LEVEL en Windows rond 50 | ☐ |
 | D1g | FT-991A (win-v0.70) | Daarna 144,900 | DATA-FM, verder niets veranderd | ☐ |
+| D3a | Windows (win-v0.72) | Volumemixer: direwolf op 80, open Set | Bij 4 oranje: "staat op 80", knop *Zet direwolf op 100*; na de knop staat hij op 100 in de Volumemixer en meldt AX25Chat "goed" | ☐ |
 | D2 | elke set | Volume dicht of verkeerde geluidskaart | "Er komt (bijna) geen geluid binnen" | ☐ |
 | D3 | elke set | Opslaan + testuitzending | Set zendt kort; tweede ontvanger hoort packet | ☐ |
 | D4 | elke set | Lang (6 s) | Set zendt ongeveer 6 seconden | ☐ |
