@@ -1796,8 +1796,9 @@ def html_appvolume(verborgen=""):
     return (f"<div class='melding let'>De schuif van <b>direwolf</b> in de Windows-Volumemixer staat op <b>{laag}</b>"
             f"{stil}. {uitleg} Zet hem zelf op 100 (Instellingen, Systeem, Geluid, Volumemixer) en regel de zwaai "
             "met Zendniveau (het uitvoerniveau van de geluidskaart van de set); dan is er maar één knop. Lukt dat "
-            "niet of is de schuif grijs: sluit AX25Chat, klik in de Volumemixer onderaan op <i>Opnieuw instellen</i> "
-            "en start AX25Chat weer.</div>")
+            "niet, sluit dan AX25Chat, klik in de Volumemixer onderaan op <i>Opnieuw instellen</i> en start AX25Chat "
+            "weer. Een grijze schuif (vaak op 1) die je niet kunt verschuiven is een sessie die Windows als verlopen "
+            "ziet; die telt niet (WSJT-X staat er soms ook zo bij).</div>")
 
 
 def html_gehoord():

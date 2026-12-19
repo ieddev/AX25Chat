@@ -7,7 +7,9 @@ hard AX25Chat zendt (de zwaai), bovenop het uitvoerniveau van de geluidskaart. O
 loopt via Invoer. Gezien bij PD3PAM (12-2026): de schuif stond op 80, en Windows onthoudt hem per programma.
 
 We lezen (en zetten) hem met de Core Audio-API van Windows, via een klein stukje C# in PowerShell: alle actieve
-afspeelapparaten, daarvan alle sessies, en de sessies van het proces 'direwolf'.
+afspeelapparaten, daarvan alle sessies, en de sessies van het proces 'direwolf'. Verlopen sessies (AudioSessionState
+Expired) slaan we over: die toont de Volumemixer grijs, vaak op 1, en met de hand niet te verschuiven. Bij PD3PAM
+(19-12) stond WSJT-X er net zo bij, dus dat is Windows en geen fout van het programma.
 """
 import subprocess
 
@@ -91,6 +93,7 @@ public static class AxAppVolume {
             int m; se.GetCount(out m);
             for (int j = 0; j < m; j++) {
                 IAxAudioSessionControl2 c; if (se.GetSession(j, out c) != 0) continue;
+                int stand; if (c.GetState(out stand) == 0 && stand == 2) continue;   // verlopen sessie: Windows toont die grijs
                 uint pid; if (c.GetProcessId(out pid) != 0 || pid == 0) continue;
                 string naam = "";
                 try { naam = Process.GetProcessById((int)pid).ProcessName; } catch { }

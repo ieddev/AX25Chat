@@ -1964,7 +1964,10 @@ Wat anders is dan op de Pi en op Linux:
   op 100*; bij PD3PAM bleef de schuif daarna grijs op 1 staan en was hij met de hand niet meer te verschuiven. Die
   knop is er in win-v0.73 weer uit. **Herstellen:** sluit AX25Chat (geen *direwolf.exe* meer in Taakbeheer), klik in
   de Volumemixer onderaan op **Opnieuw instellen** en start AX25Chat weer. Let op: dat zet ook de schuiven en
-  apparaatkeuzes van andere programma's terug.
+  apparaatkeuzes van andere programma's terug. **Grijs op 1** kan ook gewoon Windows zijn: bij PD3PAM stond WSJT-X,
+  waar AX25Chat nooit aan komt, er net zo bij. Zo'n grijze regel is een sessie die Windows als verlopen ziet; vanaf
+  win-v0.73 slaat AX25Chat die over. De echte controle blijft een testuitzending: komt het signaal even sterk binnen
+  als voorheen?
 - **Geluidsverbetering uit:** zet bij *Invoer*, de geluidskaart van de set (bijv. *Microfoon (USB Audio CODEC)*),
   **Geluidsverbetering** (Audio enhancements) uit. Staat die aan, dan kan Windows het packetgeluid wegfilteren: de
   meter in Windows slaat dan wel uit, maar Direwolf hoort (bijna) niets (ontvangstniveau 0 of 1). Zo gevonden door
