@@ -1382,13 +1382,12 @@ def html_roepnamen(s=None):
     if call == aprs:
         return f"<p class='uitleg' style='margin:4px 0 0'>Op de lucht ben je overal <b>{e(call)}</b>.</p>"
     tekst = (f"Op de lucht: BBS, node en tekstbaken als <b>{e(call)}</b>; chat, APRS-berichten en baken als "
-             f"<b>{e(aprs)}</b> (de APRS-SSID bij het APRS-baken).")
+             f"<b>{e(aprs)}</b>.")
     if "-" in call:
-        return (f"<div class='melding let'>{tekst} Je roepnaam heeft al een SSID, maar het baken zet er een andere "
-                f"voor in de plaats. Is dat niet de bedoeling, zet dan bij het APRS-baken de APRS-SSID op "
-                "<i>zelfde als roepnaam</i>. Gebruik je twee stations (bijv. twee PC's), geef ze dan elk een eigen "
-                "SSID: hebben ze dezelfde, dan ziet elk station de berichten van het andere als zijn eigen pakket en "
-                "laat ze niet zien.</div>")
+        return (f"<div class='melding let'><b>Let op:</b> je chat en APRS gaan uit als <b>{e(aprs)}</b>, BBS, node "
+                f"en tekstbaken als <b>{e(call)}</b>. Wil je overal {e(call)} zijn? Zet dan bij het APRS-baken de "
+                "APRS-SSID op <i>zelfde als roepnaam</i>.<br>Twee stations (bijv. twee PC's) hebben elk een eigen "
+                "SSID nodig, anders zien ze elkaars berichten niet.</div>")
     return f"<p class='uitleg' style='margin:4px 0 0'>{tekst}</p>"
 
 
