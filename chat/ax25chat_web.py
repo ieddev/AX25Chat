@@ -704,7 +704,6 @@ def html_log():
 
 # Trage delen van Radio en Status: de pagina haalt ze los op (GET /deel/<naam>), zodat hij zelf meteen verschijnt
 DELEN = {"set": lambda: radio.html_set_live(), "deelstrook": radio.html_deelstrook, "gehoord": radio.html_gehoord, "log": html_log,
-         "appvolume": lambda: radio.html_appvolume(verborgen()),
          "setkort": lambda: "<table>" + radio.html_set_kort() + "</table>"}
 
 

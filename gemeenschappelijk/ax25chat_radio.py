@@ -1362,6 +1362,36 @@ in de buurt, elk met de mode en snelheid die daar gebruikt worden. Ze komen in d
 <div class="balk"><button type="submit">Toevoegen</button></div></form></details>{html_voorkeuze(verborgen)}</section>"""
 
 
+def roepnamen_op_de_lucht(s=None):
+    """(roepnaam voor BBS, node en tekstbaken, roepnaam voor chat en APRS). Chat en APRS gebruiken de roepnaam zonder
+    SSID plus de APRS-SSID van het baken, als die is ingesteld (net als ax25chat_chat.Chat.aprs_call)."""
+    s = s or station()
+    call = schoon_call(s.get("roepnaam")) or "N0CALL"
+    ssid = str((s.get("baken") or {}).get("ssid") or "")
+    aprs = f"{call.split('-')[0]}-{ssid}" if ssid.isdigit() and 0 < int(ssid) <= 15 else call
+    return call, aprs
+
+
+def html_roepnamen(s=None):
+    """Welke roepnaam(en) AX25Chat uitzendt, met een waarschuwing als de roepnaam een eigen SSID heeft en de
+    APRS-SSID van het baken een andere. Gezien bij PD3PAM (19-12): roepnaam PD3PAM-7, baken-SSID 1; de chat ging uit
+    als PD3PAM-1, net als zijn tweede station. Elk station zag de berichten van het andere als 'eigen pakket'."""
+    call, aprs = roepnamen_op_de_lucht(s)
+    if call.startswith("N0CALL"):
+        return ""
+    if call == aprs:
+        return f"<p class='uitleg' style='margin:4px 0 0'>Op de lucht ben je overal <b>{e(call)}</b>.</p>"
+    tekst = (f"Op de lucht: BBS, node en tekstbaken als <b>{e(call)}</b>; chat, APRS-berichten en baken als "
+             f"<b>{e(aprs)}</b> (de APRS-SSID bij het APRS-baken).")
+    if "-" in call:
+        return (f"<div class='melding let'>{tekst} Je roepnaam heeft al een SSID, maar het baken zet er een andere "
+                f"voor in de plaats. Is dat niet de bedoeling, zet dan bij het APRS-baken de APRS-SSID op "
+                "<i>zelfde als roepnaam</i>. Gebruik je twee stations (bijv. twee PC's), geef ze dan elk een eigen "
+                "SSID: hebben ze dezelfde, dan ziet elk station de berichten van het andere als zijn eigen pakket en "
+                "laat ze niet zien.</div>")
+    return f"<p class='uitleg' style='margin:4px 0 0'>{tekst}</p>"
+
+
 def html_station(verborgen, s=None):
     s = s or station()
     rn = "" if str(s.get("roepnaam", "")).startswith("N0CALL") else s.get("roepnaam", "")
@@ -1371,6 +1401,7 @@ Met CAT zet AX25Chat de set zelf op deze frequentie; zonder CAT zet je de set (h
 <div class="rij"><div><label>Roepnaam</label><input type="text" name="roepnaam" value="{e(rn)}" placeholder="PD3PAM-7"
 autocapitalize="characters" required></div>
 <div><label>Frequentie <small>uit de voorkeuzelijst of Mijn frequenties</small></label>{rig.html_frequentie_keuze(s.get('frequentie'))}</div></div>
+{html_roepnamen(s)}
 <label>Mode <small>alleen met CAT; heeft de frequentie een eigen mode, dan geldt die</small></label>
 <select name="mode" id="st_mode">{_opties(rig.MODES, s.get('mode') or '')}</select>
 <p class="uitleg" id="st_mode_uitleg" style="margin:4px 0 0"></p>
@@ -1768,37 +1799,11 @@ def html_test(verborgen, r, uitslag=""):
 met jouw roepnaam. Gaat de set op <b>zenden</b> (zendlampje)? Luister op een tweede ontvanger: schoon packet-geluid,
 niet vervormd. <b>Lang</b> houdt de zender ongeveer 6 seconden aan (vermogen en SWR aflezen).</p>
 {f'<div class="melding let">{e(ptt)}</div>' if ptt else ''}
-{LADEN.format(deel="appvolume", tekst="De Volumemixer van Windows wordt bekeken…", hoog=20) if usb.WINDOWS else ''}
 <div class="balk"><button type="submit" name="duur" value="kort">Opslaan + testuitzending</button>
 <button type="submit" name="duur" value="lang" class="licht">Lang (6 s)</button>
 <button type="submit" name="duur" value="opslaan" class="licht">Alleen opslaan</button></div></form>
 <h3 style="margin-top:16px">Gehoorde stations (laatste 24 uur)</h3>
 {LADEN.format(deel="gehoord", tekst="Het log van Direwolf wordt doorzocht…", hoog=60)}</section>"""
-
-
-def html_appvolume(verborgen=""):
-    """Windows: de schuif van Direwolf in de Volumemixer (die regelt het zenden mee). Los geladen: PowerShell kost
-    een paar seconden."""
-    import ax25chat_appvolume as appvolume
-    st = appvolume.direwolf()
-    uitleg = ("In Windows heeft <b>direwolf</b> een eigen schuif (Instellingen, Systeem, Geluid, Volumemixer, onder "
-              "<i>Apps</i>). Die regelt het <b>zenden</b>, bovenop het uitvoerniveau van de geluidskaart; ontvangen "
-              "gaat er niet door.")
-    if st is None:
-        return ""
-    if not st:
-        return (f"<p class='uitleg'>{uitleg} Direwolf staat er nu niet in (geen afspeelsessie); na een testuitzending "
-                "wel.</p>")
-    laag = min(st)
-    if laag >= 100:
-        return f"<p class='uitleg'>{uitleg} Die staat op <b>100</b>: goed.</p>"
-    stil = " (gedempt)" if laag == 0 else ""
-    return (f"<div class='melding let'>De schuif van <b>direwolf</b> in de Windows-Volumemixer staat op <b>{laag}</b>"
-            f"{stil}. {uitleg} Zet hem zelf op 100 (Instellingen, Systeem, Geluid, Volumemixer) en regel de zwaai "
-            "met Zendniveau (het uitvoerniveau van de geluidskaart van de set); dan is er maar één knop. Lukt dat "
-            "niet, sluit dan AX25Chat, klik in de Volumemixer onderaan op <i>Opnieuw instellen</i> en start AX25Chat "
-            "weer. Een grijze schuif (vaak op 1) die je niet kunt verschuiven is een sessie die Windows als verlopen "
-            "ziet; die telt niet (WSJT-X staat er soms ook zo bij).</div>")
 
 
 def html_gehoord():

@@ -702,8 +702,9 @@ de set op een andere frequentie, dan gaat hij even naar {rig.mhz(doel)} en daarn
 <small>(tot elke 3 minuten bij 90 km/h, en na een bocht)</small></label>
 <label><input type="checkbox" name="stilstaand" value="1"{' checked' if b['stilstaand'] else ''} style="width:auto"> Ook stilstaand eens per uur
 <small>(op HF: zo vaak als bij Hoe vaak op HF; anders alleen als je positie verandert)</small></label>
-<div class="rij"><div><label>APRS-SSID <small>voor baken en APRS-berichten</small></label><select name="ssid">{ssid}</select></div>
+<div class="rij"><div><label>APRS-SSID <small>voor baken, chat en APRS-berichten</small></label><select name="ssid">{ssid}</select></div>
 <div></div></div>
+{radio.html_roepnamen()}
 <div class="rij"><div><label>Commentaar <small>max. 40 tekens</small></label><input type="text" name="commentaar" maxlength="40" value="{e(b['commentaar'])}"></div>
 <div><label>Pad <small>digipeaters op 2 m</small></label><input type="text" name="pad" value="{e(b['pad'])}" placeholder="WIDE1-1,WIDE2-1"></div></div>
 <div class="rij"><div><label>Pad op HF <small>meestal leeg</small></label><input type="text" name="pad_hf" value="{e(b.get('pad_hf') or '')}" placeholder="(geen)"></div>
