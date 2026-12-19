@@ -1443,8 +1443,12 @@ def html_set(verborgen, r, live=False, controle=None):
     doel = rig.doelfrequentie()
     naam = r.get("set_naam") or "Set"
     if not rig.cat_actief(r):
-        wat = (f"Zet je set op <b>{rig.mhz(doel)}</b>, FM (datamode als je set dat heeft)." if doel else
-               "Zet je set zelf op de packetfrequentie, in FM (of USB-D op HF).")
+        wat = ("Zet je set zelf op een frequentie waar packetstations actief zijn, in FM (datamode als je set dat "
+               "heeft; op HF USB-D).")
+        if doel:
+            wat += (f"<br><small>Kies dezelfde frequentie bij Radio → Station (nu <b>{rig.mhz(doel)}</b>): zonder CAT "
+                    "weet AX25Chat anders niet waar de set staat, en die frequentie staat bij Onlangs gehoord en in de "
+                    "rapportage.</small>")
         return (f"<section id='set'><h2>{e(naam)}</h2><div class='melding let' style='font-size:18px'>{wat}</div>"
                 f"<p class='uitleg'>Deze set heeft geen CAT-besturing via AX25Chat; PTT: "
                 f"{e(dict(METHODES).get(r.get('ptt_methode'), '-'))}. Modem {modem(r)} baud.</p>"
