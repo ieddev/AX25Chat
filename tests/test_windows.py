@@ -393,6 +393,7 @@ class TestDirewolfVolumemixer(unittest.TestCase):
     def test_standen(self):
         import ax25chat_appvolume as appvolume
         self.assertEqual(appvolume.standen("80,100\r\n"), [80, 100])
+        self.assertEqual(appvolume.standen("80,100!"), [80, 0])      # ! = gedempt
         self.assertEqual(appvolume.standen(""), [])
 
     def test_html(self):
@@ -402,8 +403,10 @@ class TestDirewolfVolumemixer(unittest.TestCase):
         with mock.patch.object(appvolume, "direwolf", return_value=[80]):
             h = radio.html_appvolume("<input name='csrf'>")
         self.assertIn("<b>80</b>", h)
-        self.assertIn("/direwolfvolume", h)
-        self.assertIn("name='csrf'", h)
+        self.assertNotIn("<form", h)                   # geen knop meer (0.72 liet de schuif grijs op 1 achter)
+        self.assertIn("Opnieuw instellen", h)
+        with mock.patch.object(appvolume, "direwolf", return_value=[0]):
+            self.assertIn("gedempt", radio.html_appvolume())
         with mock.patch.object(appvolume, "direwolf", return_value=[100]):
             self.assertIn("goed", radio.html_appvolume())
         with mock.patch.object(appvolume, "direwolf", return_value=None):

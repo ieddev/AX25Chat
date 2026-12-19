@@ -1299,13 +1299,6 @@ class Handler(BaseHTTPRequestHandler):
                                           meldingen(ok="Luistertest goed. Stap 4: doe nu een testuitzending om te zien of "
                                                        "de set goed reageert."), "test"))
             return self._stuur(pagina("set", radio.html_setpagina(verborgen(), luister=uitslag, stap="luister"), bij="luister"))
-        if pad == "direwolfvolume":
-            import ax25chat_appvolume as appvolume
-            st = appvolume.direwolf(zet=100)
-            gelukt = bool(st) and min(st) >= 100
-            return self._terug("/set", "ok:De schuif van direwolf in de Volumemixer staat nu op 100." if gelukt else
-                               "fout:De schuif van direwolf zetten lukte niet. Zet hem zelf op 100: Instellingen, "
-                               "Systeem, Geluid, Volumemixer, onder Apps.", "test")
         if pad == "radiotest":
             uitslag = radio.verwerk_test(s["roepnaam"], f)
             werkte = radio.DELEN_PLEK in uitslag                  # testuitzending gelukt: door naar stap 5

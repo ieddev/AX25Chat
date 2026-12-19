@@ -1792,10 +1792,12 @@ def html_appvolume(verborgen=""):
     laag = min(st)
     if laag >= 100:
         return f"<p class='uitleg'>{uitleg} Die staat op <b>100</b>: goed.</p>"
-    return (f"<div class='melding let'>De schuif van <b>direwolf</b> in de Windows-Volumemixer staat op <b>{laag}</b>. "
-            f"{uitleg} Zet hem op 100 en regel de zwaai met Zendniveau (het uitvoerniveau van de geluidskaart van de "
-            "set); dan is er maar één knop.<form method='post' action='/direwolfvolume' style='margin-top:8px'>"
-            f"{verborgen}<button type='submit' class='licht'>Zet direwolf op 100</button></form></div>")
+    stil = " (gedempt)" if laag == 0 else ""
+    return (f"<div class='melding let'>De schuif van <b>direwolf</b> in de Windows-Volumemixer staat op <b>{laag}</b>"
+            f"{stil}. {uitleg} Zet hem zelf op 100 (Instellingen, Systeem, Geluid, Volumemixer) en regel de zwaai "
+            "met Zendniveau (het uitvoerniveau van de geluidskaart van de set); dan is er maar één knop. Lukt dat "
+            "niet of is de schuif grijs: sluit AX25Chat, klik in de Volumemixer onderaan op <i>Opnieuw instellen</i> "
+            "en start AX25Chat weer.</div>")
 
 
 def html_gehoord():
