@@ -385,3 +385,32 @@ class TestIC705(unittest.TestCase):
             os.environ.pop("AX25CHAT_DW_HAMLIB", None)
         self.assertEqual((v[0]["cat_poort"], v[0]["ptt_methode"], v[0]["geluidskaart"], v[0]["cat_model"]),
                          ("COM5", "CAT", "USB Audio CODEC", 3085))
+
+
+class TestDirewolfVolumemixer(unittest.TestCase):
+    """De schuif van direwolf in de Windows-Volumemixer regelt het zenden (PD3PAM, 19-12)."""
+
+    def test_standen(self):
+        import ax25chat_appvolume as appvolume
+        self.assertEqual(appvolume.standen("80,100\r\n"), [80, 100])
+        self.assertEqual(appvolume.standen(""), [])
+
+    def test_html(self):
+        import ax25chat_radio as radio
+        import ax25chat_appvolume as appvolume
+        from unittest import mock
+        with mock.patch.object(appvolume, "direwolf", return_value=[80]):
+            h = radio.html_appvolume("<input name='csrf'>")
+        self.assertIn("<b>80</b>", h)
+        self.assertIn("/direwolfvolume", h)
+        self.assertIn("name='csrf'", h)
+        with mock.patch.object(appvolume, "direwolf", return_value=[100]):
+            self.assertIn("goed", radio.html_appvolume())
+        with mock.patch.object(appvolume, "direwolf", return_value=None):
+            self.assertEqual(radio.html_appvolume(), "")
+
+    @unittest.skipUnless(sys.platform == "win32", "alleen op Windows")
+    def test_powershell_compileert(self):
+        """Op Windows (ook in CI, zonder geluidskaart) moet het C#-deel compileren en een lijst geven, geen None."""
+        import ax25chat_appvolume as appvolume
+        self.assertIsInstance(appvolume.direwolf(timeout=120), list)

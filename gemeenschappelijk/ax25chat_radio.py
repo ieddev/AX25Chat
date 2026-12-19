@@ -1768,11 +1768,34 @@ def html_test(verborgen, r, uitslag=""):
 met jouw roepnaam. Gaat de set op <b>zenden</b> (zendlampje)? Luister op een tweede ontvanger: schoon packet-geluid,
 niet vervormd. <b>Lang</b> houdt de zender ongeveer 6 seconden aan (vermogen en SWR aflezen).</p>
 {f'<div class="melding let">{e(ptt)}</div>' if ptt else ''}
+{LADEN.format(deel="appvolume", tekst="De Volumemixer van Windows wordt bekeken…", hoog=20) if usb.WINDOWS else ''}
 <div class="balk"><button type="submit" name="duur" value="kort">Opslaan + testuitzending</button>
 <button type="submit" name="duur" value="lang" class="licht">Lang (6 s)</button>
 <button type="submit" name="duur" value="opslaan" class="licht">Alleen opslaan</button></div></form>
 <h3 style="margin-top:16px">Gehoorde stations (laatste 24 uur)</h3>
 {LADEN.format(deel="gehoord", tekst="Het log van Direwolf wordt doorzocht…", hoog=60)}</section>"""
+
+
+def html_appvolume(verborgen=""):
+    """Windows: de schuif van Direwolf in de Volumemixer (die regelt het zenden mee). Los geladen: PowerShell kost
+    een paar seconden."""
+    import ax25chat_appvolume as appvolume
+    st = appvolume.direwolf()
+    uitleg = ("In Windows heeft <b>direwolf</b> een eigen schuif (Instellingen, Systeem, Geluid, Volumemixer, onder "
+              "<i>Apps</i>). Die regelt het <b>zenden</b>, bovenop het uitvoerniveau van de geluidskaart; ontvangen "
+              "gaat er niet door.")
+    if st is None:
+        return ""
+    if not st:
+        return (f"<p class='uitleg'>{uitleg} Direwolf staat er nu niet in (geen afspeelsessie); na een testuitzending "
+                "wel.</p>")
+    laag = min(st)
+    if laag >= 100:
+        return f"<p class='uitleg'>{uitleg} Die staat op <b>100</b>: goed.</p>"
+    return (f"<div class='melding let'>De schuif van <b>direwolf</b> in de Windows-Volumemixer staat op <b>{laag}</b>. "
+            f"{uitleg} Zet hem op 100 en regel de zwaai met Zendniveau (het uitvoerniveau van de geluidskaart van de "
+            "set); dan is er maar één knop.<form method='post' action='/direwolfvolume' style='margin-top:8px'>"
+            f"{verborgen}<button type='submit' class='licht'>Zet direwolf op 100</button></form></div>")
 
 
 def html_gehoord():
