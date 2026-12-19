@@ -243,3 +243,20 @@ class TestChat(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class TestRoepnamenOpDeLucht(unittest.TestCase):
+    """Roepnaam PD3PAM-7 met baken-SSID 1 chat als PD3PAM-1 (PD3PAM, 19-12): laat dat zien en waarschuw."""
+
+    def test_roepnamen(self):
+        sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "gemeenschappelijk"))
+        import ax25chat_radio as radio
+        s = {"roepnaam": "PD3PAM-7", "baken": {"ssid": "1"}}
+        self.assertEqual(radio.roepnamen_op_de_lucht(s), ("PD3PAM-7", "PD3PAM-1"))
+        h = radio.html_roepnamen(s)
+        self.assertIn("melding let", h)
+        self.assertIn("PD3PAM-1", h)
+        self.assertIn("overal <b>PD3PAM-7</b>", radio.html_roepnamen({"roepnaam": "PD3PAM-7", "baken": {"ssid": ""}}))
+        h = radio.html_roepnamen({"roepnaam": "PD3PAM", "baken": {"ssid": "9"}})      # bewust zo (PR 30): geen oranje
+        self.assertNotIn("melding let", h)
+        self.assertIn("PD3PAM-9", h)

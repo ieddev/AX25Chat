@@ -1316,10 +1316,18 @@ je hoorde; HF-iGates zijn er minder dan op 2 m, dus het kan een paar bakens dure
 In Nederland is het netwerk van digipeaters en iGates dicht, dus onderweg kom je vrijwel altijd op aprs.fi. In
 een dal of tussen hoge gebouwen kan een baken een keer gemist worden; het volgende komt dan meestal wel door.
 
-**APRS-SSID**: hiermee krijgen het baken en je APRS-berichten een eigen SSID, terwijl BBS, node en chat je
-gewone roepnaam houden. Bijvoorbeeld roepnaam (Station) **PD3PAM** en APRS-SSID **-9 auto**: op aprs.fi sta je als
-PD3PAM-9, en bij PD4R-12 meld je je als PD3PAM. Berichten aan PD3PAM-9 en aan PD3PAM komen allebei binnen; de
-bevestiging (ack) gaat terug van de roepnaam waaraan het bericht was. *Zelfde als roepnaam* = geen eigen SSID.
+**APRS-SSID**: hiermee krijgen het baken, de chat en je APRS-berichten een eigen SSID, terwijl BBS, node en het
+tekstbaken je gewone roepnaam houden. Bijvoorbeeld roepnaam (Station) **PD3PAM** en APRS-SSID **-9 auto**: op aprs.fi
+sta je als PD3PAM-9, en bij PD4R-12 meld je je als PD3PAM. Berichten aan PD3PAM-9 en aan PD3PAM komen allebei binnen;
+de bevestiging (ack) gaat terug van de roepnaam waaraan het bericht was. *Zelfde als roepnaam* = geen eigen SSID.
+
+**Let op bij een roepnaam mét SSID.** De APRS-SSID vervangt de SSID van je roepnaam: roepnaam PD3PAM-7 met
+APRS-SSID -1 chat als **PD3PAM-1**. Vanaf win-v0.74 laten Radio → Station en het APRS-baken zien onder welke
+roepnamen je uitzendt, met een oranje melding als die niet bij elkaar passen. Heb je **twee stations** (bijv. twee
+PC's of een PC en een Pi), geef ze dan elk een eigen SSID, ook bij het baken. Gebruiken ze dezelfde, dan ziet elk
+station de berichten en het tekstbaken van het andere als zijn eigen pakket en laat ze niet zien: Direwolf
+ontvangt ze wel (ze staan in het log), maar de Monitor en Chat blijven leeg. Zo gezien bij PD3PAM (19-12-2026): de
+9700 had roepnaam PD3PAM-7 maar APRS-SSID 1, de FTM-200 heette PD3PAM-1.
 
 **Tips voor mobiel**: zet de APRS-SSID op **-9 auto**, kies het symbool **Auto** en zet **Vaker tijdens het
 rijden** aan, dan wordt je spoor op de kaart mooi gelijkmatig.
@@ -1955,19 +1963,12 @@ Wat anders is dan op de Pi en op Linux:
   geen schuifjes.
 - **De schuif van direwolf in de Volumemixer** (*Instellingen, Systeem, Geluid, Volumemixer*, onder *Apps*): Windows
   geeft elk programma dat geluid afspeelt een eigen schuif, en Direwolf speelt geluid af als hij zendt. Die schuif
-  regelt dus het **zenden** (de zwaai), bovenop het uitvoerniveau van de geluidskaart. Met het **ontvangen** heeft
-  hij niets te maken: dat is de *Invoer*-schuif. Getest door PD3PAM (19-12-2026): direwolf-schuif op 20 gaf dezelfde
-  luistertest als op 80, de Invoer-schuif wel (IC-7300: Invoer 20 → niveau 7, Invoer 60 → 47; IC-9700: 20 → 9,
-  60 → 60). Windows onthoudt de schuif per programma, dus hij kan ongemerkt laag staan. Vanaf win-v0.72 laat
-  **4 Geluidsniveau en testuitzending** zien waar hij staat (en of hij gedempt is). Zet hem zelf op 100 en regel de
-  zwaai met het uitvoerniveau van de geluidskaart: zo is er maar één knop. In win-v0.72 zat een knop *Zet direwolf
-  op 100*; bij PD3PAM bleef de schuif daarna grijs op 1 staan en was hij met de hand niet meer te verschuiven. Die
-  knop is er in win-v0.73 weer uit. **Herstellen:** sluit AX25Chat (geen *direwolf.exe* meer in Taakbeheer), klik in
-  de Volumemixer onderaan op **Opnieuw instellen** en start AX25Chat weer. Let op: dat zet ook de schuiven en
-  apparaatkeuzes van andere programma's terug. **Grijs op 1** kan ook gewoon Windows zijn: bij PD3PAM stond WSJT-X,
-  waar AX25Chat nooit aan komt, er net zo bij. Zo'n grijze regel is een sessie die Windows als verlopen ziet; vanaf
-  win-v0.73 slaat AX25Chat die over. De echte controle blijft een testuitzending: komt het signaal even sterk binnen
-  als voorheen?
+  regelt dus het **zenden** (de zwaai), bovenop het uitvoerniveau van de geluidskaart; met ontvangen heeft hij niets
+  te maken (dat is de *Invoer*-schuif). Getest door PD3PAM (19-12-2026). Zet hem op 100 en regel de zwaai met het
+  uitvoerniveau van de geluidskaart. Tussen twee uitzendingen staat de regel vaak **grijs** (soms op 1) en kun je
+  hem niet verschuiven: dan heeft Direwolf geen actieve geluidssessie. Dat is gewoon Windows (WSJT-X staat er net zo
+  bij); verschuif hem vlak na of tijdens een testuitzending (*Lang (6 s)*). In win-v0.72 en 0.73 liet AX25Chat deze
+  schuif zien bij stap 4; dat was te verwarrend en is in win-v0.74 weer weggehaald.
 - **Geluidsverbetering uit:** zet bij *Invoer*, de geluidskaart van de set (bijv. *Microfoon (USB Audio CODEC)*),
   **Geluidsverbetering** (Audio enhancements) uit. Staat die aan, dan kan Windows het packetgeluid wegfilteren: de
   meter in Windows slaat dan wel uit, maar Direwolf hoort (bijna) niets (ontvangstniveau 0 of 1). Zo gevonden door
