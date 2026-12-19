@@ -7,7 +7,9 @@ hard AX25Chat zendt (de zwaai), bovenop het uitvoerniveau van de geluidskaart. O
 loopt via Invoer. Gezien bij PD3PAM (12-2026): de schuif stond op 80, en Windows onthoudt hem per programma.
 
 We lezen (en zetten) hem met de Core Audio-API van Windows, via een klein stukje C# in PowerShell: alle actieve
-afspeelapparaten, daarvan alle sessies, en de sessies van het proces 'direwolf'.
+afspeelapparaten, daarvan alle sessies, en de sessies van het proces 'direwolf'. Verlopen sessies (AudioSessionState
+Expired) slaan we over: die toont de Volumemixer grijs, vaak op 1, en met de hand niet te verschuiven. Bij PD3PAM
+(19-12) stond WSJT-X er net zo bij, dus dat is Windows en geen fout van het programma.
 """
 import subprocess
 
@@ -69,10 +71,13 @@ interface IAxAudioSessionControl2 {
 interface IAxSimpleAudioVolume {
     [PreserveSig] int SetMasterVolume(float level, ref Guid ctx);
     [PreserveSig] int GetMasterVolume(out float level);
+    [PreserveSig] int SetMute([MarshalAs(UnmanagedType.Bool)] bool mute, ref Guid ctx);
+    [PreserveSig] int GetMute([MarshalAs(UnmanagedType.Bool)] out bool mute);
 }
 
 public static class AxAppVolume {
-    // zet < 0: alleen lezen. Geeft de standen (0-100) van alle sessies van het proces, met komma's.
+    // zet < 0: alleen lezen; anders de stand zetten en het dempen uitzetten. Geeft per sessie van het proces
+    // 'stand' (0-100), met '!' erachter als hij gedempt is, gescheiden door komma's.
     public static string Doe(string proces, float zet) {
         var uit = new List<string>();
         var en = (IAxMMDeviceEnumerator)new AxMMDeviceEnumerator();
@@ -88,14 +93,19 @@ public static class AxAppVolume {
             int m; se.GetCount(out m);
             for (int j = 0; j < m; j++) {
                 IAxAudioSessionControl2 c; if (se.GetSession(j, out c) != 0) continue;
+                int stand; if (c.GetState(out stand) == 0 && stand == 2) continue;   // verlopen sessie: Windows toont die grijs
                 uint pid; if (c.GetProcessId(out pid) != 0 || pid == 0) continue;
                 string naam = "";
                 try { naam = Process.GetProcessById((int)pid).ProcessName; } catch { }
                 if (!string.Equals(naam, proces, StringComparison.OrdinalIgnoreCase)) continue;
                 var v = (IAxSimpleAudioVolume)c;
-                if (zet >= 0) { Guid g = Guid.Empty; v.SetMasterVolume(zet, ref g); }
+                if (zet >= 0) {
+                    Guid g = Guid.Empty; v.SetMasterVolume(zet, ref g);
+                    Guid g2 = Guid.Empty; v.SetMute(false, ref g2);
+                }
                 float f; v.GetMasterVolume(out f);
-                uit.Add(((int)Math.Round(f * 100)).ToString());
+                bool stil; v.GetMute(out stil);
+                uit.Add(((int)Math.Round(f * 100)).ToString() + (stil ? "!" : ""));
             }
         }
         return string.Join(",", uit);
@@ -106,18 +116,24 @@ public static class AxAppVolume {
 
 def _script(proces, zet):
     return ("$ErrorActionPreference='Stop'\nAdd-Type -TypeDefinition @'\n" + _CS + "\n'@\n"
-            f"[AxAppVolume]::Doe('{proces}', {float(zet)})")
+            f"[AxAppVolume]::Doe('{proces}', [single]{float(zet)!r})")
 
 
 def standen(uit):
-    """'80,100' -> [80, 100]; rommel wordt overgeslagen."""
-    return [int(x) for x in (uit or "").strip().split(",") if x.strip().isdigit()]
+    """'80,100!' -> [80, 0]: een gedempte sessie telt als 0 (dan zendt Direwolf geen geluid). Rommel wordt
+    overgeslagen."""
+    st = []
+    for x in (uit or "").strip().split(","):
+        x = x.strip()
+        if x.rstrip("!").isdigit():
+            st.append(0 if x.endswith("!") else int(x))
+    return st
 
 
 def direwolf(zet=None, timeout=30):
     """Stand(en) van de Direwolf-schuif in de Volumemixer, als lijst (leeg: Direwolf heeft nu geen afspeelsessie).
     zet = 0-100 zet hem eerst. None als het opvragen niet lukte (geen Windows, PowerShell faalde)."""
-    zet = -1 if zet is None else max(0, min(100, int(zet))) / 100
+    zet = -1.0 if zet is None else max(0, min(100, int(zet))) / 100
     try:
         r = subprocess.run(["powershell", "-NoProfile", "-NonInteractive", "-Command", _script("direwolf", zet)],
                            capture_output=True, text=True, timeout=timeout,
@@ -127,4 +143,6 @@ def direwolf(zet=None, timeout=30):
     if r.returncode != 0:
         print(f"Volumemixer van Direwolf opvragen lukte niet: {(r.stderr or '').strip()[:300]}", flush=True)
         return None
+    print(f"Volumemixer direwolf{'' if zet < 0 else f' (zet {zet:g})'}: {(r.stdout or '').strip() or 'geen sessie'}",
+          flush=True)
     return standen(r.stdout)
