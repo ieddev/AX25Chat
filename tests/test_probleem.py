@@ -117,7 +117,12 @@ class TestProbleem(unittest.TestCase):
         self.assertIn('id="probleem"', h)
         self.assertIn('action="/probleem"', h)
         self.assertIn("&lt;b&gt;oeps&lt;/b&gt;", h)
+        self.assertNotIn('href="/probleem.txt"', h)                  # noodweg alleen na een mislukte poging
+        self.assertNotIn("Zelf mailen", h)
+        h = probleem.html_sectie("", omschrijving="x", mislukt=True)
         self.assertIn('href="/probleem.txt"', h)
+        self.assertIn("Zelf mailen", h)
+        self.assertIn("Opnieuw versturen", h)
 
     def test_web_menu(self):
         import ax25chat_web as web

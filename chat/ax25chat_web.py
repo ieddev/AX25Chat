@@ -1357,7 +1357,8 @@ location.href='/status#bijwerken';else setTimeout(kijk,2000)}).catch(function(){
                 if f.get("terug") == "set":           # vanaf het zoeklog (Set → Zoek mijn set)
                     return self._terug("/set", "ok:" + uitleg, "zoek")
                 return self._terug("/status", "ok:" + uitleg, "probleem")
-            return self._stuur(pagina("status", html_status(omschrijving=tekst, contact_=adres, met_logboek=met),
+            return self._stuur(pagina("status", html_status(omschrijving=tekst, contact_=adres, met_logboek=met,
+                                                                  mislukt=not probleem.controleer(tekst.strip(), adres)),
                                       meldingen(fouten=[uitleg]), "probleem"))
         if pad == "pi":
             uit = pi_actie(f.get("actie", ""))

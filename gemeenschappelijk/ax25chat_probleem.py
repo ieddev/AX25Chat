@@ -172,12 +172,21 @@ def stuur(omschrijving, contact_="", met_logboek=True, timeout=20):
                                         (f" Je krijgt antwoord op {contact_}." if contact_ else ""))
 
 
-def html_sectie(verborgen, omschrijving="", contact_=None, met_logboek=True):
-    """Het blok Probleem melden op het tabblad Status."""
+def html_sectie(verborgen, omschrijving="", contact_=None, met_logboek=True, mislukt=False):
+    """Het blok Probleem melden op het tabblad Status. Opslaan als bestand en Zelf mailen staan er alleen na een
+    mislukte poging (mislukt=True): anders lijkt het of de gebruiker ook nog zelf moet mailen."""
+    noodweg = uitleg_nood = ""
+    if mislukt:
+        noodweg = (f'<a class="knop licht" href="/probleem.txt" download="ax25chat-probleem.txt" id="probleem-bewaar">'
+                   f'Opslaan als bestand</a>\n<a class="knop licht" href="mailto:{e(EMAIL)}" target="_blank" data-extern '
+                   f'id="probleem-mail">Zelf mailen</a>')
+        uitleg_nood = (f'<p class="uitleg">Lukt versturen niet (geen internet, bijvoorbeeld de Pi als hotspot)? Tik op '
+                       f'<b>Opslaan als bestand</b> en stuur dat bestand later mee in een mail aan {e(EMAIL)}, of tik op '
+                       f'<b>Zelf mailen</b>.</p>')
     return f"""<section id="probleem"><h2>Probleem melden</h2>
 <p class="uitleg">Werkt iets niet zoals je verwacht? Schrijf hieronder wat je deed en wat er gebeurde. AX25Chat stuurt
 het naar de maker ({e(EMAIL)}), samen met de laatste regels van de logboeken. Dat helpt enorm bij het vinden van de
-oorzaak. Er staan geen wachtwoorden in. Je hoeft geen mailprogramma te hebben.</p>
+oorzaak. Er staan geen wachtwoorden in. Je hoeft geen mailprogramma te hebben: alleen op Versturen tikken.</p>
 <form method="post" action="/probleem" id="probleem-form">{verborgen}
 <label for="probleem-tekst">Wat ging er mis?</label>
 <textarea id="probleem-tekst" class="veld" name="omschrijving" rows="5" maxlength="{MAX_OMSCHRIJVING}" style="font-family:inherit"
@@ -186,11 +195,8 @@ oorzaak. Er staan geen wachtwoorden in. Je hoeft geen mailprogramma te hebben.</
 <input id="probleem-contact" name="contact" type="email" maxlength="{MAX_CONTACT}" value="{e(contact() if contact_ is None else contact_)}" autocomplete="email">
 <label style="display:flex;gap:8px;align-items:center;margin-top:8px;font-weight:normal">
 <input type="checkbox" name="logboek" value="1"{" checked" if met_logboek else ""} style="width:auto"> Logboeken meesturen (aanbevolen)</label>
-<div class="balk"><button type="submit">Versturen</button>
-<a class="knop licht" href="/probleem.txt" download="ax25chat-probleem.txt" id="probleem-bewaar">Opslaan als bestand</a>
-<a class="knop licht" href="mailto:{e(EMAIL)}" target="_blank" data-extern id="probleem-mail">Zelf mailen</a></div>
-<p class="uitleg">Geen internet (bijvoorbeeld de Pi als hotspot)? Tik op <b>Opslaan als bestand</b> en stuur dat bestand
-later mee in een mail aan {e(EMAIL)}.</p>
+<div class="balk"><button type="submit">{"Opnieuw versturen" if mislukt else "Versturen"}</button>
+{noodweg}</div>{uitleg_nood}
 <details id="probleem-inhoud"><summary>Bekijk wat er meegaat</summary>
 <textarea id="probleem-voorbeeld" class="mono" readonly rows="14" style="width:100%;white-space:pre;font-size:12px">Tik om te laden…</textarea>
 </details></form>
@@ -205,7 +211,7 @@ later mee in een mail aan {e(EMAIL)}.</p>
       .then(function (t) {{ voorbeeld.value = t; }}).catch(function () {{ voorbeeld.value = 'Laden lukte niet.'; }}); }}
   inhoud.addEventListener('toggle', laad);
   f.logboek.addEventListener('change', laad);
-  bewaar.addEventListener('click', function (ev) {{
+  if (bewaar) bewaar.addEventListener('click', function (ev) {{
     var api = window.pywebview && window.pywebview.api;
     if (api && api.bewaar) {{                        // eigen venster op de PC: opslaan via het systeem
       ev.preventDefault();
@@ -213,9 +219,11 @@ later mee in een mail aan {e(EMAIL)}.</p>
         return api.bewaar('ax25chat-probleem.txt', t); }});
     }} else bewaar.href = adres();
   }});
-  mail.addEventListener('mousedown', function () {{ maak(); }});
-  mail.addEventListener('touchstart', function () {{ maak(); }}, {{passive: true}});
-  mail.addEventListener('focus', function () {{ maak(); }});
+  if (mail) {{
+    mail.addEventListener('mousedown', function () {{ maak(); }});
+    mail.addEventListener('touchstart', function () {{ maak(); }}, {{passive: true}});
+    mail.addEventListener('focus', function () {{ maak(); }});
+  }}
   function maak() {{
     mail.href = 'mailto:{e(EMAIL)}?subject=' + encodeURIComponent('AX25Chat: probleem') + '&body=' +
       encodeURIComponent('Hallo Gert,\\n\\n' + (tekst.value || 'Wat ging er mis: ') +

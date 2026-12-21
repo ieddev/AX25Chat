@@ -844,18 +844,14 @@ geen set met CAT gevonden, dan staat het daar meteen open.
 
 **Versturen naar de maker** (vanaf win-v0.78): onder het log staat een vakje waarin al staat wat Zoek mijn set vond.
 Vul je set (merk, type) in, hoe hij aangesloten is en wat er (nog) misgaat, eventueel je e-mailadres, en tik op
-**Versturen naar de maker**. Dat gaat net als [Probleem melden](#probleem-melden-vanaf-win-v076): via ied.nl, zonder
-mailprogramma, met het zoeklog en de logboeken erbij. Daarna kom je terug bij Zoek mijn set met *Dank je, je melding
-is verstuurd*. Lukt versturen niet (geen internet), dan ga je naar Status → Probleem melden met je tekst er nog in,
-en kun je de melding opslaan als bestand.
+**Versturen naar de maker**. Meer hoef je niet te doen. Het gaat net als [Probleem melden](#probleem-melden-vanaf-win-v076):
+via ied.nl, zonder mailprogramma, met het zoeklog en de logboeken erbij. Daarna kom je terug bij Zoek mijn set met
+*Dank je, je melding is verstuurd*.
 
-Verder zijn er drie knoppen:
-
-- **Kopiëren**: zet het hele log op het klembord; plak het in een mail of bericht.
-- **Opslaan**: bewaart het als `zoeklog.txt` (in de browser als download; in het eigen venster op de PC kies je
-  zelf waar).
-- **Zelf mailen**: opent je mailprogramma met een mail aan ieddev@gmail.com, voor als je liever zelf mailt. Is het
-  log kort genoeg, dan staat het er al in; anders plak je het erin (Kopiëren) of voeg je `zoeklog.txt` toe.
+Lukt versturen niet (geen internet, of ied.nl even niet bereikbaar), dan ga je naar Status → Probleem melden met je
+tekst er nog in. Daar staan dan **Opnieuw versturen**, **Opslaan als bestand** (`ax25chat-probleem.txt`, met het
+zoeklog erin) en **Zelf mailen**. Vanaf win-v0.79 staan Kopiëren, Opslaan en Zelf mailen niet meer bij het zoeklog
+zelf, zodat het niet lijkt alsof je na het versturen ook nog moet mailen.
 
 Het zoeklog staat ook als bestand op de Pi of PC, in de map `logboek`: op de Pi `~/ax25chat/logboek/zoeklog.txt`,
 op Linux `~/.local/share/ax25chat/logboek/zoeklog.txt` en op Windows `%APPDATA%\AX25Chat\logboek\zoeklog.txt`.
@@ -2094,5 +2090,6 @@ Wat er meegaat, zie je onder **Bekijk wat er meegaat**:
 Er staan geen wachtwoorden in. Wil je de logboeken niet meesturen, zet dan het vinkje uit.
 
 **Geen internet** (bijvoorbeeld de Pi als hotspot onderweg)? Dan zegt AX25Chat dat versturen niet lukte en blijft je
-tekst staan. Tik op **Opslaan als bestand** (`ax25chat-probleem.txt`) en stuur dat later als bijlage mee in een mail
-aan ieddev@gmail.com. **Zelf mailen** opent je mailprogramma met je beschrijving er al in; voeg het bestand zelf toe.
+tekst staan. Pas dan verschijnen **Opnieuw versturen**, **Opslaan als bestand** (`ax25chat-probleem.txt`, stuur dat
+later als bijlage mee in een mail aan ieddev@gmail.com) en **Zelf mailen** (opent je mailprogramma met je beschrijving
+er al in; voeg het bestand zelf toe). Lukt versturen wel, dan hoef je niets meer te doen.

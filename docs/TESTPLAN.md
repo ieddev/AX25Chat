@@ -34,7 +34,7 @@ en een tweede ontvanger op dezelfde frequentie.
 | B6 | Twee sets tegelijk | IC-9700 en DigiRig samen aan de Pi | Twee voorstellen, elk met de eigen geluidskaart | ☐ |
 | B7 | Set uit | Zoek met de Icom uitgeschakeld | Voorstel met RTS en de uitleg dat CAT niet antwoordde | ☐ |
 | B8 | Zoeklog | Na B7: Set → Zoek mijn set → *Zoeklog* | Staat open; USB-apparaten, elke CAT-poging met het antwoord van Hamlib | ☐ |
-| B9 | Zoeklog delen | Kopiëren, Opslaan en Zelf mailen (Pi via telefoon, Linux- en Windows-venster) | Klembord gevuld, `zoeklog.txt` bewaard, mailprogramma opent met ieddev@gmail.com | ☐ |
+| B9 | Zoeklog: alleen versturen (win-v0.79) | Zoek mijn set, zoeklog openklappen | Alleen het log, het vakje, e-mailadres en **Versturen naar de maker**; geen Kopiëren/Opslaan/Zelf mailen | ☐ |
 | B9b | Zoeklog versturen (win-v0.78) | Zoek mijn set, onder het zoeklog set invullen, **Versturen naar de maker** | Terug bij Zoek mijn set met groen *Dank je …*; mail met kort onderwerp, tekst met *Zoek mijn set …* en je set, bijlage met zoeklog en logboeken | ☐ |
 | B10 | FT-991 / FT-991A | Zoek mijn set (CAT RATE 4800, CAT RTS ON) | "Yaesu FT-991 / FT-991A", CAT op de Enhanced COM Port, niet op de Standard COM Port | ☐ |
 | B11 | FT-991A op Windows (win-v0.15) | Zoek mijn set; JTDX/WSJT-X dicht | Zoeklog: COM-poorten met USB-pad (of *hub onbekend*), CAT-pogingen op de Enhanced COM Port, voorstel met de USB Audio CODEC | ☐ |
@@ -320,11 +320,12 @@ Eerst de setprofielen-plugin v0.12.0 op ied.nl zetten en bij Setprofielen → In
 | # | Test | Hoe | Verwacht | ✓ |
 |---|---|---|---|---|
 | M1 | Menu | Status-menu en Over… | *Probleem melden* in het Status-menu en de knop *Probleem melden…* in Over gaan naar het blok onderaan Status | ☐ |
+| M1b | Rustig scherm (win-v0.79) | Status → Probleem melden | Alleen **Versturen**; Opslaan als bestand en Zelf mailen pas na een mislukte poging (M6) | ☐ |
 | M2 | Bekijken | Iets typen, **Bekijk wat er meegaat** openklappen; daarna vinkje *Logboeken meesturen* uit | Samenvatting met versie, set, CAT, PTT en je tekst, daarna de logboeken en het zoeklog; zonder vinkje alleen de samenvatting | ☐ |
 | M3 | Versturen | Tekst en eigen e-mailadres, **Versturen** | Groen *Dank je, je melding is verstuurd*; mail op het adres van Instellingen met de tekst, bijlage `ax25chat-probleem-<roepnaam>-….txt`; Beantwoorden gaat naar het ingevulde adres | ☐ |
 | M4 | Adres onthouden | Pagina verversen | E-mailadres staat er nog | ☐ |
 | M5 | Lege tekst | Niets typen, Versturen | Rood *Schrijf eerst kort wat er misging*; er gaat niets weg | ☐ |
 | M6 | Geen internet | Pi als hotspot (of PC zonder internet): Versturen | Rood *Versturen lukte niet … Sla de melding op als bestand*; je tekst staat er nog | ☐ |
-| M7 | Opslaan | **Opslaan als bestand** (browser, Linux-venster, Windows-venster) | `ax25chat-probleem.txt` met dezelfde inhoud als bij M2; in het venster op de PC kies je zelf waar | ☐ |
-| M8 | Zelf mailen | **Zelf mailen** | Mailprogramma opent met ieddev@gmail.com, onderwerp *AX25Chat: probleem* en je tekst | ☐ |
+| M7 | Opslaan | Na M6: **Opslaan als bestand** (browser, Linux-venster, Windows-venster) | `ax25chat-probleem.txt` met dezelfde inhoud als bij M2; in het venster op de PC kies je zelf waar | ☐ |
+| M8 | Zelf mailen | Na M6: **Zelf mailen** | Mailprogramma opent met ieddev@gmail.com, onderwerp *AX25Chat: probleem* en je tekst | ☐ |
 | M9 | Oude plugin | Vóór de update van de plugin: Versturen | *Versturen lukte niet (de server kent deze melding nog niet)* met de raad om op te slaan | ☐ |
