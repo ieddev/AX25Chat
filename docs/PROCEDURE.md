@@ -840,16 +840,22 @@ Elke keer dat je op **Zoek mijn set** tikt, schrijft AX25Chat een zoeklog. Daari
 - wat er uiteindelijk gevonden en voorgesteld is.
 
 Je vindt het op het tabblad **Set → Zoek mijn set**, onder de knop, bij *Zoeklog van de laatste keer zoeken*. Is er
-geen set met CAT gevonden, dan staat het daar meteen open. Er zijn drie knoppen:
+geen set met CAT gevonden, dan staat het daar meteen open.
+
+**Versturen naar de maker** (vanaf win-v0.78): onder het log staat een vakje waarin al staat wat Zoek mijn set vond.
+Vul je set (merk, type) in, hoe hij aangesloten is en wat er (nog) misgaat, eventueel je e-mailadres, en tik op
+**Versturen naar de maker**. Dat gaat net als [Probleem melden](#probleem-melden-vanaf-win-v076): via ied.nl, zonder
+mailprogramma, met het zoeklog en de logboeken erbij. Daarna kom je terug bij Zoek mijn set met *Dank je, je melding
+is verstuurd*. Lukt versturen niet (geen internet), dan ga je naar Status → Probleem melden met je tekst er nog in,
+en kun je de melding opslaan als bestand.
+
+Verder zijn er drie knoppen:
 
 - **Kopiëren**: zet het hele log op het klembord; plak het in een mail of bericht.
 - **Opslaan**: bewaart het als `zoeklog.txt` (in de browser als download; in het eigen venster op de PC kies je
   zelf waar).
-- **Mailen naar de maker**: opent je mailprogramma met een mail aan ieddev@gmail.com. Is het log kort genoeg, dan
-  staat het er al in; anders plak je het erin (Kopiëren) of voeg je `zoeklog.txt` toe. Vul in welke set je hebt,
-  hoe hij is aangesloten en wat er (nog) misgaat. Vanaf win-v0.27 zeggen het onderwerp en de eerste zin van de
-  mail wat Zoek mijn set vond: *set gevonden (Yaesu FT-991 / FT-991A)* met de COM-poort, *CAT-poort bezet*,
-  *set gevonden zonder CAT*, of *Zoek mijn set vindt mijn set niet*.
+- **Zelf mailen**: opent je mailprogramma met een mail aan ieddev@gmail.com, voor als je liever zelf mailt. Is het
+  log kort genoeg, dan staat het er al in; anders plak je het erin (Kopiëren) of voeg je `zoeklog.txt` toe.
 
 Het zoeklog staat ook als bestand op de Pi of PC, in de map `logboek`: op de Pi `~/ax25chat/logboek/zoeklog.txt`,
 op Linux `~/.local/share/ax25chat/logboek/zoeklog.txt` en op Windows `%APPDATA%\AX25Chat\logboek\zoeklog.txt`.

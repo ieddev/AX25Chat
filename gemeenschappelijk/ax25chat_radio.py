@@ -1027,20 +1027,33 @@ def zoeklog_mailto(tekst):
     return f"mailto:{MAKER_EMAIL}?subject={quote(onderwerp)}&body={quote(body)}"
 
 
-def html_zoeklog(open_=False):
-    """Het laatste zoeklog met knoppen Kopiëren, Opslaan en Mailen. Leeg als er nog niet gezocht is."""
+def html_zoeklog(open_=False, verborgen=""):
+    """Het laatste zoeklog met knoppen Kopiëren en Opslaan, en een formuliertje om het (net als Status → Probleem
+    melden) via ied.nl naar de maker te sturen; Zelf mailen blijft als terugval. Leeg als er nog niet gezocht is."""
+    import ax25chat_probleem as probleem          # hier pas: probleem gebruikt zelf ook dit bestand
     tekst = lees_zoeklog()
     if not tekst:
         return ""
+    _, uitkomst = zoeklog_uitkomst(tekst)
+    voorzet = f"{uitkomst}\nMijn set (merk, type): \nAangesloten via: \nWat gaat er (nog) mis: "
     return f"""<details class="zoeklog"{' open' if open_ else ''}><summary>Zoeklog van de laatste keer zoeken</summary>
-<p class="uitleg">Wordt je set niet (goed) gevonden? Stuur dit log naar de maker van AX25Chat ({e(MAKER_EMAIL)}).
-Tik op <b>Kopiëren</b> en plak het in een mail, of <b>Opslaan</b> en voeg het bestand toe. Er staan geen wachtwoorden in.
-Het staat ook in <span class="mono">{e(ZOEKLOG)}</span>.</p>
+<p class="uitleg">Wordt je set niet (goed) gevonden? Stuur dit log naar de maker van AX25Chat ({e(MAKER_EMAIL)}): vul
+hieronder je set in en tik op <b>Versturen naar de maker</b>. Het zoeklog en de logboeken gaan vanzelf mee, net als bij
+Status → Probleem melden. Je hebt geen mailprogramma nodig. Er staan geen wachtwoorden in.
+Het log staat ook in <span class="mono">{e(ZOEKLOG)}</span>.</p>
 <textarea id="zoeklog" class="mono" readonly rows="14" style="width:100%;white-space:pre;font-size:12px">{e(tekst)}</textarea>
-<div class="balk"><button type="button" id="zoeklog-kopieer">Kopiëren</button>
-<a class="knop" href="/zoeklog.txt" download="zoeklog.txt" id="zoeklog-bewaar">Opslaan</a>
-<a class="knop" href="{e(zoeklog_mailto(tekst))}" target="_blank" data-extern>Mailen naar de maker</a>
+<div class="balk"><button type="button" id="zoeklog-kopieer" class="licht">Kopiëren</button>
+<a class="knop licht" href="/zoeklog.txt" download="zoeklog.txt" id="zoeklog-bewaar">Opslaan</a>
+<a class="knop licht" href="{e(zoeklog_mailto(tekst))}" target="_blank" data-extern>Zelf mailen</a>
 <span id="zoeklog-klaar" class="uitleg"></span></div>
+<form method="post" action="/probleem" id="zoeklog-stuur" style="margin-top:10px">{verborgen}
+<input type="hidden" name="terug" value="set"><input type="hidden" name="logboek" value="1">
+<label for="zoeklog-tekst">Je set en wat er misgaat</label>
+<textarea id="zoeklog-tekst" class="veld" name="omschrijving" rows="5" maxlength="{probleem.MAX_OMSCHRIJVING}"
+ style="font-family:inherit">{e(voorzet)}</textarea>
+<label for="zoeklog-contact">Je e-mailadres (mag leeg, dan kan de maker je niet antwoorden)</label>
+<input id="zoeklog-contact" name="contact" type="email" maxlength="{probleem.MAX_CONTACT}" value="{e(probleem.contact())}" autocomplete="email">
+<div class="balk"><button type="submit">Versturen naar de maker</button></div></form>
 <script>(function () {{
   var t = document.getElementById('zoeklog'), klaar = document.getElementById('zoeklog-klaar');
   document.getElementById('zoeklog-kopieer').addEventListener('click', function () {{
@@ -1574,7 +1587,7 @@ Direwolf is zolang even uit.</p>
 opent (als PTT via RTS/DTR in het menu van de set aan staat). Welke menu-instellingen jouw set nodig heeft, zie je na het
 zoeken bij het voorstel.</div>{html_geluidsverbetering()}
 <button type="submit">Zoek mijn set</button></form>{f'<div class="voorstellen" style="margin-top:14px">{voorstellen}</div>' if voorstellen else ''}
-{html_zoeklog(zoeklog_open)}</section>{html_setprofielen(verborgen)}"""
+{html_zoeklog(zoeklog_open, verborgen)}</section>{html_setprofielen(verborgen)}"""
 
 
 def html_setprofielen(verborgen):
