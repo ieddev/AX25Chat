@@ -1028,8 +1028,9 @@ def zoeklog_mailto(tekst):
 
 
 def html_zoeklog(open_=False, verborgen=""):
-    """Het laatste zoeklog met knoppen Kopiëren en Opslaan, en een formuliertje om het (net als Status → Probleem
-    melden) via ied.nl naar de maker te sturen; Zelf mailen blijft als terugval. Leeg als er nog niet gezocht is."""
+    """Het laatste zoeklog met een formuliertje om het (net als Status → Probleem melden) via ied.nl naar de maker
+    te sturen. Alleen die ene knop (Gert: anders lijkt zelf mailen een tweede stap); lukt versturen niet, dan komt
+    de gebruiker op Status → Probleem melden met Opslaan als bestand en Zelf mailen. Leeg als er nog niet gezocht is."""
     import ax25chat_probleem as probleem          # hier pas: probleem gebruikt zelf ook dit bestand
     tekst = lees_zoeklog()
     if not tekst:
@@ -1039,13 +1040,8 @@ def html_zoeklog(open_=False, verborgen=""):
     return f"""<details class="zoeklog"{' open' if open_ else ''}><summary>Zoeklog van de laatste keer zoeken</summary>
 <p class="uitleg">Wordt je set niet (goed) gevonden? Stuur dit log naar de maker van AX25Chat ({e(MAKER_EMAIL)}): vul
 hieronder je set in en tik op <b>Versturen naar de maker</b>. Het zoeklog en de logboeken gaan vanzelf mee, net als bij
-Status → Probleem melden. Je hebt geen mailprogramma nodig. Er staan geen wachtwoorden in.
-Het log staat ook in <span class="mono">{e(ZOEKLOG)}</span>.</p>
+Status → Probleem melden. Je hebt geen mailprogramma nodig. Er staan geen wachtwoorden in.</p>
 <textarea id="zoeklog" class="mono" readonly rows="14" style="width:100%;white-space:pre;font-size:12px">{e(tekst)}</textarea>
-<div class="balk"><button type="button" id="zoeklog-kopieer" class="licht">Kopiëren</button>
-<a class="knop licht" href="/zoeklog.txt" download="zoeklog.txt" id="zoeklog-bewaar">Opslaan</a>
-<a class="knop licht" href="{e(zoeklog_mailto(tekst))}" target="_blank" data-extern>Zelf mailen</a>
-<span id="zoeklog-klaar" class="uitleg"></span></div>
 <form method="post" action="/probleem" id="zoeklog-stuur" style="margin-top:10px">{verborgen}
 <input type="hidden" name="terug" value="set"><input type="hidden" name="logboek" value="1">
 <label for="zoeklog-tekst">Je set en wat er misgaat</label>
@@ -1054,22 +1050,7 @@ Het log staat ook in <span class="mono">{e(ZOEKLOG)}</span>.</p>
 <label for="zoeklog-contact">Je e-mailadres (mag leeg, dan kan de maker je niet antwoorden)</label>
 <input id="zoeklog-contact" name="contact" type="email" maxlength="{probleem.MAX_CONTACT}" value="{e(probleem.contact())}" autocomplete="email">
 <div class="balk"><button type="submit">Versturen naar de maker</button></div></form>
-<script>(function () {{
-  var t = document.getElementById('zoeklog'), klaar = document.getElementById('zoeklog-klaar');
-  document.getElementById('zoeklog-kopieer').addEventListener('click', function () {{
-    function gelukt() {{ klaar.textContent = 'Gekopieerd. Plak het in je mail.'; }}
-    function oud() {{ t.focus(); t.select(); try {{ document.execCommand('copy'); gelukt(); }}
-                     catch (x) {{ klaar.textContent = 'Kopiëren lukte niet: selecteer de tekst en kopieer zelf.'; }} }}
-    if (navigator.clipboard && window.isSecureContext) navigator.clipboard.writeText(t.value).then(gelukt, oud); else oud();
-  }});
-  document.getElementById('zoeklog-bewaar').addEventListener('click', function (ev) {{
-    var api = window.pywebview && window.pywebview.api;          // eigen venster op de PC: opslaan via het systeem
-    if (api && api.bewaar) {{
-      ev.preventDefault();
-      api.bewaar('zoeklog.txt', t.value).then(function (pad) {{ if (pad) klaar.textContent = 'Opgeslagen: ' + pad; }});
-    }}
-  }});
-}})();</script></details>"""
+</details>"""
 
 
 VOORSTEL_VELDEN = ("set_naam", "geluidskaart", "ptt_methode", "ptt_poort", "cat_model", "cat_poort", "cat_baud",
