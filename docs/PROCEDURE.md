@@ -207,7 +207,8 @@ Haal je een frequentie weg die nu bij Station gekozen is, dan meldt Station dat 
   lijst in de balk.
 - **Over…** (rechts in de balk) opent een venstertje met de naam en versie van AX25Chat, de makers, het
   e-mailadres voor vragen, de licentie (EUPL-1.2), de link naar GitHub en de onderdelen van anderen die AX25Chat
-  gebruikt (Direwolf, Hamlib, Leaflet, de kaarten van PDOK en OpenStreetMap). Sluiten met *Sluiten* of Esc.
+  gebruikt (Direwolf, Hamlib, Leaflet, de kaarten van PDOK en OpenStreetMap). Sluiten met *Sluiten* of Esc. De knop
+  **Probleem melden…** gaat naar [Probleem melden](#probleem-melden-vanaf-win-v076) op het tabblad Status.
 - **Thema (licht of donker, en kleur)**: helemaal rechts in de balk staat een rondje dat half gevuld is (op de PC met het
   woord *Thema*). Tik erop en kies:
   - **Systeem volgen** (standaard): licht of donker zoals je telefoon of PC zelf is ingesteld. Staat je telefoon in
@@ -2051,3 +2052,34 @@ Wat anders is dan op de Pi en op Linux:
 | Kaart blijft grijs | Op het tabblad Radio de offline kaart downloaden (met internet), of bij *Kaart* kiezen voor *Automatisch* of *Alleen online* als je internet hebt. Stations staan er ook zonder op. |
 | Station niet op de kaart | Staat het in de Monitor? Alleen frames met een APRS-positie komen op de kaart (geen berichten of status). |
 | Log bekijken via ssh | `journalctl -u ax25chat-direwolf -f` |
+| Kom je er niet uit? | Status → [Probleem melden](#probleem-melden-vanaf-win-v076): beschrijf het en tik op Versturen. De logboeken gaan vanzelf mee |
+
+### Probleem melden (vanaf win-v0.76)
+
+Werkt iets niet zoals je verwacht? Meld het, ook als je niet zeker weet of het aan AX25Chat ligt. Zo'n melding helpt
+de maker enorm, zeker nu AX25Chat nog in de beta-fase is.
+
+Je vindt het op het tabblad **Status → Probleem melden** (ook via **Over… → Probleem melden…**).
+
+1. Schrijf bij **Wat ging er mis?** wat je deed en wat er gebeurde. Noem je set en hoe hij aangesloten is.
+2. Vul eventueel je **e-mailadres** in. Dan kan de maker je antwoorden. AX25Chat onthoudt het voor de volgende keer.
+   Laat je het leeg, dan komt de melding wel aan, maar kan de maker niet reageren.
+3. Laat **Logboeken meesturen** aan staan.
+4. Tik op **Versturen**.
+
+AX25Chat stuurt dan je beschrijving met een samenvatting en de laatste regels van de logboeken naar de maker
+(ieddev@gmail.com). Dat gaat via de server van de setprofielen op ied.nl, die het meteen doormailt en niets
+bewaart. Je hebt dus geen mailprogramma nodig. Er gaat pas iets weg als je op Versturen tikt.
+
+Wat er meegaat, zie je onder **Bekijk wat er meegaat**:
+
+- de versie van AX25Chat, Pi/Linux/Windows en de versie van Python en Hamlib;
+- je roepnaam, de set, CAT (model, poort, snelheid), PTT, de geluidskaart, de frequentie en of de diensten draaien;
+- de laatste 400 regels van het logboek van AX25Chat, 300 van Direwolf en 150 van rigctld (CAT);
+- het zoeklog van de laatste keer Zoek mijn set (als je gezocht hebt).
+
+Er staan geen wachtwoorden in. Wil je de logboeken niet meesturen, zet dan het vinkje uit.
+
+**Geen internet** (bijvoorbeeld de Pi als hotspot onderweg)? Dan zegt AX25Chat dat versturen niet lukte en blijft je
+tekst staan. Tik op **Opslaan als bestand** (`ax25chat-probleem.txt`) en stuur dat later als bijlage mee in een mail
+aan ieddev@gmail.com. **Zelf mailen** opent je mailprogramma met je beschrijving er al in; voeg het bestand zelf toe.
