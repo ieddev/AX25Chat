@@ -370,12 +370,16 @@ betrouwbaarder. De grenzen zijn die van Direwolf:
 | Uitslag (Windows) | Niveau Direwolf | Wat doen |
 |---|---|---|
 | (Bijna) geen geluid | onder 5 | Geluidskaart, Geluidsverbetering uit, microfoonprivacy, squelch open |
-| **Te zacht** | 5 tot 30 | Eerst het niveau op de set hoger, daarna eventueel Windows |
-| **Goed** | 30 tot 150 | Squelch weer terugzetten, klaar |
+| **Te zacht** | 5 tot 10 | Eerst het niveau op de set hoger, daarna eventueel Windows |
+| **Goed** | 10 tot 150 | Squelch weer terugzetten, klaar |
 | Aan de harde kant | 150 tot 190 | Iets lager zetten |
 | **Overstuurd** | 190 en hoger | Niveau op de set of in Windows lager |
 
-Tot en met win-v0.70 gold op Windows 25 tot 90 als goed, en telde één meting.
+Tot en met win-v0.70 gold op Windows 25 tot 90 als goed, en telde één meting. In win-v0.71 tot 0.74 was de ondergrens 30
+(zo staat het in de Direwolf-handleiding). Vanaf win-v0.75 is dat **10**: de demodulator van Direwolf regelt zelf
+bij (AGC), dus het precieze niveau doet er weinig toe. PA7HS (FT-991A) heeft Windows-opname altijd op 60, omdat
+al zijn andere software daar goed mee werkt; dat gaf 26 en heette "te zacht". Wie zijn andere software al goed
+heeft staan, hoeft voor AX25Chat niets te veranderen.
 
 **Regel het eerst op de set, daarna pas in Windows.** De opnameschuif van Windows loopt niet gelijkmatig. Bij PA7HS
 (FT-991A, HF, 12-2026) gaf Windows 60 / 70 / 80 / 90 / 100 het niveau 2 / 3 / 6 / 13 / 55: de laatste stap is een
