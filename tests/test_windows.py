@@ -178,6 +178,17 @@ class TestWindowsNiveau(unittest.TestCase):
         self.assertIn("harde kant", radio.advies_niveau(170)[1])
         self.assertIn("overstuurd", radio.advies_niveau(195)[1])
 
+    def test_hf_lagere_grenzen(self):
+        """PA7HS op 14,102: 5-9 bij zijn gewone standen; op HF is dat goed (geen squelch, alleen bandruis)."""
+        import ax25chat_radio as radio
+        from unittest import mock
+        with mock.patch.object(radio.rig, "doelfrequentie", return_value=14102000):
+            self.assertEqual(radio.advies_niveau(6)[0], "ok")
+            self.assertEqual(radio.advies_niveau(3)[0], "let")
+            self.assertEqual(radio.advies_niveau(1)[0], "fout")
+        with mock.patch.object(radio.rig, "doelfrequentie", return_value=144800000):
+            self.assertEqual(radio.advies_niveau(6)[0], "let")
+
     def test_midden_van_drie(self):
         """Een storingspiek (55) telt niet: het midden van 12, 55, 14 is 14."""
         import ax25chat_radio as radio
