@@ -171,7 +171,8 @@ class TestWindowsNiveau(unittest.TestCase):
         self.assertIsNone(radio.niveau_uit_log("niets"))
         self.assertEqual(radio.advies_niveau(48)[0], "ok")
         self.assertEqual(radio.advies_niveau(2)[0], "fout")
-        self.assertEqual(radio.advies_niveau(15)[0], "let")
+        self.assertEqual(radio.advies_niveau(7)[0], "let")
+        self.assertEqual(radio.advies_niveau(26)[0], "ok")         # PA7HS: Windows 60, net als zijn andere software
         # grenzen van Direwolf: 30-150 goed (ook 100 en 140), daarboven hard/overstuurd
         self.assertEqual(radio.advies_niveau(140)[0], "ok")
         self.assertIn("harde kant", radio.advies_niveau(170)[1])
@@ -187,7 +188,7 @@ class TestWindowsNiveau(unittest.TestCase):
                 mock.patch.object(radio.systeem, "logboek", return_value=log), \
                 mock.patch.object(radio.time, "sleep"):
             soort, tekst, _, _ = radio.luistertest_direwolf(r={})
-        self.assertEqual(soort, "let")
+        self.assertEqual(soort, "ok")
         self.assertIn("Ontvangstniveau 14 (het midden van 3 metingen: 12, 55, 14)", tekst)
         self.assertEqual(radio.midden([12, 55]), 12)
 

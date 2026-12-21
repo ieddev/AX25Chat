@@ -500,10 +500,12 @@ def niveau_uit_log(tekst):
     return m[-1] if m else None
 
 
-# Grenzen voor het niveau dat Direwolf zelf meet (volle schaal = 200). Direwolf User Guide 7.3: "leave the squelch
-# open and set audio input gain so this is somewhere in the 30 to 150 range". Pakketten komen dan 2 à 3 keer zachter
-# binnen dan de ruis; bij Gehoorde stations is rond 50 goed.
-NIVEAU_ZACHT = 30
+# Grenzen voor het niveau dat Direwolf zelf meet (volle schaal = 200). Direwolf User Guide 7.3 noemt 30 tot 150, maar
+# de demodulator van Direwolf heeft AGC: hij deelt het signaal door zijn eigen top-tot-top (demod_afsk.c, agc()), dus
+# het absolute niveau doet er weinig toe zolang het niet in de ruis van de geluidskaart verdwijnt. PA7HS (FT-991A,
+# 21-12) gebruikt Windows-opname 60 voor al zijn andere software; dat gaf 26 en dus 'te zacht'. Niemand moet voor
+# AX25Chat andere standen kiezen dan voor de rest: vanaf 10 heet het goed.
+NIVEAU_ZACHT = 10
 NIVEAU_HARD = 150
 NIVEAU_VOL = 190
 
@@ -524,15 +526,15 @@ def advies_niveau(niveau, r=None, metingen=None, seconden=20):
         return "fout", (f"{wat}: er komt (bijna) geen geluid binnen. Klopt de geluidskaart, staat de "
                         "set aan en is de ruisonderdrukking (squelch) even open? " + tip_niveau(r, True) + windows)
     if niveau < NIVEAU_ZACHT:
-        return "let", (f"{wat}: te zacht. Met de squelch open is {NIVEAU_ZACHT} tot {NIVEAU_HARD} goed (zo raadt "
-                       "Direwolf het aan). " + tip_niveau(r, True))
+        return "let", (f"{wat}: te zacht. Met de squelch open is {NIVEAU_ZACHT} tot {NIVEAU_HARD} goed. "
+                       + tip_niveau(r, True))
     if niveau >= NIVEAU_VOL:
         return "let", f"{wat}: overstuurd (het maximum is ongeveer 200). " + tip_niveau(r, False)
     if niveau > NIVEAU_HARD:
         return "let", f"{wat}: aan de harde kant; {NIVEAU_ZACHT} tot {NIVEAU_HARD} is goed. " + tip_niveau(r, False)
-    return "ok", (f"{wat}: goed (met de squelch open is {NIVEAU_ZACHT} tot {NIVEAU_HARD} goed). Zet de "
-                  "ruisonderdrukking (squelch) daarna weer terug. Bij Gehoorde stations zie je straks het niveau van "
-                  "echte pakketten; daar is rond 50 goed.")
+    return "ok", (f"{wat}: goed (met de squelch open is {NIVEAU_ZACHT} tot {NIVEAU_HARD} goed; Direwolf regelt zelf bij, "
+                  "dus werkt een stand voor je andere software, laat hem dan zo). Zet de ruisonderdrukking (squelch) "
+                  "daarna weer terug. Bij Gehoorde stations zie je straks welke pakketten echt binnenkomen.")
 
 
 def midden(getallen):
