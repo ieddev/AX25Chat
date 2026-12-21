@@ -452,8 +452,11 @@ class TestRadio(unittest.TestCase):
         self.assertIn("[poort B]\n           CAT proberen: nee", tekst)  # SCU-17 poort B wordt niet geopend
         self.assertIn("3081 Icom IC-9700 · 115200 baud", tekst)
         self.assertIn("Geen set antwoordde op CAT.", tekst)
-        html = radio.html_zoeklog(True)
-        self.assertIn("mailto:ieddev@gmail.com", html)
+        html = radio.html_zoeklog(True, "<input type=hidden name=csrf value=x>")
+        self.assertIn("mailto:ieddev@gmail.com", html)                  # Zelf mailen blijft als terugval
+        self.assertIn('action="/probleem"', html)                       # Versturen gaat zoals Probleem melden
+        self.assertIn('name="terug" value="set"', html)
+        self.assertIn("name=csrf", html)
         self.assertIn("<details class=\"zoeklog\" open>", html)
         self.assertIn('href="/zoeklog.txt"', html)
         self.assertIn("vindt mijn set niet", radio.zoeklog_uitkomst("Geen set antwoordde op CAT.\n")[0])

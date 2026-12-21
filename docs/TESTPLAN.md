@@ -34,7 +34,8 @@ en een tweede ontvanger op dezelfde frequentie.
 | B6 | Twee sets tegelijk | IC-9700 en DigiRig samen aan de Pi | Twee voorstellen, elk met de eigen geluidskaart | ☐ |
 | B7 | Set uit | Zoek met de Icom uitgeschakeld | Voorstel met RTS en de uitleg dat CAT niet antwoordde | ☐ |
 | B8 | Zoeklog | Na B7: Set → Zoek mijn set → *Zoeklog* | Staat open; USB-apparaten, elke CAT-poging met het antwoord van Hamlib | ☐ |
-| B9 | Zoeklog delen | Kopiëren, Opslaan en Mailen naar de maker (Pi via telefoon, Linux- en Windows-venster) | Klembord gevuld, `zoeklog.txt` bewaard, mailprogramma opent met ieddev@gmail.com | ☐ |
+| B9 | Zoeklog delen | Kopiëren, Opslaan en Zelf mailen (Pi via telefoon, Linux- en Windows-venster) | Klembord gevuld, `zoeklog.txt` bewaard, mailprogramma opent met ieddev@gmail.com | ☐ |
+| B9b | Zoeklog versturen (win-v0.78) | Zoek mijn set, onder het zoeklog set invullen, **Versturen naar de maker** | Terug bij Zoek mijn set met groen *Dank je …*; mail met kort onderwerp, tekst met *Zoek mijn set …* en je set, bijlage met zoeklog en logboeken | ☐ |
 | B10 | FT-991 / FT-991A | Zoek mijn set (CAT RATE 4800, CAT RTS ON) | "Yaesu FT-991 / FT-991A", CAT op de Enhanced COM Port, niet op de Standard COM Port | ☐ |
 | B11 | FT-991A op Windows (win-v0.15) | Zoek mijn set; JTDX/WSJT-X dicht | Zoeklog: COM-poorten met USB-pad (of *hub onbekend*), CAT-pogingen op de Enhanced COM Port, voorstel met de USB Audio CODEC | ☐ |
 | B12 | FT-991A met HRD open (win-v0.25) | HRD verbonden met de set; Zoek mijn set | Melding *COM.. is bezet door Ham Radio Deluxe (HRD)*; zoeklog *overgeslagen: poort bezet*; voorstel PTT via RTS. HRD sluiten, opnieuw zoeken: CAT gevonden | ☐ |
