@@ -48,4 +48,5 @@ def html_dialoog(versie=""):
 <tr><th>Broncode</th><td><a href="{e(GITHUB)}" target="_blank" rel="noopener" data-extern>{e(GITHUB.replace("https://", ""))}</a></td></tr>
 <tr><th>Licentie</th><td>{e(LICENTIE)}</td></tr></table>
 <p style="margin:12px 0 4px"><b>Met dank aan</b></p><ul class="over">{onderdelen}</ul>
-<div class="balk" style="margin-top:12px"><button type="submit">Sluiten</button></div></form></dialog>"""
+<div class="balk" style="margin-top:12px"><button type="submit">Sluiten</button>
+<a class="knop licht" href="/status#probleem">Probleem melden…</a></div></form></dialog>"""

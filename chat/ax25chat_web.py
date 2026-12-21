@@ -44,6 +44,7 @@ import ax25chat_klok as klok
 import ax25chat_kaartpagina as kaartpagina
 import ax25chat_locator as locator
 import ax25chat_over as over
+import ax25chat_probleem as probleem
 import ax25chat_radio as radio
 import ax25chat_rapportage as rapportage
 import ax25chat_setcontrole as setcontrole
@@ -98,10 +99,10 @@ main{max-width:880px;margin:0 auto;padding:16px}
 section{background:var(--kaart);border:1px solid var(--lijn);border-radius:12px;padding:16px;margin-bottom:16px}
 h2{margin:0 0 4px;font-size:18px}h3{font-size:16px;margin:12px 0 4px}p.uitleg{margin:0 0 12px;color:var(--zacht);font-size:14px}
 label{display:block;font-weight:600;margin:12px 0 4px}label small{font-weight:400;color:var(--zacht)}
-input[type=text],input[type=number],input[type=password],select{width:100%;padding:10px;border:1px solid var(--lijn);border-radius:8px;background:var(--bg);color:var(--tekst);font-size:16px}
+input[type=text],input[type=number],input[type=password],input[type=email],select,textarea.veld{width:100%;padding:10px;border:1px solid var(--lijn);border-radius:8px;background:var(--bg);color:var(--tekst);font-size:16px}
 .rij{display:grid;grid-template-columns:1fr 1fr;gap:12px}@media(max-width:560px){.rij{grid-template-columns:1fr}}
 button,.knop{display:inline-block;padding:10px 18px;border:0;border-radius:8px;background:var(--knop);color:#fff;font-size:16px;font-weight:600;cursor:pointer;text-decoration:none}
-button.licht{background:transparent;color:var(--blauw);border:1px solid var(--lijn)}button.gevaar{background:var(--gevaar)}
+button.licht,a.knop.licht{background:transparent;color:var(--blauw);border:1px solid var(--lijn)}button.gevaar{background:var(--gevaar)}
 .balk{display:flex;gap:8px;flex-wrap:wrap;margin-top:16px}
 .melding{padding:12px 14px;border-radius:8px;margin-bottom:12px}.ok{background:var(--groen-z);color:var(--groen)}
 .fout{background:var(--rood-z);color:var(--rood)}.let{background:var(--oranje-z);color:var(--oranje)}
@@ -193,7 +194,7 @@ MENU = {"radio": [("station", "Station", 0), ("frequenties", "Mijn frequenties",
                 ("setprofielen", "Setprofielen", 1), ("sets", "Mijn sets", 0), ("luister", "Luistertest", 0),
                 ("test", "Testuitzending", 0), ("handmatig", "Handmatig instellen", 0)],
         "status": [("diensten", "Diensten", 0), ("hotspot", "Wifi-hotspot", 0), ("bijwerken", "Bijwerken", 0),
-                   ("log", "Log van Direwolf", 0), ("pi", "Raspberry Pi", 0)]}
+                   ("log", "Log van Direwolf", 0), ("pi", "Raspberry Pi", 0), ("probleem", "Probleem melden", 0)]}
 if not systeem.IS_PI:                      # PC: geen hotspot, geen Pi uitzetten; bijwerken gaat anders; wel Telefoon
     MENU["status"] = [x for x in MENU["status"] if x[0] not in ("hotspot", "pi")]
     MENU["status"].insert(1, ("telefoon", "Telefoon en app", 0))
@@ -655,7 +656,9 @@ def bewaak_setcontrole():
         time.sleep(20)
 
 
-def html_status():
+def html_status(**probleem_velden):
+    """probleem_velden: wat de gebruiker in Probleem melden had ingevuld (terug na een mislukte poging)."""
+    melden = probleem.html_sectie(verborgen(), **probleem_velden)
     rijen = ""
     for d, titel in radio.DIENSTEN:
         st = radio.dienst_status(d)
@@ -675,7 +678,8 @@ def html_status():
 {telefoon.html_sectie(verborgen(), POORT, bool(radio.lees(WW_FILE)), not LOKAAL, TELEFOON_FOUT)}
 {wakker.html_sectie(verborgen())}
 {pcbijwerken.html_sectie(verborgen())}
-<section id="log"><h2>Log van Direwolf</h2>{laden(deel="log", tekst="Het log wordt opgehaald…", hoog=200)}</section>"""
+<section id="log"><h2>Log van Direwolf</h2>{laden(deel="log", tekst="Het log wordt opgehaald…", hoog=200)}</section>
+{melden}"""
     h = radio.hotspot_status()
     hotspot = (f"<p><span class='punt {'p-ok' if h['aan'] else 'p-let'}'></span><b>{'Hotspot aan' if h['aan'] else 'Hotspot uit'}</b>"
                f"{' · ' + str(h['clients']) + ' apparaat/apparaten verbonden' if h['aan'] else ' (de Pi gebruikt een ander netwerk)'}</p>"
@@ -693,7 +697,8 @@ def html_status():
 Schakel de Pi hier uit en wacht tot het groene lampje niet meer knippert (± 20 seconden).</p>
 <form method="post" action="/pi" class="balk" style="margin-top:0">{verborgen()}
 <button type="submit" name="actie" value="uit" class="gevaar" onclick="return confirm('Pi uitschakelen?')">Pi uitschakelen</button>
-<button type="submit" name="actie" value="herstart" class="licht" onclick="return confirm('Pi herstarten? Duurt ongeveer 2 minuten.')">Pi herstarten</button></form></section>"""
+<button type="submit" name="actie" value="herstart" class="licht" onclick="return confirm('Pi herstarten? Duurt ongeveer 2 minuten.')">Pi herstarten</button></form></section>
+{melden}"""
 
 
 def html_log():
@@ -934,7 +939,8 @@ class Handler(BaseHTTPRequestHandler):
             return self._stuur(json.dumps({"roepnaam": s.get("roepnaam"), "frequentie": rig.doelfrequentie(),
                                            "set": r.get("set_naam"), "direwolf": radio.dienst_status(radio.DW)}),
                                soort="application/json; charset=utf-8")
-        if pad not in ("radio", "set", "status", "rapportage", "bijwerken", "bijwerken.json", "zoeklog.txt") and not pad.startswith("deel/"):
+        if pad not in ("radio", "set", "status", "rapportage", "bijwerken", "bijwerken.json", "zoeklog.txt",
+                       "probleem.txt") and not pad.startswith("deel/"):
             return self._stuur("Niet gevonden", 404, "text/plain; charset=utf-8")
         if pad == "deel/deelstrook":              # strook op de chatpagina (die is ook zonder inloggen open)
             try:
@@ -959,6 +965,19 @@ class Handler(BaseHTTPRequestHandler):
             self.send_response(200)
             self.send_header("Content-Type", "text/plain; charset=utf-8")
             self.send_header("Content-Disposition", 'attachment; filename="zoeklog.txt"')
+            self.send_header("Content-Length", str(len(data)))
+            self.send_header("Cache-Control", "no-store")
+            self.end_headers()
+            self.wfile.write(data)
+            return
+        if pad == "probleem.txt":                     # Status → Probleem melden → Opslaan als bestand / Bekijk
+            q = parse_qs(url.query)
+            tekst = probleem.verzamel(q.get("omschrijving", [""])[0][:probleem.MAX_OMSCHRIJVING],
+                                      met_logboek=not q.get("zonder"))
+            data = tekst.encode("utf-8")
+            self.send_response(200)
+            self.send_header("Content-Type", "text/plain; charset=utf-8")
+            self.send_header("Content-Disposition", 'attachment; filename="ax25chat-probleem.txt"')
             self.send_header("Content-Length", str(len(data)))
             self.send_header("Cache-Control", "no-store")
             self.end_headers()
@@ -1331,6 +1350,13 @@ location.href='/status#bijwerken';else setTimeout(kijk,2000)}).catch(function(){
             return self._terug("/status", telefoon_actie(f), "telefoon")
         if pad == "wakker" and not systeem.IS_PI:
             return self._terug("/status", wakker.actie(f, log=lambda t: print(t, flush=True)), "wakker")
+        if pad == "probleem":
+            tekst, adres, met = f.get("omschrijving", ""), f.get("contact", "").strip(), f.get("logboek") == "1"
+            gelukt, uitleg = probleem.stuur(tekst, adres, met)
+            if gelukt:
+                return self._terug("/status", "ok:" + uitleg, "probleem")
+            return self._stuur(pagina("status", html_status(omschrijving=tekst, contact_=adres, met_logboek=met),
+                                      meldingen(fouten=[uitleg]), "probleem"))
         if pad == "pi":
             uit = pi_actie(f.get("actie", ""))
             return self._stuur(uit) if uit else self._terug("/status", "fout:Ongeldige opdracht.", "pi")

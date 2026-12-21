@@ -310,3 +310,19 @@ TNC of via geluid), of een set met APRS-berichten. Spreek een frequentie af.
 | L3 | Onderweg, webpagina | Als L2, maar zonder app: in de browser http://10.42.0.1 openen | *gelijkgezet met de telefoon om …* | ☐ |
 | L4 | Bewaard | Na L2 de Pi herstarten (Status → Pi herstarten), weer zonder internet | Tijd begint niet weer bij de oude tijd van vóór L2 | ☐ |
 | L5 | PC | AX25Chat op een PC: Status | Geen klokregel bij de Pi; de PC-klok wordt niet aangeraakt | ☐ |
+
+## M. Probleem melden (win-v0.76)
+
+Eerst de setprofielen-plugin v0.12.0 op ied.nl zetten en bij Setprofielen → Instellingen *Probleemmeldingen naar* invullen.
+
+| # | Test | Hoe | Verwacht | ✓ |
+|---|---|---|---|---|
+| M1 | Menu | Status-menu en Over… | *Probleem melden* in het Status-menu en de knop *Probleem melden…* in Over gaan naar het blok onderaan Status | ☐ |
+| M2 | Bekijken | Iets typen, **Bekijk wat er meegaat** openklappen; daarna vinkje *Logboeken meesturen* uit | Samenvatting met versie, set, CAT, PTT en je tekst, daarna de logboeken en het zoeklog; zonder vinkje alleen de samenvatting | ☐ |
+| M3 | Versturen | Tekst en eigen e-mailadres, **Versturen** | Groen *Dank je, je melding is verstuurd*; mail op het adres van Instellingen met de tekst, bijlage `ax25chat-probleem-<roepnaam>-….txt`; Beantwoorden gaat naar het ingevulde adres | ☐ |
+| M4 | Adres onthouden | Pagina verversen | E-mailadres staat er nog | ☐ |
+| M5 | Lege tekst | Niets typen, Versturen | Rood *Schrijf eerst kort wat er misging*; er gaat niets weg | ☐ |
+| M6 | Geen internet | Pi als hotspot (of PC zonder internet): Versturen | Rood *Versturen lukte niet … Sla de melding op als bestand*; je tekst staat er nog | ☐ |
+| M7 | Opslaan | **Opslaan als bestand** (browser, Linux-venster, Windows-venster) | `ax25chat-probleem.txt` met dezelfde inhoud als bij M2; in het venster op de PC kies je zelf waar | ☐ |
+| M8 | Zelf mailen | **Zelf mailen** | Mailprogramma opent met ieddev@gmail.com, onderwerp *AX25Chat: probleem* en je tekst | ☐ |
+| M9 | Oude plugin | Vóór de update van de plugin: Versturen | *Versturen lukte niet (de server kent deze melding nog niet)* met de raad om op te slaan | ☐ |
