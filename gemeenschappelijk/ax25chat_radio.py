@@ -508,6 +508,18 @@ def niveau_uit_log(tekst):
 NIVEAU_ZACHT = 10
 NIVEAU_HARD = 150
 NIVEAU_VOL = 190
+# Op HF (USB-D) is er geen squelch: de luistertest meet dan bandruis, en die is veel zachter dan een station, dat door
+# de AGC van de set naar een vast niveau wordt getild. PA7HS (FT-991A, 14,102, Windows 60, DATA OUT LEVEL 50, 21-12):
+# 5 tot 9. Op 2 m met dezelfde Windows-stand 31-33. Daarom op HF lagere grenzen.
+HF_NIVEAU_NIETS = 2
+HF_NIVEAU_ZACHT = 4
+
+
+def _op_hf():
+    try:
+        return rig.is_hf(rig.doelfrequentie() or 0)
+    except Exception:
+        return False
 
 
 def advies_niveau(niveau, r=None, metingen=None, seconden=20):
@@ -519,6 +531,18 @@ def advies_niveau(niveau, r=None, metingen=None, seconden=20):
     wat = f"Ontvangstniveau {niveau}"
     if metingen and len(metingen) > 1:
         wat += f" (het midden van {len(metingen)} metingen: {', '.join(str(x) for x in metingen)})"
+    if _op_hf():
+        if niveau < HF_NIVEAU_NIETS:
+            return "fout", (f"{wat}: er komt (bijna) geen geluid binnen. Klopt de geluidskaart en staat de set aan? "
+                            + tip_niveau(r, True))
+        if niveau < HF_NIVEAU_ZACHT:
+            return "let", f"{wat}: zelfs voor HF erg zacht. " + tip_niveau(r, True)
+        if niveau >= NIVEAU_VOL:
+            return "let", f"{wat}: overstuurd (het maximum is ongeveer 200). " + tip_niveau(r, False)
+        return "ok", (f"{wat}: goed voor HF. Op HF is er geen squelch: de luistertest meet de bandruis, en die is veel "
+                      "zachter dan een station, dat de set met zijn AGC naar een vast niveau tilt. Een laag getal is "
+                      "hier dus normaal; laat je standen zoals ze voor je andere software goed zijn. Bij Gehoorde "
+                      "stations zie je welke pakketten echt binnenkomen.")
     if niveau < 5:
         windows = (" Slaat de meter in Windows wel uit? Zet dan bij de geluidskaart van de set Geluidsverbetering uit "
                    "(Instellingen, Systeem, Geluid, Invoer, de geluidskaart) en kijk of bureaublad-apps de microfoon "

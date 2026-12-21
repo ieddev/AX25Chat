@@ -382,6 +382,13 @@ bij (AGC), dus het precieze niveau doet er weinig toe. PA7HS (FT-991A) heeft Win
 al zijn andere software daar goed mee werkt; dat gaf 26 en heette "te zacht". Wie zijn andere software al goed
 heeft staan, hoeft voor AX25Chat niets te veranderen.
 
+**Op HF** (USB-D) is er geen squelch. De luistertest meet dan alleen bandruis, en die is veel zachter dan een
+station: de set tilt een signaal met zijn AGC naar een vast niveau, de ruis niet. Bij PA7HS (FT-991A, 14,102 MHz,
+Windows 60, DATA OUT LEVEL 50) gaf dat 5 tot 9, tegen 31 tot 33 op 2 m met dezelfde Windows-stand. DATA OUT LEVEL
+op 100 gaf pas 12, en zo hoog wil je hem niet voor je andere software. Daarom zijn de grenzen op HF vanaf win-v0.77
+lager: onder 2 geen geluid, 2 tot 4 erg zacht, vanaf 4 **goed**. De echte controle op HF is of er pakketten bij
+*Gehoorde stations* komen.
+
 **Regel het eerst op de set, daarna pas in Windows.** De opnameschuif van Windows loopt niet gelijkmatig. Bij PA7HS
 (FT-991A, HF, 12-2026) gaf Windows 60 / 70 / 80 / 90 / 100 het niveau 2 / 3 / 6 / 13 / 55: de laatste stap is een
 veel grotere sprong dan de eerste. DATA OUT LEVEL van 50 naar 100 gaf daar ongeveer 4,5 keer zoveel. Zet dus eerst het
