@@ -293,6 +293,39 @@ PC_GERT = [
 ]
 
 
+# HRI-200 (WIRES-X), naam uit Apparaatbeheer van een tester; de nummers zijn verzonnen, dus alleen de naam verraadt hem
+HRI200 = [
+    {"klasse": "Ports", "naam": "HRI-200 Communication device A (COM4)", "id": "USB\\VID_FFFF&PID_0001&MI_00\\7&2&0&0000",
+     "usb": "USB\\VID_FFFF&PID_0001\\7&2", "pad": W + "#USB(3)#USB(1)"},
+    {"klasse": "AudioEndpoint", "naam": "Microfoon (3- USB Audio Device)", "id": "SWD\\MMDEVAPI\\{0.0.1.00000000}.{45}",
+     "usb": "USB\\VID_0D8C&PID_0001\\6&4&0&2", "pad": W + "#USB(3)#USB(2)"},
+]
+
+
+class TestHri200(unittest.TestCase):
+    def inventaris(self, apparaten):
+        pad = os.path.join(tempfile.mkdtemp(prefix="ax25chat-win-"), "pnp.json")
+        with open(pad, "w", encoding="utf-8") as f:
+            json.dump(apparaten, f)
+        os.environ["AX25CHAT_WIN_USB_JSON"] = pad
+        import ax25chat_usb
+        self.addCleanup(importlib.reload, ax25chat_usb)
+        self.addCleanup(os.environ.pop, "AX25CHAT_WIN_USB_JSON", None)
+        usb = importlib.reload(ax25chat_usb)
+        return usb, usb.inventaris()
+
+    def test_nooit_openen_en_geen_voorstel(self):
+        """Hij bedient een andere set, en met de HRI-200 aan USB bleef het zoeken hangen."""
+        bekende_chip = [dict(HRI200[0], id="USB\\VID_10C4&PID_EA60\\1", usb="USB\\VID_10C4&PID_EA60\\1")]
+        import ax25chat_radio as radio
+        for hri in (HRI200, HRI200[:1], bekende_chip):
+            usb, groepen = self.inventaris(hri)
+            self.assertEqual([(g["soort"], g["poorten"]) for g in groepen], [("overig", [("COM4", "overig")])])
+            self.assertIn("HRI-200", usb.geen_radio("COM4"))
+            self.assertEqual(usb.cat_poorten(groepen[0]), [])
+            self.assertEqual(radio.voorstellen(groepen, []), [], "een voorstel met RTS zou de andere set laten zenden")
+
+
 class TestDigirigMetEsp32EnWebcam(unittest.TestCase):
     @classmethod
     def setUpClass(cls):

@@ -190,8 +190,7 @@ def _via_rigctl(r, opdrachten):
            "-s", str(r.get("cat_baud") or 0), "-C",
            rig._conf(model, r.get("cat_handshake") or "").replace("timeout=500", f"timeout={TIMEOUT_MS}"), "-"]
     try:
-        p = subprocess.run(cmd, input="\n".join(opdrachten) + "\n", capture_output=True, text=True,
-                           timeout=6 + len(opdrachten) * 2, creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))
+        p = systeem.draai(cmd, timeout=6 + len(opdrachten) * 2, invoer="\n".join(opdrachten) + "\n")
     except (OSError, subprocess.TimeoutExpired) as fout:
         return "", f"rigctl: {fout}"
     if p.returncode != 0 and not p.stdout.strip():

@@ -73,6 +73,7 @@ en een tweede ontvanger op dezelfde frequentie.
 | B44 | Set zonder controles | UV-5R + DigiRig, of FT-818; tabblad Set | Geen knop *Set controleren*; Zoek mijn set zonder blok *Menu van de set* | ☐ |
 | B45 | Losse USB-seriële poort | IC-9700 plus een ESP32 (of ander USB-serieel bordje zonder geluidskaart); Zoek mijn set | 9700 binnen enkele seconden gevonden; zoeklog: ESP32-poort *overgeslagen: losse seriële poort*. Zonder set aan: de losse poort wordt wel geprobeerd | ☐ |
 | B46 | Strook op Chat | FT-991A/IC-9700/IC-7300 met PTT via CAT; één menu-instelling expres verkeerd (bijv. FT-991A 075 op 30); AX25Chat starten, ± 1 min wachten op Chat | Oranje strook *1 menu-instelling van je set staat niet goed (…) · Bekijk*; Bekijk opent Set met de uitslag; *Verbergen* houdt hem weg na verversen; na terugzetten verdwijnt de strook binnen een minuut (of meteen met *Set controleren*); na herstart met een verkeerde preset komt de strook binnen ± 1 min; alles goed en dan een andere preset: strook binnen een kwartier | ☐ |
+| B47 | HRI-200 (WIRES-X) aan USB (win-v0.80) | FT-991A of FTDX3000 op Windows, met een HRI-200 aangesloten; Zoek mijn set | Set binnen een halve minuut gevonden; zoeklog bij de HRI-200: *CAT proberen: nee (geen radio: Yaesu HRI-200 (WIRES-X))*; geen voorstel voor de HRI-200, en de set daaraan merkt er niets van | ☐ |
 
 ## C. Frequentie en CAT
 
