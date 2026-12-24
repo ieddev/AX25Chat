@@ -89,6 +89,49 @@ def programma(naam):
     return naam
 
 
+STOP_SECONDEN = 2
+_HANGEND = []             # hulpprogramma's die niet te stoppen waren
+
+
+class Hangt(subprocess.TimeoutExpired):
+    """Een hulpprogramma antwoordt niet en is ook niet te stoppen. proces: verdwijnt zodra de driver loslaat, meestal
+    als het USB-apparaat losgetrokken wordt."""
+
+    def __init__(self, cmd, timeout, proces):
+        super().__init__(cmd, timeout)
+        self.proces = proces
+
+
+def draai(cmd, timeout=10, invoer=None):
+    """subprocess.run met tekst, maar komt altijd terug. subprocess.run zelf wacht eindeloos op een programma dat na
+    het stoppen blijft hangen, omdat de driver van een seriële poort het vasthoudt."""
+    p = subprocess.Popen(cmd, stdin=None if invoer is None else subprocess.PIPE, stdout=subprocess.PIPE,
+                         stderr=subprocess.PIPE, text=True, creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))
+    try:
+        out, err = p.communicate(invoer, timeout=timeout)
+    except subprocess.TimeoutExpired:
+        p.kill()
+        try:
+            p.communicate(timeout=STOP_SECONDEN)
+        except subprocess.TimeoutExpired:
+            _HANGEND.append(p)
+            raise Hangt(cmd, timeout, p) from None
+        raise
+    except BaseException:
+        p.kill()
+        raise
+    return subprocess.CompletedProcess(cmd, p.returncode, out, err)
+
+
+def _binnen_tijd(werk, seconden, anders):
+    """De uitkomst van werk(), of anders als dat te lang duurt: een poort openen kan in de driver blijven hangen."""
+    antwoord = []
+    draad = threading.Thread(target=lambda: antwoord.append(werk()), daemon=True)
+    draad.start()
+    draad.join(seconden)
+    return antwoord[0] if antwoord else anders
+
+
 def uit(cmd, timeout=5):
     """Uitvoer van een opdracht als tekst, of "" als het niet lukt."""
     try:
@@ -404,7 +447,7 @@ def eigen_pids():
         p = d.get("proc")
         if p and p.poll() is None:
             pids.add(p.pid)
-    return pids
+    return pids | {p.pid for p in _HANGEND if p.poll() is None}      # die kan de gebruiker niet sluiten
 
 
 def _eigen_gebruikt(pad):
@@ -493,7 +536,7 @@ def poort_bezet(pad):
         if _eigen_gebruikt(pad):
             return None                                    # onze eigen rigctld heeft hem open: dat hoort zo
         try:
-            if _win_poort_open(pad) != "bezet":
+            if _binnen_tijd(lambda: _win_poort_open(pad), 5, "vrij") != "bezet":      # hangt hij, dan merkt rigctl het
                 return None
         except (OSError, AttributeError, ValueError):
             return None

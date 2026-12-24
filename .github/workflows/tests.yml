@@ -25,7 +25,7 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: "3.11"
-      - run: python -m unittest -v tests.test_systeem tests.test_windows
+      - run: python -m unittest -v tests.test_systeem tests.test_windows tests.test_hangende_poort
       - name: Onderdelen laden
         env:
           AX25CHAT_MAP: ${{ runner.temp }}     # runner-gegevens kunnen niet in de env van de job

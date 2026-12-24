@@ -793,14 +793,18 @@ def probeer_uitleg(model, poort, baud, timeout=4, handshake=""):
 def probeer_model(model, poort, baud, timeout=4, handshake=""):
     """Als probeer_uitleg(), plus het model dat de set zelf opgeeft (Yaesu: antwoord op ID;), anders model zelf.
     Geeft (hz of None, uitleg, model)."""
+    if hangt(poort):
+        return None, "overgeslagen: rigctl hangt nog op deze poort", model
     cmd = [RIGCTL, "-m", str(hamlib_model(model)), "-r", hamlib_poort(poort), "-s", str(baud), "-C", _conf(model, handshake), "f"]
     if model in YAESU_NEWCAT:
         cmd.append("_")                                   # get_info: bij newcat het antwoord op ID; (bijv. ID0670)
     try:
-        r = subprocess.run(cmd, capture_output=True, text=True, timeout=timeout,
-                           creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))
+        r = systeem.draai(cmd, timeout=timeout)
     except OSError as fout:
         return None, f"rigctl starten lukte niet ({RIGCTL}): {fout}", model
+    except systeem.Hangt as fout:
+        _HANGT[poort] = fout.proces
+        return None, f"geen antwoord binnen {timeout} s, en rigctl is niet te stoppen", model
     except subprocess.TimeoutExpired:
         return None, f"geen antwoord binnen {timeout} s", model
     if r.returncode != 0:
@@ -828,6 +832,21 @@ def probeer_model(model, poort, baud, timeout=4, handshake=""):
     if handshake == "geen":
         uitleg += " (zonder handshake, RTS aan)"
     return hz, uitleg, model
+
+
+_HANGT = {}                # poort -> de rigctl die erop blijft hangen
+
+
+def hangt(pad):
+    """Hangt er nog een rigctl van een eerdere poging op deze poort? Nog eens proberen maakt er alleen een bij."""
+    if pad in _HANGT and _HANGT[pad].poll() is not None:
+        del _HANGT[pad]
+    return pad in _HANGT
+
+
+def hangt_tekst(pad):
+    return (f"{pad} reageert niet en hield het zoeken op; die poort is overgeslagen. Hoort dit apparaat niet bij je set, "
+            f"trek dan de USB-kabel ervan los en zoek opnieuw. Is het je set wel, zet hem dan uit en weer aan.")
 
 
 def _bezet(pad):
@@ -874,7 +893,7 @@ def zoek(poorten, max_seconden=90, proeven=None, los=()):
     # geluidskaart erbij) daarna. Is er dan al een set via CAT gevonden, dan wordt die losse poort overgeslagen:
     # daar alle modellen en snelheden proberen kost elk 4 s (bij Gerts IC-9700 + losse CP2102 ruim een minuut).
     los = set(los or ())
-    poorten = sorted(poorten, key=lambda x: 1 if x[0] in los else 0)
+    poorten = sorted(poorten, key=lambda x: (x[0] in los, x[1] not in ("icom", "yaesu")))
     for pad, soort in poorten:
         if soort == "icom" and any(_zelfde_set(pad, g[0]) for g in gevonden):
             continue           # IC-705/IC-9700: CAT al gevonden op poort A, poort B hoeft niet (scheelt tot 12 s)
@@ -888,6 +907,11 @@ def zoek(poorten, max_seconden=90, proeven=None, los=()):
             proeven.append({"pad": pad, "model": 0, "baud": 0, "hz": None, "seconden": 0,
                             "uitleg": f"overgeslagen: geen radio ({usb.geen_radio(pad)})" if soort == "overig" else
                             f"overgeslagen: {soort or 'PTT-poort'} (geen CAT)"})
+            continue
+        if hangt(pad):
+            proeven.append({"pad": pad, "model": 0, "baud": 0, "hz": None, "seconden": 0,
+                            "uitleg": "overgeslagen: rigctl hangt nog op deze poort"})
+            meld.append(hangt_tekst(pad))
             continue
         bezet = _bezet(pad)
         if bezet is not None:
@@ -933,6 +957,9 @@ def zoek(poorten, max_seconden=90, proeven=None, los=()):
                 if handshake and hamlib_model(echt) not in HANDSHAKE_HW:
                     handshake = ""
                 gevonden.append((pad, echt, baud, hz) + ((handshake,) if handshake else ()))
+                break
+            if hangt(pad):
+                meld.append(hangt_tekst(pad))
                 break
             if bezet is not None:
                 meld.append(systeem.bezet_tekst(pad, bezet))

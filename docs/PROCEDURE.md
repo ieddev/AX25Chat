@@ -821,6 +821,10 @@ wat zeker geen radio is:
 - **Microcontrollerbordjes** op een COM-poort: ESP32 (bijv. een LoRa- of Meshtastic-bordje, USB-chip 303a),
   Raspberry Pi Pico, Arduino, Adafruit, Nordic nRF en Seeed. In het zoeklog staat *CAT proberen: nee (geen radio: …)*.
   Ze komen ook niet in de voorstellen.
+- **Yaesu HRI-200 (WIRES-X)**, vanaf win-v0.80: AX25Chat herkent dit kastje aan zijn naam en stuurt er niets naartoe, want er
+  hangt een andere set aan. Je mag het aangesloten laten.
+- **Een poort die niet reageert**, vanaf win-v0.80: blijft Hamlib op een poort hangen, dan slaat Zoek mijn set hem over en
+  staat dat in beeld. Is het je set niet, trek dan de USB-kabel van dat apparaat los en zoek opnieuw.
 - **Webcams**: de microfoon van een webcam (bijv. *Webcam C170*) is geen geluidskaart van een set en wordt geen
   voorstel *USB-geluidskaart (PTT via VOX)* meer.
 - **Tweede ronde zonder handshake** (FT-991/991A, FTDX3000, TS-2000 …): alleen nog op een poort die als Yaesu of Icom
