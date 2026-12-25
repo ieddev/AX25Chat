@@ -825,6 +825,9 @@ wat zeker geen radio is:
   hangt een andere set aan. Je mag het aangesloten laten.
 - **Een poort die niet reageert**, vanaf win-v0.80: blijft Hamlib op een poort hangen, dan slaat Zoek mijn set hem over en
   staat dat in beeld. Is het je set niet, trek dan de USB-kabel van dat apparaat los en zoek opnieuw.
+- **Een interface zonder set (SCU-17)** wordt niet overgeslagen: hij heeft dezelfde USB-chip als een FT-991A, en alleen aan het
+  uitblijven van antwoord is te merken dat er geen set aan hangt. Vanaf win-v0.81 probeert Zoek mijn set zulke poorten om de
+  beurt, zodat je set niet hoeft te wachten. Je mag de interface aangesloten laten; het zoeken duurt dan wel wat langer.
 - **Webcams**: de microfoon van een webcam (bijv. *Webcam C170*) is geen geluidskaart van een set en wordt geen
   voorstel *USB-geluidskaart (PTT via VOX)* meer.
 - **Tweede ronde zonder handshake** (FT-991/991A, FTDX3000, TS-2000 …): alleen nog op een poort die als Yaesu of Icom
