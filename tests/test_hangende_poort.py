@@ -79,5 +79,37 @@ class TestZoek(unittest.TestCase):
         self.assertIn("COM4", self.geprobeerd)
 
 
+class TestInterfaceZonderSet(unittest.TestCase):
+    """Een SCU-17 heeft dezelfde chip als een FT-991A; zwijgend en met de laagste COM-poort at hij de tijd op."""
+
+    def zoek(self, antwoord):
+        klok, proeven = [0.0], []
+
+        def nep(model, pad, baud, handshake=""):
+            hz = antwoord(model, pad, baud, handshake)
+            klok[0] += .5 if hz else 4
+            return hz, "", model
+        with mock.patch.object(rig.usb, "naam", lambda p: f"usb-Silicon_Labs_CP2105_{p}-if00-port0"), \
+                mock.patch.object(rig, "_bezet", return_value=None), mock.patch.object(rig, "probeer_model", nep), \
+                mock.patch.object(rig, "_setprofielen", return_value=(None, None)), \
+                mock.patch.object(rig, "hamlib_kent", return_value=True), mock.patch.object(rig.time, "time", lambda: klok[0]):
+            gevonden, meld = rig.zoek([("COM3", "yaesu"), ("COM7", "yaesu")], proeven=proeven)
+        return gevonden, meld, klok[0], [p["pad"] for p in proeven]
+
+    def test_om_de_beurt(self):
+        gevonden, meld, duur, paden = self.zoek(lambda m, p, b, h: 14074000 if (m, p, b) == (1035, "COM7", 38400) else None)
+        self.assertEqual((gevonden, meld), ([("COM7", 1035, 38400, 14074000)], []))
+        self.assertEqual(paden[:4], ["COM3", "COM7", "COM3", "COM7"])
+        self.assertLess(duur, 60)
+
+    def test_alleen_zonder_handshake(self):
+        gevonden, _, _, _ = self.zoek(lambda m, p, b, h: 14074000 if (m, p, b, h) == (1035, "COM7", 38400, "geen") else None)
+        self.assertEqual(gevonden, [("COM7", 1035, 38400, 14074000, "geen")])
+
+    def test_twee_sets(self):
+        gevonden, _, _, _ = self.zoek(lambda m, p, b, h: 14074000 if (m, p, b) in ((1041, "COM3", 38400), (1035, "COM7", 4800)) else None)
+        self.assertEqual(sorted(g[1] for g in gevonden), [1035, 1041])
+
+
 if __name__ == "__main__":
     unittest.main()

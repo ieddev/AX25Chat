@@ -706,7 +706,8 @@ def kandidaten(poortnaam, soort=""):
         # Zo kost hij geen extra proeven (elke mislukte kost tot 4 s, en het zoeken stopt na 90 s). Alleen de FTX-1
         # krijgt daarna nog één eigen proef op zijn standaardsnelheid (ZOEK_SNELHEDEN), voor als het FT-991-model niet
         # lukt; als de Hamlib hier hem niet kent, heeft dat geen zin.
-        return [1035] + ([1051] if hamlib_kent(1051) else []) + [1041, 1020, 1022, 1023]
+        # FT-817, 818, 857 en 897 antwoorden gelijk: één ervan proberen (de FT-818) is genoeg.
+        return [1035] + ([1051] if hamlib_kent(1051) else []) + [1041]
     if "silicon_labs" in n or "cp210" in n:               # Icom-sets met ingebouwde USB
         return [3081, 3073, 3085, 3070, 3068, 3044]
     return [m for m, *_ in MODELLEN]
@@ -893,34 +894,40 @@ def zoek(poorten, max_seconden=90, proeven=None, los=()):
     # geluidskaart erbij) daarna. Is er dan al een set via CAT gevonden, dan wordt die losse poort overgeslagen:
     # daar alle modellen en snelheden proberen kost elk 4 s (bij Gerts IC-9700 + losse CP2102 ruim een minuut).
     los = set(los or ())
-    poorten = sorted(poorten, key=lambda x: (x[0] in los, x[1] not in ("icom", "yaesu")))
-    for pad, soort in poorten:
-        if soort == "icom" and any(_zelfde_set(pad, g[0]) for g in gevonden):
-            continue           # IC-705/IC-9700: CAT al gevonden op poort A, poort B hoeft niet (scheelt tot 12 s)
+    dicht = set()                                         # poorten waar we klaar mee zijn
+
+    def niet_nodig(pad, soort):
+        """Klaar met deze poort, of overbodig door wat er op een andere gevonden is?"""
+        if pad in dicht or soort == "icom" and any(_zelfde_set(pad, g[0]) for g in gevonden):
+            return True        # IC-705/IC-9700: CAT al gevonden op poort A, poort B hoeft niet (scheelt tot 12 s)
         if pad in los and gevonden:
+            dicht.add(pad)
             proeven.append({"pad": pad, "model": 0, "baud": 0, "hz": None, "seconden": 0,
                             "uitleg": f"overgeslagen: losse seriële poort, er is al een set gevonden "
                                       f"({MODEL_NAAM.get(gevonden[0][1], gevonden[0][1])})"})
-            continue
+            return True
+        return False
+
+    def te_proberen(pad, soort):
+        """[(model, baud, handshake, uit setprofiel)] voor deze poort; [] als we eraf moeten blijven."""
         lijst = kandidaten(usb.naam(pad), soort)
         if not lijst:
             proeven.append({"pad": pad, "model": 0, "baud": 0, "hz": None, "seconden": 0,
                             "uitleg": f"overgeslagen: geen radio ({usb.geen_radio(pad)})" if soort == "overig" else
                             f"overgeslagen: {soort or 'PTT-poort'} (geen CAT)"})
-            continue
+            return []
         if hangt(pad):
             proeven.append({"pad": pad, "model": 0, "baud": 0, "hz": None, "seconden": 0,
                             "uitleg": "overgeslagen: rigctl hangt nog op deze poort"})
             meld.append(hangt_tekst(pad))
-            continue
+            return []
         bezet = _bezet(pad)
         if bezet is not None:
             # Een ander programma (HRD, WSJT-X, een andere rigctld ...) heeft de poort open: proberen heeft geen zin.
-            tekst = systeem.bezet_tekst(pad, bezet)
             proeven.append({"pad": pad, "model": 0, "baud": 0, "hz": None, "seconden": 0,
                             "uitleg": "overgeslagen: poort bezet" + (f" ({', '.join(bezet)} draait)" if bezet else "")})
-            meld.append(tekst)
-            continue
+            meld.append(systeem.bezet_tekst(pad, bezet))
+            return []
         # Eerst gewoon; sets met RTS/CTS-handshake daarna nog eens zonder handshake (RTS aan). Dat laatste alleen
         # op een poort die als Yaesu/Icom herkend is: op een onbekend serieel apparaat kost het alleen tijd.
         hw = soort in ("yaesu", "icom") or len(lijst) == 1
@@ -934,36 +941,65 @@ def zoek(poorten, max_seconden=90, proeven=None, los=()):
                             if hamlib_kent(x[0]) or x[0] in VERVANGER]
             except Exception:
                 voorkeur = []
-        rondes = voorkeur + [x for x in rondes if x not in voorkeur]
-        for model, baud, handshake in rondes:
-            if time.time() - begin > max_seconden:
-                meld.append("Zoeken gestopt na anderhalve minuut; kies de set eventueel zelf in de lijst.")
-                proeven.append({"pad": pad, "model": model, "baud": baud, "hz": None, "seconden": 0,
-                                "uitleg": "niet meer geprobeerd: tijd op"})
-                return gevonden, meld
-            t = time.time()
-            hz, uitleg, echt = probeer_model(model, pad, baud, handshake=handshake)
-            if (model, baud, handshake) in voorkeur:
-                uitleg += " (uit setprofiel)"
-            if not hz and re.search(r"denied|toegang|permission|in use|busy", uitleg, re.I):
-                bezet = _bezet(pad)                       # tijdens het zoeken geopend door een ander programma
-                if bezet is not None:
-                    uitleg += " (poort bezet)"
-            proeven.append({"pad": pad, "model": model, "baud": baud, "hz": hz, "uitleg": uitleg,
-                            "seconden": round(time.time() - t, 1)})
-            if hz:
-                # Alleen zonder handshake gelukt met het FT-991-model, maar de set blijkt een FTX-1 (die Hamlib zonder
-                # handshake opent): dan geen 'geen' bewaren, tenzij rigctld hem toch als FT-991 moet openen.
-                if handshake and hamlib_model(echt) not in HANDSHAKE_HW:
-                    handshake = ""
-                gevonden.append((pad, echt, baud, hz) + ((handshake,) if handshake else ()))
-                break
-            if hangt(pad):
-                meld.append(hangt_tekst(pad))
-                break
+        return [(*x, True) for x in voorkeur] + [(*x, False) for x in rondes if x not in voorkeur]
+
+    def om_de_beurt(groep):
+        """(pad, model, baud, handshake, uit setprofiel): op elke poort van de groep om de beurt één proef. Een SCU-17
+        zonder set heeft dezelfde USB-chip als een FT-991A en zwijgt alleen maar; met alle proeven achter elkaar kostte
+        hij ruim een minuut, en kwam de poort van de set niet meer aan de beurt. De poorten van één set (IC-9700) gaan
+        wel na elkaar: meestal antwoordt de eerste, en dan blijft de tweede dicht."""
+        rijen = []
+        for pad, soort in groep:
+            zelfde = next((r for r in rijen if any(_zelfde_set(pad, x[0]) for x in r)), None)
+            if zelfde:
+                zelfde.append([pad, soort, None])
+            else:
+                rijen.append([[pad, soort, None]])
+        while rijen:
+            for rij in list(rijen):
+                while rij:
+                    pad, soort, todo = rij[0]
+                    if not niet_nodig(pad, soort):
+                        if todo is None:
+                            todo = rij[0][2] = list(te_proberen(pad, soort))
+                        if todo:
+                            yield (pad, *todo.pop(0))
+                            break
+                    rij.pop(0)
+                if not rij:
+                    rijen.remove(rij)
+
+    herkend = [x for x in poorten if x[0] not in los and x[1] in ("icom", "yaesu")]
+    groepen = [herkend, [x for x in poorten if x[0] not in los and x not in herkend], [x for x in poorten if x[0] in los]]
+    for pad, model, baud, handshake, uit_profiel in (x for groep in groepen for x in om_de_beurt(groep)):
+        if time.time() - begin > max_seconden:
+            meld.append("Zoeken gestopt na anderhalve minuut; kies de set eventueel zelf in de lijst.")
+            proeven.append({"pad": pad, "model": model, "baud": baud, "hz": None, "seconden": 0,
+                            "uitleg": "niet meer geprobeerd: tijd op"})
+            return gevonden, meld
+        t, bezet = time.time(), None
+        hz, uitleg, echt = probeer_model(model, pad, baud, handshake=handshake)
+        if uit_profiel:
+            uitleg += " (uit setprofiel)"
+        if not hz and re.search(r"denied|toegang|permission|in use|busy", uitleg, re.I):
+            bezet = _bezet(pad)                           # tijdens het zoeken geopend door een ander programma
             if bezet is not None:
-                meld.append(systeem.bezet_tekst(pad, bezet))
-                break
+                uitleg += " (poort bezet)"
+        proeven.append({"pad": pad, "model": model, "baud": baud, "hz": hz, "uitleg": uitleg,
+                        "seconden": round(time.time() - t, 1)})
+        if hz:
+            # Alleen zonder handshake gelukt met het FT-991-model, maar de set blijkt een FTX-1 (die Hamlib zonder
+            # handshake opent): dan geen 'geen' bewaren, tenzij rigctld hem toch als FT-991 moet openen.
+            if handshake and hamlib_model(echt) not in HANDSHAKE_HW:
+                handshake = ""
+            gevonden.append((pad, echt, baud, hz) + ((handshake,) if handshake else ()))
+            dicht.add(pad)
+        elif hangt(pad):
+            meld.append(hangt_tekst(pad))
+            dicht.add(pad)
+        elif bezet is not None:
+            meld.append(systeem.bezet_tekst(pad, bezet))
+            dicht.add(pad)
     return gevonden, meld
 
 
