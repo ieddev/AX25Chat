@@ -1,5 +1,8 @@
 # AX25Chat
 
+**Packetradio, APRS en BBS voor zendamateurs**, op Windows, Linux, Raspberry Pi en Android. Uitleg, downloads en geteste
+sets staan op de website: **[ied.nl/ax25chat](https://ied.nl/ax25chat/)**.
+
 Chatten via **AX.25 packetradio** met je telefoon of laptop. Je typt een bericht, een Raspberry Pi
 met **Direwolf** maakt er packet-geluid van en je set zendt het uit. Wat binnenkomt, lees je weer
 op je scherm. En natuurlijk is er een Windows versie en een Linux versie zodat je ook in je 
