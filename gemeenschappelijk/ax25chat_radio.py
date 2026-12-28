@@ -434,11 +434,17 @@ def set_zonder_cat(r):
     return not (r or {}).get("cat_model")
 
 
+def win_kaart(r):
+    """De geluidskaart zoals hij in Windows heet. Met twee sets lijken de namen op elkaar: altijd de echte noemen."""
+    kaart = (r or {}).get("geluidskaart")
+    return f"de geluidskaart van de set, nu {kaart}" if kaart else "de geluidskaart van de set"
+
+
 def tip_niveau(r, omhoog):
     """Waar je het ontvangstniveau regelt, per soort set en per systeem."""
     r = r or {}
     richting = "hoger" if omhoog else "lager"
-    pc = ("het opnameniveau in Windows (Instellingen, Systeem, Geluid, Invoer: de geluidskaart van de set; zet daar "
+    pc = (f"het opnameniveau in Windows (Instellingen, Systeem, Geluid, Invoer: {win_kaart(r)}; zet daar "
           "ook Geluidsverbetering uit)") \
         if usb.WINDOWS else "de schuif Ontvangstniveau hieronder (in alsamixer: Capture; daarna Alleen opslaan)"
     # set_naam is de naam van het profiel (bijv. 'DigiRig' of 'UV-5R onderweg'); set_type is wat er bij 'Welke set
@@ -477,7 +483,7 @@ def tip_niveau(r, omhoog):
         set_tip = "op de set het niveau van de USB-uitgang (Icom: AF Output Level / USB AF Output Level in het Connectors-menu)"
     elif int(r.get("cat_model") or 0) in rig.MET_PKT:      # FT-817/818/857/897: geen menu voor het ontvangstniveau
         return ("De FT-817, 818, 857 en 897 geven via de DATA-aansluiting een vast niveau: de volumeknop doet niets, en er is "
-                f"geen menu voor. Draai bij een SCU-17 de knop RX {richting}, of zet {pc} {richting}.")
+                f"geen menu voor. Zet {pc} {richting}, of draai bij een SCU-17 de knop RX {richting}.")
     elif "yaesu" in naam or re.search(r"\bft", naam):
         set_tip = ("op de set het niveau van de data-uitgang. Yaesu in FM (packet op 2 m/70 cm): FM OUT LEVEL, en "
                    "FM PKT PORT SELECT moet op USB staan. Op HF (DATA-USB): DATA OUT LEVEL, die mag gerust tot 100. "
@@ -563,11 +569,11 @@ def advies_niveau(niveau, r=None, metingen=None, seconden=20):
                       "hier dus normaal; laat je standen zoals ze voor je andere software goed zijn. Bij Gehoorde "
                       "stations zie je welke pakketten echt binnenkomen.")
     if niveau < 5:
-        windows = (" Slaat de meter in Windows wel uit? Zet dan bij de geluidskaart van de set Geluidsverbetering uit "
-                   "(Instellingen, Systeem, Geluid, Invoer, de geluidskaart) en kijk of bureaublad-apps de microfoon "
-                   "mogen gebruiken (Privacy en beveiliging, Microfoon).") if usb.WINDOWS else ""
-        return "fout", (f"{wat}: er komt (bijna) geen geluid binnen. Klopt de geluidskaart, staat de "
-                        "set aan en is de ruisonderdrukking (squelch) even open? " + tip_niveau(r, True) + windows)
+        windows = (f"Kijk eerst in Windows bij Instellingen, Systeem, Geluid, Invoer, {win_kaart(r)}: staat het volume "
+                   "hoog genoeg en staat Geluidsverbetering uit? Kijk ook of bureaublad-apps de microfoon mogen "
+                   "gebruiken (Privacy en beveiliging, Microfoon). ") if usb.WINDOWS else ""
+        return "fout", (f"{wat}: er komt (bijna) geen geluid binnen. {windows}Klopt de geluidskaart, staat de "
+                        "set aan en is de ruisonderdrukking (squelch) even open? " + tip_niveau(r, True))
     if niveau < NIVEAU_ZACHT:
         return "let", (f"{wat}: te zacht. Met de squelch open is {NIVEAU_ZACHT} tot {NIVEAU_HARD} goed. "
                        + tip_niveau(r, True))

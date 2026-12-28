@@ -175,8 +175,11 @@ class TestCat(MetNieuw):
             with mock.patch.object(radio.usb, "WINDOWS", windows):
                 tip = radio.tip_niveau(r, True)
                 self.assertIn("SCU-17 de knop RX hoger", tip)
+                self.assertEqual("nu 4- USB Audio CODEC" in tip, windows)
                 self.assertNotIn("DATA OUT LEVEL", tip)
         with mock.patch.object(radio.usb, "WINDOWS", True):
+            tekst = radio.advies_niveau(0, r, [0, 0, 0])[1]          # volume en Geluidsverbetering eerst
+            self.assertLess(tekst.index("Geluidsverbetering uit"), tekst.index("squelch"))
             self.assertIn("<i>4- USB Audio CODEC</i>", radio.html_geluidsverbetering("4- USB Audio CODEC"))
 
     def test_kaart_niet_gevonden(self):

@@ -2042,6 +2042,10 @@ Wat anders is dan op de Pi en op Linux:
   bij **1 Zoek mijn set** en bij **3 Luistertest** (alleen op Windows; op de Pi en Linux bestaat die instelling niet).
   Kijk ook bij *Privacy en beveiliging, Microfoon* of bureaublad-apps de microfoon mogen
   gebruiken, en sluit programma's als TeamSpeak die dezelfde geluidskaart gebruiken.
+- **Twee sets met bijna dezelfde naam:** Windows zet een nummer voor de naam van de tweede geluidskaart, bijvoorbeeld *USB Audio CODEC*
+  voor de IC-9700 en *4- USB Audio CODEC* voor de SCU-17 met FT-818. Volume en Geluidsverbetering stel je per geluidskaart in. Bij de
+  uitslag van de luistertest staat welke naam bij de gekozen set hoort. Dat nummer kan veranderen als je de kabel in een andere
+  USB-poort steekt. Gebruik dus steeds dezelfde poort, of doe na het omsteken opnieuw *Zoek mijn set*.
 - **Meldingen 'Could not open tocalls.yaml / symbols-new.txt'** in het log van Direwolf zijn onschuldig. Vanaf
   win-v0.55 levert AX25Chat die bestanden mee, zodat Direwolf het type set en de nieuwere APRS-symbolen van andere
   stations kan benoemen.
