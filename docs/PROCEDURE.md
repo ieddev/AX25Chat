@@ -2018,6 +2018,23 @@ SCU-17 of de USB-kabel van een Icom.
 onbekend is: kies *Meer informatie* en *Toch uitvoeren*. Direwolf en Hamlib (rigctld) zitten in de installer; je
 hoeft niets anders te installeren. Daarna staat **AX25Chat** in het Startmenu (en eventueel op het bureaublad).
 
+**Virusscanner (Norton en andere): geef Direwolf één keer toegang.** Vraagt je virusscanner of Direwolf
+(`direwolf.exe`) mag draaien of verbinding mag maken, kies dan **Toestaan**, ook voor de volgende keren. Zonder
+Direwolf kan AX25Chat niets zenden of ontvangen. Je merkt het aan de melding *Direwolf draait niet* op de pagina Chat,
+of *Direwolf is niet bereikbaar*, terwijl de set goed is ingesteld.
+
+- **Geen vraag gezien, of per ongeluk geblokkeerd?** Kijk in de geschiedenis of de quarantaine van de virusscanner of
+  `direwolf.exe` daar staat. Zet het terug en maak een uitzondering voor de map
+  `%LOCALAPPDATA%\Programs\AX25Chat\direwolf` (plak dat pad in de adresbalk van de Verkenner om te zien of
+  `direwolf.exe` er nog staat). Is het bestand weg, installeer AX25Chat dan opnieuw over de oude versie heen.
+  Sluit AX25Chat daarna en start het opnieuw.
+- **Bij Norton** maak je de uitzondering zo: open Norton, *Security* (Beveiliging), bij *Scans* op *Open*, tabblad
+  *Exclusions* (Uitsluitingen), *Add exclusion* (Uitsluiting toevoegen), en kies de map hierboven. De namen kunnen
+  per versie van Norton iets anders zijn.
+- Maak alleen een uitzondering voor deze map, en zet de virusscanner niet uit. Doe dit alleen als je AX25Chat van
+  onze releasepagina op GitHub hebt.
+- Dit is iets anders dan de vraag van de **Windows Firewall** over Direwolf (zie verderop): die mag je wel annuleren.
+
 **Bijwerken:** is er een nieuwe versie, dan staat midden in de blauwe balk **Nieuwe versie beschikbaar · Bijwerken**
 (bij een smal venster als strook onder de balk; vanaf versie 0.8, in het midden vanaf 0.14; AX25Chat kijkt bij het starten en daarna eens per dag, alleen met internet). Of zelf: tabblad **Status**, blok *Bijwerken*: **Controleren op nieuwe versie**, daarna **Nu bijwerken**. AX25Chat downloadt de nieuwe installer, sluit en start de installer; daarna start AX25Chat vanzelf weer. Met de hand kan ook: download de nieuwe installer en installeer over de oude heen. **Verwijderen:** via Instellingen, Apps. Je
 instellingen staan apart in `%APPDATA%\AX25Chat` en blijven bewaard.
