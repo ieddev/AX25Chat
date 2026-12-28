@@ -870,15 +870,18 @@ def zoek_mijn_set(roepnaam, versie=""):
     begin = time.time()
     proeven, gevonden, meld, groepen, vs = [], [], [], [], []
     try:
+        rig.zoekstand("Kijken wat er via USB aan hangt")
         groepen = usb.inventaris()
         if not groepen:
             meld = ["Geen USB-geluidskaart of USB-serieel apparaat gevonden. Is de set (of DigiRig) aangesloten en aan?"]
             return [], meld
         poorten = [x for g in groepen for x in usb.cat_poorten(g)]
         if poorten and setprofielen.aan():
+            rig.zoekstand("Werkende instellingen van anderen ophalen")
             setprofielen.bijwerken(timeout=4)          # geen internet: binnen een paar seconden door met de bewaarde lijst
         if poorten:
             r = instellingen()
+            rig.zoekstand("Direwolf even stoppen")
             # poorten vrijmaken: rigctld laten wachten en Direwolf zonder PTT starten
             if os.path.exists(rig.ENV_FILE):
                 os.replace(rig.ENV_FILE, rig.ENV_FILE + ".zoek")
@@ -892,6 +895,7 @@ def zoek_mijn_set(roepnaam, versie=""):
                 gevonden, meld = rig.zoek(poorten, proeven=proeven, los=los,
                                           samen=[[p for p, _ in g["poorten"]] for g in groepen])
                 vs = voorstellen(groepen, gevonden, meld)
+                rig.zoekstand("Menu-instellingen van de set nakijken", [rig.MODEL_NAAM.get(x[1], str(x[1])) for x in gevonden])
                 controleer_voorstellen(vs)          # nu de poort nog vrij is (rigctld wacht)
             finally:
                 if os.path.exists(rig.ENV_FILE + ".zoek"):
@@ -903,6 +907,7 @@ def zoek_mijn_set(roepnaam, versie=""):
             vs = voorstellen(groepen, gevonden, meld)
         return vs, meld
     finally:
+        rig.zoekstand("Bijna klaar", rig.ZOEKSTAND["gevonden"])
         try:
             schrijf_zoeklog(zoeklog_tekst(groepen, proeven, gevonden, meld, vs, versie, time.time() - begin))
         except Exception as fout:                 # het zoeklog mag Zoek mijn set nooit laten mislukken
@@ -1086,7 +1091,7 @@ def html_voorstellen(vs, meld, verborgen):
         tips = "".join(f"<li>{e(x.strip())}</li>" for x in (v.get("_tips") or "").splitlines() if x.strip())
         if tips:
             tips = f"<p class='uitleg' style='margin-bottom:0'><b>Instellingen op de set</b></p><ul class='uitleg'>{tips}</ul>"
-        rijen += (f"<div class='voorstel'><h3>{e('Yaesu FT-817, 818, 857 of 897' if vraag else v['set_naam'])}</h3><p class='uitleg'>{e(v['_uitleg'])}</p>"
+        rijen += (f"<div class='voorstel'><h3>{e(rig.FAMILIE_817 if vraag else v['set_naam'])}</h3><p class='uitleg'>{e(v['_uitleg'])}</p>"
                   f"{html_controle(v.get('_controle'))}{tips}"
                   f"<p class='mono'>{e(' · '.join(details))}</p>"
                   f"<form method='post' action='/set_kies' style='margin:0'>{verborgen}{velden}"
@@ -1582,16 +1587,38 @@ def html_geluidsverbetering():
             "aan, dan filtert Windows het packetgeluid weg en hoort AX25Chat niets.</div>")
 
 
+# Tijdens het zoeken blijft de oude pagina staan tot het antwoord er is: laat zien dat er iets gebeurt, en wat
+ZOEK_SCRIPT = """<script>(function () {
+  var vorm = document.querySelector('#zoek form[action="/set_zoek"]'); if (!vorm) return;
+  var blok = vorm.querySelector('.zoekt'), knop = vorm.querySelector('button'), klok;
+  vorm.addEventListener('submit', function () {
+    var begin = Date.now();
+    knop.disabled = true; blok.hidden = false;
+    function kijk() {
+      blok.querySelector('.tijd').textContent = Math.round((Date.now() - begin) / 1000) + ' s';
+      fetch('/zoekstand.json').then(function (r) { return r.json(); }).then(function (s) {
+        blok.querySelector('.nu').textContent = s.tekst;
+        blok.querySelector('.al').textContent = s.gevonden.length ? ' · Al gevonden: ' + s.gevonden.join(', ') : '';
+      }).catch(function () {});
+    }
+    kijk(); klok = setInterval(kijk, 1000);
+  });
+  window.addEventListener('pageshow', function () { clearInterval(klok); knop.disabled = false; blok.hidden = true; });
+})();</script>"""
+
+
 def html_zoek(verborgen, zoeklog_open=False, voorstellen=""):
     """Zoek mijn set; na het zoeken staan de voorstellen in dit blok, onder de knop."""
     return f"""<section id="zoek"><h2>1 Zoek mijn set</h2><form method="post" action="/set_zoek" style="margin:0">{verborgen}
 <p class="uitleg">AX25Chat kijkt welke sets er via USB aan hangen: Icom en Yaesu (CAT), DigiRig en losse USB-geluidskaarten.
-Bij CAT-sets probeert hij de bekende modellen en snelheden. Zet de set aan. Dit duurt tot anderhalve minuut;
-Direwolf is zolang even uit.</p>
+Bij CAT-sets probeert hij de bekende modellen en snelheden. Zet de set aan. Dit duurt tot anderhalve minuut,
+en met meer sets aan de computer langer dan met één. Direwolf is zolang even uit.</p>
 <div class="melding let">Zorg voor een goede antenne of dummyload: sommige sets gaan kort zenden als AX25Chat een poort
 opent (als PTT via RTS/DTR in het menu van de set aan staat). Welke menu-instellingen jouw set nodig heeft, zie je na het
 zoeken bij het voorstel.</div>{html_geluidsverbetering()}
-<button type="submit">Zoek mijn set</button></form>{f'<div class="voorstellen" style="margin-top:14px">{voorstellen}</div>' if voorstellen else ''}
+<button type="submit">Zoek mijn set</button>
+<div class="zoekt" role="status" hidden><span class="rondje"></span><div><b>AX25Chat zoekt je set</b> <span class="tijd"></span>
+<br><span class="nu"></span><span class="al"></span></div></div></form>{ZOEK_SCRIPT}{f'<div class="voorstellen" style="margin-top:14px">{voorstellen}</div>' if voorstellen else ''}
 {html_zoeklog(zoeklog_open, verborgen)}</section>{html_setprofielen(verborgen)}"""
 
 

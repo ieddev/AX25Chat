@@ -129,6 +129,18 @@ class TestCat(MetNieuw):
             self.assertTrue(cat.system._own(123, YAESU))
             self.assertFalse(cat.system._own(124, YAESU))
 
+    def test_zoekstand(self):
+        """De pagina laat tijdens het zoeken zien wat er geprobeerd wordt en wat er al gevonden is."""
+        standen, echt = [], rig.zoekstand
+        self.patch(rig, "zoekstand", lambda *a: (echt(*a), standen.append(dict(rig.ZOEKSTAND))))
+        icom = "/dev/serial/by-id/usb-Silicon_Labs_CP2102_USB_to_UART_Bridge_Controller_IC-7300_03010017-if00-port0"
+        self.zoek([(icom, "icom"), (YAESU, "yaesu")], lambda m, b, c: "14074000\n" if m in (3073, 1041) else None)
+        self.assertRegex(standen[0]["tekst"], "IC-7300.*: Icom IC-7300 op 115200 baud proberen")
+        self.assertEqual(standen[0]["gevonden"], [])
+        self.assertIn("Yaesu FT-817, 818, 857 of 897 op", standen[-1]["tekst"])
+        self.assertEqual(standen[-1]["gevonden"], ["Icom IC-7300"])
+        self.assertIn("/zoekstand.json", radio.html_zoek(""))
+
     def test_zoeklog_noemt_de_zoekcode(self):
         gevonden, meld = self.yaesu("0670")
         with mock.patch.object(radio, "_versie_van", return_value="Hamlib 4.6"):

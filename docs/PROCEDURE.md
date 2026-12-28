@@ -853,6 +853,10 @@ Wat je ervan merkt:
 - **FT-817, 818, 857 en 897:** deze sets geven allemaal hetzelfde antwoord. Het voorstel heet daarom *Yaesu FT-817, 818, 857 of
   897* en vraagt **Welke set is het?** Kies daar je eigen set; pas dan werkt **2 Gebruiken en bewaren**.
 - **Xiegu G90:** wordt gevonden en gemeld, maar AX25Chat kan hem nog niet gebruiken.
+- **Je ziet dat hij bezig is** (vanaf win-v0.82): onder de knop draait een rondje, met hoe lang het zoeken al duurt, wat AX25Chat nu
+  probeert (bijvoorbeeld *COM8: Yaesu op 38400 baud proberen*) en welke sets al gevonden zijn. Dat werkt ook op de Pi.
+- **Meer sets tegelijk aan de computer** mag, maar dan duurt het zoeken langer: op een poort die niet antwoordt, wacht AX25Chat bij elke
+  poging 4 seconden. Een FT-818 aan een SCU-17 kost het meest, omdat de SCU-17 er via USB uitziet als een FT-991A.
 - **In het zoeklog** staat bij *Zoekcode* welke code gezocht heeft: *RigReady* met een versienummer, of *AX25Chat*.
 
 **Terug naar het oude zoeken:** vindt AX25Chat je set niet meer, en lukte het eerst wel? Sluit AX25Chat en start hem eenmalig

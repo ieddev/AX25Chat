@@ -178,7 +178,12 @@ def zoek(poorten, max_seconden=90, proeven=None, los=(), samen=()):
         return list(dict.fromkeys(rondes))
 
     pogingen = []
-    gevonden, gebeurd = cat.search([(p, KIND.get(s, "serial")) for p, s in poorten], los, voorkeur, pogingen,
+
+    def voortgang(poort, naam, baud):
+        rig.zoekstand_poging(poort, rig.FAMILIE_817 if naam == cat.MODEL_NAME[1041] else naam, baud,
+                             [x["name"] for x in pogingen if x["result"] == "found"])
+
+    gevonden, gebeurd = cat.search([(p, KIND.get(s, "serial")) for p, s in poorten], los, voorkeur, pogingen, voortgang,
                                    max_seconds=max_seconden, together=samen)
     eerder = rig.MODEL_NAAM.get(gevonden[0]["model"], gevonden[0]["name"]) if gevonden else ""
     for x in pogingen:

@@ -926,6 +926,23 @@ def bezet_uitleg(r, logtekst=""):
     return systeem.bezet_tekst(pad, bezet) if bezet is not None else ""
 
 
+ZOEKSTAND = {"tekst": "", "gevonden": []}      # wat Zoek mijn set nu doet; de pagina vraagt dit elke seconde op
+
+
+FAMILIE_817 = "Yaesu FT-817, 818, 857 of 897"             # die antwoorden gelijk; welke het is, vraagt het voorstel
+
+
+def zoekstand(tekst, gevonden=()):
+    if systeem.ZOEK_NIEUW:
+        gevonden = [FAMILIE_817 if x == MODEL_NAAM[1041] else x for x in gevonden]
+    ZOEKSTAND.update(tekst=tekst, gevonden=list(gevonden))
+
+
+def zoekstand_poging(pad, naam_, baud, gevonden):
+    waar = pad if usb.WINDOWS else os.path.basename(os.path.realpath(pad))      # COM5, ttyUSB1
+    zoekstand(f"{waar}: {naam_} op {baud} baud proberen", gevonden)
+
+
 def zoek(poorten, max_seconden=90, proeven=None, los=(), samen=()):
     """poorten: [(pad, soort)]. Geeft (gevonden [(pad, model, baud, freq)] of, als het alleen zonder handshake lukte,
     (pad, model, baud, freq, 'geen'), [meldingen]).
@@ -1029,6 +1046,7 @@ def zoek(poorten, max_seconden=90, proeven=None, los=(), samen=()):
                             "uitleg": "niet meer geprobeerd: tijd op"})
             return gevonden, meld
         t, bezet = time.time(), None
+        zoekstand_poging(pad, MODEL_NAAM.get(model, str(model)), baud, [MODEL_NAAM.get(x[1], str(x[1])) for x in gevonden])
         hz, uitleg, echt = probeer_model(model, pad, baud, handshake=handshake)
         if uit_profiel:
             uitleg += " (uit setprofiel)"

@@ -104,6 +104,8 @@ input[type=text],input[type=number],input[type=password],input[type=email],selec
 button,.knop{display:inline-block;padding:10px 18px;border:0;border-radius:8px;background:var(--knop);color:#fff;font-size:16px;font-weight:600;cursor:pointer;text-decoration:none}
 button.licht,a.knop.licht{background:transparent;color:var(--blauw);border:1px solid var(--lijn)}button.gevaar{background:var(--gevaar)}
 .balk{display:flex;gap:8px;flex-wrap:wrap;margin-top:16px}
+.zoekt{display:flex;align-items:center;gap:12px;margin-top:14px}.zoekt[hidden]{display:none}.zoekt .tijd{font-variant-numeric:tabular-nums}
+.rondje{flex:none;width:28px;height:28px;border:4px solid var(--lijn);border-top-color:var(--blauw);border-radius:50%;animation:rond 1s linear infinite}@keyframes rond{to{transform:rotate(360deg)}}
 .melding{padding:12px 14px;border-radius:8px;margin-bottom:12px}.ok{background:var(--groen-z);color:var(--groen)}
 .fout{background:var(--rood-z);color:var(--rood)}.let{background:var(--oranje-z);color:var(--oranje)}
 table{width:100%;border-collapse:collapse;font-size:15px}th,td{text-align:left;padding:8px 6px;border-bottom:1px solid var(--lijn);vertical-align:middle}
@@ -939,6 +941,8 @@ class Handler(BaseHTTPRequestHandler):
             return self._stuur(json.dumps({"roepnaam": s.get("roepnaam"), "frequentie": rig.doelfrequentie(),
                                            "set": r.get("set_naam"), "direwolf": radio.dienst_status(radio.DW)}),
                                soort="application/json; charset=utf-8")
+        if pad == "zoekstand.json":                   # tijdens Zoek mijn set: wat hij nu probeert
+            return self._stuur(json.dumps(rig.ZOEKSTAND), soort="application/json; charset=utf-8")
         if pad not in ("radio", "set", "status", "rapportage", "bijwerken", "bijwerken.json", "zoeklog.txt",
                        "probleem.txt") and not pad.startswith("deel/"):
             return self._stuur("Niet gevonden", 404, "text/plain; charset=utf-8")

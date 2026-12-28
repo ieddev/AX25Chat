@@ -79,10 +79,11 @@ en een tweede ontvanger op dezelfde frequentie.
 | B50 | Icom met de nieuwe zoekcode (Linux-PC) | IC-9700, IC-7300 of IC-705 aan de Linux-PC; Zoek mijn set terwijl AX25Chat al met die set draait | Set gevonden met naam en 115200 baud (of je eigen snelheid), geen melding *poort bezet* door AX25Chat zelf; frequentie wisselen en zenden werken | ✅ 28-12 (Gert, IC-7300): gevonden op 19200 baud, ook terwijl AX25Chat ermee draaide |
 | B51 | FT-818 met SCU-17: welke set (Linux-PC) | FT-818 aan de SCU-17; Zoek mijn set; voorstel *Yaesu FT-817, 818, 857 of 897*; 2 Gebruiken zonder keuze; daarna bij *Welke set is het?* FT-818 kiezen, 2 Gebruiken | Gevonden; zonder keuze vraagt de pagina om een set; de gekozen naam staat bij Mijn sets; mode PKT blijft staan en zenden werkt | ✅ 28-12 (Gert): gevonden in 6 s op 38400 baud |
 | B52 | Terug naar het oude zoeken (Linux-PC) | AX25Chat sluiten, `AX25CHAT_ZOEKCODE=oud ax25chat`, Zoek mijn set | Zelfde set gevonden; zoeklog: *Zoekcode: AX25Chat* | ☐ |
-| B53 | Icom op Windows met de zoekcode van RigReady (win-v0.82) | IC-7300 of IC-9700 op Windows; Zoek mijn set, 2 Gebruiken, luistertest, frequentie wisselen, zenden; daarna nog eens zoeken terwijl AX25Chat met de set draait | Set gevonden met naam en COM-poort, geluidskaart klopt; geen *poort bezet* door AX25Chat zelf; zoeklog: *Zoekcode: RigReady 0.28* | ☐ |
+| B53 | Icom op Windows met de zoekcode van RigReady (win-v0.82) | IC-7300 of IC-9700 op Windows; Zoek mijn set, 2 Gebruiken, luistertest, frequentie wisselen, zenden; daarna nog eens zoeken terwijl AX25Chat met de set draait | Set gevonden met naam en COM-poort, geluidskaart klopt; geen *poort bezet* door AX25Chat zelf; zoeklog: *Zoekcode: RigReady 0.30* | ☐ |
 | B54 | FT-818 met SCU-17 op Windows (win-v0.82) | Als B51, op Windows | Als B51 | ☐ |
 | B55 | DigiRig op Windows (win-v0.82) | DigiRig met FTM-200D of UV-5R; Zoek mijn set, luistertest, zenden | Voorstel DigiRig met de goede COM-poort en geluidskaart; zenden werkt | ☐ |
 | B56 | Poort bezet op Windows (win-v0.82) | WSJT-X met de Icom open laten; in AX25Chat Zoek mijn set | Melding dat de COM-poort bezet is, met WSJT-X erbij; na sluiten van WSJT-X wordt de set gevonden | ☐ |
+| B57 | Zien dat het zoeken bezig is (win-v0.82) | IC-9700 en FT-818 met SCU-17 samen aan één pc; Zoek mijn set | Onder de knop een draaiend rondje met seconden, wat hij probeert en *Al gevonden: Icom IC-9700*; beide sets binnen ongeveer 35 seconden gevonden (met test.232 55 seconden) | ☐ |
 
 ## C. Frequentie en CAT
 
