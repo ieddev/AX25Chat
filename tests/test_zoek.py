@@ -6,14 +6,17 @@ import os
 import subprocess
 import sys
 import tempfile
+import threading
+import time
 import unittest
 from unittest import mock
 
 HIER = os.path.dirname(os.path.abspath(__file__))
 GEMEEN = os.path.join(HIER, "..", "gemeenschappelijk")
-sys.path[:0] = [GEMEEN, os.path.join(HIER, "..", "chat")]
+sys.path[:0] = [HIER, GEMEEN, os.path.join(HIER, "..", "chat")]
 
 import ax25chat_radio as radio  # noqa: E402
+import test_windows  # noqa: E402
 import ax25chat_zoek as zoek  # noqa: E402
 
 rig, usb, systeem, cat = radio.rig, radio.usb, radio.systeem, zoek.cat
@@ -32,9 +35,9 @@ class TestKopie(unittest.TestCase):
             with open(os.path.join(GEMEEN, naam), encoding="utf-8") as f:
                 self.assertEqual(hashlib.sha256(f.read().encode()).hexdigest(), som, naam)
 
-    def test_alleen_op_een_linux_pc(self):
-        for pi, platform, keuze, nieuw in ((False, "linux", "", True), (True, "linux", "", False), (False, "win32", "", False),
-                                           (False, "linux", "oud", False), (False, "win32", "nieuw", True),
+    def test_op_een_pc_en_niet_op_de_pi(self):
+        for pi, platform, keuze, nieuw in ((False, "linux", "", True), (True, "linux", "", False), (False, "win32", "", True),
+                                           (False, "linux", "oud", False), (False, "win32", "oud ", False), (True, "linux", "nieuw", True),
                                            (False, "linux", "onzin", True)):
             with mock.patch.object(systeem, "IS_PI", pi), mock.patch.object(systeem.sys, "platform", platform), \
                     mock.patch.dict(os.environ, AX25CHAT_ZOEKCODE=keuze):
@@ -128,6 +131,124 @@ class TestCat(MetNieuw):
             self.assertTrue(cat.system._own(123, YAESU))
             self.assertFalse(cat.system._own(124, YAESU))
 
+    def test_luistertest_wacht_op_set_kiezen(self):
+        """Gert, 28-12: luistertest tijdens het instellen van de FT-818 mat nog met de IC-9700."""
+        stap, mag = [], threading.Event()
+
+        def poorten(vers=False):
+            stap.append("kiezen")
+            mag.wait(5)
+            return []
+
+        with mock.patch.object(radio.usb, "seriele_poorten", poorten), \
+                mock.patch.object(radio, "instellingen", lambda: stap.append("lezen") or {}):
+            a = threading.Thread(target=radio.kies_voorstel, args=({"ptt_methode": "CAT", "cat_poort": "COM8",
+                                                                    "cat_model": "1041"},))
+            a.start()
+            while "kiezen" not in stap:
+                time.sleep(0.01)
+            b = threading.Thread(target=radio.luistertest)
+            b.start()
+            time.sleep(0.2)
+            self.assertEqual(stap, ["lezen", "kiezen"])
+            mag.set()
+            a.join(5)
+            b.join(5)
+        self.assertEqual(stap, ["lezen", "kiezen", "lezen"])
+
+    def test_uitslag_noemt_set_en_kaart(self):
+        h = radio.html_luister("", ("ok", "Goed.", None, None), {"set_naam": "Yaesu FT-818", "geluidskaart": "4- USB Audio CODEC"})
+        self.assertIn("Gemeten met Yaesu FT-818, geluidskaart 4- USB Audio CODEC.", h)
+
+    def _kaartnaam(self, groepen, bij_poort=True, kaart="USB Audio CODEC"):
+        """herstel_kaart() met een IC-9700 op COM5; geeft (stand, instellingen, profiel, aantal keer direwolf.conf)."""
+        r = dict(radio.STANDAARD, set_naam="Icom IC-9700", geluidskaart=kaart, ptt_methode="CAT", cat_model=3081,
+                 cat_poort="COM5", kaart_bij_poort=bij_poort)
+        with tempfile.TemporaryDirectory() as map_, \
+                mock.patch.object(radio, "RADIO_FILE", os.path.join(map_, "r.json")), \
+                mock.patch.object(radio, "PROFIEL_FILE", os.path.join(map_, "p.json")), \
+                mock.patch.object(radio, "maak_direwolf") as conf, mock.patch.object(radio.rig, "log"), \
+                mock.patch.object(radio.usb, "WINDOWS", True), mock.patch.object(radio, "groepen_nu", lambda: groepen):
+            radio.schrijf(radio.RADIO_FILE, r)
+            radio.bewaar_profiel("Icom IC-9700", r)
+            stand = radio.herstel_kaart()
+            return stand, radio.instellingen(), radio.profielen()["Icom IC-9700"], conf.call_count
+
+    @staticmethod
+    def _groep(kaart, poort, **meer):
+        return dict({"kaart": kaart, "poorten": [(poort, "icom")]}, **meer)
+
+    def test_kaart_met_andere_naam(self):
+        """Gert, 28-12: na het omsteken van de kabels heette de kaart van de IC-9700 '2- USB Audio CODEC'."""
+        g = self._groep
+        for groepen in ([g("2- USB Audio CODEC", "COM5")],                                     # nieuw nummer
+                        [g("USB Audio CODEC", "COM8"), g("2- USB Audio CODEC", "COM5")]):       # oude naam bij de andere set
+            stand, r, p, conf = self._kaartnaam(groepen)
+            self.assertEqual((stand, conf), ("hersteld", 1))
+            self.assertEqual((r["geluidskaart"], r["kaart_was"]), ("2- USB Audio CODEC", "USB Audio CODEC"))
+            self.assertEqual(p["geluidskaart"], "2- USB Audio CODEC")
+            with mock.patch.object(radio.usb, "WINDOWS", True):
+                self.assertIn("2- USB Audio CODEC</b> (eerst USB Audio CODEC)", radio.html_luister("", None, r))
+
+    def test_kaartnaam_blijft_staan(self):
+        g = self._groep
+        # naam klopt: onthouden dat kaart en poort samen horen
+        stand, r, p, conf = self._kaartnaam([g("USB Audio CODEC", "COM5")], bij_poort=False)
+        self.assertEqual((stand, r["kaart_bij_poort"], p["kaart_bij_poort"], conf), ("goed", True, True, 0))
+        # zelf een losse geluidskaart gekozen naast de USB van de set
+        stand, r, _, conf = self._kaartnaam([g("DigiRig", "COM9"), g("USB Audio CODEC", "COM5")], False, "DigiRig")
+        self.assertEqual((stand, r["geluidskaart"], r["kaart_bij_poort"], conf), ("goed", "DigiRig", False, 0))
+        # alleen gegokt welke kaart erbij hoort, set niet aangesloten, of Zoek mijn set bezig
+        self.assertEqual(self._kaartnaam([g("Headset", "COM5", gegokt=True)])[0], "weg")
+        self.assertEqual(self._kaartnaam([])[0], "weg")
+        radio._ZOEKT.set()
+        try:
+            self.assertEqual(self._kaartnaam([g("2- USB Audio CODEC", "COM5")])[0], "")
+        finally:
+            radio._ZOEKT.clear()
+
+    def test_kaart_in_gebruik(self):
+        """De lijst van Direwolf 1.8.1 op Windows (audio_win.c)."""
+        log = ("[AX25Chat] gestart: direwolf\nAvailable audio input devices for receive (*=selected):\n"
+               "     0: Microfoon (USB Audio CODEC )\n *   1: Microfoon (4- USB Audio CODEC )   (channel 0)\n"
+               "Available audio output devices for transmit (*=selected):\n *   0: Luidsprekers (USB Audio CODEC )   (channel 0)\n")
+        self.assertEqual(radio.kaart_in_gebruik(log), "Microfoon (4- USB Audio CODEC )")
+        self.assertEqual(radio.kaart_in_gebruik(log.replace(" *   1", "     1")), "")
+
+    def test_tips_bij_ft818(self):
+        """Gert, 28-12: bij de FT-818 stonden menu's van de FT-991 en de geluidskaart van de IC-9700 als voorbeeld."""
+        r = {"set_naam": "Yaesu FT-818", "cat_model": 1041, "geluidskaart": "4- USB Audio CODEC"}
+        for windows in (True, False):
+            with mock.patch.object(radio.usb, "WINDOWS", windows):
+                tip = radio.tip_niveau(r, True)
+                self.assertIn("SCU-17 de knop RX hoger", tip)
+                self.assertEqual("nu 4- USB Audio CODEC" in tip, windows)
+                hard = radio.advies_niveau(169, r, [169] * 3)[1]
+                self.assertIn("knop RX een stukje terug en doe de luistertest opnieuw", hard)
+                self.assertEqual("Zet eerst in Windows Geluidsverbetering uit" in hard, windows)
+                self.assertNotIn("DATA OUT LEVEL", tip)
+        with mock.patch.object(radio.usb, "WINDOWS", True):
+            tekst = radio.advies_niveau(0, r, [0, 0, 0])[1]          # volume en Geluidsverbetering eerst
+            self.assertLess(tekst.index("Geluidsverbetering uit"), tekst.index("squelch"))
+            self.assertIn("<i>4- USB Audio CODEC</i>", radio.html_geluidsverbetering("4- USB Audio CODEC"))
+
+    def test_kaart_niet_gevonden(self):
+        fout = '"Microfoon (X)" doesn\'t match any of the input devices.'
+        self.assertEqual(radio.kaart_niet_gevonden(fout), "Microfoon (X)")
+        self.assertEqual(radio.kaart_niet_gevonden(fout + "\n[AX25Chat] gestart: direwolf\nReady"), "")
+
+    def test_zoekstand(self):
+        """De pagina laat tijdens het zoeken zien wat er geprobeerd wordt en wat er al gevonden is."""
+        standen, echt = [], rig.zoekstand
+        self.patch(rig, "zoekstand", lambda *a: (echt(*a), standen.append(dict(rig.ZOEKSTAND))))
+        icom = "/dev/serial/by-id/usb-Silicon_Labs_CP2102_USB_to_UART_Bridge_Controller_IC-7300_03010017-if00-port0"
+        self.zoek([(icom, "icom"), (YAESU, "yaesu")], lambda m, b, c: "14074000\n" if m in (3073, 1041) else None)
+        self.assertRegex(standen[0]["tekst"], "IC-7300.*: Icom IC-7300 op 115200 baud proberen")
+        self.assertEqual(standen[0]["gevonden"], [])
+        self.assertIn("Yaesu FT-817, 818, 857 of 897 op", standen[-1]["tekst"])
+        self.assertEqual(standen[-1]["gevonden"], ["Icom IC-7300"])
+        self.assertIn("/zoekstand.json", radio.html_zoek(""))
+
     def test_zoeklog_noemt_de_zoekcode(self):
         gevonden, meld = self.yaesu("0670")
         with mock.patch.object(radio, "_versie_van", return_value="Hamlib 4.6"):
@@ -170,6 +291,7 @@ class TestSets(MetNieuw):
         self.assertNotIn("Welke set is het?", radio.html_voorstellen([v], [], ""))
 
 
+@unittest.skipIf(sys.platform == "win32", "namaak-/sys met links")
 class TestUsb(MetNieuw):
     def test_zelfde_als_de_oude_code(self):
         """Een DigiRig, een SCU-17/FT-991 en een ESP32: beide zoekcodes geven precies hetzelfde."""
@@ -209,6 +331,66 @@ class TestUsb(MetNieuw):
         self.assertEqual(zonder[0], zonder[1])
         self.assertEqual(nieuw[1:], oud[1:])
         self.assertEqual([g["soort"] for g in nieuw[0]], ["digirig", "yaesu", "overig"])
+
+
+class NieuwOpWindows(MetNieuw):
+    """Dezelfde nagebootste Windows-opstellingen als bij de oude zoekcode (test_windows.py), nu met die van RigReady."""
+
+    VERTAAL = {"klasse": "class", "naam": "name", "id": "id", "usb": "usb", "pad": "path"}
+
+    def setUp(self):
+        super().setUp()
+        self.gevraagd = 0
+        self.patch(zoek.rig_usb, "WINDOWS", True)
+        self.patch(zoek.rig_usb, "_ask_windows", self.vraag)
+        self.patch(zoek.rig_usb, "_WIN_LAST", {})
+
+    def vraag(self):
+        self.gevraagd += 1
+        with open(os.environ["AX25CHAT_WIN_USB_JSON"], encoding="utf-8") as f:
+            return [{self.VERTAAL[k]: v for k, v in x.items()} for x in json.load(f)]
+
+
+class TestWindowsUsb(NieuwOpWindows, test_windows.TestWindowsUsb):
+    def test_powershell_een_keer_per_pagina(self):
+        self.usb.win_adevice("USB Audio CODEC")
+        self.usb.geluidskaarten()
+        self.usb.seriele_poorten()
+        self.usb.zoeklog_regels()
+        self.assertEqual(self.gevraagd, 1)
+        self.usb.inventaris()                             # Zoek mijn set vraagt altijd opnieuw
+        self.assertEqual(self.gevraagd, 2)
+
+    def test_losgetrokken_poort_verdwijnt(self):
+        self.usb.inventaris()
+        self.assertIn("COM11", self.usb._NAMEN)
+        with mock.patch.object(zoek.rig_usb, "_ask_windows", lambda: []):
+            self.usb.inventaris()
+        self.assertEqual((self.usb._NAMEN, self.usb._WIN_KAARTEN), ({}, {}))
+
+
+class TestFT991AZonderOuder(NieuwOpWindows, test_windows.TestFT991AZonderOuder):
+    def test_cat_op_enhanced_ptt_op_standard(self):
+        g = self.usb.inventaris()[0]
+        self.assertEqual([p for p, _ in self.usb.cat_poorten(g)], ["COM3"])
+        self.assertEqual(self.usb.ptt_poort(g), "COM4")
+        self.assertIn(1040, rig.kandidaten(self.usb.naam("COM3"), "yaesu"))
+
+
+class TestHri200(NieuwOpWindows, test_windows.TestHri200):
+    pass
+
+
+class TestDigirigMetEsp32EnWebcam(NieuwOpWindows, test_windows.TestDigirigMetEsp32EnWebcam):
+    pass
+
+
+class TestIC705(NieuwOpWindows, test_windows.TestIC705):
+    def test_alleen_ic705_proberen_en_poort_b_overslaan(self):
+        groep = self.usb.inventaris()[0]
+        gevonden, _ = self.zoek(self.usb.cat_poorten(groep), lambda m, b, c: "145000000\n" if "COM5" in c else None)
+        self.assertEqual(gevonden, [("COM5", 3085, 115200, 145000000)])
+        self.assertEqual({p["pad"] for p in self.proeven}, {"COM5"})
 
 
 if __name__ == "__main__":

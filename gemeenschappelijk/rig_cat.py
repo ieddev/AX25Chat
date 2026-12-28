@@ -301,9 +301,16 @@ def _same_rig(port1, port2):
 
 def _rounds(models, known):
     """[(model, baud, handshake, CI-V address)] to try, in order. As usual first; models with RTS/CTS handshake then once more
-    without. The latter only on a port that is recognised as Yaesu/Icom: on an unknown serial device it only costs time."""
-    return [(m, b, h, a) for m in models for h in (("", "none") if m in HANDSHAKE_HW and known else ("",))
-            for b in SPEEDS[m] for a in ((ICOM_ADDRESS[G90], G90_OTHER_ADDRESS) if m == G90 else (0,))]
+    without. The latter only on a port that is recognised as Yaesu/Icom: on an unknown serial device it only costs time.
+
+    An SCU-17 looks like an FT-991A, and every silent attempt takes 4 s. So the usual speed of the FT-817 family comes before the
+    attempts without handshake, which are rarely needed; of those, the two usual speeds come before the rest."""
+    usual = [[(m, b, "", a) for b in SPEEDS[m] for a in ((ICOM_ADDRESS[G90], G90_OTHER_ADDRESS) if m == G90 else (0,))] for m in models]
+    without = [(m, b, "none", 0) for m in models if m in HANDSHAKE_HW and known for b in SPEEDS[m]]
+    first, others = usual[0] if usual else [], [x for more in usual[1:] for x in more]
+    if not without:
+        return first + others
+    return first + others[:1] + without[:2] + others[1:] + without[2:]
 
 
 def search(ports, loose=(), preferred=None, attempts=None, progress=None, max_seconds=SEARCH_SECONDS, together=()):
@@ -393,6 +400,8 @@ def search(ports, loose=(), preferred=None, attempts=None, progress=None, max_se
     stages = []
     for late in (False, True):
         some = [(p, k) for p, k in ports if (p in loose) == late]
+        # IC-9700, IC-705: CAT is on port A. Windows may number port B first, and that one stays silent.
+        some.sort(key=lambda x: x[1] == "icom" and usb.port_letter(usb.name(x[0])) == "B")
         known = [(p, k, False) for p, k in some if k in ("yaesu", "icom")]
         rest = [(p, k, False) for p, k in some if k not in ("yaesu", "icom")]
         stages += [known, [(p, k, True) for p, k, _ in rest if k == "serial" and len(candidates(usb.name(p), k)) > 1], rest]

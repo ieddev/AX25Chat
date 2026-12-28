@@ -70,7 +70,7 @@ de Pi zit dan niet meer op je thuis-wifi.
    wat hij gevonden heeft. Geef de set een naam (bijv. *UV-5R onderweg*) en tik op **Gebruiken en bewaren**.
    Wordt je set niet (goed) gevonden? Stuur het **zoeklog** naar de maker, zie
    [Zoeklog](#zoeklog-als-je-set-niet-gevonden-wordt).
-5. **Luistertest**: open de ruisonderdrukking (squelch) van de set en tik op *Luister 5 seconden*.
+5. **Luistertest**: open de ruisonderdrukking (squelch) van de set en tik op *Luistertest*.
    Het advies zegt of het ontvangstniveau te zacht, goed of overstuurd is, en waar je het regelt; zie
    [Ontvangstniveau afstellen](#ontvangstniveau-afstellen-luistertest).
 6. **Testuitzending**: tik op *Opslaan + testuitzending*. De set moet kort gaan zenden. Luister op een
@@ -348,7 +348,7 @@ vervormd (WN, overstuurd) of te zacht.
 ### Ontvangstniveau afstellen (luistertest)
 
 Zenden gaat goed maar je ontvangt niets? Dan staat het ontvangstniveau vaak verkeerd. Open de ruisonderdrukking
-(squelch) van de set, zodat je ruis hoort, en tik op Set → **Luistertest** → *Luister 5 seconden*. AX25Chat geeft
+(squelch) van de set, zodat je ruis hoort, en tik op Set → 3 Luistertest → *Luistertest*. Een rondje telt de seconden tot de uitslag. AX25Chat geeft
 een van deze uitslagen:
 
 | Uitslag | Piek | Wat doen |
@@ -436,7 +436,7 @@ goed.
 - Makkelijkst: de schuif **Ontvangstniveau** op Set → *Geluidsniveau en testuitzending*, daarna *Alleen opslaan*.
   AX25Chat bewaart die waarde en zet hem terug bij elke start van Direwolf. Gebruik je deze schuif, dan wint hij
   het van alsamixer.
-- De schuif **Ontvangstniveau** staat ook bij **3 Luistertest**. Daar slaat *Luister 5 seconden* de stand eerst op
+- De schuif **Ontvangstniveau** staat ook bij **3 Luistertest**. Daar slaat *Luistertest* de stand eerst op
   en meet dan met die stand. (Tot win-v0.50 sprong de schuif bij de luistertest terug naar de opgeslagen stand, omdat
   alleen *Alleen opslaan* bij 4 hem bewaarde.)
 - **Per set:** de schuiven Zendniveau en Ontvangstniveau horen bij de set die in gebruik is. *Alleen opslaan* (of een
@@ -836,12 +836,12 @@ wat zeker geen radio is:
 De voorstellen staan in volgorde van wat het beste werkt: eerst een set met CAT, dan een DigiRig, dan een herkende
 set zonder CAT (PTT via RTS) en als laatste een losse USB-geluidskaart (VOX).
 
-### Zoekcode van RigReady (nu alleen op een Linux-PC)
+### Zoekcode van RigReady (Linux-PC, en Windows vanaf win-v0.82)
 
 [RigReady](https://github.com/ieddev/rigready) heeft dezelfde knop **Zoek mijn set** als AX25Chat. Om het zoeken maar op één
 plek bij te houden, gebruikt AX25Chat de zoekcode van RigReady, als vaste kopie. Je hoeft RigReady daarvoor niet te
-installeren. Voorlopig geldt dat alleen op een **Linux-PC**. Op Windows en op de Raspberry Pi zoekt AX25Chat nog met zijn eigen
-code, tot het op Linux goed getest is. De knop, de stappen en je bewaarde profielen blijven hetzelfde.
+installeren. Dat geldt op een **Linux-PC** en vanaf win-v0.82 ook op **Windows**. Op de Raspberry Pi zoekt AX25Chat nog met zijn
+eigen code. De knop, de stappen en je bewaarde profielen blijven hetzelfde.
 
 Wat je ervan merkt:
 
@@ -853,6 +853,17 @@ Wat je ervan merkt:
 - **FT-817, 818, 857 en 897:** deze sets geven allemaal hetzelfde antwoord. Het voorstel heet daarom *Yaesu FT-817, 818, 857 of
   897* en vraagt **Welke set is het?** Kies daar je eigen set; pas dan werkt **2 Gebruiken en bewaren**.
 - **Xiegu G90:** wordt gevonden en gemeld, maar AX25Chat kan hem nog niet gebruiken.
+- **Je ziet dat hij bezig is** (vanaf win-v0.82): onder de knop draait een rondje, met hoe lang het zoeken al duurt, wat AX25Chat nu
+  probeert (bijvoorbeeld *COM8: Yaesu op 38400 baud proberen*) en welke sets al gevonden zijn. Dat werkt ook op de Pi.
+- **Een set kiezen duurt even.** Na *Gebruiken en bewaren* draait er weer een rondje en staan de andere knoppen uit tot de set klaar is.
+  De luistertest en de testuitzending wachten daar ook op. Bij de uitslag van de luistertest staat met welke set en geluidskaart gemeten is.
+- **Te zacht bij een FT-817, 818, 857 of 897:** het geluid uit de DATA-aansluiting heeft een vast niveau. De volumeknop doet niets en
+  er is geen menu voor. Draai de knop *RX* op de SCU-17 hoger, of zet het opnameniveau in Windows hoger.
+- **Te hard bij een SCU-17:** zet eerst in Windows *Geluidsverbetering* uit, want die verandert het niveau flink (gemeten met een FT-818: 69
+  met Geluidsverbetering aan, 169 met uit). Draai daarna de knop *RX* op de SCU-17 een stukje terug en doe de luistertest opnieuw, tot
+  het goed is.
+- **Meer sets tegelijk aan de computer** mag, maar dan duurt het zoeken langer: op een poort die niet antwoordt, wacht AX25Chat bij elke
+  poging 4 seconden. Een FT-818 aan een SCU-17 kost het meest, omdat de SCU-17 er via USB uitziet als een FT-991A.
 - **In het zoeklog** staat bij *Zoekcode* welke code gezocht heeft: *RigReady* met een versienummer, of *AX25Chat*.
 
 **Terug naar het oude zoeken:** vindt AX25Chat je set niet meer, en lukte het eerst wel? Sluit AX25Chat en start hem eenmalig
@@ -862,9 +873,16 @@ in een terminal met het oude zoeken:
 AX25CHAT_ZOEKCODE=oud ax25chat
 ```
 
+Op Windows sluit je AX25Chat, open je **Opdrachtprompt** (typ `cmd` in het Startmenu) en plak je deze twee regels:
+
+```
+set AX25CHAT_ZOEKCODE=oud
+"%LOCALAPPDATA%\Programs\AX25Chat\AX25Chat.exe"
+```
+
 De volgende keer dat je gewoon start, zoekt hij weer met de code van RigReady. Stuur in dat geval van allebei het
 [zoeklog](#zoeklog-als-je-set-niet-gevonden-wordt), dan is te zien wat er verschilt. Met `AX25CHAT_ZOEKCODE=nieuw` kun je de
-nieuwe zoekcode ook op de Pi of Windows aanzetten, maar daar is hij nog niet getest.
+nieuwe zoekcode ook op de Pi aanzetten, maar daar is hij nog niet getest.
 
 ### Zoeklog: als je set niet gevonden wordt
 
@@ -2027,6 +2045,15 @@ Wat anders is dan op de Pi en op Linux:
   bij **1 Zoek mijn set** en bij **3 Luistertest** (alleen op Windows; op de Pi en Linux bestaat die instelling niet).
   Kijk ook bij *Privacy en beveiliging, Microfoon* of bureaublad-apps de microfoon mogen
   gebruiken, en sluit programma's als TeamSpeak die dezelfde geluidskaart gebruiken.
+- **Twee sets met bijna dezelfde naam:** Windows zet een nummer voor de naam van de tweede geluidskaart, bijvoorbeeld *USB Audio CODEC*
+  voor de IC-9700 en *4- USB Audio CODEC* voor de SCU-17 met FT-818. Volume en Geluidsverbetering stel je per geluidskaart in. Bij de
+  uitslag van de luistertest staat welke naam bij de gekozen set hoort. Dat nummer kan veranderen als je de kabel in een andere
+  USB-poort steekt.
+- **Kabel in een andere USB-poort gestoken:** AX25Chat zoekt bij het starten van Direwolf en bij de luistertest vanzelf de goede
+  geluidskaart weer op. Dat kan omdat de geluidskaart en de COM-poort van een set samen op één USB-aansluiting zitten. Bij de luistertest
+  zie je dan de oude en de nieuwe naam. **Let op:** Windows ziet dit als een nieuw apparaat en zet *Geluidsverbetering* weer aan.
+  Zet die weer uit, kijk het volume na en doe de luistertest. Koos je zelf bij *Handmatig instellen* een losse geluidskaart naast de USB van de
+  set, dan laat AX25Chat die keuze staan.
 - **Meldingen 'Could not open tocalls.yaml / symbols-new.txt'** in het log van Direwolf zijn onschuldig. Vanaf
   win-v0.55 levert AX25Chat die bestanden mee, zodat Direwolf het type set en de nieuwere APRS-symbolen van andere
   stations kan benoemen.

@@ -313,6 +313,9 @@ _WIN_KAARTEN = {}     # geluidskaart (tekst tussen haakjes) -> {"in": volledige 
 def _windows_ruw(vers=False):
     """De apparaten volgens PowerShell. Bewaard voor _WIN_BEWAAR seconden; vers=True vraagt opnieuw (Zoek mijn set).
     Vragen er twee tegelijk, dan wacht de tweede op de eerste in plaats van zelf PowerShell te starten."""
+    if systeem.ZOEK_NIEUW:
+        import ax25chat_zoek
+        return ax25chat_zoek.windows_ruw(vers)
     with _WIN_SLOT:
         if not vers and _WIN_LAATST[1] is not None and time.time() - _WIN_LAATST[0] < _WIN_BEWAAR:
             return _WIN_LAATST[1]
@@ -450,7 +453,7 @@ def win_adevice(kaart):
     (max. 31 tekens), apart voor ingang en uitgang. Zonder gegevens: de tekst tussen haakjes."""
     if not _WIN_KAARTEN and kaart:
         try:
-            _windows()
+            geluidskaarten()
         except Exception:
             pass
     k = _WIN_KAARTEN.get(kaart, {})

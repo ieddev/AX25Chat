@@ -47,7 +47,7 @@ jobs:
           echo "$naam ($(git log -1 --format='%h %cd' --date=format:'%Y-%m-%d'))" > versie.txt
 
       - name: Tests (Windows-delen)
-        run: python -m unittest -v tests.test_systeem tests.test_windows tests.test_venster tests.test_pc.TestTelefoon tests.test_pc.TestFirewall
+        run: python -m unittest -v tests.test_systeem tests.test_windows tests.test_zoek tests.test_venster tests.test_pc.TestTelefoon tests.test_pc.TestFirewall
 
       - name: Firewallregel voor de telefoon (maken, controleren, weghalen)
         run: |
@@ -104,6 +104,18 @@ jobs:
           $los = 0
           foreach ($i in $ids) { if (Get-PnpDeviceProperty -InstanceId $i -KeyName DEVPKEY_Device_Parent -ErrorAction SilentlyContinue) { $los++ } }
           "gevraagd: $($ids.Count), antwoorden in een keer: $($bulk.Count), los: $los"
+
+      - name: "Zoek mijn set: oude zoekcode en die van RigReady zien dezelfde apparaten"
+        run: |
+          for code in oud nieuw; do
+            AX25CHAT_ZOEKCODE=$code AX25CHAT_MAP="$RUNNER_TEMP" python -c "
+          import sys; sys.path.insert(0, 'gemeenschappelijk')
+          import ax25chat_usb as usb, ax25chat_systeem as s
+          assert s.ZOEK_NIEUW == ('$code' == 'nieuw')
+          print(sorted((x['klasse'], x['id'], x['usb'], x['pad']) for x in usb._windows_ruw(True)))
+          print(usb.inventaris(), usb.geluidskaarten(), usb.seriele_poorten())" | grep '^\[' | tee "zoek-$code.txt"
+          done
+          [ -s zoek-nieuw.txt ] && cmp zoek-oud.txt zoek-nieuw.txt
 
       - name: Python-pakketten
         run: python -m pip install --upgrade pip pyinstaller pywebview pillow

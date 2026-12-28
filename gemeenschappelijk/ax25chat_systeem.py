@@ -50,10 +50,10 @@ CODE = os.path.dirname(os.path.abspath(__file__))        # waar de programma's s
 
 
 def _zoek_nieuw():
-    """Zoekt Zoek mijn set met de code van RigReady (ax25chat_zoek.py)? Eerst alleen op een Linux-PC; Windows en de Pi volgen
-    als dat goed getest is. AX25CHAT_ZOEKCODE=oud of =nieuw kiest zelf."""
-    keuze = (os.environ.get("AX25CHAT_ZOEKCODE") or "").lower()
-    return keuze == "nieuw" if keuze in ("oud", "nieuw") else not IS_PI and sys.platform.startswith("linux")
+    """Zoekt Zoek mijn set met de code van RigReady (ax25chat_zoek.py)? Op een PC (Linux en Windows) wel; de Pi volgt als dat
+    goed getest is. AX25CHAT_ZOEKCODE=oud of =nieuw kiest zelf."""
+    keuze = (os.environ.get("AX25CHAT_ZOEKCODE") or "").strip().lower()
+    return keuze == "nieuw" if keuze in ("oud", "nieuw") else not IS_PI
 
 
 ZOEK_NIEUW = _zoek_nieuw()

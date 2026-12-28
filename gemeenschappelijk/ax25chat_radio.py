@@ -13,12 +13,14 @@ Alleen standaard-Python. Instellingen staan in de map van het script (~/ax25chat
 """
 
 import array
+import functools
 import html
 import json
 import math
 import os
 import re
 import sys
+import threading
 import time
 
 import ax25chat_rig as rig
@@ -28,6 +30,19 @@ import ax25chat_systeem as systeem
 import ax25chat_usb as usb
 
 e = html.escape
+
+_SET_LOCK = threading.RLock()
+
+
+def een_tegelijk(f):
+    """Een set kiezen duurt even (Windows zoekt de poorten opnieuw op, Direwolf start opnieuw). Wat daarna geklikt wordt
+    (luistertest, testuitzending) wacht daarop; anders meet of zendt AX25Chat nog met de vorige set."""
+    @functools.wraps(f)
+    def g(*a, **k):
+        with _SET_LOCK:
+            return f(*a, **k)
+    return g
+
 
 MAP = rig.MAP
 RADIO_FILE = rig.RADIO_FILE
@@ -45,7 +60,8 @@ DIENSTEN = [(RIGD, "CAT-besturing van de set (rigctld)"), (DW, "Direwolf (modem)
 STANDAARD = {"set_naam": "", "geluidskaart": "", "ptt_methode": "VOX", "ptt_poort": "",
              "cat_model": 0, "cat_poort": "", "cat_baud": 0, "cat_watt": None, "cat_mode": "PKTFM",
              "cat_handshake": "", "modem": "auto", "txdelay_ms": 300,
-             "aansluiting": "", "set_type": ""}     # set zonder CAT: welke set hangt aan DigiRig/geluidskaart
+             "aansluiting": "", "set_type": "",     # set zonder CAT: welke set hangt aan DigiRig/geluidskaart
+             "kaart_bij_poort": False}              # Windows: kaart en poort zaten samen in één set, zie herstel_kaart()
 METHODES = [("CAT", "CAT: AX25Chat bestuurt de set (Icom, Yaesu)"), ("RTS", "RTS: alleen PTT (DigiRig, SCU-17 poort B)"),
             ("DTR", "DTR: alleen PTT"), ("VOX", "VOX van de set (geen PTT-aansluiting)")]
 ROEPNAAM_RE = re.compile(r"^[A-Z0-9]{3,6}(-([0-9]|1[0-5]))?$")
@@ -227,6 +243,110 @@ def pas_toe(r, roepnaam=None, met_rig=True):
 
 
 # ---------------------------------------------------------------------------
+# Windows geeft de geluidskaart een andere naam
+# ---------------------------------------------------------------------------
+#
+# Steek je een set in een andere USB-poort, dan kan 'USB Audio CODEC' ineens '2- USB Audio CODEC' heten, of zelfs de naam
+# van de andere set krijgen (Gert, 28-12, IC-9700 en SCU-17). Direwolf zoekt op naam en neemt dan zonder te stoppen het
+# standaardapparaat van Windows. De COM-poort houdt wel zijn nummer en zit op hetzelfde USB-hubje als de geluidskaart:
+# zo vinden we de goede kaart terug. Dat doen we alleen als kaart en poort eerder samen bij één set hoorden
+# (kaart_bij_poort): wie bewust een losse geluidskaart naast de USB van de set gebruikt, houdt zijn keuze.
+
+GROEPEN_VERS = 10                 # seconden dat groepen_nu() het vorige antwoord gebruikt (PowerShell kost seconden)
+KAART_WACHT = [30] * 20 + [300]   # kaart niet aangesloten: zo vaak opnieuw kijken (daarna steeds de laatste)
+_GROEPEN = {"tijd": -1e9, "lijst": []}
+_KAART_LOCK = threading.Lock()
+_KAART_ZOEKT = {"draad": None}
+_ZOEKT = threading.Event()        # Zoek mijn set is bezig: dan is direwolf.conf tijdelijk anders
+
+
+def groepen_nu():
+    if time.monotonic() - _GROEPEN["tijd"] > GROEPEN_VERS:
+        lijst = usb.inventaris()
+        _GROEPEN.update(tijd=time.monotonic(), lijst=lijst)
+    return _GROEPEN["lijst"]
+
+
+def kaart_bij_set(r, groepen):
+    """De geluidskaart die bij de CAT- of PTT-poort van deze set hoort, of '' (geen poort, of niet zeker)."""
+    for sleutel in ("cat_poort", "ptt_poort"):
+        for g in groepen:
+            if r.get(sleutel) and r[sleutel] in [p for p, _ in g["poorten"]] and g["kaart"] and not g.get("gegokt"):
+                return g["kaart"]
+    return ""
+
+
+def herstel_kaart():
+    """Windows: klopt de naam van de geluidskaart nog? Zo niet: instellingen, Mijn sets en direwolf.conf aanpassen.
+    Geeft 'hersteld', 'goed', 'weg' (kaart niet aangesloten) of '' (niet te zeggen). Start Direwolf niet opnieuw."""
+    if not usb.WINDOWS or _ZOEKT.is_set() or not instellingen().get("geluidskaart"):
+        return ""
+    groepen = groepen_nu()
+    with _KAART_LOCK:
+        r = instellingen()                      # opnieuw lezen: het vragen aan Windows duurde even
+        oud, nieuw = r["geluidskaart"], kaart_bij_set(r, groepen)
+        samen = bool(nieuw and nieuw == oud)
+        if samen and r["kaart_bij_poort"]:
+            return "goed"
+        if not samen and not (nieuw and r["kaart_bij_poort"]):
+            return "goed" if oud in [g["kaart"] for g in groepen] else "weg"
+        if _ZOEKT.is_set():
+            return ""
+        r.update(geluidskaart=nieuw, kaart_bij_poort=True)
+        if not samen:
+            r["kaart_was"] = oud
+        schrijf(RADIO_FILE, r)
+        p = profielen()
+        x = p.get(r["set_naam"])
+        if x and x.get("geluidskaart") == oud and all(x.get(k) == r.get(k) for k in ("cat_poort", "ptt_poort")):
+            x.update(geluidskaart=nieuw, kaart_bij_poort=True)
+            schrijf(PROFIEL_FILE, p)
+        if samen:
+            return "goed"
+        maak_direwolf(station()["roepnaam"], r)
+    rig.log(f"Windows noemt de geluidskaart van {r['set_naam'] or 'de set'} nu {nieuw} (eerst {oud}); aangepast")
+    return "hersteld"
+
+
+def _wacht_op_kaart():
+    """De geluidskaart zit er niet in: af en toe kijken, en Direwolf opnieuw starten zodra hij er weer is."""
+    try:
+        for i in range(10 ** 6):
+            time.sleep(KAART_WACHT[min(i, len(KAART_WACHT) - 1)])
+            if _ZOEKT.is_set():
+                continue
+            stand = herstel_kaart()
+            if stand == "weg":
+                continue
+            if stand and dienst_status(DW) in ("active", "failed"):
+                dienst("restart", DW)
+            return
+    finally:
+        _KAART_ZOEKT["draad"] = None
+
+
+def kaart_voor_direwolf():
+    """Vlak voor het starten van Direwolf. Mag het starten nooit tegenhouden."""
+    try:
+        stand = herstel_kaart()
+    except Exception as fout:
+        systeem._logregel(DW, f"[AX25Chat] geluidskaart nakijken lukte niet: {fout}")
+        return
+    if stand == "weg" and not _KAART_ZOEKT["draad"]:
+        _KAART_ZOEKT["draad"] = threading.Thread(target=_wacht_op_kaart, daemon=True)
+        _KAART_ZOEKT["draad"].start()
+
+
+def html_kaart_was(r):
+    """Na een nieuwe naam: Windows ziet een nieuw apparaat, dus volume en Geluidsverbetering staan weer op standaard."""
+    if not usb.WINDOWS or not r.get("kaart_was"):
+        return ""
+    return (f"<div class='melding let'><b>Windows noemt de geluidskaart van deze set nu {e(r['geluidskaart'])}</b> (eerst "
+            f"{e(r['kaart_was'])}). AX25Chat heeft dat aangepast. Windows zet dan ook Geluidsverbetering weer aan: zet die "
+            "uit, kijk het volume na en doe de luistertest.</div>")
+
+
+# ---------------------------------------------------------------------------
 # Profielen
 # ---------------------------------------------------------------------------
 
@@ -269,6 +389,7 @@ def verwijder_profiel(naam):
         schrijf(PROFIEL_FILE, p)
 
 
+@een_tegelijk
 def gebruik_profiel(naam):
     """Zet een bewaard profiel actief. Geeft (fouten, waarschuwingen)."""
     p = profielen().get(naam)
@@ -277,6 +398,11 @@ def gebruik_profiel(naam):
     r = dict(STANDAARD)
     r.update(p)
     let = []
+    if usb.WINDOWS and r["kaart_bij_poort"]:
+        nieuw = kaart_bij_set(r, groepen_nu())
+        if nieuw and nieuw != r["geluidskaart"]:           # in een andere USB-poort gestoken sinds de vorige keer
+            r.update(kaart_was=r["geluidskaart"], geluidskaart=nieuw)
+            bewaar_profiel(naam, r)
     kaarten = [k for _, k, _ in usb.geluidskaarten()]
     poorten = usb.seriele_poorten()
     nodig = [r.get(k) for k in ("cat_poort", "ptt_poort") if r.get(k)]
@@ -418,11 +544,17 @@ def set_zonder_cat(r):
     return not (r or {}).get("cat_model")
 
 
+def win_kaart(r):
+    """De geluidskaart zoals hij in Windows heet. Met twee sets lijken de namen op elkaar: altijd de echte noemen."""
+    kaart = (r or {}).get("geluidskaart")
+    return f"de geluidskaart van de set, nu {kaart}" if kaart else "de geluidskaart van de set"
+
+
 def tip_niveau(r, omhoog):
     """Waar je het ontvangstniveau regelt, per soort set en per systeem."""
     r = r or {}
     richting = "hoger" if omhoog else "lager"
-    pc = ("het opnameniveau in Windows (Instellingen, Systeem, Geluid, Invoer: de geluidskaart van de set; zet daar "
+    pc = (f"het opnameniveau in Windows (Instellingen, Systeem, Geluid, Invoer: {win_kaart(r)}; zet daar "
           "ook Geluidsverbetering uit)") \
         if usb.WINDOWS else "de schuif Ontvangstniveau hieronder (in alsamixer: Capture; daarna Alleen opslaan)"
     # set_naam is de naam van het profiel (bijv. 'DigiRig' of 'UV-5R onderweg'); set_type is wat er bij 'Welke set
@@ -459,6 +591,13 @@ def tip_niveau(r, omhoog):
         return f"{knop} Of zet {pc} {richting}."
     if "icom" in naam or re.search(r"\bic-?\d", naam):
         set_tip = "op de set het niveau van de USB-uitgang (Icom: AF Output Level / USB AF Output Level in het Connectors-menu)"
+    elif int(r.get("cat_model") or 0) in rig.MET_PKT:      # FT-817/818/857/897: geen menu voor het ontvangstniveau
+        if not omhoog:                                     # Gert, 28-12: FT-818 + SCU-17, Geluidsverbetering aan 69, uit 169
+            uit = f"Zet eerst in Windows Geluidsverbetering uit bij {win_kaart(r)}. " if usb.WINDOWS else ""
+            return (f"{uit}Draai dan bij een SCU-17 de knop RX een stukje terug en doe de luistertest opnieuw, tot het goed is. "
+                    f"Zonder SCU-17: zet {pc} lager. De volumeknop van de set doet hier niets.")
+        return ("De FT-817, 818, 857 en 897 geven via de DATA-aansluiting een vast niveau: de volumeknop doet niets, en er is "
+                f"geen menu voor. Zet {pc} {richting}, of draai bij een SCU-17 de knop RX {richting}.")
     elif "yaesu" in naam or re.search(r"\bft", naam):
         set_tip = ("op de set het niveau van de data-uitgang. Yaesu in FM (packet op 2 m/70 cm): FM OUT LEVEL, en "
                    "FM PKT PORT SELECT moet op USB staan. Op HF (DATA-USB): DATA OUT LEVEL, die mag gerust tot 100. "
@@ -544,11 +683,11 @@ def advies_niveau(niveau, r=None, metingen=None, seconden=20):
                       "hier dus normaal; laat je standen zoals ze voor je andere software goed zijn. Bij Gehoorde "
                       "stations zie je welke pakketten echt binnenkomen.")
     if niveau < 5:
-        windows = (" Slaat de meter in Windows wel uit? Zet dan bij de geluidskaart van de set Geluidsverbetering uit "
-                   "(Instellingen, Systeem, Geluid, Invoer, de geluidskaart) en kijk of bureaublad-apps de microfoon "
-                   "mogen gebruiken (Privacy en beveiliging, Microfoon).") if usb.WINDOWS else ""
-        return "fout", (f"{wat}: er komt (bijna) geen geluid binnen. Klopt de geluidskaart, staat de "
-                        "set aan en is de ruisonderdrukking (squelch) even open? " + tip_niveau(r, True) + windows)
+        windows = (f"Kijk eerst in Windows bij Instellingen, Systeem, Geluid, Invoer, {win_kaart(r)}: staat het volume "
+                   "hoog genoeg en staat Geluidsverbetering uit? Kijk ook of bureaublad-apps de microfoon mogen "
+                   "gebruiken (Privacy en beveiliging, Microfoon). ") if usb.WINDOWS else ""
+        return "fout", (f"{wat}: er komt (bijna) geen geluid binnen. {windows}Klopt de geluidskaart, staat de "
+                        "set aan en is de ruisonderdrukking (squelch) even open? " + tip_niveau(r, True))
     if niveau < NIVEAU_ZACHT:
         return "let", (f"{wat}: te zacht. Met de squelch open is {NIVEAU_ZACHT} tot {NIVEAU_HARD} goed. "
                        + tip_niveau(r, True))
@@ -567,9 +706,29 @@ def midden(getallen):
     return g[(len(g) - 1) // 2]
 
 
+DW_OPSTART = 15       # zo lang mag Direwolf na het kiezen van een set nog aan het starten zijn
+
+
+def kaart_niet_gevonden(log):
+    """Windows: vindt Direwolf de naam van de geluidskaart niet, dan neemt hij zonder te stoppen het standaardapparaat
+    van Windows. Geeft de naam die hij niet vond (sinds de laatste start), of ''."""
+    m = re.search(r'"([^"\n]+)" doesn\'t match any of the input devices', (log or "").rsplit("[AX25Chat] gestart", 1)[-1])
+    return m.group(1) if m else ""
+
+
+def kaart_in_gebruik(log):
+    """Windows: het geluidsapparaat waar Direwolf sinds de laatste start naar luistert (de regel met * in zijn lijst), of ''."""
+    m = re.search(r"Available audio input devices[^\n]*\n(?:(?!Available audio output).*\n)*?.*\*\s+\d+: (.+)",
+                  (log or "").rsplit("[AX25Chat] gestart", 1)[-1])
+    return re.sub(r"\s+\(channel.*", "", m.group(1)).strip() if m else ""
+
+
 def luistertest_direwolf(seconden=20, r=None, aantal=3):
     """Windows (geen arecord): Direwolf draait met -a 5 en meldt elke 5 s het niveau. Wacht op `aantal` meldingen
     en neem het midden: één meting van ruis springt flink (QSB, storingspieken op HF)."""
+    eind = time.time() + DW_OPSTART
+    while dienst_status(DW) == "activating" and time.time() < eind:      # net een andere set gekozen
+        time.sleep(0.5)
     if dienst_status(DW) != "active":
         return "fout", "Direwolf draait niet. Kies de geluidskaart en sla op.", None, None
     begin = time.strftime("%Y-%m-%d %H:%M:%S")
@@ -578,10 +737,19 @@ def luistertest_direwolf(seconden=20, r=None, aantal=3):
     while time.time() < eind and len(metingen) < aantal:
         time.sleep(1)
         metingen = niveaus_uit_log(systeem.logboek(DW, sinds=begin))[:aantal]
+    log = systeem.logboek(DW, regels=2000)
+    weg = kaart_niet_gevonden(log)
+    if weg:
+        return "fout", (f"Direwolf kan de geluidskaart {weg} niet vinden en luistert nu naar het standaardapparaat van "
+                        "Windows. Zit de USB-kabel erin en staat de set aan? Doe daarna Zoek mijn set opnieuw."), None, None
     soort, tekst = advies_niveau(midden(metingen) if metingen else None, r, metingen, seconden)
+    kaart = kaart_in_gebruik(log)
+    if soort == "fout" and kaart:             # dan is meteen te zien of het aan de keuze van de kaart ligt
+        tekst += f" Direwolf luistert naar: {kaart}."
     return soort, tekst, None, None
 
 
+@een_tegelijk
 def luistertest(r=None, seconden=5):
     """Direwolf even stoppen (die houdt de geluidskaart bezet), opnemen, meten, Direwolf weer starten.
     Geeft (soort, tekst, piek, dbfs)."""
@@ -590,7 +758,16 @@ def luistertest(r=None, seconden=5):
     if not kaart:
         return "fout", "Kies eerst de geluidskaart van de set.", None, None
     if usb.WINDOWS:
-        return luistertest_direwolf(r=r)
+        stand = herstel_kaart()
+        if stand == "hersteld" or stand == "goed" and kaart_niet_gevonden(systeem.logboek(DW, regels=2000)):
+            dienst("restart", DW)
+            r = instellingen()
+        uitslag = luistertest_direwolf(r=r)
+        if uitslag[0] == "ok" and r.get("kaart_was"):      # ook met Geluidsverbetering aan kan het niveau goed zijn
+            uitslag = ("ok", f"{uitslag[1]} Let op: Windows noemt deze geluidskaart nu {r['geluidskaart']} (eerst "
+                             f"{r.pop('kaart_was')}). Kijk of Geluidsverbetering daar weer uit staat.") + tuple(uitslag[2:])
+            schrijf(RADIO_FILE, r)
+        return uitslag
     dienst("stop", DW)
     try:
         data, fout = systeem.neem_op(kaart, seconden)
@@ -868,17 +1045,21 @@ MAKER_EMAIL = "ieddev@gmail.com"          # staat ook in Over (ax25chat_over.py)
 def zoek_mijn_set(roepnaam, versie=""):
     """Inventaris + CAT proberen. Geeft (voorstellen, [meldingen]). Schrijft ook het zoeklog (ZOEKLOG)."""
     begin = time.time()
+    _ZOEKT.set()
     proeven, gevonden, meld, groepen, vs = [], [], [], [], []
     try:
+        rig.zoekstand("Kijken wat er via USB aan hangt")
         groepen = usb.inventaris()
         if not groepen:
             meld = ["Geen USB-geluidskaart of USB-serieel apparaat gevonden. Is de set (of DigiRig) aangesloten en aan?"]
             return [], meld
         poorten = [x for g in groepen for x in usb.cat_poorten(g)]
         if poorten and setprofielen.aan():
+            rig.zoekstand("Werkende instellingen van anderen ophalen")
             setprofielen.bijwerken(timeout=4)          # geen internet: binnen een paar seconden door met de bewaarde lijst
         if poorten:
             r = instellingen()
+            rig.zoekstand("Direwolf even stoppen")
             # poorten vrijmaken: rigctld laten wachten en Direwolf zonder PTT starten
             if os.path.exists(rig.ENV_FILE):
                 os.replace(rig.ENV_FILE, rig.ENV_FILE + ".zoek")
@@ -892,17 +1073,21 @@ def zoek_mijn_set(roepnaam, versie=""):
                 gevonden, meld = rig.zoek(poorten, proeven=proeven, los=los,
                                           samen=[[p for p, _ in g["poorten"]] for g in groepen])
                 vs = voorstellen(groepen, gevonden, meld)
+                rig.zoekstand("Menu-instellingen van de set nakijken", [rig.MODEL_NAAM.get(x[1], str(x[1])) for x in gevonden])
                 controleer_voorstellen(vs)          # nu de poort nog vrij is (rigctld wacht)
             finally:
                 if os.path.exists(rig.ENV_FILE + ".zoek"):
                     os.replace(rig.ENV_FILE + ".zoek", rig.ENV_FILE)
                 maak_direwolf(roepnaam, r)
+                _ZOEKT.clear()                      # vanaf hier mag herstel_kaart() weer
                 dienst("restart", RIGD)
                 dienst("restart", DW)
         if not poorten:
             vs = voorstellen(groepen, gevonden, meld)
         return vs, meld
     finally:
+        _ZOEKT.clear()
+        rig.zoekstand("Bijna klaar", rig.ZOEKSTAND["gevonden"])
         try:
             schrijf_zoeklog(zoeklog_tekst(groepen, proeven, gevonden, meld, vs, versie, time.time() - begin))
         except Exception as fout:                 # het zoeklog mag Zoek mijn set nooit laten mislukken
@@ -1086,10 +1271,10 @@ def html_voorstellen(vs, meld, verborgen):
         tips = "".join(f"<li>{e(x.strip())}</li>" for x in (v.get("_tips") or "").splitlines() if x.strip())
         if tips:
             tips = f"<p class='uitleg' style='margin-bottom:0'><b>Instellingen op de set</b></p><ul class='uitleg'>{tips}</ul>"
-        rijen += (f"<div class='voorstel'><h3>{e('Yaesu FT-817, 818, 857 of 897' if vraag else v['set_naam'])}</h3><p class='uitleg'>{e(v['_uitleg'])}</p>"
+        rijen += (f"<div class='voorstel'><h3>{e(rig.FAMILIE_817 if vraag else v['set_naam'])}</h3><p class='uitleg'>{e(v['_uitleg'])}</p>"
                   f"{html_controle(v.get('_controle'))}{tips}"
                   f"<p class='mono'>{e(' · '.join(details))}</p>"
-                  f"<form method='post' action='/set_kies' style='margin:0'>{verborgen}{velden}"
+                  f"<form method='post' action='/set_kies' data-bezig='AX25Chat stelt de set in' style='margin:0'>{verborgen}{velden}"
                   f"{html_welke_set(v.get('aansluiting'))}{vraag}"
                   f"<label>Naam voor dit profiel <small>bijv. 'UV-5R onderweg'</small></label>"
                   f"<input type='text' name='profiel' value='{e('' if vraag else v['set_naam'])}' maxlength='40'"
@@ -1176,10 +1361,13 @@ def aansluiting(r):
     return {"digirig": "digirig", "serieel": "anders"}.get(soort, "")
 
 
+@een_tegelijk
 def kies_voorstel(f):
     """Knop 'Gebruiken en bewaren' na Zoek mijn set. Geeft (fouten, waarschuwingen)."""
     r = dict(STANDAARD)
     r.update(instellingen())
+    r.pop("kaart_was", None)
+    r["kaart_bij_poort"] = False                 # herstel_kaart() kijkt bij het starten van Direwolf of het zo is
     for k in VOORSTEL_VELDEN:
         r[k] = (f.get(k) or "").strip()
     try:
@@ -1227,10 +1415,13 @@ def kies_voorstel(f):
 # Handmatig opslaan en Station
 # ---------------------------------------------------------------------------
 
+@een_tegelijk
 def verwerk_handmatig(f):
     """Formulier 'Handmatig instellen'. Geeft (fouten, r)."""
     r = instellingen()
     fouten = []
+    r.pop("kaart_was", None)
+    r["kaart_bij_poort"] = False                 # een eigen keuze niet terugdraaien, zie herstel_kaart()
     r["geluidskaart"] = (f.get("geluidskaart") or "").strip()
     r["ptt_methode"] = f.get("ptt_methode") if f.get("ptt_methode") in dict(METHODES) else "VOX"
     r["ptt_poort"] = (f.get("ptt_poort") or "").strip() if r["ptt_methode"] in ("RTS", "DTR") else ""
@@ -1571,27 +1762,77 @@ def html_set_live(r=None):
     return live
 
 
-def html_geluidsverbetering():
+def html_geluidsverbetering(kaart=""):
     """Alleen op Windows: Geluidsverbetering (audio enhancements) op de geluidskaart van de set filtert het packetgeluid
-    weg. Dan slaat de meter in Windows wel uit, maar hoort Direwolf (bijna) niets. Gevonden door PA7HS en PD3F (FT-991A)."""
+    weg. Dan slaat de meter in Windows wel uit, maar hoort Direwolf (bijna) niets. Gevonden door PA7HS en PD3F (FT-991A).
+    kaart: de ingestelde geluidskaart. Met twee sets heten ze bijna gelijk (USB Audio CODEC en 4- USB Audio CODEC)."""
     if not usb.WINDOWS:
         return ""
     return ("<div class='melding let' id='geluidsverbetering'><b>Windows: zet Geluidsverbetering uit.</b> "
-            "Ga naar Instellingen, Systeem, Geluid. Kies bij <i>Invoer</i> de geluidskaart van de set (bijvoorbeeld "
-            "<i>Microfoon (USB Audio CODEC)</i>) en zet <b>Geluidsverbetering</b> (Audio enhancements) uit. Staat die "
-            "aan, dan filtert Windows het packetgeluid weg en hoort AX25Chat niets.</div>")
+            "Ga naar Instellingen, Systeem, Geluid. Kies bij <i>Invoer</i> de geluidskaart van de set "
+            f"({f'nu <i>{e(kaart)}</i>' if kaart else 'in de naam staat vaak <i>USB Audio CODEC</i>'}) en zet <b>Geluidsverbetering</b> (Audio enhancements) uit. Staat die "
+            "aan, dan filtert Windows het packetgeluid weg en hoort AX25Chat niets. Steek je de set in een andere USB-poort, dan "
+            "zet Windows Geluidsverbetering weer aan.</div>")
+
+
+# Tijdens het zoeken blijft de oude pagina staan tot het antwoord er is: laat zien dat er iets gebeurt, en wat
+ZOEK_SCRIPT = """<script>(function () {
+  var vorm = document.querySelector('#zoek form[action="/set_zoek"]'); if (!vorm) return;
+  var blok = vorm.querySelector('.zoekt'), knop = vorm.querySelector('button'), klok;
+  vorm.addEventListener('submit', function () {
+    var begin = Date.now();
+    knop.disabled = true; blok.hidden = false;
+    function kijk() {
+      blok.querySelector('.tijd').textContent = Math.round((Date.now() - begin) / 1000) + ' s';
+      fetch('/zoekstand.json').then(function (r) { return r.json(); }).then(function (s) {
+        blok.querySelector('.nu').textContent = s.tekst;
+        blok.querySelector('.al').textContent = s.gevonden.length ? ' · Al gevonden: ' + s.gevonden.join(', ') : '';
+      }).catch(function () {});
+    }
+    kijk(); klok = setInterval(kijk, 1000);
+  });
+  window.addEventListener('pageshow', function () { clearInterval(klok); knop.disabled = false; blok.hidden = true; });
+})();</script>"""
+
+
+# Ook bij een set kiezen en de luistertest blijft de oude pagina even staan. Toon een rondje bij de knop en zet de andere
+# knoppen uit, zodat niemand al aan de volgende stap begint. setTimeout: een knop die al uit staat, stuurt niets mee.
+BEZIG_SCRIPT = """<script>(function () {
+  var klok, blok, uit = [];
+  function klaar() {
+    clearInterval(klok); if (blok) blok.remove(); blok = null;
+    uit.forEach(function (k) { k.disabled = false; }); uit = [];
+  }
+  document.addEventListener('submit', function (ev) {
+    var tekst = ev.target.getAttribute('data-bezig'); if (!tekst || ev.defaultPrevented) return;
+    setTimeout(function () {
+      klaar();
+      var begin = Date.now(), tijd = document.createElement('span'), rond = document.createElement('span');
+      blok = document.createElement('div'); blok.className = 'zoekt'; blok.setAttribute('role', 'status');
+      rond.className = 'rondje'; tijd.className = 'tijd';
+      var b = document.createElement('b'); b.textContent = tekst;
+      blok.append(rond, b, tijd); ev.target.append(blok);
+      klok = setInterval(function () { tijd.textContent = Math.round((Date.now() - begin) / 1000) + ' s'; }, 1000);
+      uit = Array.from(document.querySelectorAll('main button, section button')).filter(function (k) { return !k.disabled; });
+      uit.forEach(function (k) { k.disabled = true; });
+    }, 0);
+  });
+  window.addEventListener('pageshow', klaar);
+})();</script>"""
 
 
 def html_zoek(verborgen, zoeklog_open=False, voorstellen=""):
     """Zoek mijn set; na het zoeken staan de voorstellen in dit blok, onder de knop."""
     return f"""<section id="zoek"><h2>1 Zoek mijn set</h2><form method="post" action="/set_zoek" style="margin:0">{verborgen}
 <p class="uitleg">AX25Chat kijkt welke sets er via USB aan hangen: Icom en Yaesu (CAT), DigiRig en losse USB-geluidskaarten.
-Bij CAT-sets probeert hij de bekende modellen en snelheden. Zet de set aan. Dit duurt tot anderhalve minuut;
-Direwolf is zolang even uit.</p>
+Bij CAT-sets probeert hij de bekende modellen en snelheden. Zet de set aan. Dit duurt tot anderhalve minuut,
+en met meer sets aan de computer langer dan met één. Direwolf is zolang even uit.</p>
 <div class="melding let">Zorg voor een goede antenne of dummyload: sommige sets gaan kort zenden als AX25Chat een poort
 opent (als PTT via RTS/DTR in het menu van de set aan staat). Welke menu-instellingen jouw set nodig heeft, zie je na het
 zoeken bij het voorstel.</div>{html_geluidsverbetering()}
-<button type="submit">Zoek mijn set</button></form>{f'<div class="voorstellen" style="margin-top:14px">{voorstellen}</div>' if voorstellen else ''}
+<button type="submit">Zoek mijn set</button>
+<div class="zoekt" role="status" hidden><span class="rondje"></span><div><b>AX25Chat zoekt je set</b> <span class="tijd"></span>
+<br><span class="nu"></span><span class="al"></span></div></div></form>{ZOEK_SCRIPT}{f'<div class="voorstellen" style="margin-top:14px">{voorstellen}</div>' if voorstellen else ''}
 {html_zoeklog(zoeklog_open, verborgen)}</section>{html_setprofielen(verborgen)}"""
 
 
@@ -1755,7 +1996,7 @@ def html_profielen(verborgen, r):
         ptt = "CAT" if x.get("ptt_methode") == "CAT" else x.get("ptt_methode", "")
         rijen += (f"<tr><td><b>{e(naam)}</b>{' <small>(in gebruik)</small>' if actief else ''}"
                   f"<br><small class='mono'>{e(str(x.get('geluidskaart') or '-'))} · {e(ptt)}</small></td>"
-                  f"<td style='text-align:right;white-space:nowrap'><form method='post' action='/profiel' style='margin:0;display:inline'>"
+                  f"<td style='text-align:right;white-space:nowrap'><form method='post' action='/profiel' data-bezig='AX25Chat stelt de set in' style='margin:0;display:inline'>"
                   f"{verborgen}<input type='hidden' name='naam' value='{e(naam)}'>"
                   f"<button type='submit' name='actie' value='gebruik'{' class=licht' if actief else ''}>Gebruiken</button> "
                   f"<button type='submit' name='actie' value='weg' class='licht' "
@@ -1817,16 +2058,19 @@ def html_luister(verborgen, uitslag=None, r=None):
     if uitslag:
         soort, tekst, piek, dbfs = uitslag
         cijfers = f" (piek {piek:g}%, gemiddeld {dbfs:g} dBFS)" if piek is not None else ""
-        meting = f"<div class='melding {soort}'>{e(tekst)}{e(cijfers)}</div>"
+        met = ", ".join(x for x in ((r or {}).get("set_naam"), f"geluidskaart {r['geluidskaart']}"
+                                    if (r or {}).get("geluidskaart") else "") if x)
+        gemeten = f"<b>Gemeten met {e(met)}.</b> " if met else ""
+        meting = f"<div class='melding {soort}'>{gemeten}{e(tekst)}{e(cijfers)}</div>"
     r = r or {}
     m = mixer(r.get("geluidskaart"))
     # De schuif staat ook hier: de luistertest slaat hem eerst op en meet dan met die stand
     schuif = (niveau_balk(m, r, "ontvang", "Ontvangstniveau", "wordt opgeslagen bij de luistertest") +
               "<div style='height:8px'></div>") if "ontvang" in m else ""
     return f"""<section id="luister"><h2>3 Luistertest</h2><p class="uitleg">Komt er geluid van de set binnen? Open de
-ruisonderdrukking (squelch) van de set, zodat je ruis hoort, en tik op de knop. AX25Chat luistert 5 tot 20 seconden.
-Werkt ook bij sets zonder CAT.</p>{meting}{html_geluidsverbetering()}
-<form method="post" action="/luistertest">{verborgen}{schuif}<button type="submit" class="licht">Luister 5 seconden</button></form></section>"""
+ruisonderdrukking (squelch) van de set, zodat je ruis hoort, en tik op de knop. Het rondje laat zien dat AX25Chat luistert.
+Werkt ook bij sets zonder CAT.</p>{meting}{html_kaart_was(r)}{html_geluidsverbetering(r.get("geluidskaart"))}
+<form method="post" action="/luistertest" data-bezig="AX25Chat luistert">{verborgen}{schuif}<button type="submit" class="licht">Luistertest</button></form></section>"""
 
 
 def html_test(verborgen, r, uitslag=""):
@@ -1865,6 +2109,7 @@ def html_gehoord():
         "<p class='uitleg'>De laatste 24 uur nog niemand gehoord.</p>"
 
 
+@een_tegelijk
 def bewaar_niveaus(f):
     """Niveaus uit een formulier opslaan (radio.json en Mijn sets) en op de geluidskaart zetten. Geeft (r, [fouten])."""
     r = instellingen()
@@ -1879,6 +2124,7 @@ def bewaar_niveaus(f):
     return r, zet_niveaus(r)
 
 
+@een_tegelijk
 def verwerk_test(roepnaam, f):
     """Formulier 'Geluidsniveau en testuitzending'. Geeft html met de uitslag."""
     r, fouten = bewaar_niveaus(f)
@@ -1934,7 +2180,7 @@ def html_setpagina(verborgen, bovenaan="", luister=None, test="", zoeklog_open=F
     deelvraag = "" if DELEN_PLEK in (test or "") else html_deelvraag(verborgen, r)      # na de test: stap 5 zelf
     return (html_stappen(stap) + bovenaan + html_set(verborgen, r, controle=controle) + deelvraag + html_zoek(verborgen, zoeklog_open, voorstellen) +
             html_profielen(verborgen, r) + html_luister(verborgen, luister, r) + html_test(verborgen, r, test) +
-            html_handmatig(verborgen, r))
+            html_handmatig(verborgen, r) + BEZIG_SCRIPT)
 
 
 def stand(r=None):
@@ -2036,6 +2282,7 @@ def kopieer_direwolf_data(bron=None, doel=None):
 def _pc_voor_direwolf():
     """Zoals ExecStartPre in ax25chat-direwolf.service: niveaus zetten, bij CAT de set instellen."""
     kopieer_direwolf_data()
+    kaart_voor_direwolf()
     for x in zet_niveaus():
         systeem._logregel(DW, "[AX25Chat] " + x)
     systeem._logregel(DW, "[AX25Chat] " + rig.wacht_en_zet())
