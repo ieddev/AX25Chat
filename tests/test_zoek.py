@@ -150,6 +150,8 @@ class TestSets(MetNieuw):
         v = radio.voorstellen([groep], [(FTDI, 1041, 38400, 144800000)])[0]
         html = radio.html_voorstellen([v], [], "")
         self.assertIn("Welke set is het?", html)
+        with mock.patch.object(radio, "_versie_van", return_value="Hamlib 4.6"):
+            self.assertIn("welke set is het?", radio.zoeklog_tekst([], [], [], [], [v]))
         self.assertEqual(html.count("name='cat_model'"), 1)
         for naam in ("FT-817", "FT-818", "FT-857", "FT-897"):
             self.assertIn(naam, html)

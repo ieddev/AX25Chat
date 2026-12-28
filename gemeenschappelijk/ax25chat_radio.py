@@ -975,6 +975,8 @@ def zoeklog_tekst(groepen, proeven, gevonden, meld, vs, versie="", seconden=0.0)
         regels.append("Geen set antwoordde op CAT.")
     for v in vs:
         regels.append(f"Voorstel: {v['set_naam']} · PTT {v['ptt_methode']} · {v.get('_uitleg', '')}")
+        if v.get("_familie"):
+            regels.append("  Op de pagina gevraagd: welke set is het? (FT-817, 818, 857 en 897 antwoorden gelijk)")
         if v.get("_tips"):
             regels.append("  Tips: " + " / ".join(x.strip() for x in v["_tips"].splitlines() if x.strip()))
         if v.get("_controle"):
