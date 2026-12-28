@@ -18,7 +18,7 @@ import rig_cat as cat
 import rig_system
 import rig_usb
 
-SOORT = {"icom": "icom", "yaesu": "yaesu", "ptt": "ptt", "digirig": "digirig", "other": "overig", "serial": "serieel",
+SOORT = {"icom": "icom", "yaesu": "yaesu", "ptt": "ptt", "digirig": "digirig", "aioc": "aioc", "other": "overig", "serial": "serieel",
          "sound": "geluid"}
 KIND = {v: k for k, v in SOORT.items()}
 

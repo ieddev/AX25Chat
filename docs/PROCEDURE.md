@@ -249,6 +249,7 @@ de set dan niet).
 | Icom IC-705 | micro-USB | USB-A naar micro-USB | micro-USB naar micro-USB (OTG-kabel) |
 | Yaesu SCU-17 (FT-817/818) | USB-B | USB-A naar USB-B | micro-USB naar USB-B |
 | DigiRig Mobile | USB-C | USB-A naar USB-C | micro-USB naar USB-C (OTG-kabel) |
+| AIOC (portofoon) | USB-C | USB-A naar USB-C | micro-USB naar USB-C (OTG-kabel) |
 | SignaLink USB | USB-B | USB-A naar USB-B | micro-USB naar USB-B |
 
 **Pi Zero 2W:**
@@ -301,6 +302,7 @@ zo ruim een minuut. In het zoeklog staat bij die poort *overgeslagen: losse seri
 | FTX-1 (Field / Optima) | CAT op de *Enhanced COM Port*, geluid van de set | Nog niet getest (PA2CV gaat hem proberen). USB-C aan de zijkant; zie [FTX-1](#instellingen-op-de-ftx-1) |
 | GM-340 + DigiRig | DigiRig, PTT via RTS | Kanaal met de packetfrequentie vooraf programmeren. Geen CAT: APRS-baken alleen als de set zelf op 144,800 staat |
 | UV-5R + DigiRig | DigiRig, PTT via RTS | TXDELAY 300-400 ms (Handmatig instellen), lage zendstand, squelch laag, WN op WIDE, SAVE/TDR/VOX/R-CTCS/R-DCS uit, zendniveau ~30%, ferriet op de kabel; zie [UV-5R](#instellingen-op-de-baofeng-uv-5r). Geen CAT: APRS-baken alleen als de set zelf op 144,800 staat |
+| Quansheng UV-K5 of UV-5R + AIOC | AIOC, PTT via DTR | Vanaf win-v0.83, nog niet met een echte AIOC getest. Geen CAT: frequentie zelf instellen; zie [AIOC](#een-portofoon-aan-een-aioc-quansheng-uv-k5) |
 | FTM-200D (en FTM-300/400/500) + DigiRig | DigiRig, PTT via RTS | Kabel op de DATA-aansluiting achter. Menu 67 DATA BAND op de band van packet, gewone FM (geen AMS). Geen CAT: frequentie zelf instellen; zie [Yaesu FTM](#instellingen-op-de-yaesu-ftm-200300400500-digirig) |
 
 ### Instellingen op de Baofeng UV-5R
@@ -677,6 +679,36 @@ De exacte menunamen kunnen per firmware iets verschillen; zoek dan naar de woord
   AX25Chat het baken doet, anders zend je twee bakens.
 - **Wordt hij niet gevonden?** Stuur het zoeklog (Set → Zoek mijn set → Zoeklog → Mailen). Daarin staat hoe de
   USB-poorten heten en wat de set op elke proef antwoordde.
+
+### Een portofoon aan een AIOC (Quansheng UV-K5)
+
+De [AIOC](https://github.com/skuep/AIOC) (All-In-One-Cable) is een USB-kabel met geluidskaart en PTT voor portofoons met de stekker van Kenwood en
+Baofeng, zoals de **Quansheng UV-K5** en de **Baofeng UV-5R**. AX25Chat herkent hem vanaf win-v0.83. Gebouwd met de gegevens van de maker; **met een
+echte AIOC is het nog niet getest**.
+
+1. Sluit de AIOC aan op de portofoon en de computer, en zet de portofoon aan. Druk op **Zoek mijn set**. Er verschijnt een voorstel **AIOC**.
+   Op de AIOC wordt geen CAT geprobeerd: daar kan de portofoon kort van gaan zenden (dat deden oudere versies wel).
+2. Kies je portofoon bij **Welke set hangt eraan?**, of typ de naam, en klik op **Gebruiken en bewaren**.
+3. Zet de portofoon op de packetfrequentie, bijvoorbeeld 144,800 voor APRS. Doe de luistertest en daarna de testuitzending.
+
+**Besturing: AIOC.** De AIOC zendt als op zijn poort DTR aan staat en RTS uit. Direwolf krijgt daarom `PTT <poort> DTR -RTS` en `ARATE 48000`. Stel je
+met de hand in, kies dan bij *Besturing* **AIOC**; met *RTS* zendt hij niet, en met *DTR* soms niet. Dit geldt vanaf firmware 1.2.0 van de AIOC.
+
+Zet op de **Quansheng UV-K5** (namen uit de firmware van egzumer; andere firmware kan andere namen hebben):
+
+| Menu | Stand | Waarom |
+|---|---|---|
+| W/N | **WIDE** | Op smal vervormt het signaal |
+| BatSav | **OFF** | In de spaarstand mist de set het begin van een bericht |
+| RxMode | **MAIN ONLY** | Anders luistert de set ook op de tweede frequentie |
+| VOX | **OFF** | De AIOC regelt het zenden |
+| RxCTCS en RxDCS | **OFF** | Met een toon of code blijft de set stil bij packet |
+| Compnd, Scramb en Roger | **OFF** | Die vervormen het geluid of zenden een piep mee |
+| Sql | **1** | Dan komen ook zwakke stations binnen |
+
+- **Volume:** begin met de volumeknop laag en gebruik de luistertest.
+- **De set blijft zenden, of de USB-verbinding valt weg:** je eigen zendsignaal komt op de USB-kabel. De maker van de AIOC noemt dit een bekend
+  probleem met de antenne op de portofoon zelf. Zet het vermogen laag, gebruik een losse antenne op afstand en doe ferriet om de kabel.
 
 ### Instellingen op de Yaesu FTM-200/300/400/500 (DigiRig)
 

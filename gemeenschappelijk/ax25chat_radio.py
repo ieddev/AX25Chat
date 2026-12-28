@@ -63,7 +63,9 @@ STANDAARD = {"set_naam": "", "geluidskaart": "", "ptt_methode": "VOX", "ptt_poor
              "aansluiting": "", "set_type": "",     # set zonder CAT: welke set hangt aan DigiRig/geluidskaart
              "kaart_bij_poort": False}              # Windows: kaart en poort zaten samen in één set, zie herstel_kaart()
 METHODES = [("CAT", "CAT: AX25Chat bestuurt de set (Icom, Yaesu)"), ("RTS", "RTS: alleen PTT (DigiRig, SCU-17 poort B)"),
-            ("DTR", "DTR: alleen PTT"), ("VOX", "VOX van de set (geen PTT-aansluiting)")]
+            ("DTR", "DTR: alleen PTT"), ("AIOC", "AIOC: alleen PTT (DTR aan, RTS uit)"),
+            ("VOX", "VOX van de set (geen PTT-aansluiting)")]
+PTT_LIJN = {"RTS": "RTS", "DTR": "DTR", "AIOC": "DTR -RTS"}      # hoe Direwolf het noemt. Een AIOC zendt alleen als RTS uit is
 ROEPNAAM_RE = re.compile(r"^[A-Z0-9]{3,6}(-([0-9]|1[0-5]))?$")
 
 
@@ -178,8 +180,8 @@ def direwolf_tekst(roepnaam, r):
     elif rig.cat_actief(r):
         # Windows: 127.0.0.1, want localhost kan daar eerst ::1 zijn (rigctld luistert alleen op 127.0.0.1)
         ptt = f"# PTT via CAT: rigctld (dienst ax25chat-rigctld)\nPTT RIG 2 {'127.0.0.1' if usb.WINDOWS else 'localhost'}:4532"
-    elif r.get("ptt_poort") and r.get("ptt_methode") in ("RTS", "DTR"):
-        ptt = f"PTT {r['ptt_poort']} {r['ptt_methode']}"
+    elif r.get("ptt_poort") and r.get("ptt_methode") in PTT_LIJN:
+        ptt = f"PTT {r['ptt_poort']} {PTT_LIJN[r['ptt_methode']]}"
     else:
         ptt = "# geen PTT ingesteld (VOX van de set)"
     try:
@@ -190,7 +192,7 @@ def direwolf_tekst(roepnaam, r):
 # Met de hand wijzigen heeft geen zin: dit bestand wordt overschreven.
 # Set: {r.get('set_naam') or '-'}
 {usb.win_adevice(kaart) if usb.WINDOWS else f"ADEVICE plughw:CARD={kaart},DEV=0"}
-ACHANNELS 1
+{"ARATE 48000" + chr(10) if r.get("ptt_methode") == "AIOC" else ""}ACHANNELS 1
 CHANNEL 0
 MYCALL {schoon_call(roepnaam) or 'N0CALL'}
 {modem_regel(modem(r))}
@@ -848,6 +850,10 @@ def voorstellen(groepen, gevonden, meld=()):
             v = dict(basis, set_naam="DigiRig", ptt_methode="RTS", ptt_poort=usb.ptt_poort(g), modem="1200",
                      aansluiting="digirig",
                      _uitleg="DigiRig: PTT via RTS, geen CAT. Stel de frequentie (het kanaal) op de set zelf in.")
+        elif g["soort"] == "aioc":
+            v = dict(basis, set_naam="AIOC", ptt_methode="AIOC", ptt_poort=usb.ptt_poort(g), modem="1200", aansluiting="anders",
+                     _uitleg="AIOC (All-In-One-Cable): geluid en PTT voor een portofoon, geen CAT. Stel de frequentie (het "
+                             "kanaal) op de set zelf in. Begin met weinig vermogen.")
         elif g["soort"] in ("icom", "yaesu"):
             v = dict(basis, set_naam=g["naam"], ptt_methode="RTS", ptt_poort=usb.ptt_poort(g), modem="auto",
                      _tips=_tips_groep(g),
@@ -869,7 +875,7 @@ def voorstellen(groepen, gevonden, meld=()):
                              f"Windows vertelde niet aan welk USB-hubje de poorten hangen. Klopt het niet, kies hem bij Handmatig.")
         uit.append(v)
     # Beste eerst: met CAT gevonden, dan DigiRig, dan een herkende set zonder CAT, dan een losse geluidskaart (VOX)
-    rang = {"CAT": 0, "RTS": 2, "DTR": 2, "VOX": 3}
+    rang = {"CAT": 0, "RTS": 2, "DTR": 2, "AIOC": 1, "VOX": 3}
     uit.sort(key=lambda v: 1 if v.get("set_naam") == "DigiRig" else rang.get(v.get("ptt_methode"), 3))
     return uit
 
@@ -1262,8 +1268,8 @@ def html_voorstellen(vs, meld, verborgen):
         details = [f"geluidskaart {v['geluidskaart'] or '?'}"]
         if v["ptt_methode"] == "CAT":
             details.append(f"CAT {usb.korte_naam(v['cat_poort'])}")
-        elif v["ptt_methode"] in ("RTS", "DTR"):
-            details.append(f"PTT {v['ptt_methode']} op {usb.korte_naam(v['ptt_poort'])}")
+        elif v["ptt_methode"] in PTT_LIJN:
+            details.append(f"PTT {PTT_LIJN[v['ptt_methode']]} op {usb.korte_naam(v['ptt_poort'])}")
         else:
             details.append("PTT via VOX")
         details.append("modem " + ("automatisch" if v["modem"] == "auto" else v["modem"] + " baud"))
@@ -1349,8 +1355,10 @@ def aansluiting(r):
     '' bij CAT, of bij RTS op een Icom/Yaesu (die hebben CAT; dat profiel hoort bij Zoek mijn set)."""
     if r.get("ptt_methode") == "VOX":
         return "geluidskaart" if r.get("geluidskaart") else ""
-    if r.get("ptt_methode") not in ("RTS", "DTR") or not r.get("ptt_poort"):
+    if r.get("ptt_methode") not in PTT_LIJN or not r.get("ptt_poort"):
         return ""
+    if r["ptt_methode"] == "AIOC":
+        return "anders"
     if r.get("aansluiting") in ("digirig", "anders"):
         return r["aansluiting"]
     try:
@@ -1384,7 +1392,7 @@ def kies_voorstel(f):
         r["modem"] = "auto"
     poorten = usb.seriele_poorten(vers=True)
     if r["ptt_methode"] == "CAT" and r["cat_poort"] not in poorten or \
-            r["ptt_methode"] in ("RTS", "DTR") and r["ptt_poort"] not in poorten:
+            r["ptt_methode"] in PTT_LIJN and r["ptt_poort"] not in poorten:
         return ["Deze poort is niet (meer) gevonden; zoek opnieuw."], []
     if r["geluidskaart"] and r["geluidskaart"] not in [k for _, k, _ in usb.geluidskaarten()]:
         return ["Deze geluidskaart is niet (meer) gevonden; zoek opnieuw."], []
@@ -1424,7 +1432,7 @@ def verwerk_handmatig(f):
     r["kaart_bij_poort"] = False                 # een eigen keuze niet terugdraaien, zie herstel_kaart()
     r["geluidskaart"] = (f.get("geluidskaart") or "").strip()
     r["ptt_methode"] = f.get("ptt_methode") if f.get("ptt_methode") in dict(METHODES) else "VOX"
-    r["ptt_poort"] = (f.get("ptt_poort") or "").strip() if r["ptt_methode"] in ("RTS", "DTR") else ""
+    r["ptt_poort"] = (f.get("ptt_poort") or "").strip() if r["ptt_methode"] in PTT_LIJN else ""
     r["modem"] = f.get("modem") if f.get("modem") in ("auto", "1200", "300", "9600") else "auto"
     try:
         r["txdelay_ms"] = max(50, min(1000, int(f.get("txdelay_ms") or 300)))
@@ -1432,7 +1440,7 @@ def verwerk_handmatig(f):
         fouten.append("TXDELAY: vul een getal in milliseconden in (bijv. 300).")
     if not r["geluidskaart"]:
         fouten.append("Kies de geluidskaart van de set.")
-    if r["ptt_methode"] in ("RTS", "DTR") and not r["ptt_poort"]:
+    if r["ptt_methode"] in PTT_LIJN and not r["ptt_poort"]:
         fouten.append("Kies de PTT-poort, of kies VOX.")
     if r["ptt_methode"] == "CAT":
         try:
@@ -2028,13 +2036,13 @@ en rigctld opnieuw gestart.</p>
 <label>Zendvermogen <small>in watt; leeg = niet aanpassen. Blijf binnen je vergunning.</small></label>
 <input type="text" name="cat_watt" value="{e(verm)}" inputmode="decimal" placeholder="leeg = zoals de set staat"></div>
 <div id="rts_deel"><label>PTT-poort</label><select name="ptt_poort">{_opties(poorten, r.get('ptt_poort') or '', '- kies -')}</select>
-<p class="uitleg" style="margin-top:8px">DigiRig: de CP2102N-poort met RTS. FT-818 met SCU-17: poort B met RTS.</p></div>
+<p class="uitleg" style="margin-top:8px">DigiRig: de CP2102N-poort met RTS. FT-818 met SCU-17: poort B met RTS. AIOC: kies ook bij Besturing AIOC.</p></div>
 <div class="rij"><div><label>Modem</label><select name="modem">{_opties([("auto", "Automatisch (zoals bij de frequentie; HF 300, anders 1200)"), ("1200", "1200 baud (VHF/UHF)"), ("300", "300 baud (HF)"), ("9600", "9600 baud (alleen sets met een 9k6-aansluiting)")], r.get('modem') or 'auto')}</select></div>
 <div><label>TXDELAY <small>ms; Baofeng: 300-400</small></label><input type="number" name="txdelay_ms" min="50" max="1000" step="10" value="{e(str(r.get('txdelay_ms') or 300))}"></div></div>
 <div class="balk"><button type="submit">Opslaan en herstarten</button></div></section></form></details>
 <script>function toonCat(){{var m=document.getElementById('ptt_methode').value;
 document.getElementById('cat_deel').style.display=m==='CAT'?'':'none';
-document.getElementById('rts_deel').style.display=(m==='RTS'||m==='DTR')?'':'none';}}toonCat();</script>"""
+document.getElementById('rts_deel').style.display=(m==='RTS'||m==='DTR'||m==='AIOC')?'':'none';}}toonCat();</script>"""
 
 
 def niveau_balk(m, r, sleutel, titel, uitleg):
