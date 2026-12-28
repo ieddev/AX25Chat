@@ -165,7 +165,7 @@ Is Hamlib geïnstalleerd (`rigctld`), dan wordt ook het zetten van de mode op ee
 | Map | Wat |
 |---|---|
 | `installeer.sh` | Installeert en werkt bij |
-| `gemeenschappelijk/` | Set en modem: Zoek mijn set, CAT (rigctld), Direwolf, USB-herkenning, AX.25/KISS, hotspot, diensten |
+| `gemeenschappelijk/` | Set en modem: Zoek mijn set, CAT (rigctld), Direwolf, USB-herkenning, AX.25/KISS, hotspot, diensten. De bestanden `rig_*.py` zijn een vaste kopie uit [RigReady](https://github.com/ieddev/rigready): daar wijzigen, niet hier |
 | `chat/` | De chat (APRS-berichten, bevestigen, herhalen, monitor), de chatpagina en de webserver (tabbladen Chat, Radio en Status) |
 | `pc/` | AX25Chat op een gewone PC zonder Pi: eigen venster (`ax25chat_venster.py`) of in de browser (`ax25chat_pc.py`) |
 | `installatie/windows/` | Inno Setup-script voor de Windows-installer (gebouwd door GitHub Actions) |

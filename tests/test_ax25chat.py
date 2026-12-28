@@ -51,6 +51,12 @@ SETS = [
 ]
 
 
+def setUpModule():
+    """Deze tests horen bij de oude zoekcode; die van RigReady heeft test_zoek.py."""
+    import ax25chat_systeem
+    ax25chat_systeem.ZOEK_NIEUW = False
+
+
 def maak_hardware(sets):
     for d in ("sys", "by-id", "dev"):
         shutil.rmtree(os.path.join(TMP, d), ignore_errors=True)

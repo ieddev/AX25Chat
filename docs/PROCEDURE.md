@@ -836,6 +836,36 @@ wat zeker geen radio is:
 De voorstellen staan in volgorde van wat het beste werkt: eerst een set met CAT, dan een DigiRig, dan een herkende
 set zonder CAT (PTT via RTS) en als laatste een losse USB-geluidskaart (VOX).
 
+### Zoekcode van RigReady (nu alleen op een Linux-PC)
+
+[RigReady](https://github.com/ieddev/rigready) heeft dezelfde knop **Zoek mijn set** als AX25Chat. Om het zoeken maar op één
+plek bij te houden, gebruikt AX25Chat de zoekcode van RigReady, als vaste kopie. Je hoeft RigReady daarvoor niet te
+installeren. Voorlopig geldt dat alleen op een **Linux-PC**. Op Windows en op de Raspberry Pi zoekt AX25Chat nog met zijn eigen
+code, tot het op Linux goed getest is. De knop, de stappen en je bewaarde profielen blijven hetzelfde.
+
+Wat je ervan merkt:
+
+- **Meer sets bij hun naam gevonden:** Icom IC-7200, IC-7410, IC-7600 en IC-7610, en Yaesu FT-450, FT-710, FT-891, FT-950,
+  FT-2000, FTDX10, FTDX101D, FTDX101MP, FTDX1200 en FTDX5000. Ze staan ook bij Handmatig. Dit zijn HF-sets zonder 2 m, dus
+  packet doe je er op HF mee (300 baud). Ze zijn nog niet met echte sets getest.
+- **Voorzichtiger met Yaesu:** het oude zoeken opende elke Yaesu als FT-991. Hamlib zet dan een menu om dat bij bijvoorbeeld
+  een FTDX3000 iets anders betekent. Dat gebeurt niet meer.
+- **FT-817, 818, 857 en 897:** deze sets geven allemaal hetzelfde antwoord. In het voorstel staat daarom **Welke set is het?**
+  Kies daar je eigen set voordat je op **2 Gebruiken en bewaren** tikt.
+- **Xiegu G90:** wordt gevonden en gemeld, maar AX25Chat kan hem nog niet gebruiken.
+- **In het zoeklog** staat bij *Zoekcode* welke code gezocht heeft: *RigReady* met een versienummer, of *AX25Chat*.
+
+**Terug naar het oude zoeken:** vindt AX25Chat je set niet meer, en lukte het eerst wel? Sluit AX25Chat en start hem eenmalig
+in een terminal met het oude zoeken:
+
+```bash
+AX25CHAT_ZOEKCODE=oud ax25chat
+```
+
+De volgende keer dat je gewoon start, zoekt hij weer met de code van RigReady. Stuur in dat geval van allebei het
+[zoeklog](#zoeklog-als-je-set-niet-gevonden-wordt), dan is te zien wat er verschilt. Met `AX25CHAT_ZOEKCODE=nieuw` kun je de
+nieuwe zoekcode ook op de Pi of Windows aanzetten, maar daar is hij nog niet getest.
+
 ### Zoeklog: als je set niet gevonden wordt
 
 Elke keer dat je op **Zoek mijn set** tikt, schrijft AX25Chat een zoeklog. Daarin staat:

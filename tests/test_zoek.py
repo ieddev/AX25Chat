@@ -1,0 +1,202 @@
+"""Zoek mijn set met de zoekcode van RigReady (ax25chat_zoek.py). De oude zoekcode heeft zijn eigen tests."""
+
+import hashlib
+import json
+import os
+import subprocess
+import sys
+import tempfile
+import unittest
+from unittest import mock
+
+HIER = os.path.dirname(os.path.abspath(__file__))
+GEMEEN = os.path.join(HIER, "..", "gemeenschappelijk")
+sys.path[:0] = [GEMEEN, os.path.join(HIER, "..", "chat")]
+
+import ax25chat_radio as radio  # noqa: E402
+import ax25chat_zoek as zoek  # noqa: E402
+
+rig, usb, systeem, cat = radio.rig, radio.usb, radio.systeem, zoek.cat
+YAESU = "/dev/serial/by-id/usb-Silicon_Labs_CP2105_Dual_USB_to_UART_Bridge_Controller_00A1B2C3-if00-port0"
+FTDI = "/dev/serial/by-id/usb-FTDI_FT232R_USB_UART_A50285BI-if00-port0"
+TABELLEN = ("MODEL_NAAM", "ALLEEN_HF", "YAESU_NEWCAT", "ICOM_ADRES", "HANDSHAKE_HW", "VERVANGER", "MODELLEN", "YAESU_ID")
+
+
+class TestKopie(unittest.TestCase):
+    def test_ongewijzigd(self):
+        """De zoekcode wijzigen we in RigReady, niet hier; overnemen met installatie/rigready_overnemen.py."""
+        with open(os.path.join(GEMEEN, "rigready-kopie.json"), encoding="utf-8") as f:
+            kopie = json.load(f)
+        self.assertEqual(sorted(kopie["sha256"]), ["rig_cat.py", "rig_system.py", "rig_usb.py"])
+        for naam, som in kopie["sha256"].items():
+            with open(os.path.join(GEMEEN, naam), encoding="utf-8") as f:
+                self.assertEqual(hashlib.sha256(f.read().encode()).hexdigest(), som, naam)
+
+    def test_alleen_op_een_linux_pc(self):
+        for pi, platform, keuze, nieuw in ((False, "linux", "", True), (True, "linux", "", False), (False, "win32", "", False),
+                                           (False, "linux", "oud", False), (False, "win32", "nieuw", True),
+                                           (False, "linux", "onzin", True)):
+            with mock.patch.object(systeem, "IS_PI", pi), mock.patch.object(systeem.sys, "platform", platform), \
+                    mock.patch.dict(os.environ, AX25CHAT_ZOEKCODE=keuze):
+                self.assertEqual(systeem._zoek_nieuw(), nieuw, (pi, platform, keuze))
+
+
+class MetNieuw(unittest.TestCase):
+    """Zet de zoekcode van RigReady aan, en daarna alles terug voor de andere tests."""
+
+    def setUp(self):
+        for tabel in TABELLEN:
+            self.patch(rig, tabel, type(getattr(rig, tabel))(getattr(rig, tabel)))
+        self.patch(systeem, "ZOEK_NIEUW", True)
+        self.patch(rig, "_setprofielen", lambda: (None, None))
+        self.patch(cat.system, "port_busy", lambda poort: None)
+        self.patch(cat, "hamlib_version", lambda: "4.5.5")
+        self.patch(cat, "hamlib_knows", lambda model: model not in (1049, 1051))
+        rig.breid_uit()
+        self.opdrachten = []
+
+    def patch(self, *a):
+        p = mock.patch.object(*a)
+        p.start()
+        self.addCleanup(p.stop)
+
+    def zoek(self, poorten, antwoord, **meer):
+        """antwoord(model, baud, opdracht) geeft wat rigctl zegt, of None: geen antwoord."""
+        def run(cmd, **_):
+            self.opdrachten.append(cmd)
+            uit = antwoord(int(cmd[cmd.index("-m") + 1]), int(cmd[cmd.index("-s") + 1]), " ".join(cmd))
+            return subprocess.CompletedProcess(cmd, 0 if uit else 1, uit or "", "" if uit else "Communication timed out\n")
+        self.proeven = []
+        with mock.patch.object(cat.system, "run", run):
+            return rig.zoek(poorten, proeven=self.proeven, **meer)
+
+    def yaesu(self, yid, **meer):
+        return self.zoek([(YAESU, "yaesu")], lambda m, b, c: f"14074000\nID{yid}\n" if (m, b) == (1040, 38400) else None, **meer)
+
+
+class TestCat(MetNieuw):
+    def test_yaesu_aan_id(self):
+        for yid, model in (("0670", 1035), ("0462", 1037), ("0800", 1049), ("0681", 1040)):
+            self.assertEqual(self.yaesu(yid), ([(YAESU, model, 38400, 14074000)], []))
+            self.assertIn(f"ID{yid}", self.proeven[-1]["uitleg"])
+            self.assertEqual(self.proeven[-1]["model"], model)
+
+    def test_nooit_als_ft991_openen(self):
+        """Hamlib schrijft als FT-991 in menu 032, ook bij een FTDX3000. Dus ook niet als een setprofiel 1035 zegt."""
+        sp = mock.Mock()
+        sp.rondes.return_value = [(1035, 38400, ""), (1037, 38400, "geen")]
+        self.patch(rig, "_setprofielen", lambda: (sp, {"sets": []}))
+        self.assertEqual(self.yaesu("0462")[0][0][1], 1037)
+        self.assertIn("(uit setprofiel)", self.proeven[0]["uitleg"])
+        self.zoek([(YAESU, "yaesu")], lambda *_: None)
+        self.assertFalse({cmd[cmd.index("-m") + 1] for cmd in self.opdrachten} & {"1035", "1037", "1051"})
+
+    def test_zonder_handshake(self):
+        gevonden, _ = self.zoek([(YAESU, "yaesu")],
+                                lambda m, b, c: "144800000\nID0670\n" if "serial_handshake=None" in c else None)
+        self.assertEqual(gevonden[0][1:], (1035, cat.SPEEDS[1040][0], 144800000, "geen"))
+        self.assertIn("zonder handshake", self.proeven[-1]["uitleg"])
+
+    def test_ftx1_met_oude_hamlib(self):
+        self.assertEqual(self.yaesu("0840")[0][0][1], 1051)
+        self.assertEqual(rig.hamlib_model(1051), 1035)
+        self.assertIn("kent die nog niet", self.proeven[-1]["uitleg"])
+
+    def test_onbekende_yaesu_niet_als_ft991(self):
+        gevonden, meld = self.yaesu("9999")
+        self.assertEqual(gevonden, [])
+        self.assertIn("nog niet kent (ID9999)", meld[0])
+
+    def test_g90_nog_niet(self):
+        gevonden, meld = self.zoek([(FTDI, "serieel")], lambda m, b, c: "14074000\n" if m == cat.G90 else None, los=[FTDI])
+        self.assertEqual(gevonden, [])
+        self.assertIn("Xiegu G90", meld[0])
+
+    def test_losse_poort_overslaan(self):
+        self.zoek([(FTDI, "serieel"), (YAESU, "yaesu")], lambda m, b, c: "14074000\nID0670\n", los=[FTDI])
+        self.assertIn("er is al een set gevonden (Yaesu FT-991 / FT-991A)", self.proeven[-1]["uitleg"])
+
+    def test_meldingen(self):
+        with mock.patch.object(cat.system, "port_busy", lambda poort: ["WSJT-X"]):
+            self.assertIn("WSJT-X", self.yaesu("0670")[1][0])
+        self.assertIn("bezet (WSJT-X draait)", self.proeven[0]["uitleg"])
+        for code in ("port_stuck", "time_up", "no_hamlib", "no_permission"):
+            self.assertTrue(zoek._melding({"code": code, "port": YAESU}).endswith("."))
+
+    def test_eigen_rigctld_is_niet_bezet(self):
+        with mock.patch.object(systeem, "eigen_pids", return_value={123}):
+            self.assertTrue(cat.system._own(123, YAESU))
+            self.assertFalse(cat.system._own(124, YAESU))
+
+    def test_zoeklog_noemt_de_zoekcode(self):
+        gevonden, meld = self.yaesu("0670")
+        with mock.patch.object(radio, "_versie_van", return_value="Hamlib 4.6"):
+            log = radio.zoeklog_tekst([], self.proeven, gevonden, meld, [])
+        self.assertIn("Zoekcode:     RigReady ", log)
+        with mock.patch.object(systeem, "ZOEK_NIEUW", False):
+            self.assertEqual(systeem.zoekcode_tekst(), "AX25Chat")
+
+
+class TestSets(MetNieuw):
+    def test_extra_sets_zijn_compleet(self):
+        for model, merk, naam, _ in rig.MODELLEN_RIGREADY:
+            self.assertEqual(cat.MODEL_NAME[model], f"{merk} {naam}")
+            self.assertIn(model, rig.ALLEEN_HF)
+            self.assertIn(model, rig.YAESU_NEWCAT if merk == "Yaesu" else rig.ICOM_ADRES)
+        self.assertEqual(rig.HANDSHAKE_HW, cat.HANDSHAKE_HW)
+
+    def test_welke_familie(self):
+        groep = {"poorten": [(FTDI, "serieel")], "kaart": "CODEC", "naam": "Yaesu", "soort": "yaesu"}
+        v = radio.voorstellen([groep], [(FTDI, 1041, 38400, 144800000)])[0]
+        html = radio.html_voorstellen([v], [], "")
+        self.assertIn("Welke set is het?", html)
+        self.assertEqual(html.count("name='cat_model'"), 1)
+        for naam in ("FT-817", "FT-818", "FT-857", "FT-897"):
+            self.assertIn(naam, html)
+        v = radio.voorstellen([dict(groep, poorten=[(YAESU, "yaesu")])], [(YAESU, 1035, 38400, 144800000)])[0]
+        self.assertNotIn("Welke set is het?", radio.html_voorstellen([v], [], ""))
+
+
+class TestUsb(MetNieuw):
+    def test_zelfde_als_de_oude_code(self):
+        """Een DigiRig, een SCU-17/FT-991 en een ESP32: beide zoekcodes geven precies hetzelfde."""
+        with tempfile.TemporaryDirectory() as d:
+            kaarten, by_id = "", os.path.join(d, "by-id")
+            os.makedirs(by_id)
+            for nr, (hub, kid, namen) in enumerate((
+                    ("1-1", "Device", ["usb-Silicon_Labs_CP2102N_USB_to_UART_Bridge_Controller_ab12-if00-port0"]),
+                    ("1-2", "CODEC", [os.path.basename(YAESU), os.path.basename(YAESU).replace("if00", "if01")]),
+                    ("1-3", "", ["usb-Espressif_USB_JTAG_serial_debug_unit_68:B6-if00"]))):
+                if kid:
+                    kaarten += f" {nr} [{kid:15}]: USB-Audio - USB {kid}\n                      C-Media at usb-0000:00:14.0-{hub}.1, full speed\n"
+                    apparaat = os.path.join(d, "sys/devices/usb1", hub, hub + ".1", hub + ".1:1.0")
+                    os.makedirs(apparaat)
+                    os.makedirs(os.path.join(d, f"sys/class/sound/card{nr}"))
+                    os.symlink(apparaat, os.path.join(d, f"sys/class/sound/card{nr}/device"))
+                if hub == "1-3":                          # Espressif
+                    os.makedirs(os.path.join(d, "sys/bus/usb/devices", hub + ".2"))
+                    for bestand, tekst in (("idVendor", "303a"), ("idProduct", "1001")):
+                        with open(os.path.join(d, "sys/bus/usb/devices", hub + ".2", bestand), "w") as f:
+                            f.write(tekst)
+                for i, naam in enumerate(namen):
+                    tty = f"ttyUSB{nr}{i}"
+                    apparaat = os.path.join(d, "sys/devices/usb1", hub, hub + ".2", f"{hub}.2:1.{i}")
+                    os.makedirs(apparaat)
+                    os.makedirs(os.path.join(d, "sys/class/tty", tty))
+                    os.symlink(apparaat, os.path.join(d, "sys/class/tty", tty, "device"))
+                    open(os.path.join(d, tty), "w").close()
+                    os.symlink(os.path.join(d, tty), os.path.join(by_id, naam))
+            with open(os.path.join(d, "cards"), "w") as f:
+                f.write(kaarten)
+            with mock.patch.multiple(usb, ASOUND_CARDS=os.path.join(d, "cards"), SERIAL_BY_ID=by_id, SYS=os.path.join(d, "sys")):
+                nieuw = usb.inventaris(), usb.geluidskaarten(), usb.seriele_poorten()
+                with mock.patch.object(systeem, "ZOEK_NIEUW", False):
+                    oud = usb.inventaris(), usb.geluidskaarten(), usb.seriele_poorten()
+        zonder = [[{k: v for k, v in g.items() if k != "hub"} for g in x[0]] for x in (nieuw, oud)]
+        self.assertEqual(zonder[0], zonder[1])
+        self.assertEqual(nieuw[1:], oud[1:])
+        self.assertEqual([g["soort"] for g in nieuw[0]], ["digirig", "yaesu", "overig"])
+
+
+if __name__ == "__main__":
+    unittest.main()

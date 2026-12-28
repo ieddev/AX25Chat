@@ -656,6 +656,8 @@ def voorstellen(groepen, gevonden, meld=()):
                      _uitleg=f"CAT gevonden op {baud} baud, de set staat op {rig.mhz(hz)}."
                      + (" Dat lukte alleen zonder handshake (RTS aan); zo wordt hij ook gebruikt." if handshake else ""))
             _pas_setprofiel_toe(v, g, pad, model, baud, handshake)
+            if systeem.ZOEK_NIEUW and model in rig.MET_PKT:
+                v["_familie"] = True                      # FT-817, 818, 857 en 897 antwoorden gelijk: vragen welke het is
             if model in rig.ALLEEN_HF:
                 v["_uitleg"] += (f" De {rig.MODEL_NAAM[model]} heeft geen 2 m: gebruik hem op HF (300 baud), "
                                  f"en voor APRS het baken op HF (30 m).")
@@ -887,7 +889,8 @@ def zoek_mijn_set(roepnaam, versie=""):
             try:
                 # Losse seriële poort (geen geluidskaart, geen herkende set): als laatste, en niet als er al een set is
                 los = [p for g in groepen if not g["kaart"] for p, s in usb.cat_poorten(g) if s == "serieel"]
-                gevonden, meld = rig.zoek(poorten, proeven=proeven, los=los)
+                gevonden, meld = rig.zoek(poorten, proeven=proeven, los=los,
+                                          samen=[[p for p, _ in g["poorten"]] for g in groepen])
                 vs = voorstellen(groepen, gevonden, meld)
                 controleer_voorstellen(vs)          # nu de poort nog vrij is (rigctld wacht)
             finally:
@@ -924,6 +927,7 @@ def zoeklog_tekst(groepen, proeven, gevonden, meld, vs, versie="", seconden=0.0)
               f"AX25Chat:     versie {versie or 'onbekend'} op {over.soort_tekst()}",
               f"Systeem:      {platform.platform()} · Python {platform.python_version()}",
               f"Hamlib:       {_versie_van([rig.RIGCTL, '--version'])} ({rig.RIGCTL})",
+              f"Zoekcode:     {systeem.zoekcode_tekst()}",
               f"Direwolf:     {DIREWOLF}" + ("" if dw_heeft_hamlib() else " (zonder Hamlib: geen PTT via CAT)"),
               f"Setprofielen: {setprofielen.omschrijving()}"
               + (f" · {setprofielen.LAATSTE['tekst']}" if setprofielen.LAATSTE.get("tekst") else ""),
@@ -947,7 +951,7 @@ def zoeklog_tekst(groepen, proeven, gevonden, meld, vs, versie="", seconden=0.0)
         for p, soort in g["poorten"]:
             kand = rig.kandidaten(usb.naam(p), soort)
             regels.append(f"  {soort:8} {usb.korte_naam(p)}")
-            regels.append(f"           CAT proberen: " + (", ".join(rig.MODEL_NAAM.get(m, str(m)) for m in kand) or "nee")
+            regels.append(f"           CAT proberen: " + (", ".join(rig.zoeknaam(m) or str(m) for m in kand) or "nee")
                           + (f" (geen radio: {usb.geen_radio(p)})" if soort == "overig" else ""))
             if kand:
                 try:
@@ -961,7 +965,7 @@ def zoeklog_tekst(groepen, proeven, gevonden, meld, vs, versie="", seconden=0.0)
     if not proeven:
         regels.append("Geen: er was geen poort om CAT op te proberen.")
     for x in proeven:
-        model = f"{x['model']} {rig.MODEL_NAAM.get(x['model'], '')}".strip() if x["model"] else "-"
+        model = f"{x['model']} {rig.zoeknaam(x['model'])}".strip() if x["model"] else "-"
         regels.append(f"{os.path.basename(x['pad'])} · {model} · {x['baud'] or '-'} baud · {x['seconden']} s · {x['uitleg']}")
     regels += ["", "== Uitkomst =="]
     for pad, model, baud, hz, *hs in gevonden:
@@ -1065,7 +1069,9 @@ def html_voorstellen(vs, meld, verborgen):
                 "".join(f"<div class='melding let'>{e(m)}</div>" for m in meld))
     rijen = ""
     for v in vs:
-        velden = "".join(f"<input type='hidden' name='{k}' value='{e(str(v.get(k) or ''))}'>" for k in VOORSTEL_VELDEN)
+        vraag = html_welke_familie(v)
+        velden = "".join(f"<input type='hidden' name='{k}' value='{e(str(v.get(k) or ''))}'>" for k in VOORSTEL_VELDEN
+                         if not (vraag and k == "cat_model"))
         details = [f"geluidskaart {v['geluidskaart'] or '?'}"]
         if v["ptt_methode"] == "CAT":
             details.append(f"CAT {usb.korte_naam(v['cat_poort'])}")
@@ -1081,12 +1087,21 @@ def html_voorstellen(vs, meld, verborgen):
                   f"{html_controle(v.get('_controle'))}{tips}"
                   f"<p class='mono'>{e(' · '.join(details))}</p>"
                   f"<form method='post' action='/set_kies' style='margin:0'>{verborgen}{velden}"
-                  f"{html_welke_set(v.get('aansluiting'))}"
+                  f"{html_welke_set(v.get('aansluiting'))}{vraag}"
                   f"<label>Naam voor dit profiel <small>bijv. 'UV-5R onderweg'</small></label>"
                   f"<input type='text' name='profiel' value='{e(v['set_naam'])}' maxlength='40'>"
                   f"<div class='balk'><button type='submit'>2 Gebruiken en bewaren</button></div></form></div>")
     return ("<div class='melding ok'>Gevonden. Kies de set die je wilt gebruiken; hij wordt ook bewaard als profiel.</div>"
             + "".join(f"<div class='melding let'>{e(m)}</div>" for m in meld) + rijen)
+
+
+def html_welke_familie(v):
+    """'Welke set is het?' bij een FT-817, 818, 857 of 897: die geven via CAT hetzelfde antwoord."""
+    if not v.get("_familie"):
+        return ""
+    opties = [(m, f"{merk} {naam}") for m, merk, naam, _ in rig.MODELLEN if m in rig.MET_PKT]
+    return ("<label>Welke set is het? <small>De FT-817, 818, 857 en 897 geven via CAT hetzelfde antwoord, dus AX25Chat "
+            f"kan ze niet uit elkaar houden.</small></label><select name='cat_model'>{_opties(opties, v['cat_model'])}</select>")
 
 
 def html_welke_set(aansluiting, set_type="", bekend=True):
@@ -1168,6 +1183,10 @@ def kies_voorstel(f):
         return ["Ongeldige keuze; zoek opnieuw."], []
     if r["ptt_methode"] not in dict(METHODES):
         return ["Ongeldige keuze; zoek opnieuw."], []
+    if r["ptt_methode"] == "CAT" and r["cat_model"] in rig.MET_PKT and r["set_naam"] in rig.MODEL_NAAM.values():
+        if (f.get("profiel") or "").strip() == r["set_naam"]:       # naam niet zelf gekozen: die van de gekozen set
+            f = dict(f, profiel=rig.MODEL_NAAM[r["cat_model"]])
+        r["set_naam"] = rig.MODEL_NAAM[r["cat_model"]]
     if r["modem"] not in ("auto", "1200", "300", "9600"):
         r["modem"] = "auto"
     poorten = usb.seriele_poorten(vers=True)

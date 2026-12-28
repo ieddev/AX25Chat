@@ -15,6 +15,12 @@ import ax25chat_rig as rig  # noqa: E402
 systeem = rig.systeem
 
 
+def setUpModule():
+    """Deze tests horen bij de oude zoekcode; die van RigReady heeft test_zoek.py."""
+    import ax25chat_systeem
+    ax25chat_systeem.ZOEK_NIEUW = False
+
+
 class TestDraai(unittest.TestCase):
     def test_antwoord_invoer_en_tijd_op(self):
         r = systeem.draai([sys.executable, "-c", "import sys; print(input()); sys.exit(3)"], invoer="hallo\n")
