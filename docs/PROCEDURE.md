@@ -2045,7 +2045,12 @@ Wat anders is dan op de Pi en op Linux:
 - **Twee sets met bijna dezelfde naam:** Windows zet een nummer voor de naam van de tweede geluidskaart, bijvoorbeeld *USB Audio CODEC*
   voor de IC-9700 en *4- USB Audio CODEC* voor de SCU-17 met FT-818. Volume en Geluidsverbetering stel je per geluidskaart in. Bij de
   uitslag van de luistertest staat welke naam bij de gekozen set hoort. Dat nummer kan veranderen als je de kabel in een andere
-  USB-poort steekt. Gebruik dus steeds dezelfde poort, of doe na het omsteken opnieuw *Zoek mijn set*.
+  USB-poort steekt.
+- **Kabel in een andere USB-poort gestoken:** AX25Chat zoekt bij het starten van Direwolf en bij de luistertest vanzelf de goede
+  geluidskaart weer op. Dat kan omdat de geluidskaart en de COM-poort van een set samen op één USB-aansluiting zitten. Bij de luistertest
+  zie je dan de oude en de nieuwe naam. **Let op:** Windows ziet dit als een nieuw apparaat en zet *Geluidsverbetering* weer aan.
+  Zet die weer uit, kijk het volume na en doe de luistertest. Koos je zelf bij *Handmatig instellen* een losse geluidskaart naast de USB van de
+  set, dan laat AX25Chat die keuze staan.
 - **Meldingen 'Could not open tocalls.yaml / symbols-new.txt'** in het log van Direwolf zijn onschuldig. Vanaf
   win-v0.55 levert AX25Chat die bestanden mee, zodat Direwolf het type set en de nieuwere APRS-symbolen van andere
   stations kan benoemen.

@@ -160,6 +160,53 @@ class TestCat(MetNieuw):
         h = radio.html_luister("", ("ok", "Goed.", None, None), {"set_naam": "Yaesu FT-818", "geluidskaart": "4- USB Audio CODEC"})
         self.assertIn("Gemeten met Yaesu FT-818, geluidskaart 4- USB Audio CODEC.", h)
 
+    def _kaartnaam(self, groepen, bij_poort=True, kaart="USB Audio CODEC"):
+        """herstel_kaart() met een IC-9700 op COM5; geeft (stand, instellingen, profiel, aantal keer direwolf.conf)."""
+        r = dict(radio.STANDAARD, set_naam="Icom IC-9700", geluidskaart=kaart, ptt_methode="CAT", cat_model=3081,
+                 cat_poort="COM5", kaart_bij_poort=bij_poort)
+        with tempfile.TemporaryDirectory() as map_, \
+                mock.patch.object(radio, "RADIO_FILE", os.path.join(map_, "r.json")), \
+                mock.patch.object(radio, "PROFIEL_FILE", os.path.join(map_, "p.json")), \
+                mock.patch.object(radio, "maak_direwolf") as conf, mock.patch.object(radio.rig, "log"), \
+                mock.patch.object(radio.usb, "WINDOWS", True), mock.patch.object(radio, "groepen_nu", lambda: groepen):
+            radio.schrijf(radio.RADIO_FILE, r)
+            radio.bewaar_profiel("Icom IC-9700", r)
+            stand = radio.herstel_kaart()
+            return stand, radio.instellingen(), radio.profielen()["Icom IC-9700"], conf.call_count
+
+    @staticmethod
+    def _groep(kaart, poort, **meer):
+        return dict({"kaart": kaart, "poorten": [(poort, "icom")]}, **meer)
+
+    def test_kaart_met_andere_naam(self):
+        """Gert, 28-12: na het omsteken van de kabels heette de kaart van de IC-9700 '2- USB Audio CODEC'."""
+        g = self._groep
+        for groepen in ([g("2- USB Audio CODEC", "COM5")],                                     # nieuw nummer
+                        [g("USB Audio CODEC", "COM8"), g("2- USB Audio CODEC", "COM5")]):       # oude naam bij de andere set
+            stand, r, p, conf = self._kaartnaam(groepen)
+            self.assertEqual((stand, conf), ("hersteld", 1))
+            self.assertEqual((r["geluidskaart"], r["kaart_was"]), ("2- USB Audio CODEC", "USB Audio CODEC"))
+            self.assertEqual(p["geluidskaart"], "2- USB Audio CODEC")
+            with mock.patch.object(radio.usb, "WINDOWS", True):
+                self.assertIn("2- USB Audio CODEC</b> (eerst USB Audio CODEC)", radio.html_luister("", None, r))
+
+    def test_kaartnaam_blijft_staan(self):
+        g = self._groep
+        # naam klopt: onthouden dat kaart en poort samen horen
+        stand, r, p, conf = self._kaartnaam([g("USB Audio CODEC", "COM5")], bij_poort=False)
+        self.assertEqual((stand, r["kaart_bij_poort"], p["kaart_bij_poort"], conf), ("goed", True, True, 0))
+        # zelf een losse geluidskaart gekozen naast de USB van de set
+        stand, r, _, conf = self._kaartnaam([g("DigiRig", "COM9"), g("USB Audio CODEC", "COM5")], False, "DigiRig")
+        self.assertEqual((stand, r["geluidskaart"], r["kaart_bij_poort"], conf), ("goed", "DigiRig", False, 0))
+        # alleen gegokt welke kaart erbij hoort, set niet aangesloten, of Zoek mijn set bezig
+        self.assertEqual(self._kaartnaam([g("Headset", "COM5", gegokt=True)])[0], "weg")
+        self.assertEqual(self._kaartnaam([])[0], "weg")
+        radio._ZOEKT.set()
+        try:
+            self.assertEqual(self._kaartnaam([g("2- USB Audio CODEC", "COM5")])[0], "")
+        finally:
+            radio._ZOEKT.clear()
+
     def test_kaart_in_gebruik(self):
         """De lijst van Direwolf 1.8.1 op Windows (audio_win.c)."""
         log = ("[AX25Chat] gestart: direwolf\nAvailable audio input devices for receive (*=selected):\n"
