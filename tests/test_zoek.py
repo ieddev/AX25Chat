@@ -160,6 +160,14 @@ class TestCat(MetNieuw):
         h = radio.html_luister("", ("ok", "Goed.", None, None), {"set_naam": "Yaesu FT-818", "geluidskaart": "4- USB Audio CODEC"})
         self.assertIn("Gemeten met Yaesu FT-818, geluidskaart 4- USB Audio CODEC.", h)
 
+    def test_kaart_in_gebruik(self):
+        """De lijst van Direwolf 1.8.1 op Windows (audio_win.c)."""
+        log = ("[AX25Chat] gestart: direwolf\nAvailable audio input devices for receive (*=selected):\n"
+               "     0: Microfoon (USB Audio CODEC )\n *   1: Microfoon (4- USB Audio CODEC )   (channel 0)\n"
+               "Available audio output devices for transmit (*=selected):\n *   0: Luidsprekers (USB Audio CODEC )   (channel 0)\n")
+        self.assertEqual(radio.kaart_in_gebruik(log), "Microfoon (4- USB Audio CODEC )")
+        self.assertEqual(radio.kaart_in_gebruik(log.replace(" *   1", "     1")), "")
+
     def test_tips_bij_ft818(self):
         """Gert, 28-12: bij de FT-818 stonden menu's van de FT-991 en de geluidskaart van de IC-9700 als voorbeeld."""
         r = {"set_naam": "Yaesu FT-818", "cat_model": 1041, "geluidskaart": "4- USB Audio CODEC"}

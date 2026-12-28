@@ -596,6 +596,13 @@ def kaart_niet_gevonden(log):
     return m.group(1) if m else ""
 
 
+def kaart_in_gebruik(log):
+    """Windows: het geluidsapparaat waar Direwolf sinds de laatste start naar luistert (de regel met * in zijn lijst), of ''."""
+    m = re.search(r"Available audio input devices[^\n]*\n(?:(?!Available audio output).*\n)*?.*\*\s+\d+: (.+)",
+                  (log or "").rsplit("[AX25Chat] gestart", 1)[-1])
+    return re.sub(r"\s+\(channel.*", "", m.group(1)).strip() if m else ""
+
+
 def luistertest_direwolf(seconden=20, r=None, aantal=3):
     """Windows (geen arecord): Direwolf draait met -a 5 en meldt elke 5 s het niveau. Wacht op `aantal` meldingen
     en neem het midden: één meting van ruis springt flink (QSB, storingspieken op HF)."""
@@ -610,11 +617,15 @@ def luistertest_direwolf(seconden=20, r=None, aantal=3):
     while time.time() < eind and len(metingen) < aantal:
         time.sleep(1)
         metingen = niveaus_uit_log(systeem.logboek(DW, sinds=begin))[:aantal]
-    weg = kaart_niet_gevonden(systeem.logboek(DW, regels=2000))
+    log = systeem.logboek(DW, regels=2000)
+    weg = kaart_niet_gevonden(log)
     if weg:
         return "fout", (f"Direwolf kan de geluidskaart {weg} niet vinden en luistert nu naar het standaardapparaat van "
                         "Windows. Zit de USB-kabel erin en staat de set aan? Doe daarna Zoek mijn set opnieuw."), None, None
     soort, tekst = advies_niveau(midden(metingen) if metingen else None, r, metingen, seconden)
+    kaart = kaart_in_gebruik(log)
+    if soort == "fout" and kaart:             # dan is meteen te zien of het aan de keuze van de kaart ligt
+        tekst += f" Direwolf luistert naar: {kaart}."
     return soort, tekst, None, None
 
 
