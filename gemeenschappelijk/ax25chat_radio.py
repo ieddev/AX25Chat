@@ -1082,16 +1082,18 @@ def html_voorstellen(vs, meld, verborgen):
         else:
             details.append("PTT via VOX")
         details.append("modem " + ("automatisch" if v["modem"] == "auto" else v["modem"] + " baud"))
+        leeg = " placeholder='leeg = de naam van je set'"
         tips = "".join(f"<li>{e(x.strip())}</li>" for x in (v.get("_tips") or "").splitlines() if x.strip())
         if tips:
             tips = f"<p class='uitleg' style='margin-bottom:0'><b>Instellingen op de set</b></p><ul class='uitleg'>{tips}</ul>"
-        rijen += (f"<div class='voorstel'><h3>{e(v['set_naam'])}</h3><p class='uitleg'>{e(v['_uitleg'])}</p>"
+        rijen += (f"<div class='voorstel'><h3>{e('Yaesu FT-817, 818, 857 of 897' if vraag else v['set_naam'])}</h3><p class='uitleg'>{e(v['_uitleg'])}</p>"
                   f"{html_controle(v.get('_controle'))}{tips}"
                   f"<p class='mono'>{e(' · '.join(details))}</p>"
                   f"<form method='post' action='/set_kies' style='margin:0'>{verborgen}{velden}"
                   f"{html_welke_set(v.get('aansluiting'))}{vraag}"
                   f"<label>Naam voor dit profiel <small>bijv. 'UV-5R onderweg'</small></label>"
-                  f"<input type='text' name='profiel' value='{e(v['set_naam'])}' maxlength='40'>"
+                  f"<input type='text' name='profiel' value='{e('' if vraag else v['set_naam'])}' maxlength='40'"
+                  f"{leeg if vraag else ''}>"
                   f"<div class='balk'><button type='submit'>2 Gebruiken en bewaren</button></div></form></div>")
     return ("<div class='melding ok'>Gevonden. Kies de set die je wilt gebruiken; hij wordt ook bewaard als profiel.</div>"
             + "".join(f"<div class='melding let'>{e(m)}</div>" for m in meld) + rijen)
@@ -1103,7 +1105,8 @@ def html_welke_familie(v):
         return ""
     opties = [(m, f"{merk} {naam}") for m, merk, naam, _ in rig.MODELLEN if m in rig.MET_PKT]
     return ("<label>Welke set is het? <small>De FT-817, 818, 857 en 897 geven via CAT hetzelfde antwoord, dus AX25Chat "
-            f"kan ze niet uit elkaar houden.</small></label><select name='cat_model'>{_opties(opties, v['cat_model'])}</select>")
+            f"kan ze niet uit elkaar houden.</small></label><select name='cat_model' required>"
+            f"{_opties(opties, '', '- kies je set -')}</select>")
 
 
 def html_welke_set(aansluiting, set_type="", bekend=True):
@@ -1185,9 +1188,9 @@ def kies_voorstel(f):
         return ["Ongeldige keuze; zoek opnieuw."], []
     if r["ptt_methode"] not in dict(METHODES):
         return ["Ongeldige keuze; zoek opnieuw."], []
+    if r["cat_poort"] and not r["cat_model"]:
+        return ["Kies eerst welke set het is; zoek opnieuw."], []
     if r["ptt_methode"] == "CAT" and r["cat_model"] in rig.MET_PKT and r["set_naam"] in rig.MODEL_NAAM.values():
-        if (f.get("profiel") or "").strip() == r["set_naam"]:       # naam niet zelf gekozen: die van de gekozen set
-            f = dict(f, profiel=rig.MODEL_NAAM[r["cat_model"]])
         r["set_naam"] = rig.MODEL_NAAM[r["cat_model"]]
     if r["modem"] not in ("auto", "1200", "300", "9600"):
         r["modem"] = "auto"

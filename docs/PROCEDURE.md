@@ -850,8 +850,8 @@ Wat je ervan merkt:
   packet doe je er op HF mee (300 baud). Ze zijn nog niet met echte sets getest.
 - **Voorzichtiger met Yaesu:** het oude zoeken opende elke Yaesu als FT-991. Hamlib zet dan een menu om dat bij bijvoorbeeld
   een FTDX3000 iets anders betekent. Dat gebeurt niet meer.
-- **FT-817, 818, 857 en 897:** deze sets geven allemaal hetzelfde antwoord. In het voorstel staat daarom **Welke set is het?**
-  Kies daar je eigen set voordat je op **2 Gebruiken en bewaren** tikt.
+- **FT-817, 818, 857 en 897:** deze sets geven allemaal hetzelfde antwoord. Het voorstel heet daarom *Yaesu FT-817, 818, 857 of
+  897* en vraagt **Welke set is het?** Kies daar je eigen set; pas dan werkt **2 Gebruiken en bewaren**.
 - **Xiegu G90:** wordt gevonden en gemeld, maar AX25Chat kan hem nog niet gebruiken.
 - **In het zoeklog** staat bij *Zoekcode* welke code gezocht heeft: *RigReady* met een versienummer, of *AX25Chat*.
 

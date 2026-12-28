@@ -152,9 +152,20 @@ class TestSets(MetNieuw):
         self.assertIn("Welke set is het?", html)
         with mock.patch.object(radio, "_versie_van", return_value="Hamlib 4.6"):
             self.assertIn("welke set is het?", radio.zoeklog_tekst([], [], [], [], [v]))
+        self.assertIn("<h3>Yaesu FT-817, 818, 857 of 897</h3>", html)
+        self.assertRegex(html, "<select name='cat_model' required><option value=\"\">- kies je set -")
+        self.assertNotIn("selected", html)                # niet stilzwijgend FT-818
         self.assertEqual(html.count("name='cat_model'"), 1)
         for naam in ("FT-817", "FT-818", "FT-857", "FT-897"):
             self.assertIn(naam, html)
+        keuze = {k: str(v.get(k) or "") for k in radio.VOORSTEL_VELDEN}
+        self.assertIn("Kies eerst", radio.kies_voorstel(dict(keuze, cat_model="", profiel=""))[0][0])
+        with mock.patch.object(usb, "seriele_poorten", return_value=[FTDI]), mock.patch.object(radio, "bewaar_profiel") as bewaar, \
+                mock.patch.object(usb, "geluidskaarten", return_value=[(1, "CODEC", "")]):
+            bewaar.return_value = "stop hier"
+            radio.kies_voorstel(dict(keuze, cat_model="1022", profiel=""))
+        naam, r = bewaar.call_args[0]
+        self.assertEqual((naam, r["cat_model"], r["set_naam"]), ("Yaesu FT-857", 1022, "Yaesu FT-857"))
         v = radio.voorstellen([dict(groep, poorten=[(YAESU, "yaesu")])], [(YAESU, 1035, 38400, 144800000)])[0]
         self.assertNotIn("Welke set is het?", radio.html_voorstellen([v], [], ""))
 
