@@ -475,6 +475,9 @@ def tip_niveau(r, omhoog):
         return f"{knop} Of zet {pc} {richting}."
     if "icom" in naam or re.search(r"\bic-?\d", naam):
         set_tip = "op de set het niveau van de USB-uitgang (Icom: AF Output Level / USB AF Output Level in het Connectors-menu)"
+    elif int(r.get("cat_model") or 0) in rig.MET_PKT:      # FT-817/818/857/897: geen menu voor het ontvangstniveau
+        return ("De FT-817, 818, 857 en 897 geven via de DATA-aansluiting een vast niveau: de volumeknop doet niets, en er is "
+                f"geen menu voor. Draai bij een SCU-17 de knop RX {richting}, of zet {pc} {richting}.")
     elif "yaesu" in naam or re.search(r"\bft", naam):
         set_tip = ("op de set het niveau van de data-uitgang. Yaesu in FM (packet op 2 m/70 cm): FM OUT LEVEL, en "
                    "FM PKT PORT SELECT moet op USB staan. Op HF (DATA-USB): DATA OUT LEVEL, die mag gerust tot 100. "
@@ -1612,14 +1615,15 @@ def html_set_live(r=None):
     return live
 
 
-def html_geluidsverbetering():
+def html_geluidsverbetering(kaart=""):
     """Alleen op Windows: Geluidsverbetering (audio enhancements) op de geluidskaart van de set filtert het packetgeluid
-    weg. Dan slaat de meter in Windows wel uit, maar hoort Direwolf (bijna) niets. Gevonden door PA7HS en PD3F (FT-991A)."""
+    weg. Dan slaat de meter in Windows wel uit, maar hoort Direwolf (bijna) niets. Gevonden door PA7HS en PD3F (FT-991A).
+    kaart: de ingestelde geluidskaart. Met twee sets heten ze bijna gelijk (USB Audio CODEC en 4- USB Audio CODEC)."""
     if not usb.WINDOWS:
         return ""
     return ("<div class='melding let' id='geluidsverbetering'><b>Windows: zet Geluidsverbetering uit.</b> "
-            "Ga naar Instellingen, Systeem, Geluid. Kies bij <i>Invoer</i> de geluidskaart van de set (bijvoorbeeld "
-            "<i>Microfoon (USB Audio CODEC)</i>) en zet <b>Geluidsverbetering</b> (Audio enhancements) uit. Staat die "
+            "Ga naar Instellingen, Systeem, Geluid. Kies bij <i>Invoer</i> de geluidskaart van de set "
+            f"({f'nu <i>{e(kaart)}</i>' if kaart else 'in de naam staat vaak <i>USB Audio CODEC</i>'}) en zet <b>Geluidsverbetering</b> (Audio enhancements) uit. Staat die "
             "aan, dan filtert Windows het packetgeluid weg en hoort AX25Chat niets.</div>")
 
 
@@ -1917,7 +1921,7 @@ def html_luister(verborgen, uitslag=None, r=None):
               "<div style='height:8px'></div>") if "ontvang" in m else ""
     return f"""<section id="luister"><h2>3 Luistertest</h2><p class="uitleg">Komt er geluid van de set binnen? Open de
 ruisonderdrukking (squelch) van de set, zodat je ruis hoort, en tik op de knop. AX25Chat luistert 5 tot 20 seconden.
-Werkt ook bij sets zonder CAT.</p>{meting}{html_geluidsverbetering()}
+Werkt ook bij sets zonder CAT.</p>{meting}{html_geluidsverbetering(r.get("geluidskaart"))}
 <form method="post" action="/luistertest" data-bezig="AX25Chat luistert">{verborgen}{schuif}<button type="submit" class="licht">Luister 5 seconden</button></form></section>"""
 
 

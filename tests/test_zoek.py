@@ -160,6 +160,17 @@ class TestCat(MetNieuw):
         h = radio.html_luister("", ("ok", "Goed.", None, None), {"set_naam": "Yaesu FT-818", "geluidskaart": "4- USB Audio CODEC"})
         self.assertIn("Gemeten met Yaesu FT-818, geluidskaart 4- USB Audio CODEC.", h)
 
+    def test_tips_bij_ft818(self):
+        """Gert, 28-12: bij de FT-818 stonden menu's van de FT-991 en de geluidskaart van de IC-9700 als voorbeeld."""
+        r = {"set_naam": "Yaesu FT-818", "cat_model": 1041, "geluidskaart": "4- USB Audio CODEC"}
+        for windows in (True, False):
+            with mock.patch.object(radio.usb, "WINDOWS", windows):
+                tip = radio.tip_niveau(r, True)
+                self.assertIn("SCU-17 de knop RX hoger", tip)
+                self.assertNotIn("DATA OUT LEVEL", tip)
+        with mock.patch.object(radio.usb, "WINDOWS", True):
+            self.assertIn("<i>4- USB Audio CODEC</i>", radio.html_geluidsverbetering("4- USB Audio CODEC"))
+
     def test_kaart_niet_gevonden(self):
         fout = '"Microfoon (X)" doesn\'t match any of the input devices.'
         self.assertEqual(radio.kaart_niet_gevonden(fout), "Microfoon (X)")
