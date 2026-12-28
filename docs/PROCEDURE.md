@@ -2054,6 +2054,13 @@ Wat anders is dan op de Pi en op Linux:
   zie je dan de oude en de nieuwe naam. **Let op:** Windows ziet dit als een nieuw apparaat en zet *Geluidsverbetering* weer aan.
   Zet die weer uit, kijk het volume na en doe de luistertest. Koos je zelf bij *Handmatig instellen* een losse geluidskaart naast de USB van de
   set, dan laat AX25Chat die keuze staan.
+- **Voice Clarity uitschakelen (Windows 11, tip, nog niet bevestigd):** *Voice Clarity* is een van de keuzes onder *Geluidsverbetering*. Het haalt
+  ruis uit het geluid van een microfoon, en voor Direwolf is packet ook een microfoon. Je kunt het voor de hele pc uitschakelen, zodat het na
+  het omsteken van een kabel misschien niet meer terugkomt: rechtsklik op Start, *Apparaatbeheer*, *Geluidsverwerkingsobjecten (APO's)*,
+  rechtsklik op *Voice Clarity*, *Apparaat uitschakelen*. Kies niet *Verwijderen*, want dan installeert Windows het opnieuw. Let op: ook andere
+  programma's, zoals Teams, krijgen dan geen ruisonderdrukking van Voice Clarity meer. Andere geluidsverbeteringen, bijvoorbeeld van de maker van je
+  pc, blijven bestaan. Kijk dus na het omsteken altijd nog bij *Geluidsverbetering* van de geluidskaart. Terugzetten: zelfde plek,
+  *Apparaat inschakelen*.
 - **Meldingen 'Could not open tocalls.yaml / symbols-new.txt'** in het log van Direwolf zijn onschuldig. Vanaf
   win-v0.55 levert AX25Chat die bestanden mee, zodat Direwolf het type set en de nieuwere APRS-symbolen van andere
   stations kan benoemen.
