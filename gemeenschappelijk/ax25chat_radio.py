@@ -1931,9 +1931,9 @@ def html_luister(verborgen, uitslag=None, r=None):
     schuif = (niveau_balk(m, r, "ontvang", "Ontvangstniveau", "wordt opgeslagen bij de luistertest") +
               "<div style='height:8px'></div>") if "ontvang" in m else ""
     return f"""<section id="luister"><h2>3 Luistertest</h2><p class="uitleg">Komt er geluid van de set binnen? Open de
-ruisonderdrukking (squelch) van de set, zodat je ruis hoort, en tik op de knop. AX25Chat luistert 5 tot 20 seconden.
+ruisonderdrukking (squelch) van de set, zodat je ruis hoort, en tik op de knop. Het rondje laat zien dat AX25Chat luistert.
 Werkt ook bij sets zonder CAT.</p>{meting}{html_geluidsverbetering(r.get("geluidskaart"))}
-<form method="post" action="/luistertest" data-bezig="AX25Chat luistert">{verborgen}{schuif}<button type="submit" class="licht">Luister 5 seconden</button></form></section>"""
+<form method="post" action="/luistertest" data-bezig="AX25Chat luistert">{verborgen}{schuif}<button type="submit" class="licht">Luistertest</button></form></section>"""
 
 
 def html_test(verborgen, r, uitslag=""):

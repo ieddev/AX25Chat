@@ -70,7 +70,7 @@ de Pi zit dan niet meer op je thuis-wifi.
    wat hij gevonden heeft. Geef de set een naam (bijv. *UV-5R onderweg*) en tik op **Gebruiken en bewaren**.
    Wordt je set niet (goed) gevonden? Stuur het **zoeklog** naar de maker, zie
    [Zoeklog](#zoeklog-als-je-set-niet-gevonden-wordt).
-5. **Luistertest**: open de ruisonderdrukking (squelch) van de set en tik op *Luister 5 seconden*.
+5. **Luistertest**: open de ruisonderdrukking (squelch) van de set en tik op *Luistertest*.
    Het advies zegt of het ontvangstniveau te zacht, goed of overstuurd is, en waar je het regelt; zie
    [Ontvangstniveau afstellen](#ontvangstniveau-afstellen-luistertest).
 6. **Testuitzending**: tik op *Opslaan + testuitzending*. De set moet kort gaan zenden. Luister op een
@@ -348,7 +348,7 @@ vervormd (WN, overstuurd) of te zacht.
 ### Ontvangstniveau afstellen (luistertest)
 
 Zenden gaat goed maar je ontvangt niets? Dan staat het ontvangstniveau vaak verkeerd. Open de ruisonderdrukking
-(squelch) van de set, zodat je ruis hoort, en tik op Set → **Luistertest** → *Luister 5 seconden*. AX25Chat geeft
+(squelch) van de set, zodat je ruis hoort, en tik op Set → 3 Luistertest → *Luistertest*. Een rondje telt de seconden tot de uitslag. AX25Chat geeft
 een van deze uitslagen:
 
 | Uitslag | Piek | Wat doen |
@@ -436,7 +436,7 @@ goed.
 - Makkelijkst: de schuif **Ontvangstniveau** op Set → *Geluidsniveau en testuitzending*, daarna *Alleen opslaan*.
   AX25Chat bewaart die waarde en zet hem terug bij elke start van Direwolf. Gebruik je deze schuif, dan wint hij
   het van alsamixer.
-- De schuif **Ontvangstniveau** staat ook bij **3 Luistertest**. Daar slaat *Luister 5 seconden* de stand eerst op
+- De schuif **Ontvangstniveau** staat ook bij **3 Luistertest**. Daar slaat *Luistertest* de stand eerst op
   en meet dan met die stand. (Tot win-v0.50 sprong de schuif bij de luistertest terug naar de opgeslagen stand, omdat
   alleen *Alleen opslaan* bij 4 hem bewaarde.)
 - **Per set:** de schuiven Zendniveau en Ontvangstniveau horen bij de set die in gebruik is. *Alleen opslaan* (of een
