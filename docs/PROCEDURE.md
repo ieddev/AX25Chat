@@ -855,6 +855,8 @@ Wat je ervan merkt:
 - **Xiegu G90:** wordt gevonden en gemeld, maar AX25Chat kan hem nog niet gebruiken.
 - **Je ziet dat hij bezig is** (vanaf win-v0.82): onder de knop draait een rondje, met hoe lang het zoeken al duurt, wat AX25Chat nu
   probeert (bijvoorbeeld *COM8: Yaesu op 38400 baud proberen*) en welke sets al gevonden zijn. Dat werkt ook op de Pi.
+- **Een set kiezen duurt even.** Na *Gebruiken en bewaren* draait er weer een rondje en staan de andere knoppen uit tot de set klaar is.
+  De luistertest en de testuitzending wachten daar ook op. Bij de uitslag van de luistertest staat met welke set en geluidskaart gemeten is.
 - **Meer sets tegelijk aan de computer** mag, maar dan duurt het zoeken langer: op een poort die niet antwoordt, wacht AX25Chat bij elke
   poging 4 seconden. Een FT-818 aan een SCU-17 kost het meest, omdat de SCU-17 er via USB uitziet als een FT-991A.
 - **In het zoeklog** staat bij *Zoekcode* welke code gezocht heeft: *RigReady* met een versienummer, of *AX25Chat*.

@@ -6,6 +6,8 @@ import os
 import subprocess
 import sys
 import tempfile
+import threading
+import time
 import unittest
 from unittest import mock
 
@@ -128,6 +130,40 @@ class TestCat(MetNieuw):
         with mock.patch.object(systeem, "eigen_pids", return_value={123}):
             self.assertTrue(cat.system._own(123, YAESU))
             self.assertFalse(cat.system._own(124, YAESU))
+
+    def test_luistertest_wacht_op_set_kiezen(self):
+        """Gert, 28-12: luistertest tijdens het instellen van de FT-818 mat nog met de IC-9700."""
+        stap, mag = [], threading.Event()
+
+        def poorten(vers=False):
+            stap.append("kiezen")
+            mag.wait(5)
+            return []
+
+        with mock.patch.object(radio.usb, "seriele_poorten", poorten), \
+                mock.patch.object(radio, "instellingen", lambda: stap.append("lezen") or {}):
+            a = threading.Thread(target=radio.kies_voorstel, args=({"ptt_methode": "CAT", "cat_poort": "COM8",
+                                                                    "cat_model": "1041"},))
+            a.start()
+            while "kiezen" not in stap:
+                time.sleep(0.01)
+            b = threading.Thread(target=radio.luistertest)
+            b.start()
+            time.sleep(0.2)
+            self.assertEqual(stap, ["lezen", "kiezen"])
+            mag.set()
+            a.join(5)
+            b.join(5)
+        self.assertEqual(stap, ["lezen", "kiezen", "lezen"])
+
+    def test_uitslag_noemt_set_en_kaart(self):
+        h = radio.html_luister("", ("ok", "Goed.", None, None), {"set_naam": "Yaesu FT-818", "geluidskaart": "4- USB Audio CODEC"})
+        self.assertIn("Gemeten met Yaesu FT-818, geluidskaart 4- USB Audio CODEC.", h)
+
+    def test_kaart_niet_gevonden(self):
+        fout = '"Microfoon (X)" doesn\'t match any of the input devices.'
+        self.assertEqual(radio.kaart_niet_gevonden(fout), "Microfoon (X)")
+        self.assertEqual(radio.kaart_niet_gevonden(fout + "\n[AX25Chat] gestart: direwolf\nReady"), "")
 
     def test_zoekstand(self):
         """De pagina laat tijdens het zoeken zien wat er geprobeerd wordt en wat er al gevonden is."""

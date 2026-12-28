@@ -13,12 +13,14 @@ Alleen standaard-Python. Instellingen staan in de map van het script (~/ax25chat
 """
 
 import array
+import functools
 import html
 import json
 import math
 import os
 import re
 import sys
+import threading
 import time
 
 import ax25chat_rig as rig
@@ -28,6 +30,19 @@ import ax25chat_systeem as systeem
 import ax25chat_usb as usb
 
 e = html.escape
+
+_SET_LOCK = threading.RLock()
+
+
+def een_tegelijk(f):
+    """Een set kiezen duurt even (Windows zoekt de poorten opnieuw op, Direwolf start opnieuw). Wat daarna geklikt wordt
+    (luistertest, testuitzending) wacht daarop; anders meet of zendt AX25Chat nog met de vorige set."""
+    @functools.wraps(f)
+    def g(*a, **k):
+        with _SET_LOCK:
+            return f(*a, **k)
+    return g
+
 
 MAP = rig.MAP
 RADIO_FILE = rig.RADIO_FILE
@@ -269,6 +284,7 @@ def verwijder_profiel(naam):
         schrijf(PROFIEL_FILE, p)
 
 
+@een_tegelijk
 def gebruik_profiel(naam):
     """Zet een bewaard profiel actief. Geeft (fouten, waarschuwingen)."""
     p = profielen().get(naam)
@@ -567,9 +583,22 @@ def midden(getallen):
     return g[(len(g) - 1) // 2]
 
 
+DW_OPSTART = 15       # zo lang mag Direwolf na het kiezen van een set nog aan het starten zijn
+
+
+def kaart_niet_gevonden(log):
+    """Windows: vindt Direwolf de naam van de geluidskaart niet, dan neemt hij zonder te stoppen het standaardapparaat
+    van Windows. Geeft de naam die hij niet vond (sinds de laatste start), of ''."""
+    m = re.search(r'"([^"\n]+)" doesn\'t match any of the input devices', (log or "").rsplit("[AX25Chat] gestart", 1)[-1])
+    return m.group(1) if m else ""
+
+
 def luistertest_direwolf(seconden=20, r=None, aantal=3):
     """Windows (geen arecord): Direwolf draait met -a 5 en meldt elke 5 s het niveau. Wacht op `aantal` meldingen
     en neem het midden: één meting van ruis springt flink (QSB, storingspieken op HF)."""
+    eind = time.time() + DW_OPSTART
+    while dienst_status(DW) == "activating" and time.time() < eind:      # net een andere set gekozen
+        time.sleep(0.5)
     if dienst_status(DW) != "active":
         return "fout", "Direwolf draait niet. Kies de geluidskaart en sla op.", None, None
     begin = time.strftime("%Y-%m-%d %H:%M:%S")
@@ -578,10 +607,15 @@ def luistertest_direwolf(seconden=20, r=None, aantal=3):
     while time.time() < eind and len(metingen) < aantal:
         time.sleep(1)
         metingen = niveaus_uit_log(systeem.logboek(DW, sinds=begin))[:aantal]
+    weg = kaart_niet_gevonden(systeem.logboek(DW, regels=2000))
+    if weg:
+        return "fout", (f"Direwolf kan de geluidskaart {weg} niet vinden en luistert nu naar het standaardapparaat van "
+                        "Windows. Zit de USB-kabel erin en staat de set aan? Doe daarna Zoek mijn set opnieuw."), None, None
     soort, tekst = advies_niveau(midden(metingen) if metingen else None, r, metingen, seconden)
     return soort, tekst, None, None
 
 
+@een_tegelijk
 def luistertest(r=None, seconden=5):
     """Direwolf even stoppen (die houdt de geluidskaart bezet), opnemen, meten, Direwolf weer starten.
     Geeft (soort, tekst, piek, dbfs)."""
@@ -1094,7 +1128,7 @@ def html_voorstellen(vs, meld, verborgen):
         rijen += (f"<div class='voorstel'><h3>{e(rig.FAMILIE_817 if vraag else v['set_naam'])}</h3><p class='uitleg'>{e(v['_uitleg'])}</p>"
                   f"{html_controle(v.get('_controle'))}{tips}"
                   f"<p class='mono'>{e(' · '.join(details))}</p>"
-                  f"<form method='post' action='/set_kies' style='margin:0'>{verborgen}{velden}"
+                  f"<form method='post' action='/set_kies' data-bezig='AX25Chat stelt de set in' style='margin:0'>{verborgen}{velden}"
                   f"{html_welke_set(v.get('aansluiting'))}{vraag}"
                   f"<label>Naam voor dit profiel <small>bijv. 'UV-5R onderweg'</small></label>"
                   f"<input type='text' name='profiel' value='{e('' if vraag else v['set_naam'])}' maxlength='40'"
@@ -1181,6 +1215,7 @@ def aansluiting(r):
     return {"digirig": "digirig", "serieel": "anders"}.get(soort, "")
 
 
+@een_tegelijk
 def kies_voorstel(f):
     """Knop 'Gebruiken en bewaren' na Zoek mijn set. Geeft (fouten, waarschuwingen)."""
     r = dict(STANDAARD)
@@ -1232,6 +1267,7 @@ def kies_voorstel(f):
 # Handmatig opslaan en Station
 # ---------------------------------------------------------------------------
 
+@een_tegelijk
 def verwerk_handmatig(f):
     """Formulier 'Handmatig instellen'. Geeft (fouten, r)."""
     r = instellingen()
@@ -1607,6 +1643,32 @@ ZOEK_SCRIPT = """<script>(function () {
 })();</script>"""
 
 
+# Ook bij een set kiezen en de luistertest blijft de oude pagina even staan. Toon een rondje bij de knop en zet de andere
+# knoppen uit, zodat niemand al aan de volgende stap begint. setTimeout: een knop die al uit staat, stuurt niets mee.
+BEZIG_SCRIPT = """<script>(function () {
+  var klok, blok, uit = [];
+  function klaar() {
+    clearInterval(klok); if (blok) blok.remove(); blok = null;
+    uit.forEach(function (k) { k.disabled = false; }); uit = [];
+  }
+  document.addEventListener('submit', function (ev) {
+    var tekst = ev.target.getAttribute('data-bezig'); if (!tekst || ev.defaultPrevented) return;
+    setTimeout(function () {
+      klaar();
+      var begin = Date.now(), tijd = document.createElement('span'), rond = document.createElement('span');
+      blok = document.createElement('div'); blok.className = 'zoekt'; blok.setAttribute('role', 'status');
+      rond.className = 'rondje'; tijd.className = 'tijd';
+      var b = document.createElement('b'); b.textContent = tekst;
+      blok.append(rond, b, tijd); ev.target.append(blok);
+      klok = setInterval(function () { tijd.textContent = Math.round((Date.now() - begin) / 1000) + ' s'; }, 1000);
+      uit = Array.from(document.querySelectorAll('main button, section button')).filter(function (k) { return !k.disabled; });
+      uit.forEach(function (k) { k.disabled = true; });
+    }, 0);
+  });
+  window.addEventListener('pageshow', klaar);
+})();</script>"""
+
+
 def html_zoek(verborgen, zoeklog_open=False, voorstellen=""):
     """Zoek mijn set; na het zoeken staan de voorstellen in dit blok, onder de knop."""
     return f"""<section id="zoek"><h2>1 Zoek mijn set</h2><form method="post" action="/set_zoek" style="margin:0">{verborgen}
@@ -1782,7 +1844,7 @@ def html_profielen(verborgen, r):
         ptt = "CAT" if x.get("ptt_methode") == "CAT" else x.get("ptt_methode", "")
         rijen += (f"<tr><td><b>{e(naam)}</b>{' <small>(in gebruik)</small>' if actief else ''}"
                   f"<br><small class='mono'>{e(str(x.get('geluidskaart') or '-'))} · {e(ptt)}</small></td>"
-                  f"<td style='text-align:right;white-space:nowrap'><form method='post' action='/profiel' style='margin:0;display:inline'>"
+                  f"<td style='text-align:right;white-space:nowrap'><form method='post' action='/profiel' data-bezig='AX25Chat stelt de set in' style='margin:0;display:inline'>"
                   f"{verborgen}<input type='hidden' name='naam' value='{e(naam)}'>"
                   f"<button type='submit' name='actie' value='gebruik'{' class=licht' if actief else ''}>Gebruiken</button> "
                   f"<button type='submit' name='actie' value='weg' class='licht' "
@@ -1844,7 +1906,10 @@ def html_luister(verborgen, uitslag=None, r=None):
     if uitslag:
         soort, tekst, piek, dbfs = uitslag
         cijfers = f" (piek {piek:g}%, gemiddeld {dbfs:g} dBFS)" if piek is not None else ""
-        meting = f"<div class='melding {soort}'>{e(tekst)}{e(cijfers)}</div>"
+        met = ", ".join(x for x in ((r or {}).get("set_naam"), f"geluidskaart {r['geluidskaart']}"
+                                    if (r or {}).get("geluidskaart") else "") if x)
+        gemeten = f"<b>Gemeten met {e(met)}.</b> " if met else ""
+        meting = f"<div class='melding {soort}'>{gemeten}{e(tekst)}{e(cijfers)}</div>"
     r = r or {}
     m = mixer(r.get("geluidskaart"))
     # De schuif staat ook hier: de luistertest slaat hem eerst op en meet dan met die stand
@@ -1853,7 +1918,7 @@ def html_luister(verborgen, uitslag=None, r=None):
     return f"""<section id="luister"><h2>3 Luistertest</h2><p class="uitleg">Komt er geluid van de set binnen? Open de
 ruisonderdrukking (squelch) van de set, zodat je ruis hoort, en tik op de knop. AX25Chat luistert 5 tot 20 seconden.
 Werkt ook bij sets zonder CAT.</p>{meting}{html_geluidsverbetering()}
-<form method="post" action="/luistertest">{verborgen}{schuif}<button type="submit" class="licht">Luister 5 seconden</button></form></section>"""
+<form method="post" action="/luistertest" data-bezig="AX25Chat luistert">{verborgen}{schuif}<button type="submit" class="licht">Luister 5 seconden</button></form></section>"""
 
 
 def html_test(verborgen, r, uitslag=""):
@@ -1892,6 +1957,7 @@ def html_gehoord():
         "<p class='uitleg'>De laatste 24 uur nog niemand gehoord.</p>"
 
 
+@een_tegelijk
 def bewaar_niveaus(f):
     """Niveaus uit een formulier opslaan (radio.json en Mijn sets) en op de geluidskaart zetten. Geeft (r, [fouten])."""
     r = instellingen()
@@ -1906,6 +1972,7 @@ def bewaar_niveaus(f):
     return r, zet_niveaus(r)
 
 
+@een_tegelijk
 def verwerk_test(roepnaam, f):
     """Formulier 'Geluidsniveau en testuitzending'. Geeft html met de uitslag."""
     r, fouten = bewaar_niveaus(f)
@@ -1961,7 +2028,7 @@ def html_setpagina(verborgen, bovenaan="", luister=None, test="", zoeklog_open=F
     deelvraag = "" if DELEN_PLEK in (test or "") else html_deelvraag(verborgen, r)      # na de test: stap 5 zelf
     return (html_stappen(stap) + bovenaan + html_set(verborgen, r, controle=controle) + deelvraag + html_zoek(verborgen, zoeklog_open, voorstellen) +
             html_profielen(verborgen, r) + html_luister(verborgen, luister, r) + html_test(verborgen, r, test) +
-            html_handmatig(verborgen, r))
+            html_handmatig(verborgen, r) + BEZIG_SCRIPT)
 
 
 def stand(r=None):
