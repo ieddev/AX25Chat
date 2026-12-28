@@ -7,8 +7,8 @@ hier nooit aan: wijzigen gebeurt in RigReady, daarna overnemen met installatie/r
 staat welke versie het is.
 
 Dit bestand is de tussenlaag: RigReady geeft Engelse codes, de rest van AX25Chat verwacht de Nederlandse namen en zinnen van
-ax25chat_usb.py en ax25chat_rig.py. Die roepen dit bestand aan als systeem.ZOEK_NIEUW waar is (nu alleen op een Linux-PC);
-anders draait hun eigen, oude zoekcode. Die blijft erin tot Linux, Windows en de Pi goed zijn.
+ax25chat_usb.py en ax25chat_rig.py. Die roepen dit bestand aan als systeem.ZOEK_NIEUW waar is (op een PC, dus Linux en
+Windows); anders draait hun eigen, oude zoekcode. Die blijft erin tot ook de Pi goed is.
 """
 
 import ax25chat_rig as rig
@@ -34,6 +34,7 @@ rig_system.OWN_CHECKS.append(_eigen)
 def _paden():
     """RigReady laten kijken waar AX25Chat kijkt (de tests en AX25CHAT_... kunnen dat veranderen)."""
     rig_usb.ASOUND_CARDS, rig_usb.SERIAL_BY_ID, rig_usb.SYS = usb.ASOUND_CARDS, usb.SERIAL_BY_ID, usb.SYS
+    rig_usb.WINDOWS = usb.WINDOWS
     if cat.RIGCTL != rig.RIGCTL:
         cat.RIGCTL = rig.RIGCTL
         cat._HAMLIB.clear()
@@ -43,21 +44,46 @@ def _paden():
 # USB
 # ---------------------------------------------------------------------------
 
+def _namen_overnemen():
+    """Windows: de namen die RigReady aan PowerShell vroeg ook in ax25chat_usb zetten. Daar gebruiken naam(), usb_kenmerk(),
+    geen_radio() en win_adevice() ze, ook buiten Zoek mijn set."""
+    if not usb.WINDOWS:
+        return
+    richting = {"in": "in", "out": "uit"}
+    for doel, bron in ((usb._NAMEN, rig_usb._NAMES), (usb._VIDPID, rig_usb._VIDPID), (usb._WIN_LABELS, rig_usb._WIN_LABELS),
+                       (usb._WIN_KAARTEN, {k: {richting[r]: n for r, n in v.items()} for k, v in rig_usb._WIN_CARDS.items()})):
+        for weg in set(doel) - set(bron):
+            doel.pop(weg, None)
+        doel.update(bron)
+
+
+def windows_ruw(vers=False):
+    """Wat Windows over geluidskaarten en poorten zegt, zoals usb._windows_ruw(), voor het zoeklog."""
+    seriele_poorten(vers)                                 # vraagt het PowerShell, of gebruikt het antwoord van de laatste 30 s
+    return [{"klasse": x.get("class", ""), "naam": x.get("name", ""), "id": x.get("id", ""), "usb": x.get("usb", ""),
+             "pad": x.get("path", "")} for x in rig_usb.raw()["devices"]]
+
+
 def geluidskaarten(vers=False):
     _paden()
-    return rig_usb.all_cards(vers)
+    uit = rig_usb.all_cards(vers)
+    _namen_overnemen()
+    return uit
 
 
 def seriele_poorten(vers=False):
     _paden()
-    return rig_usb.all_ports(vers)
+    uit = rig_usb.all_ports(vers)
+    _namen_overnemen()
+    return uit
 
 
 def inventaris():
     """Zoals usb.inventaris()."""
     _paden()
-    uit = []
-    for g in rig_usb.inventory():
+    uit, groepen = [], rig_usb.inventory()
+    _namen_overnemen()
+    for g in groepen:
         soort = SOORT[g["kind"]]
         groep = {"hub": g["hub"], "kaart": g["card"], "kaart_tekst": g["card_text"], "soort": soort,
                  "poorten": [(p, SOORT[k]) for p, k in g["ports"]],
@@ -123,7 +149,8 @@ def _melding(m):
         "port_busy": lambda: systeem.bezet_tekst(pad, m.get("programs") or []),
         "port_stuck": lambda: rig.hangt_tekst(pad),
         "time_up": lambda: "Zoeken gestopt na anderhalve minuut; kies de set eventueel zelf in de lijst.",
-        "no_hamlib": lambda: "Hamlib (rigctl) is niet gevonden, dus zoeken via CAT kan niet. Draai het installatiescript opnieuw.",
+        "no_hamlib": lambda: "Hamlib (rigctl) is niet gevonden, dus zoeken via CAT kan niet. "
+                             + ("Installeer AX25Chat opnieuw." if usb.WINDOWS else "Draai het installatiescript opnieuw."),
         "no_permission": lambda: f"{pad} mag niet geopend worden. Log één keer uit en weer in; helpt dat niet, draai dan het "
                                  "installatiescript opnieuw (je gebruiker moet in de groep dialout zitten).",
     }[m["code"]]()

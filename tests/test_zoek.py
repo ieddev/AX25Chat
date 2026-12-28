@@ -11,9 +11,10 @@ from unittest import mock
 
 HIER = os.path.dirname(os.path.abspath(__file__))
 GEMEEN = os.path.join(HIER, "..", "gemeenschappelijk")
-sys.path[:0] = [GEMEEN, os.path.join(HIER, "..", "chat")]
+sys.path[:0] = [HIER, GEMEEN, os.path.join(HIER, "..", "chat")]
 
 import ax25chat_radio as radio  # noqa: E402
+import test_windows  # noqa: E402
 import ax25chat_zoek as zoek  # noqa: E402
 
 rig, usb, systeem, cat = radio.rig, radio.usb, radio.systeem, zoek.cat
@@ -32,9 +33,9 @@ class TestKopie(unittest.TestCase):
             with open(os.path.join(GEMEEN, naam), encoding="utf-8") as f:
                 self.assertEqual(hashlib.sha256(f.read().encode()).hexdigest(), som, naam)
 
-    def test_alleen_op_een_linux_pc(self):
-        for pi, platform, keuze, nieuw in ((False, "linux", "", True), (True, "linux", "", False), (False, "win32", "", False),
-                                           (False, "linux", "oud", False), (False, "win32", "nieuw", True),
+    def test_op_een_pc_en_niet_op_de_pi(self):
+        for pi, platform, keuze, nieuw in ((False, "linux", "", True), (True, "linux", "", False), (False, "win32", "", True),
+                                           (False, "linux", "oud", False), (False, "win32", "oud ", False), (True, "linux", "nieuw", True),
                                            (False, "linux", "onzin", True)):
             with mock.patch.object(systeem, "IS_PI", pi), mock.patch.object(systeem.sys, "platform", platform), \
                     mock.patch.dict(os.environ, AX25CHAT_ZOEKCODE=keuze):
@@ -170,6 +171,7 @@ class TestSets(MetNieuw):
         self.assertNotIn("Welke set is het?", radio.html_voorstellen([v], [], ""))
 
 
+@unittest.skipIf(sys.platform == "win32", "namaak-/sys met links")
 class TestUsb(MetNieuw):
     def test_zelfde_als_de_oude_code(self):
         """Een DigiRig, een SCU-17/FT-991 en een ESP32: beide zoekcodes geven precies hetzelfde."""
@@ -209,6 +211,66 @@ class TestUsb(MetNieuw):
         self.assertEqual(zonder[0], zonder[1])
         self.assertEqual(nieuw[1:], oud[1:])
         self.assertEqual([g["soort"] for g in nieuw[0]], ["digirig", "yaesu", "overig"])
+
+
+class NieuwOpWindows(MetNieuw):
+    """Dezelfde nagebootste Windows-opstellingen als bij de oude zoekcode (test_windows.py), nu met die van RigReady."""
+
+    VERTAAL = {"klasse": "class", "naam": "name", "id": "id", "usb": "usb", "pad": "path"}
+
+    def setUp(self):
+        super().setUp()
+        self.gevraagd = 0
+        self.patch(zoek.rig_usb, "WINDOWS", True)
+        self.patch(zoek.rig_usb, "_ask_windows", self.vraag)
+        self.patch(zoek.rig_usb, "_WIN_LAST", {})
+
+    def vraag(self):
+        self.gevraagd += 1
+        with open(os.environ["AX25CHAT_WIN_USB_JSON"], encoding="utf-8") as f:
+            return [{self.VERTAAL[k]: v for k, v in x.items()} for x in json.load(f)]
+
+
+class TestWindowsUsb(NieuwOpWindows, test_windows.TestWindowsUsb):
+    def test_powershell_een_keer_per_pagina(self):
+        self.usb.win_adevice("USB Audio CODEC")
+        self.usb.geluidskaarten()
+        self.usb.seriele_poorten()
+        self.usb.zoeklog_regels()
+        self.assertEqual(self.gevraagd, 1)
+        self.usb.inventaris()                             # Zoek mijn set vraagt altijd opnieuw
+        self.assertEqual(self.gevraagd, 2)
+
+    def test_losgetrokken_poort_verdwijnt(self):
+        self.usb.inventaris()
+        self.assertIn("COM11", self.usb._NAMEN)
+        with mock.patch.object(zoek.rig_usb, "_ask_windows", lambda: []):
+            self.usb.inventaris()
+        self.assertEqual((self.usb._NAMEN, self.usb._WIN_KAARTEN), ({}, {}))
+
+
+class TestFT991AZonderOuder(NieuwOpWindows, test_windows.TestFT991AZonderOuder):
+    def test_cat_op_enhanced_ptt_op_standard(self):
+        g = self.usb.inventaris()[0]
+        self.assertEqual([p for p, _ in self.usb.cat_poorten(g)], ["COM3"])
+        self.assertEqual(self.usb.ptt_poort(g), "COM4")
+        self.assertIn(1040, rig.kandidaten(self.usb.naam("COM3"), "yaesu"))
+
+
+class TestHri200(NieuwOpWindows, test_windows.TestHri200):
+    pass
+
+
+class TestDigirigMetEsp32EnWebcam(NieuwOpWindows, test_windows.TestDigirigMetEsp32EnWebcam):
+    pass
+
+
+class TestIC705(NieuwOpWindows, test_windows.TestIC705):
+    def test_alleen_ic705_proberen_en_poort_b_overslaan(self):
+        groep = self.usb.inventaris()[0]
+        gevonden, _ = self.zoek(self.usb.cat_poorten(groep), lambda m, b, c: "145000000\n" if "COM5" in c else None)
+        self.assertEqual(gevonden, [("COM5", 3085, 115200, 145000000)])
+        self.assertEqual({p["pad"] for p in self.proeven}, {"COM5"})
 
 
 if __name__ == "__main__":

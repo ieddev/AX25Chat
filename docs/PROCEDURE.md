@@ -836,12 +836,12 @@ wat zeker geen radio is:
 De voorstellen staan in volgorde van wat het beste werkt: eerst een set met CAT, dan een DigiRig, dan een herkende
 set zonder CAT (PTT via RTS) en als laatste een losse USB-geluidskaart (VOX).
 
-### Zoekcode van RigReady (nu alleen op een Linux-PC)
+### Zoekcode van RigReady (Linux-PC, en Windows vanaf win-v0.82)
 
 [RigReady](https://github.com/ieddev/rigready) heeft dezelfde knop **Zoek mijn set** als AX25Chat. Om het zoeken maar op één
 plek bij te houden, gebruikt AX25Chat de zoekcode van RigReady, als vaste kopie. Je hoeft RigReady daarvoor niet te
-installeren. Voorlopig geldt dat alleen op een **Linux-PC**. Op Windows en op de Raspberry Pi zoekt AX25Chat nog met zijn eigen
-code, tot het op Linux goed getest is. De knop, de stappen en je bewaarde profielen blijven hetzelfde.
+installeren. Dat geldt op een **Linux-PC** en vanaf win-v0.82 ook op **Windows**. Op de Raspberry Pi zoekt AX25Chat nog met zijn
+eigen code. De knop, de stappen en je bewaarde profielen blijven hetzelfde.
 
 Wat je ervan merkt:
 
@@ -862,9 +862,16 @@ in een terminal met het oude zoeken:
 AX25CHAT_ZOEKCODE=oud ax25chat
 ```
 
+Op Windows sluit je AX25Chat, open je **Opdrachtprompt** (typ `cmd` in het Startmenu) en plak je deze twee regels:
+
+```
+set AX25CHAT_ZOEKCODE=oud
+"%LOCALAPPDATA%\Programs\AX25Chat\AX25Chat.exe"
+```
+
 De volgende keer dat je gewoon start, zoekt hij weer met de code van RigReady. Stuur in dat geval van allebei het
 [zoeklog](#zoeklog-als-je-set-niet-gevonden-wordt), dan is te zien wat er verschilt. Met `AX25CHAT_ZOEKCODE=nieuw` kun je de
-nieuwe zoekcode ook op de Pi of Windows aanzetten, maar daar is hij nog niet getest.
+nieuwe zoekcode ook op de Pi aanzetten, maar daar is hij nog niet getest.
 
 ### Zoeklog: als je set niet gevonden wordt
 
