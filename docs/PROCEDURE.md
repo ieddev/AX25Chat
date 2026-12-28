@@ -859,6 +859,9 @@ Wat je ervan merkt:
   De luistertest en de testuitzending wachten daar ook op. Bij de uitslag van de luistertest staat met welke set en geluidskaart gemeten is.
 - **Te zacht bij een FT-817, 818, 857 of 897:** het geluid uit de DATA-aansluiting heeft een vast niveau. De volumeknop doet niets en
   er is geen menu voor. Draai de knop *RX* op de SCU-17 hoger, of zet het opnameniveau in Windows hoger.
+- **Te hard bij een SCU-17:** zet eerst in Windows *Geluidsverbetering* uit, want die verandert het niveau flink (gemeten met een FT-818: 69
+  met Geluidsverbetering aan, 169 met uit). Draai daarna de knop *RX* op de SCU-17 een stukje terug en doe de luistertest opnieuw, tot
+  het goed is.
 - **Meer sets tegelijk aan de computer** mag, maar dan duurt het zoeken langer: op een poort die niet antwoordt, wacht AX25Chat bij elke
   poging 4 seconden. Een FT-818 aan een SCU-17 kost het meest, omdat de SCU-17 er via USB uitziet als een FT-991A.
 - **In het zoeklog** staat bij *Zoekcode* welke code gezocht heeft: *RigReady* met een versienummer, of *AX25Chat*.

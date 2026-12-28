@@ -223,6 +223,9 @@ class TestCat(MetNieuw):
                 tip = radio.tip_niveau(r, True)
                 self.assertIn("SCU-17 de knop RX hoger", tip)
                 self.assertEqual("nu 4- USB Audio CODEC" in tip, windows)
+                hard = radio.advies_niveau(169, r, [169] * 3)[1]
+                self.assertIn("knop RX een stukje terug en doe de luistertest opnieuw", hard)
+                self.assertEqual("Zet eerst in Windows Geluidsverbetering uit" in hard, windows)
                 self.assertNotIn("DATA OUT LEVEL", tip)
         with mock.patch.object(radio.usb, "WINDOWS", True):
             tekst = radio.advies_niveau(0, r, [0, 0, 0])[1]          # volume en Geluidsverbetering eerst

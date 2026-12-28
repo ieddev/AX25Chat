@@ -592,6 +592,10 @@ def tip_niveau(r, omhoog):
     if "icom" in naam or re.search(r"\bic-?\d", naam):
         set_tip = "op de set het niveau van de USB-uitgang (Icom: AF Output Level / USB AF Output Level in het Connectors-menu)"
     elif int(r.get("cat_model") or 0) in rig.MET_PKT:      # FT-817/818/857/897: geen menu voor het ontvangstniveau
+        if not omhoog:                                     # Gert, 28-12: FT-818 + SCU-17, Geluidsverbetering aan 69, uit 169
+            uit = f"Zet eerst in Windows Geluidsverbetering uit bij {win_kaart(r)}. " if usb.WINDOWS else ""
+            return (f"{uit}Draai dan bij een SCU-17 de knop RX een stukje terug en doe de luistertest opnieuw, tot het goed is. "
+                    f"Zonder SCU-17: zet {pc} lager. De volumeknop van de set doet hier niets.")
         return ("De FT-817, 818, 857 en 897 geven via de DATA-aansluiting een vast niveau: de volumeknop doet niets, en er is "
                 f"geen menu voor. Zet {pc} {richting}, of draai bij een SCU-17 de knop RX {richting}.")
     elif "yaesu" in naam or re.search(r"\bft", naam):
