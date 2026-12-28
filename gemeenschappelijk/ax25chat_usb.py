@@ -33,6 +33,8 @@ import sys
 import threading
 import time
 
+import ax25chat_systeem as systeem
+
 ASOUND_CARDS = os.environ.get("AX25CHAT_ASOUND_CARDS", "/proc/asound/cards")
 SERIAL_BY_ID = os.environ.get("AX25CHAT_SERIAL_BY_ID", "/dev/serial/by-id")
 SYS = os.environ.get("AX25CHAT_SYS", "/sys")
@@ -55,6 +57,9 @@ ICOM_VID = "0c26"     # Icom met eigen USB-chip (IC-705, IC-905, ID-52, ID-50): 
 def geluidskaarten(vers=False):
     """[(nummer, id, beschrijving)] uit /proc/asound/cards (Windows: de USB-geluidskaarten; vers=True vraagt opnieuw
     in plaats van de uitkomst van de laatste 30 s te gebruiken)."""
+    if systeem.ZOEK_NIEUW:
+        import ax25chat_zoek
+        return ax25chat_zoek.geluidskaarten(vers)
     if WINDOWS:
         return [(nr, kid, tekst) for nr, kid, tekst, _ in _windows(vers)[0]]
     uit = []
@@ -73,6 +78,9 @@ def geluidskaarten(vers=False):
 
 def seriele_poorten(vers=False):
     """[pad] uit /dev/serial/by-id (blijft gelijk na herstart, anders dan ttyUSB0). Windows: COM-poorten via USB."""
+    if systeem.ZOEK_NIEUW:
+        import ax25chat_zoek
+        return ax25chat_zoek.seriele_poorten(vers)
     if WINDOWS:
         return [p for p, _ in _windows(vers)[1]]
     return sorted(glob.glob(os.path.join(SERIAL_BY_ID, "*")))
@@ -171,11 +179,20 @@ def setnaam(pad):
     return f"Icom {m.group(1).upper()}-{m.group(2).upper()}" if m else ""
 
 
+# Naam van een groep als USB niet vertelt welke set het is
+GROEPNAAM = {"yaesu": "Yaesu met SCU-17 (of FT-991)", "digirig": "DigiRig (set zonder CAT)",
+             "geluid": "USB-geluidskaart (PTT via VOX)", "icom": "Icom", "serieel": "USB-serieel apparaat",
+             "overig": "Ander USB-apparaat (geen radio)"}
+
+
 def inventaris():
     """Alle USB-sets, gegroepeerd per hubje. Geeft [{hub, kaart, kaart_tekst, poorten: [(pad, soort)], soort, naam}].
 
     soort van de groep: 'icom', 'yaesu', 'digirig', 'geluid' (alleen geluidskaart: VOX) of 'serieel' (alleen poort).
     """
+    if systeem.ZOEK_NIEUW:
+        import ax25chat_zoek
+        return ax25chat_zoek.inventaris()
     if WINDOWS:
         kaarten, poorten, hub = _windows(vers=True)
     else:
@@ -210,10 +227,7 @@ def inventaris():
         soorten = [s for _, s in g["poorten"]]
         g["soort"] = next((s for s in ("icom", "yaesu", "digirig") if s in soorten),
                           "geluid" if not soorten else "overig" if set(soorten) == {"overig"} else "serieel")
-        g["naam"] = next((setnaam(p) for p, _ in g["poorten"] if setnaam(p)), "") or {
-            "yaesu": "Yaesu met SCU-17 (of FT-991)", "digirig": "DigiRig (set zonder CAT)",
-            "geluid": "USB-geluidskaart (PTT via VOX)", "icom": "Icom", "serieel": "USB-serieel apparaat",
-            "overig": "Ander USB-apparaat (geen radio)"}[g["soort"]]
+        g["naam"] = next((setnaam(p) for p, _ in g["poorten"] if setnaam(p)), "") or GROEPNAAM[g["soort"]]
     return groepen
 
 

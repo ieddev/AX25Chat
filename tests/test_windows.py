@@ -51,6 +51,12 @@ APPARATEN = [
 ]
 
 
+def setUpModule():
+    """Deze tests horen bij de oude zoekcode; die van RigReady heeft test_zoek.py."""
+    import ax25chat_systeem
+    ax25chat_systeem.ZOEK_NIEUW = False
+
+
 class TestWindowsUsb(unittest.TestCase):
     @classmethod
     def setUpClass(cls):

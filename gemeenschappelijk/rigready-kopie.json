@@ -1,0 +1,10 @@
+{
+  "bron": "https://github.com/ieddev/rigready",
+  "versie": "0.28",
+  "commit": "8e632a4",
+  "sha256": {
+    "rig_cat.py": "a915001826ea4fadfb12e284b5122c8d31802b2997657be56e6a7e1b8f89be98",
+    "rig_system.py": "ab4abc6538110371a3a400d0b55730e7115c08d7df1e95f4f2ae627374b4fbd0",
+    "rig_usb.py": "e83bac80b0f312369c9f485166ba78fecd4c29e42197e15a09670d1ab997a213"
+  }
+}

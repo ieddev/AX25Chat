@@ -110,6 +110,7 @@ stap "AX25Chat-programma's naar $DOEL"
 cp "$BRON"/gemeenschappelijk/*.py "$BRON"/gemeenschappelijk/*.sh "$DOEL"/
 cp "$BRON"/chat/*.py "$DOEL"/
 cp "$BRON"/gemeenschappelijk/setprofielen-meegeleverd.json "$DOEL"/      # setprofielen zonder internet
+cp "$BRON"/gemeenschappelijk/rigready-kopie.json "$DOEL"/      # welke versie van de zoekcode uit RigReady
 mkdir -p "$DOEL/leaflet" && cp "$BRON"/gemeenschappelijk/leaflet/* "$DOEL/leaflet/"   # kaart (tabblad Kaart)
 chmod +x "$DOEL"/*.sh
 git -C "$BRON" log -1 --format='%h %cd' --date=format:'%Y-%m-%d' > "$DOEL/versie.txt"

@@ -50,7 +50,7 @@ MODE_NAAM = {"PKTFM": "FM-D", "PKTUSB": "USB-D", "PKTLSB": "LSB-D", "FM": "FM"}
 _GEEN_DATAMODE = set()                    # sets (hamlib-model) die PKTFM weigerden; daar is FM goed
 # Sets met een eigen PKT-mode die Hamlib als PKTFM zet (FT-817/818/857/897): nooit terugvallen op FM, want in FM
 # komt het packet-geluid niet van de datapoort achterop
-MET_PKT = {1020, 1041, 1022, 1023}
+MET_PKT = {1020, 1041, 1022, 1023, 1043}
 HF_GRENS = 30000000                       # onder 30 MHz: HF, modem 300 baud, mode PKTUSB
 
 # (hamlib-nummer, merk, model, snelheden om te proberen). Gecontroleerd met Hamlib 4.5 (rigctl -l).
@@ -102,6 +102,47 @@ GEEN_HF = {3081, 3044, 3071, 2034, 2035, 2042, 2007}   # alleen 2 m / 70 cm: IC-
 # Standaard CI-V-adres per Icom (hamlib-nummer). Nodig voor het vangnet in zet_mode().
 ICOM_ADRES = {3081: 0xA2, 3073: 0x94, 3085: 0xA4, 3070: 0x88, 3068: 0x7C, 3044: 0x60, 3071: 0x8C}
 _ICOM_MODE = {"PKTLSB": 0x00, "PKTUSB": 0x01, "PKTFM": 0x05, "FM": 0x05}                        # sets zonder 2 m (IC-7300: HF + 6 m)
+
+
+# Sets die Zoek mijn set met de code van RigReady ook vindt. Allemaal alleen HF en 6 m. Alleen met die zoekcode in gebruik
+# (zie breid_uit): de oude zoekcode leert ze uit de setprofielen.
+MODELLEN_RIGREADY = [
+    (3078, "Icom", "IC-7610", [115200, 19200, 9600]),
+    (3063, "Icom", "IC-7600", [19200, 9600]),
+    (3067, "Icom", "IC-7410", [19200, 9600]),
+    (3061, "Icom", "IC-7200", [19200, 9600]),
+    (1049, "Yaesu", "FT-710", [38400, 4800, 9600, 19200]),
+    (1036, "Yaesu", "FT-891", [38400, 4800, 9600, 19200]),
+    (1042, "Yaesu", "FTDX10", [38400, 4800, 9600, 19200]),
+    (1040, "Yaesu", "FTDX101D", [38400, 4800, 9600, 19200]),
+    (1044, "Yaesu", "FTDX101MP", [38400, 4800, 9600, 19200]),
+    (1034, "Yaesu", "FTDX1200", [38400, 4800, 9600, 19200]),
+    (1032, "Yaesu", "FTDX5000", [38400, 4800, 9600, 19200]),
+    (1029, "Yaesu", "FT-2000", [38400, 4800, 9600, 19200]),
+    (1028, "Yaesu", "FT-950", [38400, 4800, 9600, 19200]),
+    (1027, "Yaesu", "FT-450", [38400, 4800, 9600, 19200]),
+]
+
+
+def breid_uit():
+    """De extra sets toevoegen aan de tabellen hierboven, met wat AX25Chat van ze moet weten."""
+    import rig_cat
+    for model, merk, naam, snelheden in MODELLEN_RIGREADY:
+        if all(m != model for m, *_ in MODELLEN):
+            MODELLEN.append((model, merk, naam, snelheden))
+        MODEL_NAAM[model] = f"{merk} {naam}"
+        ALLEEN_HF.add(model)
+        if merk == "Yaesu":
+            YAESU_NEWCAT.add(model)
+        else:
+            ICOM_ADRES[model] = rig_cat.ICOM_ADDRESS[model]
+        if model in rig_cat.HANDSHAKE_HW:
+            HANDSHAKE_HW.add(model)
+    VERVANGER.update(rig_cat.SUBSTITUTE)
+
+
+if systeem.ZOEK_NIEUW:
+    breid_uit()
 
 
 # ---------------------------------------------------------------------------
@@ -692,6 +733,9 @@ def start_bewaker(lees_instellingen, schrijf_log=None, interval=60):
 
 def kandidaten(poortnaam, soort=""):
     """Modellen om te proberen voor een USB-poort, op basis van de naam en (indien bekend) de soort aansluiting."""
+    if systeem.ZOEK_NIEUW:
+        import ax25chat_zoek
+        return ax25chat_zoek.kandidaten(poortnaam, soort)
     n = poortnaam.lower()
     if soort in ("digirig", "ptt", "overig"):
         return []          # DigiRig: alleen PTT (RTS), geen CAT. SCU-17 poort B: PTT-poort. Overig: geen radio.
@@ -748,6 +792,9 @@ def hamlib_versie():
 
 def hamlib_kent(model):
     """Kent de geïnstalleerde Hamlib dit model? Bij twijfel (rigctl -l gaf niets): ja."""
+    if systeem.ZOEK_NIEUW:
+        import ax25chat_zoek
+        return ax25chat_zoek.hamlib_kent(model)            # weet ook dat 1051 in Hamlib 4.6 nog een andere set is
     bekend = hamlib_modellen()
     return not bekend or int(model) in bekend
 
@@ -879,13 +926,17 @@ def bezet_uitleg(r, logtekst=""):
     return systeem.bezet_tekst(pad, bezet) if bezet is not None else ""
 
 
-def zoek(poorten, max_seconden=90, proeven=None, los=()):
+def zoek(poorten, max_seconden=90, proeven=None, los=(), samen=()):
     """poorten: [(pad, soort)]. Geeft (gevonden [(pad, model, baud, freq)] of, als het alleen zonder handshake lukte,
     (pad, model, baud, freq, 'geen'), [meldingen]).
     proeven: lijst waar elke poging in komt (voor het zoeklog): {pad, model, baud, hz, uitleg, seconden};
     een poort zonder kandidaten krijgt één regel met model 0.
     los: poorten zonder geluidskaart erbij en zonder herkende set; die komen als laatste en worden overgeslagen als
-    er al een set via CAT gevonden is."""
+    er al een set via CAT gevonden is.
+    samen: [[pad, ...]] poorten aan één hubje, dus van één set of interface (alleen voor de zoekcode van RigReady)."""
+    if systeem.ZOEK_NIEUW:
+        import ax25chat_zoek
+        return ax25chat_zoek.zoek(poorten, max_seconden, proeven, los, samen)
     gevonden, meld, begin = [], [], time.time()
     proeven = [] if proeven is None else proeven
     sp, data = _setprofielen()
@@ -1001,6 +1052,14 @@ def zoek(poorten, max_seconden=90, proeven=None, los=()):
             meld.append(systeem.bezet_tekst(pad, bezet))
             dicht.add(pad)
     return gevonden, meld
+
+
+def zoeknaam(model):
+    """Naam van een model in het zoeklog. De zoekcode van RigReady zoekt elke Yaesu met ID; met één model (1040)."""
+    if systeem.ZOEK_NIEUW:
+        import ax25chat_zoek
+        return ax25chat_zoek.zoeknaam(model)
+    return MODEL_NAAM.get(model, "")
 
 
 def _zelfde_set(pad1, pad2):

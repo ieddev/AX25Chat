@@ -16,6 +16,7 @@ Alleen standaard-Python.
 """
 
 import glob
+import json
 import os
 import re
 import subprocess
@@ -46,6 +47,28 @@ SOORT = (os.environ.get("AX25CHAT_SOORT") or ("pc" if sys.platform == "win32" el
 IS_PI = SOORT == "pi"
 TOESTEL = "Pi" if IS_PI else "PC"                         # in teksten: "Zit de set aan de Pi/PC?"
 CODE = os.path.dirname(os.path.abspath(__file__))        # waar de programma's staan
+
+
+def _zoek_nieuw():
+    """Zoekt Zoek mijn set met de code van RigReady (ax25chat_zoek.py)? Eerst alleen op een Linux-PC; Windows en de Pi volgen
+    als dat goed getest is. AX25CHAT_ZOEKCODE=oud of =nieuw kiest zelf."""
+    keuze = (os.environ.get("AX25CHAT_ZOEKCODE") or "").lower()
+    return keuze == "nieuw" if keuze in ("oud", "nieuw") else not IS_PI and sys.platform.startswith("linux")
+
+
+ZOEK_NIEUW = _zoek_nieuw()
+
+
+def zoekcode_tekst():
+    """Welke zoekcode Zoek mijn set gebruikt, voor het zoeklog."""
+    if not ZOEK_NIEUW:
+        return "AX25Chat"
+    try:
+        with open(os.path.join(CODE, "rigready-kopie.json"), encoding="utf-8") as f:
+            kopie = json.load(f)
+        return f"RigReady {kopie['versie']} ({kopie['commit']})"
+    except (OSError, ValueError, KeyError):
+        return "RigReady"
 
 
 def _datamap():
