@@ -759,7 +759,9 @@ def luistertest(r=None, seconden=5):
             dienst("restart", DW)
             r = instellingen()
         uitslag = luistertest_direwolf(r=r)
-        if uitslag[0] == "ok" and r.pop("kaart_was", None):
+        if uitslag[0] == "ok" and r.get("kaart_was"):      # ook met Geluidsverbetering aan kan het niveau goed zijn
+            uitslag = ("ok", f"{uitslag[1]} Let op: Windows noemt deze geluidskaart nu {r['geluidskaart']} (eerst "
+                             f"{r.pop('kaart_was')}). Kijk of Geluidsverbetering daar weer uit staat.") + tuple(uitslag[2:])
             schrijf(RADIO_FILE, r)
         return uitslag
     dienst("stop", DW)
