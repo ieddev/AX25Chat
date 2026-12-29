@@ -438,6 +438,34 @@ class TestRadio(unittest.TestCase):
         self.assertIn("\nMODEM 300 1600:1800 9@30 A\n", cat)   # IC-7300: HF, 300 baud met 9 decoders (zonder +)
         self.assertIn("# geen PTT", radio.direwolf_tekst("PD3PAM", dict(radio.STANDAARD, ptt_methode="VOX")))
 
+    def test_aioc(self):
+        """Een portofoon aan een AIOC (All-In-One-Cable): geluid en poort in één USB-apparaat, PTT met DTR aan en RTS uit."""
+        maak_hardware([(1, "AllInOneCable", "USB-Audio - All-In-One-Cable", "AIOC All-In-One-Cable at usb-3f980000.usb-1.2, full speed",
+                        "1-1.2", [("usb-AIOC_All-In-One-Cable_1a2b3c4d-if04", "ttyACM0", "1-1.2")])])
+        self.addCleanup(maak_hardware, SETS)
+        for nieuw in (False, True):                                     # de Pi en de PC
+            with mock.patch.object(systeem, "ZOEK_NIEUW", nieuw):
+                groepen = usb.inventaris()
+                self.assertEqual([(g["soort"], g["kaart"], usb.cat_poorten(g)) for g in groepen], [("aioc", "AllInOneCable", [])])
+                self.assertEqual(rig.kandidaten(usb.naam(groepen[0]["poorten"][0][0]), "aioc"), [])
+        v = radio.voorstellen(groepen, [])[0]
+        self.assertEqual((v["set_naam"], v["ptt_methode"], v["aansluiting"], v["modem"]), ("AIOC", "AIOC", "anders", "1200"))
+        html = radio.html_voorstellen([v], [], "")
+        self.assertIn("Welke set hangt eraan?", html)
+        self.assertIn("PTT DTR -RTS op", html)
+        with mock.patch.object(radio, "bewaar_profiel", return_value="stop hier") as bewaar:
+            fouten, _ = radio.kies_voorstel({**{k: str(v.get(k) or "") for k in radio.VOORSTEL_VELDEN}, "set_type": "Quansheng UV-K5"})
+        self.assertEqual(fouten, ["stop hier"])
+        r = bewaar.call_args[0][1]
+        t = radio.direwolf_tekst("PD3PAM", r)
+        self.assertIn(f"PTT {v['ptt_poort']} DTR -RTS\n", t)
+        self.assertIn("\nARATE 48000\nACHANNELS 1\n", t)
+        self.assertNotIn("ARATE", radio.direwolf_tekst("PD3PAM", dict(r, ptt_methode="RTS")))
+        m, _ = radio.setprofielen.melding(r, "", "", "", radio.aansluiting(r))
+        self.assertEqual((m["set_naam"], m["profiel"]["ptt_methode"], m["profiel"]["aansluiting"]), ("Quansheng UV-K5", "DTR", "anders"))
+        fouten, r = radio.verwerk_handmatig({"geluidskaart": "AllInOneCable", "ptt_methode": "AIOC", "ptt_poort": ""})[:2]
+        self.assertIn("Kies de PTT-poort, of kies VOX.", fouten)
+
     def test_voorstellen(self):
         groepen = usb.inventaris()
         pad9700 = [p for g in groepen for p, _ in g["poorten"] if "IC-9700" in p and "_A-" in p][0]

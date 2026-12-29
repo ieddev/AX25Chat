@@ -8,6 +8,7 @@ the transceiver or cable:
   Icom IC-7300      hub with USB Audio CODEC + CP2102 (one port)
   Yaesu FT-991A     hub with USB Audio CODEC + CP2105 (if00 = Enhanced = CAT, if01 = Standard = PTT); SCU-17 the same
   DigiRig Mobile    hub with C-Media CM108 (sound) + CP2102N (PTT via RTS only, no CAT)
+  AIOC              no hub: one USB device with sound and one serial port (PTT via DTR on with RTS off, no CAT)
   Icom IC-705       no hub: one USB device (VID 0c26) with two serial ports (A = CI-V, B) and sound
 
 By looking at which sound card and which port hang on the same hub (Linux: /sys, Windows: LocationPaths from
@@ -45,6 +46,8 @@ NOT_A_RADIO = {"303a": "Espressif ESP32", "2e8a": "Raspberry Pi Pico", "2341": "
 NOT_A_RADIO_NAME = [(re.compile(r"\bHRI[-_ ]?200", re.I), "Yaesu HRI-200 (WIRES-X)")]
 # Sound cards that are not a transceiver: webcam microphones, docks and USB screens (DisplayLink)
 WEBCAM = re.compile(r"webcam|camera|\bcam\b|lifecam|brio|\bc(170|270|310|505|920|922|930)\b|displaylink", re.I)
+AIOC = "1209:7388"    # All-In-One-Cable for handhelds (github.com/skuep/AIOC). Its owner can change these numbers, but not the name
+AIOC_NAME = re.compile(r"all[-_ ]?in[-_ ]?one[-_ ]?cable|\baioc\b", re.I)
 ICOM_VID = "0c26"     # Icom with its own USB chip (IC-705, IC-905, ID-52, ID-50): ports are called 'IC-705 Serial Port A'
 
 _NAMES = {}           # Windows: "COM5" -> name like the ones in /dev/serial/by-id
@@ -200,7 +203,7 @@ def not_a_radio(port):
 
 
 def port_kind(port, card_text=""):
-    """'icom', 'yaesu', 'ptt' (CP2105 port B), 'digirig', 'other' (not a transceiver) or 'serial'."""
+    """'icom', 'yaesu', 'ptt' (CP2105 port B), 'digirig', 'aioc', 'other' (not a transceiver) or 'serial'."""
     n = name(port).lower()
     if not_a_radio(port):
         return "other"
@@ -210,6 +213,8 @@ def port_kind(port, card_text=""):
         return "ptt" if "if01" in n else "yaesu"
     if ("cp2102" in n or "silicon_labs" in n) and any(c in card_text.lower() for c in CMEDIA):
         return "digirig"
+    if usb_id(port)[:9].lower() == AIOC or AIOC_NAME.search(f"{name(port)} {card_text}".replace("_", " ")):
+        return "aioc"
     return "serial"
 
 
@@ -222,7 +227,7 @@ def rig_name(port):
 def inventory():
     """All USB transceivers, grouped per hub: [{hub, card, card_text, ports: [(port, kind)], kind, name, guessed}].
 
-    kind of the group: 'icom', 'yaesu', 'digirig', 'sound' (only a sound card), 'serial' (only a port) or 'other'
+    kind of the group: 'icom', 'yaesu', 'digirig', 'aioc', 'sound' (only a sound card), 'serial' (only a port) or 'other'
     (not a transceiver). name: the transceiver if USB tells it, otherwise ''. guessed: the sound card was chosen
     because it is the only one; Windows did not tell what hangs on the same hub."""
     if WINDOWS:
@@ -259,7 +264,7 @@ def inventory():
     for g in groups:
         g.pop("_dev", None)
         kinds = [k for _, k in g["ports"]]
-        g["kind"] = next((k for k in ("icom", "yaesu", "digirig") if k in kinds),
+        g["kind"] = next((k for k in ("icom", "yaesu", "digirig", "aioc") if k in kinds),
                          "sound" if not kinds else "other" if set(kinds) == {"other"} else "serial")
         g["name"] = next((rig_name(p) for p, _ in g["ports"] if rig_name(p)), "")
         if g["kind"] == "other":
@@ -312,8 +317,8 @@ def _match_unknown(groups):
 
 
 def cat_ports(group):
-    """Ports to try CAT on (never the DigiRig or the PTT port of a CP2105)."""
-    return [(p, k) for p, k in group["ports"] if k not in ("digirig", "ptt", "other")]
+    """Ports to try CAT on (never the DigiRig, the AIOC or the PTT port of a CP2105)."""
+    return [(p, k) for p, k in group["ports"] if k not in ("digirig", "aioc", "ptt", "other")]
 
 
 def sound_names(card):

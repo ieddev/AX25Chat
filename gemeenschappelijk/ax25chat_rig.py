@@ -737,7 +737,7 @@ def kandidaten(poortnaam, soort=""):
         import ax25chat_zoek
         return ax25chat_zoek.kandidaten(poortnaam, soort)
     n = poortnaam.lower()
-    if soort in ("digirig", "ptt", "overig"):
+    if soort in ("digirig", "aioc", "ptt", "overig"):  # AIOC: elke CAT-poging laat de portofoon kort zenden
         return []          # DigiRig: alleen PTT (RTS), geen CAT. SCU-17 poort B: PTT-poort. Overig: geen radio.
     if "cp2105" in n and "if01" in n:
         return []          # Yaesu SCU-17 / FT-991 poort B: dat is de PTT-poort (RTS = zenden). Nooit openen.

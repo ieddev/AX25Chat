@@ -363,7 +363,7 @@ def melding(r, usb_kenmerk="", ptt_letter="", hamlib="", aansluiting=""):
     """Wat er naar ied.nl zou gaan voor de instellingen r (radio.json). Geeft (melding of None, reden).
     De uitkomst ('werkt'/'mislukt') vult stuur() in. Een set zonder CAT (aansluiting digirig/geluidskaart/anders)
     gaat mee met de naam van de set die de gebruiker koos of intypte (r['set_type'])."""
-    if aansluiting in AANSLUITINGEN and r.get("ptt_methode") in ("RTS", "DTR", "VOX"):
+    if aansluiting in AANSLUITINGEN and r.get("ptt_methode") in ("RTS", "DTR", "AIOC", "VOX"):
         return _melding_zonder_cat(r, usb_kenmerk, hamlib, aansluiting)
     if not (r.get("ptt_methode") == "CAT" and r.get("cat_model") and r.get("cat_poort")):
         return None, "Delen kan alleen bij een set met CAT (Hamlib-model en CAT-poort), of met een DigiRig of geluidskaart."
@@ -402,7 +402,8 @@ def _melding_zonder_cat(r, usb_kenmerk, hamlib, aansluiting):
         "programma": "AX25Chat", "versie": versie(), "platform": platform(), "hamlib": hamlib or "",
         "usb": schoon_usb(usb_kenmerk) if aansluiting == "digirig" else "", "yaesu_id": "",
         "profiel": {"cat_model": 0, "cat_baud": 0, "cat_handshake": "", "aansluiting": aansluiting,
-                    "ptt_methode": r["ptt_methode"], "ptt_letter": "", "cat_mode": "",
+                    "ptt_methode": "DTR" if r["ptt_methode"] == "AIOC" else r["ptt_methode"],      # de server kent AIOC niet
+                    "ptt_letter": "", "cat_mode": "",
                     "modem": modem if modem in ("auto", "300", "1200", "9600") else "",
                     "txdelay_ms": tx, "geluid": re.sub(r"\s+", " ", str(r.get("geluidskaart") or ""))[:60]},
     }

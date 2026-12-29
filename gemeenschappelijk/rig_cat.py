@@ -169,19 +169,24 @@ def _conf(model, handshake="", timeout=500, retry=0):
     return base + ("dtr_state=OFF" if model in HANDSHAKE_HW else "rts_state=OFF,dtr_state=OFF")
 
 
+# Cables that only key the transceiver, and the line on their port that does it. An AIOC keys while DTR is on and RTS is off. With
+# -P DTR, Hamlib turns RTS off before it turns DTR on, so that is right; with -P RTS an AIOC never transmits.
+NO_CAT = {"digirig": "RTS", "aioc": "DTR"}
+
+
 def no_cat(rig):
-    """A transceiver that we cannot ask anything: only keyed, by RTS on the port of its cable (DigiRig)."""
-    return rig.get("ptt") == "RTS"
+    """A transceiver that we cannot ask anything: only keyed, by a line on the port of its cable (DigiRig, AIOC)."""
+    return rig.get("ptt") in NO_CAT.values()
 
 
 def rigctl_cmd(rig, *commands, timeout=500, retry=0):
     """The rigctl command line for a rig {model, port, baud, handshake} plus rigctl commands. Without CAT, Hamlib's own dummy
-    transceiver does nothing with the commands, except that T switches RTS and t reads it back."""
+    transceiver does nothing with the commands, except that T switches RTS or DTR and t reads it back."""
     port = rig["port"]
     if re.fullmatch(r"COM\d{2,}", port):                  # Windows: COM10 and up need the \\.\ prefix
         port = "\\\\.\\" + port
     if no_cat(rig):
-        return [RIGCTL, "-m", "1", "-p", port, "-P", "RTS", *commands]
+        return [RIGCTL, "-m", "1", "-p", port, "-P", rig["ptt"], *commands]
     return [RIGCTL, "-m", str(hamlib_model(rig["model"])), "-r", port, "-s", str(rig["baud"]),
             "-C", _conf(hamlib_model(rig["model"]), rig.get("handshake", ""), timeout, retry), *(["-c", f"0x{civ(rig):02X}"] if rig["model"] == G90 else []), *commands]
 
@@ -204,7 +209,8 @@ def last_line(text):
 def candidates(port_name, kind=""):
     """Models to try on a USB port, based on its name and (if known) the kind of connection."""
     n = port_name.lower()
-    if kind in ("digirig", "ptt", "other") or ("cp2105" in n and "if01" in n):
+    if kind in ("digirig", "aioc", "ptt", "other") or ("cp2105" in n and "if01" in n):
+        # AIOC: PTT only. Every attempt would key the handheld: Hamlib turns RTS off a moment before DTR.
         return []          # DigiRig: PTT only. CP2105 port B: the PTT port (RTS = transmit), never open. Other: no radio.
     for m, _, model, _ in BY_NAME + MODELS:
         if model.lower() in n or model.lower().replace("-", "") in n:
@@ -489,14 +495,14 @@ def find_on_digirig(result, attempts=None, progress=None):
 
 
 def without_cat(result, name):
-    """The rig for a transceiver without CAT that the user chose, on the first DigiRig where the search found
+    """The rig for a transceiver without CAT that the user chose, on the first DigiRig or AIOC where the search found
     nothing that answers; None without one."""
     answered = [r["port"] for r in result["rigs"]]
     for g in result["groups"]:
-        port = next((p for p, k in g["ports"] if k == "digirig" and p not in answered), "")
+        port, kind = next(((p, k) for p, k in g["ports"] if k in NO_CAT and p not in answered), ("", ""))
         if port:
-            return {"model": 0, "name": name, "port": port, "baud": 0, "handshake": "", "hz": 0, "ptt": "RTS",
-                    "card": g["card"], "guessed": g["guessed"], "kind": "digirig"}
+            return {"model": 0, "name": name, "port": port, "baud": 0, "handshake": "", "hz": 0, "ptt": NO_CAT[kind],
+                    "card": g["card"], "guessed": g["guessed"], "kind": kind}
     return None
 
 
