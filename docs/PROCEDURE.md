@@ -2058,7 +2058,8 @@ Wat anders is dan op de Pi en op Linux:
   Je hoort soms de tip om het in *Apparaatbeheer* bij *Geluidsverwerkingsobjecten (APO's)* uit te schakelen, zodat je er daarna geen omkijken
   meer naar hebt. Dat werkte bij onze test niet (IC-9700, 29-12-2026). Na opnieuw starten met de kabel in een nieuwe USB-poort stond de
   microfoon weer op *Voice Clarity* en stonden de luidsprekers op *Standaardeffecten van apparaat*. De luistertest gaf gemiddeld 62 met Voice
-  Clarity aan, 74 met uit en 61 met weer aan. Zet *Geluidsverbetering* dus per geluidskaart op *Uit*, bij de invoer en bij de uitvoer, en kijk dat
+  Clarity aan, 74 met uit en 61 met weer aan. Met het onderdeel in Apparaatbeheer weer ingeschakeld was dat 56 en 75, dus bijna hetzelfde.
+  Alleen de keuze bij de geluidskaart zelf maakt verschil. Zet *Geluidsverbetering* dus per geluidskaart op *Uit*, bij de invoer en bij de uitvoer, en kijk dat
   na elke keer dat je een andere USB-poort gebruikt.
 - **Meldingen 'Could not open tocalls.yaml / symbols-new.txt'** in het log van Direwolf zijn onschuldig. Vanaf
   win-v0.55 levert AX25Chat die bestanden mee, zodat Direwolf het type set en de nieuwere APRS-symbolen van andere
