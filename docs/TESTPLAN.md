@@ -95,7 +95,7 @@ en een tweede ontvanger op dezelfde frequentie.
 | B66 | Delen zonder internet | Pi op zijn eigen hotspot; op Set het delen beantwoorden met Ja; op Status de hotspot tijdelijk uitschakelen (thuis-wifi) en 5 minuten wachten | Eerst *Delen wacht op internet*, zonder foutmelding; daarna is dat blok weg en staat de melding op ied.nl | ✅ 29-12 (Gert, FTM-200D): bewaard op de hotspot en daarna vanzelf verstuurd |
 | B67 | Delen met je roepnaam (win-v0.84) | Testuitzending; bij *Werkte het?* je roepnaam invullen, *Ja, het werkt: delen*. Daarna nog eens met een leeg veld | Groene melding dat je roepnaam op de deelnemerslijst komt zodra hij is nagekeken; in wp-admin geel bij *Deelnemers*, met mail. Met een leeg veld komt er niets bij | ☐ |
 | B68 | Roepnaam zonder internet | Als B66, met je roepnaam ingevuld | *Je antwoord werkt is bewaard, met je roepnaam …*; na het verbinden met internet staat hij bij *Deelnemers* | ☐ |
-| B69 | Uitkomst van later versturen | Als B66 | Na het versturen staat op Set een groene regel *is verstuurd* met de set en de tijd; na *Gezien* is die weg | ☐ |
+| B69 | Uitkomst van later versturen (win-v0.85) | Als B66 | Na het versturen staat op Set een groene regel *is verstuurd* met de set en de tijd; na *Gezien* is die weg | ☐ |
 
 ## C. Frequentie en CAT
 
