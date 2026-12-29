@@ -1986,6 +1986,20 @@ def html_deelvraag(verborgen, r):
             f"</small></p></section>")
 
 
+def html_later_verstuurd(verborgen):
+    """Zonder internet gedeeld en later vanzelf verstuurd: laat zien hoe dat afliep, tot de gebruiker op Gezien tikt."""
+    uit = ""
+    for x in setprofielen.later_verstuurd():
+        naam = x.get("set_naam") or rig.MODEL_NAAM.get(x.get("cat_model"), "je set")
+        wat = f"Je bewaarde antwoord <b>{e(x.get('uitkomst', ''))}</b> over de <b>{e(naam)}</b>"
+        wanneer = time.strftime("%d-%m om %H:%M", time.localtime(x.get("tijd") or 0))
+        uit += (f"<div class='melding ok'>{wat} is op {wanneer} naar ied.nl verstuurd. {e(x.get('tekst', ''))}</div>" if x.get("gelukt")
+                else f"<div class='melding fout'>{wat} is op {wanneer} niet aangenomen door ied.nl. {e(x.get('tekst', ''))}</div>")
+    return uit and (f"<section id='verstuurd'>{uit}<form method='post' action='/setprofiel_delen' style='margin:0'>{verborgen}"
+                    "<input type='hidden' name='plek' value='deelvraag'>"
+                    "<button type='submit' name='uitkomst' value='gezien' class='licht'>Gezien</button></form></section>")
+
+
 def html_deelstrook():
     """Strook op de chatpagina (los opgehaald via /deel/deelstrook): de set is al een poosje in gebruik en nog niet
     gedeeld. Alleen een link naar Set; 'Later' verbergt hem een week in deze browser."""
@@ -2005,6 +2019,9 @@ def html_deelstrook():
 
 def verwerk_delen(f):
     """Knop Ja/Nee na de testuitzending. Geeft (gelukt, tekst)."""
+    if f.get("uitkomst") == "gezien":
+        setprofielen.verstuurd_gezien()
+        return True, "Melding weggehaald."
     r = instellingen()
     if f.get("uitkomst") == "vergeet":
         m, _ = melding_nu(r)
@@ -2216,7 +2233,7 @@ def html_setpagina(verborgen, bovenaan="", luister=None, test="", zoeklog_open=F
     """Tabblad Set: de huidige set, Zoek mijn set (met setprofielen), mijn sets, luistertest, testuitzending, handmatig."""
     r = instellingen()
     deelvraag = "" if DELEN_PLEK in (test or "") else html_deelvraag(verborgen, r)      # na de test: stap 5 zelf
-    return (html_stappen(stap) + bovenaan + html_set(verborgen, r, controle=controle) + deelvraag + html_zoek(verborgen, zoeklog_open, voorstellen) +
+    return (html_stappen(stap) + bovenaan + html_set(verborgen, r, controle=controle) + html_later_verstuurd(verborgen) + deelvraag + html_zoek(verborgen, zoeklog_open, voorstellen) +
             html_profielen(verborgen, r) + html_luister(verborgen, luister, r) + html_test(verborgen, r, test) +
             html_handmatig(verborgen, r) + BEZIG_SCRIPT)
 

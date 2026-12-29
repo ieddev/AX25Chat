@@ -259,7 +259,8 @@ DATA_ZONDER["sets"] += [
 class TestDelen(unittest.TestCase):
     def setUp(self):
         self.map = tempfile.mkdtemp(prefix="sp-delen-")
-        self.oud = (sp.STATION_FILE, sp.GEDEELD_FILE, sp.MELDING_URL, sp.ID_FILE, sp.WACHT_FILE)
+        self.oud = (sp.STATION_FILE, sp.GEDEELD_FILE, sp.MELDING_URL, sp.ID_FILE, sp.WACHT_FILE, sp.VERSTUURD_FILE)
+        sp.VERSTUURD_FILE = os.path.join(self.map, "verstuurd.json")
         sp.WACHT_FILE = os.path.join(self.map, "wacht.json")
         sp.STATION_FILE = os.path.join(self.map, "station.json")
         sp.GEDEELD_FILE = os.path.join(self.map, "gedeeld.json")
@@ -271,7 +272,7 @@ class TestDelen(unittest.TestCase):
 
     def tearDown(self):
         self.srv.shutdown()
-        sp.STATION_FILE, sp.GEDEELD_FILE, sp.MELDING_URL, sp.ID_FILE, sp.WACHT_FILE = self.oud
+        sp.STATION_FILE, sp.GEDEELD_FILE, sp.MELDING_URL, sp.ID_FILE, sp.WACHT_FILE, sp.VERSTUURD_FILE = self.oud
         shutil.rmtree(self.map, ignore_errors=True)
 
     def test_serienummer_weg(self):
@@ -373,6 +374,10 @@ class TestDelen(unittest.TestCase):
             Melder.code = 200
             self.assertEqual(sp.verstuur_wachtend(), 1)
             self.assertEqual([b["uitkomst"] for b, _ in Melder.ontvangen], ["werkt"])
+            html = radio.html_later_verstuurd("")
+            self.assertRegex(html, "melding ok.*<b>werkt</b> over de <b>Icom IC-9700</b> is op .* verstuurd")
+            self.assertTrue(radio.verwerk_delen({"uitkomst": "gezien"})[0])
+            self.assertEqual(radio.html_later_verstuurd(""), "")
             self.assertEqual((sp.wacht(m), sp.gedeeld(m)["uitkomst"], sp.verstuur_wachtend()), ("", "werkt", 0))
             sp.MELDING_URL = "http://127.0.0.1:9/melding"
             sp.stuur(m, "mislukt")                                     # al eerder gedeeld: toch te zien dat er iets wacht
@@ -383,6 +388,11 @@ class TestDelen(unittest.TestCase):
         sp.stuur(m, "werkt")                                           # geweigerd door de server: vervalt
         sp.MELDING_URL, Melder.code = url, 400
         self.assertEqual((sp.verstuur_wachtend(), sp.wacht(m)), (0, ""))
+        self.assertRegex(radio.html_later_verstuurd(""), "melding fout.*niet aangenomen door ied.nl.*400: nee")
+        Melder.code = 200
+        sp.stuur(m, "werkt")                                           # opnieuw gedeeld: de oude melding is weg
+        self.assertEqual(radio.html_later_verstuurd(""), "")
+        Melder.ontvangen.pop()
         sp.MELDING_URL = "http://127.0.0.1:9/melding"
         sp.stuur(m, "werkt")                                           # vinkje uitgezet: niet meer versturen
         sp.zet_aan(True, False)
