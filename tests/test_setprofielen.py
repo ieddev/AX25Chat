@@ -332,7 +332,8 @@ class TestDelen(unittest.TestCase):
                 mock.patch.object(radio.usb, "usb_kenmerk", return_value=ICOM):
             blok = radio.html_deelvraag("", RADIO)
             self.assertIn("id='deelvraag'", blok)
-            self.assertIn("Anoniem", blok)
+            self.assertIn("roepnaam alleen als je die hieronder invult", blok)
+            self.assertRegex(blok, r'<input type="text" name="call"(?![^>]*value=)')      # altijd leeg
             self.assertIn('name="plek" value="deelvraag"', blok)
             self.assertEqual(radio.html_deelstrook(), "")              # set pas net ingesteld
             os.utime(radiojson, (0, 0))
@@ -387,6 +388,31 @@ class TestDelen(unittest.TestCase):
         sp.zet_aan(True, False)
         sp.MELDING_URL, Melder.code = url, 200
         self.assertEqual((sp.verstuur_wachtend(), sp.wacht(m), len(Melder.ontvangen)), (0, "", 1))
+
+    def test_roepnaam_voor_de_deelnemerslijst(self):
+        """Gert, 29-12: ook bij AX25Chat mag de roepnaam mee, alleen als de gebruiker die zelf invult."""
+        import ax25chat_radio as radio
+        for getypt, call in (("pd3pam", "PD3PAM"), (" PD3PAM-7 ", "PD3PAM"), ("pa7hs/p", "PA7HS"), ("NL13494", "NL13494"),
+                             ("gert", ""), ("12345", ""), ("PD3PAM<b>", ""), ("", ""), (None, "")):
+            self.assertEqual(sp.roepnaam(getypt), call, getypt)
+        m, url = sp.melding(RADIO, ICOM)[0], sp.MELDING_URL
+        with mock.patch.object(radio, "instellingen", return_value=dict(RADIO)), \
+                mock.patch.object(radio.usb, "usb_kenmerk", return_value=ICOM):
+            gelukt, tekst = radio.verwerk_delen({"uitkomst": "werkt", "call": "gert"})
+            self.assertFalse(gelukt)
+            self.assertIn("lijkt geen roepnaam", tekst)
+            self.assertEqual(Melder.ontvangen, [])
+            for f in ({"uitkomst": "werkt"}, {"uitkomst": "werkt", "call": " "}, {"uitkomst": "mislukt", "call": "pd3pam"},
+                      {"uitkomst": "mislukt", "call": "gert"}, {"uitkomst": "werkt", "call": "pd3pam-7"}):
+                self.assertTrue(radio.verwerk_delen(f)[0])
+            self.assertEqual([b.get("roepnaam") for b, _ in Melder.ontvangen], [None, None, None, None, "PD3PAM"])
+            with open(sp.GEDEELD_FILE) as f:
+                self.assertNotIn("PD3PAM", f.read())
+            sp.MELDING_URL = "http://127.0.0.1:9/melding"              # zonder internet: gaat later mee
+            self.assertIn("met je roepnaam PD3PAM", radio.verwerk_delen({"uitkomst": "werkt", "call": "pd3pam"})[1])
+            self.assertIn("met je roepnaam <b>PD3PAM</b>", radio.html_deelvraag("", RADIO))
+            sp.MELDING_URL = url
+            self.assertEqual((sp.verstuur_wachtend(), Melder.ontvangen[-1][0]["roepnaam"], sp.wacht_roepnaam(m)), (1, "PD3PAM", ""))
 
     def test_versturen_na_toestemming(self):
         sp.zet_aan(True, True)
