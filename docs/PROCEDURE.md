@@ -692,7 +692,7 @@ echte AIOC is het nog niet getest**.
 3. Zet de portofoon op de packetfrequentie, bijvoorbeeld 144,800 voor APRS. Doe de luistertest en daarna de testuitzending.
 
 **Besturing: AIOC.** De AIOC zendt als op zijn poort DTR aan staat en RTS uit. Direwolf krijgt daarom `PTT <poort> DTR -RTS` en `ARATE 48000`. Stel je
-met de hand in, kies dan bij *Besturing* **AIOC**; met *RTS* zendt hij niet, en met *DTR* soms niet. Dit geldt vanaf firmware 1.2.0 van de AIOC.
+met de hand in, kies dan bij *Besturing* **AIOC**; met *RTS* zendt hij niet. Staat er *DTR*, dan maakt AX25Chat er vanaf win-v0.86 zelf *AIOC* van. Dit geldt vanaf firmware 1.2.0 van de AIOC.
 
 Zet op de **Quansheng UV-K5** (namen uit de firmware van egzumer; andere firmware kan andere namen hebben):
 
@@ -2096,7 +2096,7 @@ of *Direwolf is niet bereikbaar*, terwijl de set goed is ingesteld.
 - Dit is iets anders dan de vraag van de **Windows Firewall** over Direwolf (zie verderop): die mag je wel annuleren.
 
 **Bijwerken:** is er een nieuwe versie, dan staat midden in de blauwe balk **Nieuwe versie beschikbaar · Bijwerken**
-(bij een smal venster als strook onder de balk; vanaf versie 0.8, in het midden vanaf 0.14; AX25Chat kijkt bij het starten en daarna eens per dag, alleen met internet). Of zelf: tabblad **Status**, blok *Bijwerken*: **Controleren op nieuwe versie**, daarna **Nu bijwerken**. AX25Chat downloadt de nieuwe installer, sluit en start de installer; daarna start AX25Chat vanzelf weer. Met de hand kan ook: download de nieuwe installer en installeer over de oude heen. **Verwijderen:** via Instellingen, Apps. Je
+(bij een smal venster als strook onder de balk; vanaf versie 0.8, in het midden vanaf 0.14; AX25Chat kijkt bij het starten en daarna eens per dag, alleen met internet). Of zelf: tabblad **Status**, blok *Bijwerken*: **Controleren op nieuwe versie**, daarna **Nu bijwerken**. AX25Chat downloadt de nieuwe installer, sluit en start de installer; daarna start AX25Chat vanzelf weer. Met de hand kan ook: download de nieuwe installer van [de releasepagina](https://github.com/ieddev/AX25Chat/releases) en installeer over de oude heen. Doe dat ook als bijwerken een fout over een *certificaat* geeft: kijk eerst of de datum van de computer goed staat; een virusscanner die beveiligde verbindingen controleert, kan het ook geven. Vanaf win-v0.86 slaat AX25Chat verlopen certificaten over die nog in Windows staan. **Verwijderen:** via Instellingen, Apps. Je
 instellingen staan apart in `%APPDATA%\AX25Chat` en blijven bewaard.
 
 Wat anders is dan op de Pi en op Linux:

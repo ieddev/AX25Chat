@@ -170,6 +170,24 @@ def dw_heeft_hamlib():
         return False
 
 
+def ptt_methode(r):
+    """De besturing zoals Direwolf hem krijgt. Een AIOC die met de hand op DTR staat, gaat als AIOC: anders blijft RTS zoals
+    Windows of Linux hem zet, en met RTS aan zendt een AIOC niet."""
+    m = r.get("ptt_methode")
+    return "AIOC" if m == "DTR" and usb.AIOC_NAAM.search(r.get("geluidskaart") or "") else m
+
+
+def aioc_op_dtr(r):
+    """Staat een AIOC nog als gewone DTR in direwolf.conf (ingesteld vóór win-v0.86)?"""
+    if r.get("ptt_methode") != "DTR" or ptt_methode(r) != "AIOC":
+        return False
+    try:
+        with open(DIREWOLF_CONF, encoding="utf-8") as f:
+            return " DTR -RTS\n" not in f.read()
+    except OSError:
+        return False
+
+
 def direwolf_tekst(roepnaam, r):
     kaart = r.get("geluidskaart") or "Device"
     if rig.cat_actief(r) and usb.WINDOWS and r.get("ptt_poort") and r.get("ptt_poort") != r.get("cat_poort"):
@@ -181,7 +199,7 @@ def direwolf_tekst(roepnaam, r):
         # Windows: 127.0.0.1, want localhost kan daar eerst ::1 zijn (rigctld luistert alleen op 127.0.0.1)
         ptt = f"# PTT via CAT: rigctld (dienst ax25chat-rigctld)\nPTT RIG 2 {'127.0.0.1' if usb.WINDOWS else 'localhost'}:4532"
     elif r.get("ptt_poort") and r.get("ptt_methode") in PTT_LIJN:
-        ptt = f"PTT {r['ptt_poort']} {PTT_LIJN[r['ptt_methode']]}"
+        ptt = f"PTT {r['ptt_poort']} {PTT_LIJN[ptt_methode(r)]}"
     else:
         ptt = "# geen PTT ingesteld (VOX van de set)"
     try:
@@ -192,7 +210,7 @@ def direwolf_tekst(roepnaam, r):
 # Met de hand wijzigen heeft geen zin: dit bestand wordt overschreven.
 # Set: {r.get('set_naam') or '-'}
 {usb.win_adevice(kaart) if usb.WINDOWS else f"ADEVICE plughw:CARD={kaart},DEV=0"}
-{"ARATE 48000" + chr(10) if r.get("ptt_methode") == "AIOC" else ""}ACHANNELS 1
+{"ARATE 48000" + chr(10) if ptt_methode(r) == "AIOC" else ""}ACHANNELS 1
 CHANNEL 0
 MYCALL {schoon_call(roepnaam) or 'N0CALL'}
 {modem_regel(modem(r))}

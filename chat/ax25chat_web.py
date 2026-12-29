@@ -51,6 +51,7 @@ import ax25chat_setcontrole as setcontrole
 import ax25chat_systeem as systeem
 import ax25chat_telefoon as telefoon
 import ax25chat_wakker as wakker
+import rig_https
 
 rig = radio.rig
 e = html.escape
@@ -1440,6 +1441,7 @@ def main(argv=None):
     ap.add_argument("--thuisnetwerk", action="store_true",
                     help="PC: zet 'Bereikbaar vanaf telefoon' aan (tabblad Status; Radio en Status met wachtwoord)")
     args = ap.parse_args(argv)
+    rig_https.install()                         # Windows: verlopen certificaten in de Windows-opslag overslaan
     if args.wachtwoord:
         return stel_wachtwoord_in()
     global LOKAAL, POORT, SERVER
@@ -1466,8 +1468,8 @@ def main(argv=None):
     CHAT = ax25chat_chat.open_chat(MAP, radio.station, log=lambda t: print(t, flush=True),
                                    met_cat=lambda: bool(rig.cat_actief(radio.instellingen())))
     r = radio.instellingen()
-    if r.get("geluidskaart") and not radio.direwolf_met_agw():     # oudere direwolf.conf: AGW-poort en v2.0 erbij
-        print("direwolf.conf bijwerken (AGW-poort 8000 en AX.25 v2.0 voor BBS'en)", flush=True)
+    if r.get("geluidskaart") and (not radio.direwolf_met_agw() or radio.aioc_op_dtr(r)):     # oudere direwolf.conf
+        print("direwolf.conf bijwerken (AGW-poort 8000, AX.25 v2.0 voor BBS'en, AIOC)", flush=True)
         radio.pas_toe(r, met_rig=False)
     volg_stand()
     global BBS

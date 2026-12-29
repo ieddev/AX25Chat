@@ -96,6 +96,8 @@ en een tweede ontvanger op dezelfde frequentie.
 | B67 | Delen met je roepnaam (win-v0.84) | Testuitzending; bij *Werkte het?* je roepnaam invullen, *Ja, het werkt: delen*. Daarna nog eens met een leeg veld | Groene melding dat je roepnaam op de deelnemerslijst komt zodra hij is nagekeken; in wp-admin geel bij *Deelnemers*, met mail. Met een leeg veld komt er niets bij | ☐ |
 | B68 | Roepnaam zonder internet | Als B66, met je roepnaam ingevuld | *Je antwoord werkt is bewaard, met je roepnaam …*; na het verbinden met internet staat hij bij *Deelnemers* | ☐ |
 | B69 | Uitkomst van later versturen (win-v0.85) | Als B66 | Na het versturen staat op Set een groene regel *is verstuurd* met de set en de tijd; na *Gezien* is die weg | ☐ |
+| B70 | Quansheng in de lijst (win-v0.86) | AIOC aangesloten; Zoek mijn set | Voorstel *AIOC*; bij *Welke set hangt eraan?* staan Quansheng UV-K5 en UV-K1 | ☐ |
+| B71 | Bijwerken na een certificaatfout (win-v0.86) | Windows-pc waar *certificate has expired* kwam; Status, Controleren op nieuwe versie | De controle lukt. Zo niet, dan staat er uitleg met het adres van de releasepagina | ☐ |
 
 ## C. Frequentie en CAT
 

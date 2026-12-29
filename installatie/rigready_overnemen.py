@@ -4,7 +4,7 @@ De zoekcode van RigReady overnemen in AX25Chat (alleen voor de makers).
 
     python3 installatie/rigready_overnemen.py <map met de git-kopie van rigready>
 
-Kopieert de drie bestanden ongewijzigd naar gemeenschappelijk/ en schrijft in rigready-kopie.json welke versie het is.
+Kopieert deze bestanden ongewijzigd naar gemeenschappelijk/ en schrijft in rigready-kopie.json welke versie het is.
 tests/test_zoek.py controleert dat niemand de kopie los aanpast.
 """
 
@@ -14,7 +14,7 @@ import os
 import subprocess
 import sys
 
-BESTANDEN = ["rig_cat.py", "rig_system.py", "rig_usb.py"]
+BESTANDEN = ["rig_cat.py", "rig_https.py", "rig_system.py", "rig_usb.py"]
 DOEL = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "gemeenschappelijk")
 
 

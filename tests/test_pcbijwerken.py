@@ -9,10 +9,13 @@ import json
 import os
 import pathlib
 import shutil
+import ssl
 import subprocess
 import sys
 import tempfile
 import unittest
+import urllib.error
+from unittest import mock
 
 HIER = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, os.path.join(HIER, "..", "gemeenschappelijk"))
@@ -159,6 +162,14 @@ class TestWindows(unittest.TestCase):
         uit = pb.controleer()
         self.assertTrue(uit.get("fout"))
         self.assertIn("Controleren lukte niet", pb.html_sectie(""))
+
+    def test_verlopen_certificaat(self):
+        fout = urllib.error.URLError(ssl.SSLCertVerificationError(1, "certificate has expired"))
+        pb.versie = lambda: "0.1"
+        with mock.patch.object(pb, "_releases", side_effect=fout):
+            pb.controleer()
+        self.assertIn(pb.RELEASEPAGINA, pb.html_sectie(""))
+        self.assertIn("certificate has expired", pb.html_sectie(""))
 
 
 if __name__ == "__main__":
