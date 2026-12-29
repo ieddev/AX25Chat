@@ -51,6 +51,8 @@ GEEN_RADIO = {"303a": "Espressif (ESP32, bijv. een LoRa- of Meshtastic-bordje)",
 GEEN_RADIO_NAAM = [(re.compile(r"\bHRI[-_ ]?200", re.I), "Yaesu HRI-200 (WIRES-X)")]
 # Geluidskaarten die geen radio zijn: de microfoon van een webcam, het geluid van een dock of USB-scherm (DisplayLink)
 WEBCAM = re.compile(r"webcam|camera|\bcam\b|lifecam|brio|\bc(170|270|310|505|920|922|930)\b|displaylink", re.I)
+AIOC = "1209:7388"    # All-In-One-Cable voor portofoons (github.com/skuep/AIOC); dat nummer is te wijzigen, de naam niet
+AIOC_NAAM = re.compile(r"all[-_ ]?in[-_ ]?one[-_ ]?cable|\baioc\b", re.I)
 ICOM_VID = "0c26"     # Icom met eigen USB-chip (IC-705, IC-905, ID-52, ID-50): poorten heten 'IC-705 Serial Port A'
 
 
@@ -160,7 +162,7 @@ def geen_radio(pad):
 
 
 def soort_poort(pad, kaartbeschrijving=""):
-    """Wat voor poort is dit? 'icom', 'yaesu', 'ptt' (SCU-17 poort B), 'digirig', 'overig' (geen radio) of 'serieel'."""
+    """Wat voor poort is dit? 'icom', 'yaesu', 'ptt' (SCU-17 poort B), 'digirig', 'aioc', 'overig' (geen radio) of 'serieel'."""
     n = naam(pad).lower()
     if geen_radio(pad):
         return "overig"
@@ -170,6 +172,8 @@ def soort_poort(pad, kaartbeschrijving=""):
         return "ptt" if "if01" in n else "yaesu"
     if ("cp2102" in n or "silicon_labs" in n) and any(c in kaartbeschrijving.lower() for c in CMEDIA):
         return "digirig"
+    if usb_kenmerk(pad)[:9].lower() == AIOC or AIOC_NAAM.search(f"{naam(pad)} {kaartbeschrijving}".replace("_", " ")):
+        return "aioc"
     return "serieel"
 
 
@@ -180,7 +184,7 @@ def setnaam(pad):
 
 
 # Naam van een groep als USB niet vertelt welke set het is
-GROEPNAAM = {"yaesu": "Yaesu met SCU-17 (of FT-991)", "digirig": "DigiRig (set zonder CAT)",
+GROEPNAAM = {"yaesu": "Yaesu met SCU-17 (of FT-991)", "digirig": "DigiRig (set zonder CAT)", "aioc": "AIOC (portofoon zonder CAT)",
              "geluid": "USB-geluidskaart (PTT via VOX)", "icom": "Icom", "serieel": "USB-serieel apparaat",
              "overig": "Ander USB-apparaat (geen radio)"}
 
@@ -188,7 +192,7 @@ GROEPNAAM = {"yaesu": "Yaesu met SCU-17 (of FT-991)", "digirig": "DigiRig (set z
 def inventaris():
     """Alle USB-sets, gegroepeerd per hubje. Geeft [{hub, kaart, kaart_tekst, poorten: [(pad, soort)], soort, naam}].
 
-    soort van de groep: 'icom', 'yaesu', 'digirig', 'geluid' (alleen geluidskaart: VOX) of 'serieel' (alleen poort).
+    soort van de groep: 'icom', 'yaesu', 'digirig', 'aioc', 'geluid' (alleen geluidskaart: VOX) of 'serieel' (alleen poort).
     """
     if systeem.ZOEK_NIEUW:
         import ax25chat_zoek
@@ -225,7 +229,7 @@ def inventaris():
     for g in groepen:
         g.pop("_app", None)
         soorten = [s for _, s in g["poorten"]]
-        g["soort"] = next((s for s in ("icom", "yaesu", "digirig") if s in soorten),
+        g["soort"] = next((s for s in ("icom", "yaesu", "digirig", "aioc") if s in soorten),
                           "geluid" if not soorten else "overig" if set(soorten) == {"overig"} else "serieel")
         g["naam"] = next((setnaam(p) for p, _ in g["poorten"] if setnaam(p)), "") or GROEPNAAM[g["soort"]]
     return groepen
@@ -549,7 +553,7 @@ def usb_kenmerk(pad):
 def ptt_poort(groep):
     """De poort voor PTT via RTS: DigiRig = zijn CP2102; SCU-17 = poort B; Icom = poort A (USB SEND)."""
     poorten = groep["poorten"]
-    for soort in ("digirig", "ptt"):
+    for soort in ("digirig", "aioc", "ptt"):
         for p, s in poorten:
             if s == soort:
                 return p
@@ -560,8 +564,8 @@ def ptt_poort(groep):
 
 
 def cat_poorten(groep):
-    """Poorten om CAT op te proberen (nooit de DigiRig of de PTT-poort van een SCU-17)."""
-    return [(p, s) for p, s in groep["poorten"] if s not in ("digirig", "ptt", "overig")]
+    """Poorten om CAT op te proberen (nooit de DigiRig, de AIOC of de PTT-poort van een SCU-17)."""
+    return [(p, s) for p, s in groep["poorten"] if s not in ("digirig", "aioc", "ptt", "overig")]
 
 
 if __name__ == "__main__":
