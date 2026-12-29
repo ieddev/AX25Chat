@@ -18,7 +18,8 @@ vraagt AX25Chat op Set (blok "Werkt je set?", en na een testuitzending "Werkte h
 gebruiker wil delen, en laat precies zien wat er naar ied.nl gaat (melding()). Er gaat NIETS vanzelf: pas na een klik op
 Ja of Nee gaat het weg (stuur()), of zodra er internet is (verstuur_wachtend()): het Hamlib-model, de CAT-snelheid, PTT, mode, modem, TXDELAY, de naam van de geluidskaart, de USB-chip
 van de CAT-poort (zonder serienummer), programma/versie/platform/Hamlib-versie en het installatienummer.
-Nooit de roepnaam, de computernaam of een serienummer.
+Nooit de computernaam of een serienummer. De roepnaam alleen als de gebruiker die zelf invult bij het delen, om op de
+openbare deelnemerslijst op ied.nl te komen (roepnaam()); AX25Chat vult daar nooit zelf iets in.
 """
 import json
 import os
@@ -71,7 +72,7 @@ def _lees_json_los(pad):
 
 
 def delen():
-    """Mag AX25Chat vragen om de instellingen anoniem te delen? Standaard ja (vanaf win-v0.40); versturen gebeurt
+    """Mag AX25Chat vragen om de instellingen te delen? Standaard ja (vanaf win-v0.40); versturen gebeurt
     toch pas na een klik van de gebruiker. Uitgezet (False in station.json) blijft uit."""
     return _lees_json_los(STATION_FILE).get("setprofielen_delen") is not False
 
@@ -442,8 +443,17 @@ def gedeeld(m):
     return x
 
 
-def stuur(m, uitkomst, timeout=8):
-    """De melding versturen (alleen na de klik van de gebruiker). Geeft (gelukt, tekst)."""
+def roepnaam(tekst):
+    """'pd3pam-7' of 'pd3pam/p' -> 'PD3PAM'; geen roepnaam -> ''. Zelfde regel als op de server (deelnemers.php van
+    setprofielen) en in RigReady; hier mag er ook een SSID achter staan, die valt weg."""
+    x = re.sub(r"\s+", "", str(tekst or "")).upper()
+    x = re.sub(r"(-\d{1,2}|/(P|M|MM|AM|A|QRP))$", "", x)
+    return x if re.fullmatch(r"(?=.*[A-Z])(?=.*[0-9])[A-Z0-9]{3,10}", x) else ""
+
+
+def stuur(m, uitkomst, timeout=8, call=""):
+    """De melding versturen (alleen na de klik van de gebruiker). Geeft (gelukt, tekst). call: de roepnaam voor de
+    deelnemerslijst, als de gebruiker die invulde; alleen bij 'werkt'."""
     if not delen():
         return False, "Delen staat uit (Set → Zoek mijn set → Setprofielen)."
     if uitkomst not in ("werkt", "mislukt"):
@@ -451,13 +461,16 @@ def stuur(m, uitkomst, timeout=8):
     if m.get("profiel", {}).get("cat_model") == 0 and not m.get("set_naam"):
         return False, "Zeg eerst welke set er aan de DigiRig of geluidskaart hangt."
     body = dict(m, uitkomst=uitkomst)
+    if call and uitkomst == "werkt":
+        body["roepnaam"] = call
     with _WACHT_SLOT:
         soort, tekst = _verstuur(body, timeout)
         if soort == "later":
             if not _schrijf_json(WACHT_FILE, dict(_lees_json_los(WACHT_FILE), **{_sleutel(m): body})):
                 return False, f"Delen lukte niet ({tekst}). Probeer het later nog eens."
-            return True, (f"Er is nu geen internet. Je antwoord '{uitkomst}' is bewaard en AX25Chat verstuurt het vanzelf zodra er "
-                          "internet is.")
+            return True, (f"Er is nu geen internet. Je antwoord '{uitkomst}' is bewaard"
+                          + (f", met je roepnaam {body['roepnaam']}," if "roepnaam" in body else "")
+                          + " en AX25Chat verstuurt het vanzelf zodra er internet is.")
         _wacht_weg(_sleutel(m))       # dit antwoord vervangt een bewaard antwoord
     return soort == "ok", tekst
 
@@ -497,7 +510,9 @@ def _verstuur(body, timeout):
         return "fout", "Delen lukte niet: " + str((antw.get("fout") if isinstance(antw, dict) else "") or "onverwacht antwoord")
     _schrijf_json(GEDEELD_FILE, dict(_lees_json_los(GEDEELD_FILE), **{
         _sleutel(body): {"uitkomst": body["uitkomst"], "tijd": time.time(), "status": antw.get("status") or ""}}))
-    return "ok", antw.get("uitleg") or "Dank je, je melding is ontvangen."
+    lijst_ = {"nieuw": " {} komt op de deelnemerslijst op ied.nl zodra hij is nagekeken.",
+              "goedgekeurd": " {} staat met deze set al op de deelnemerslijst op ied.nl."}.get(antw.get("deelnemer"), "")
+    return "ok", (antw.get("uitleg") or "Dank je, je melding is ontvangen.") + lijst_.format(body.get("roepnaam", ""))
 
 
 def _wacht_weg(sleutel):
@@ -509,6 +524,11 @@ def _wacht_weg(sleutel):
 def wacht(m):
     """Het bewaarde antwoord ('werkt'/'mislukt') voor deze instellingen dat nog weg moet, of ''."""
     return (_lees_json_los(WACHT_FILE).get(_sleutel(m)) or {}).get("uitkomst", "") if m else ""
+
+
+def wacht_roepnaam(m):
+    """De roepnaam die met het bewaarde antwoord meegaat, of ''."""
+    return (_lees_json_los(WACHT_FILE).get(_sleutel(m)) or {}).get("roepnaam", "") if m else ""
 
 
 def vergeet_wachtend(m):
