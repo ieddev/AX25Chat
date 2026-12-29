@@ -89,24 +89,17 @@ def zet_aan(waarde, delen_=None):
 
 
 def lijst():
-    """De lijst die AX25Chat gebruikt: de opgehaalde (als die er is en niet ouder is dan de momentopname), anders de
-    momentopname (is AX25Chat bijgewerkt na het laatste ophalen, dan gaat de nieuwe momentopname voor).
+    """De lijst die AX25Chat gebruikt: de opgehaalde, of de momentopname als die nieuwer is. Dat gaat op de datum die de
+    server in de lijst zet, niet op die van het bestand: elke installatie op de Pi zet de momentopname opnieuw neer.
     Uit: een lege lijst. Geeft (data, bron) met bron 'opgehaald', 'meegeleverd' of ''."""
     if not aan():
         return {"formaat": 1, "versie": 0, "sets": []}, ""
     cache, mee = _lees_json(CACHE), _lees_json(MOMENTOPNAME)
-    if cache and (not mee or cache.get("_opgehaald", 0) >= _mtime(MOMENTOPNAME)):
+    if cache and (not mee or (cache.get("bijgewerkt") or "") >= (mee.get("bijgewerkt") or "")):
         return cache, "opgehaald"
     if mee:
         return mee, "meegeleverd"
     return {"formaat": 1, "versie": 0, "sets": []}, ""
-
-
-def _mtime(pad):
-    try:
-        return os.path.getmtime(pad)
-    except OSError:
-        return 0
 
 
 def installatie():

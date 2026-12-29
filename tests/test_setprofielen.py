@@ -37,7 +37,7 @@ def profiel(id_, platform, model, baud, ptt="CAT", letter="", status="goedgekeur
     return p
 
 
-DATA = {"formaat": 1, "versie": 5, "bijgewerkt": "2026-12-09T10:00:00Z", "sets": [
+DATA = {"formaat": 1, "versie": 5, "bijgewerkt": "2099-01-01T00:00:00Z", "sets": [
     {"id": 1, "merk": "Icom", "model": "IC-9700", "hamlib_model": 3081, "yaesu_id": [], "alleen_hf": False,
      "geen_hf": True, "tips": "USB SEND: OFF\nDATA MOD: USB", "usb": [{"vid_pid": "10c4:ea60", "naam": "IC-9700"}],
      "profielen": [profiel(1, "alle", 3081, 115200, cat_mode="PKTFM", modem="1200"),
@@ -163,6 +163,14 @@ class TestOphalen(unittest.TestCase):
         self.assertEqual(Server.koppen[1]["X-Setprofielen-Installatie"], k["X-Setprofielen-Installatie"])   # blijft gelijk
         self.assertIn("opgehaald van ied.nl", sp.omschrijving())
 
+    def test_ook_ophalen_zonder_cat(self):
+        """Gert, 29-12: met alleen een DigiRig haalde Zoek mijn set geen nieuwe lijst op."""
+        import ax25chat_radio as radio
+        groep = {"hub": "1-1", "kaart": "Device", "kaart_tekst": "", "soort": "digirig", "poorten": [("/dev/x", "digirig")], "naam": "DigiRig"}
+        with mock.patch.object(radio.usb, "inventaris", return_value=[groep]), mock.patch.object(radio, "schrijf_zoeklog"):
+            vs, _ = radio.zoek_mijn_set("PD3PAM")
+        self.assertEqual((vs[0]["set_naam"], len(Server.keer), sp.lijst()[1]), ("DigiRig", 1, "opgehaald"))
+
     def test_geen_internet(self):
         sp.URL = "http://127.0.0.1:9/alle"
         gelukt, tekst = sp.bijwerken(timeout=2)
@@ -172,9 +180,13 @@ class TestOphalen(unittest.TestCase):
         self.assertEqual(bron, "meegeleverd")
 
     def test_oude_cache_niet_boven_nieuwere_momentopname(self):
-        with open(sp.CACHE, "w") as f:
-            json.dump(dict(DATA, _opgehaald=1), f)          # opgehaald vóór deze versie van AX25Chat
-        self.assertEqual(sp.lijst()[1], "meegeleverd")
+        """Gert, 29-12: na bijwerken van de Pi werd de opgehaalde lijst niet meer gebruikt."""
+        datum = sp._lees_json(sp.MOMENTOPNAME)["bijgewerkt"]
+        for bijgewerkt, bron in (("2020-01-01T00:00:00Z", "meegeleverd"), ("", "meegeleverd"), (datum, "opgehaald"),
+                                 ("2099-01-01T00:00:00Z", "opgehaald")):
+            with open(sp.CACHE, "w") as f:
+                json.dump(dict(DATA, bijgewerkt=bijgewerkt, _opgehaald=1), f)       # opgehaald vóór het installeren
+            self.assertEqual(sp.lijst()[1], bron, bijgewerkt)
 
     def test_uit(self):
         sp.zet_aan(False)

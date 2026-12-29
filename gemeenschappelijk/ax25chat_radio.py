@@ -1060,7 +1060,7 @@ def zoek_mijn_set(roepnaam, versie=""):
             meld = ["Geen USB-geluidskaart of USB-serieel apparaat gevonden. Is de set (of DigiRig) aangesloten en aan?"]
             return [], meld
         poorten = [x for g in groepen for x in usb.cat_poorten(g)]
-        if poorten and setprofielen.aan():
+        if setprofielen.aan():                       # ook zonder CAT: daar komen de sets voor een DigiRig uit de lijst
             rig.zoekstand("Werkende instellingen van anderen ophalen")
             setprofielen.bijwerken(timeout=4)          # geen internet: binnen een paar seconden door met de bewaarde lijst
         if poorten:
