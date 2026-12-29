@@ -1037,30 +1037,37 @@ zet hem in de lijst en Zoek mijn set kent hem meteen. De lijst wordt beheerd in 
 
 #### Je instellingen delen (vanaf win-v0.34; vanzelf gevraagd vanaf win-v0.40)
 
-Werkt jouw set met AX25Chat, dan kun je andere gebruikers met dezelfde set helpen: je meldt anoniem dat deze
+Werkt jouw set met AX25Chat, dan kun je andere gebruikers met dezelfde set helpen: je meldt dat deze
 instellingen werken. Na twee meldingen van verschillende stations (of na goedkeuring door de maker) staan ze in de
 lijst, en dan stelt Zoek mijn set die set bij iedereen meteen goed in. Een **nieuwe set** (die AX25Chat nog niet kent en
 die je met *Handmatig instellen* aan de praat kreeg) komt zo ook in de lijst: de maker krijgt er een mailtje van.
 
 AX25Chat vraagt het je op drie plekken, zolang je deze instellingen nog niet deelde:
 
-- **Bovenaan het tabblad Set**: het blok **Werkt je set? Help anderen: deel het anoniem**. Dat staat er ook als je
+- **Bovenaan het tabblad Set**: het blok **Werkt je set? Help anderen: deel het**. Dat staat er ook als je
   geen testuitzending doet (lukt chatten, dan werkt de set ook). Na het delen staat er een minuut *Al gedeeld op …*,
   daarna verdwijnt het blok, ook na opnieuw starten. AX25Chat vraagt het pas weer als je de set anders instelt
   (ander model, snelheid, PTT, mode of modem) of een andere set kiest.
 - **Na een testuitzending**: stap 5 **Werkte het?**
 - **Op Chat**: is de set al 10 minuten zo ingesteld, dan staat boven de chat een oranje strook *Werkt je set goed?
-  … deel je instellingen anoniem*. Die brengt je naar het blok op Set. **Later** verbergt de strook een week (in
+  … deel je instellingen*. Die brengt je naar het blok op Set. **Later** verbergt de strook een week (in
   deze browser).
 
 Zo deel je:
 
 1. Open *Wat er verstuurd wordt* om precies te zien wat er meegaat.
-2. Tik op **Ja, het werkt: anoniem delen** (de set zendt en het packet-geluid klinkt schoon, of chatten lukt) of op
-   **Nee, het werkt niet: anoniem delen**. Pas dan gaat de melding naar ied.nl. Tik je nergens op, dan gebeurt er
+2. Wil je op de **deelnemerslijst** op ied.nl? Vul dan je roepnaam in (vanaf win-v0.84). Het veld is altijd leeg en mag leeg
+   blijven; je melding telt net zo goed.
+3. Tik op **Ja, het werkt: delen** (de set zendt en het packet-geluid klinkt schoon, of chatten lukt) of op
+   **Nee, het werkt niet: delen**. Pas dan gaat de melding naar ied.nl. Tik je nergens op, dan gebeurt er
    **niets**: AX25Chat verstuurt nooit iets zonder dat je op Ja of Nee tikte.
 
-**Geen internet**, bijvoorbeeld omdat de Pi op zijn eigen hotspot staat? Tik dan gewoon op Ja of Nee. AX25Chat bewaart je antwoord, ook
+**De deelnemerslijst.** Vul je je roepnaam in en tik je op *Ja*, dan komt hij met je set op ied.nl te staan, voor iedereen te lezen, nadat de
+maker hem heeft nagekeken. Een SSID of `/P` laat AX25Chat weg. Bij *Nee* gaat je roepnaam niet mee. Deelde je deze set al zonder roepnaam? Doe
+dan een testuitzending: bij stap 5 *Werkte het?* kun je nog eens delen, nu met je roepnaam. Dat vervangt je vorige melding. Van de lijst af kan altijd,
+met een berichtje via het contactformulier op ied.nl.
+
+**Geen internet**, bijvoorbeeld omdat de Pi op zijn eigen hotspot staat? Tik dan gewoon op Ja of Nee. AX25Chat bewaart je antwoord (met je roepnaam, als je die invulde), ook
 als je de Pi uitzet, en verstuurt het binnen ongeveer 5 minuten nadat er weer internet is. Dat is bijvoorbeeld als je op Status de hotspot
 tijdelijk uitschakelt om bij te werken. Tot dan staat bij de set *Je antwoord is bewaard*, met de knop **Toch niet versturen**. Zet je het
 vinkje *Vragen of ik werkende instellingen wil delen* uit, dan vervalt een bewaard antwoord ook.
@@ -1071,8 +1078,8 @@ win-v0.39 stond dit vinkje standaard uit.
 
 Wat er meegaat: het Hamlib-model, de CAT-snelheid en handshake, hoe er gezonden wordt (CAT, of RTS op poort A/B), mode,
 modem, TXDELAY, de naam van de geluidskaart, de USB-chip van de CAT-poort (**zonder serienummer**), de versie van
-AX25Chat en Hamlib, het soort toestel (Pi, Linux, Windows) en het willekeurige installatienummer. **Nooit** je
-roepnaam, de naam van je computer of een serienummer. Per installatie telt één stem per profiel: deel je later nog
+AX25Chat en Hamlib, het soort toestel (Pi, Linux, Windows) en het willekeurige installatienummer. **Nooit** de
+naam van je computer of een serienummer, en je roepnaam alleen als je die zelf invult. Per installatie telt één stem per profiel: deel je later nog
 eens (bijv. eerst *werkt niet*, na een andere instelling *werkt*), dan vervangt dat je vorige melding. AX25Chat
 onthoudt wat je deelde (`setprofielen-gedeeld.json` in de gegevensmap) en zegt *Al gedeeld op …*.
 

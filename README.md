@@ -22,7 +22,7 @@ versleuteld: berichten gaan als gewone, leesbare tekst.
 **Stand van zaken:** de Pi (hotspot, Direwolf, CAT, Zoek mijn set), chatten (berichten met bevestiging, CQ,
 monitor), de BBS-terminal, het APRS-baken, het tekstbaken, de kaart, de Android-app en de versies voor Linux en
 Windows werken en worden door gebruikers getest. Zoek mijn set gebruikt gedeelde **setprofielen** van
-[ied.nl](https://ied.nl/ax25chat/geteste-sets/): instellingen die bij andere gebruikers werkten, anoniem gedeeld. Op het tabblad BBS verbind je met een bestaande BBS of node
+[ied.nl](https://ied.nl/ax25chat/geteste-sets/): instellingen die bij andere gebruikers werkten. Op het tabblad BBS verbind je met een bestaande BBS of node
 (AX25Chat is zelf geen BBS).
 
 ## Hoe het chatten werkt
