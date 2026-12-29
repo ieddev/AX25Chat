@@ -92,6 +92,7 @@ en een tweede ontvanger op dezelfde frequentie.
 | B63 | Zoekcode van RigReady op de Pi | Set met CAT (IC-9700, IC-7300 of FT-818 met SCU-17) aan de Pi; Zoek mijn set, 2 Gebruiken, luistertest, testuitzending | Rondje met seconden tijdens het zoeken; set gevonden met de goede geluidskaart; ontvangen en zenden werken; zoeklog: *op Raspberry Pi* en *Zoekcode: RigReady* | ✅ 29-12 (Gert, IC-9700): gevonden, luistertest 57, zenden goed |
 | B64 | DigiRig op de Pi | FTM-200D of UV-5R met DigiRig aan de Pi; Zoek mijn set, luistertest, testuitzending | Voorstel DigiRig zoals voorheen; ontvangen en zenden werken | ☐ |
 | B65 | Nog eens zoeken op de Pi | Met een CAT-set in gebruik nog een keer Zoek mijn set; daarna frequentie wisselen | Geen melding *poort bezet*; daarna werkt de CAT weer en wisselt de frequentie | deels 29-12 (Gert, IC-9700): wisselen van 144,925 naar 144,950 werkt, APRS-baken op 144,800 en tekstbaken op 144,950 ook; nog eens zoeken nog doen |
+| B66 | Delen zonder internet | Pi op zijn eigen hotspot; op Set het delen beantwoorden met Ja; op Status de hotspot tijdelijk uitschakelen (thuis-wifi) en 5 minuten wachten | Eerst *Delen wacht op internet*, zonder foutmelding; daarna is dat blok weg en staat de melding op ied.nl | ☐ |
 
 ## C. Frequentie en CAT
 

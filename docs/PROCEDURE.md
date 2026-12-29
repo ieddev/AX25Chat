@@ -1058,7 +1058,12 @@ Zo deel je:
 1. Open *Wat er verstuurd wordt* om precies te zien wat er meegaat.
 2. Tik op **Ja, het werkt: anoniem delen** (de set zendt en het packet-geluid klinkt schoon, of chatten lukt) of op
    **Nee, het werkt niet: anoniem delen**. Pas dan gaat de melding naar ied.nl. Tik je nergens op, dan gebeurt er
-   **niets**: AX25Chat verstuurt nooit vanzelf iets.
+   **niets**: AX25Chat verstuurt nooit iets zonder dat je op Ja of Nee tikte.
+
+**Geen internet**, bijvoorbeeld omdat de Pi op zijn eigen hotspot staat? Tik dan gewoon op Ja of Nee. AX25Chat bewaart je antwoord, ook
+als je de Pi uitzet, en verstuurt het binnen ongeveer 5 minuten nadat er weer internet is. Dat is bijvoorbeeld als je op Status de hotspot
+tijdelijk uitschakelt om bij te werken. Tot dan staat bij de set *Je antwoord is bewaard*, met de knop **Toch niet versturen**. Zet je het
+vinkje *Vragen of ik werkende instellingen wil delen* uit, dan vervalt een bewaard antwoord ook.
 
 Wil je niet gevraagd worden? Zet op Set → Zoek mijn set → Setprofielen het vinkje **Vragen of ik werkende instellingen
 wil delen** uit en tik op **Opslaan**. Dan vraagt AX25Chat het nergens meer (ook niet na een nieuwe versie). Tot

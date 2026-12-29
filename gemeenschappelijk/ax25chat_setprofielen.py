@@ -16,7 +16,7 @@ Geen roepnaam, geen IP-adres in de telling, geen gegevens over de set.
 Delen (stap 3): de vraag staat standaard AAN (station.json "setprofielen_delen"; vanaf win-v0.40, daarvoor uit). Dan
 vraagt AX25Chat op Set (blok "Werkt je set?", en na een testuitzending "Werkte het?") en met een strook op Chat of de
 gebruiker wil delen, en laat precies zien wat er naar ied.nl gaat (melding()). Er gaat NIETS vanzelf: pas na een klik op
-Ja of Nee gaat het weg (stuur()): het Hamlib-model, de CAT-snelheid, PTT, mode, modem, TXDELAY, de naam van de geluidskaart, de USB-chip
+Ja of Nee gaat het weg (stuur()), of zodra er internet is (verstuur_wachtend()): het Hamlib-model, de CAT-snelheid, PTT, mode, modem, TXDELAY, de naam van de geluidskaart, de USB-chip
 van de CAT-poort (zonder serienummer), programma/versie/platform/Hamlib-versie en het installatienummer.
 Nooit de roepnaam, de computernaam of een serienummer.
 """
@@ -24,6 +24,7 @@ import json
 import os
 import re
 import sys
+import threading
 import time
 import urllib.error
 import urllib.request
@@ -37,6 +38,7 @@ ID_FILE = os.path.join(systeem.MAP, "setprofielen-id.txt")
 MOMENTOPNAME = os.path.join(systeem.CODE, "setprofielen-meegeleverd.json")
 STATION_FILE = os.path.join(systeem.MAP, "station.json")
 GEDEELD_FILE = os.path.join(systeem.MAP, "setprofielen-gedeeld.json")
+WACHT_FILE = os.path.join(systeem.MAP, "setprofielen-wacht.json")      # gedeeld zonder internet: {sleutel: melding}
 MELDING_URL = os.environ.get("AX25CHAT_SETPROFIELEN_MELDING_URL") or re.sub(r"/alle/?$", "/melding", URL)
 BAUD = (1200, 2400, 4800, 9600, 19200, 38400, 57600, 115200)
 ZICHTBAAR = ("bevestigd", "goedgekeurd")
@@ -456,6 +458,35 @@ def stuur(m, uitkomst, timeout=8):
     if m.get("profiel", {}).get("cat_model") == 0 and not m.get("set_naam"):
         return False, "Zeg eerst welke set er aan de DigiRig of geluidskaart hangt."
     body = dict(m, uitkomst=uitkomst)
+    with _WACHT_SLOT:
+        soort, tekst = _verstuur(body, timeout)
+        if soort == "later":
+            if not _schrijf_json(WACHT_FILE, dict(_lees_json_los(WACHT_FILE), **{_sleutel(m): body})):
+                return False, f"Delen lukte niet ({tekst}). Probeer het later nog eens."
+            return True, (f"Er is nu geen internet. Je antwoord '{uitkomst}' is bewaard en AX25Chat verstuurt het vanzelf zodra er "
+                          "internet is.")
+        _wacht_weg(_sleutel(m))       # dit antwoord vervangt een bewaard antwoord
+    return soort == "ok", tekst
+
+
+_WACHT_SLOT = threading.Lock()
+WACHT_ELKE = 5 * 60          # zo vaak (seconden) kijken of een bewaard antwoord weg kan
+
+
+def _schrijf_json(pad, d):
+    try:
+        os.makedirs(os.path.dirname(pad), exist_ok=True)
+        with open(pad + ".tmp", "w", encoding="utf-8") as f:
+            json.dump(d, f, ensure_ascii=False, indent=1)
+        os.replace(pad + ".tmp", pad)
+        return True
+    except OSError:
+        return False
+
+
+def _verstuur(body, timeout):
+    """Geeft ('ok', uitleg), ('later', reden) zonder internet, ('storing', reden) als de
+    server het nu niet kan, of ('fout', reden) als hij de melding niet wil."""
     kop = {"User-Agent": AGENT, "Accept": "application/json", "Content-Type": "application/json", **koppen()}
     try:
         req = urllib.request.Request(MELDING_URL, data=json.dumps(body).encode("utf-8"), headers=kop, method="POST")
@@ -466,17 +497,54 @@ def stuur(m, uitkomst, timeout=8):
             reden = json.loads(fout.read().decode("utf-8")).get("fout") or ""
         except (OSError, ValueError, AttributeError):
             reden = ""
-        return False, f"Delen lukte niet (HTTP {fout.code}{': ' + reden if reden else ''})."
-    except (OSError, ValueError) as fout:
-        return False, f"Delen lukte niet (geen internet? {getattr(fout, 'reason', fout)}). Probeer het later nog eens."
+        return "storing" if fout.code >= 500 or fout.code == 429 else "fout", f"Delen lukte niet (HTTP {fout.code}{': ' + reden if reden else ''})."
+    except (OSError, ValueError) as fout:                  # ValueError: een inlogpagina van een wifi-netwerk
+        return "later", f"geen internet? {getattr(fout, 'reason', fout)}"
     if not isinstance(antw, dict) or not antw.get("ok"):
-        return False, "Delen lukte niet: " + str((antw or {}).get("fout") or "onverwacht antwoord")
-    d = _lees_json_los(GEDEELD_FILE)
-    d[_sleutel(m)] = {"uitkomst": uitkomst, "tijd": time.time(), "status": antw.get("status") or ""}
-    try:
-        os.makedirs(os.path.dirname(GEDEELD_FILE), exist_ok=True)
-        with open(GEDEELD_FILE, "w", encoding="utf-8") as f:
-            json.dump(d, f, ensure_ascii=False, indent=1)
-    except OSError:
-        pass
-    return True, antw.get("uitleg") or "Dank je, je melding is ontvangen."
+        return "fout", "Delen lukte niet: " + str((antw.get("fout") if isinstance(antw, dict) else "") or "onverwacht antwoord")
+    _schrijf_json(GEDEELD_FILE, dict(_lees_json_los(GEDEELD_FILE), **{
+        _sleutel(body): {"uitkomst": body["uitkomst"], "tijd": time.time(), "status": antw.get("status") or ""}}))
+    return "ok", antw.get("uitleg") or "Dank je, je melding is ontvangen."
+
+
+def _wacht_weg(sleutel):
+    d = _lees_json_los(WACHT_FILE)
+    if d.pop(sleutel, None) is not None:
+        _schrijf_json(WACHT_FILE, d)
+
+
+def wacht(m):
+    """Het bewaarde antwoord ('werkt'/'mislukt') voor deze instellingen dat nog weg moet, of ''."""
+    return (_lees_json_los(WACHT_FILE).get(_sleutel(m)) or {}).get("uitkomst", "") if m else ""
+
+
+def vergeet_wachtend(m):
+    """Toch niet versturen."""
+    with _WACHT_SLOT:
+        _wacht_weg(_sleutel(m))
+
+
+def verstuur_wachtend(timeout=8):
+    """Bewaarde antwoorden versturen als er internet is. Geeft het aantal dat weg is. Weigert de server er een, dan
+    vervalt die (en vraagt AX25Chat het later opnieuw)."""
+    aantal = 0
+    with _WACHT_SLOT:
+        for sleutel, body in _lees_json_los(WACHT_FILE).items():
+            if delen():
+                soort, tekst = _verstuur(body, timeout)
+                if soort in ("later", "storing"):
+                    break
+                print(f"Setprofielen: bewaard antwoord verstuurd ({tekst})", flush=True)
+                aantal += soort == "ok"
+            _wacht_weg(sleutel)                            # ook als delen intussen uitgezet is
+    return aantal
+
+
+def bewaak_wachtend():
+    """Draad van de webserver: kijkt af en toe of er iets te versturen is."""
+    while True:
+        try:
+            verstuur_wachtend()
+        except Exception as fout:
+            print(f"Setprofielen: later versturen lukte niet: {fout}", flush=True)
+        time.sleep(WACHT_ELKE)
