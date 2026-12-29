@@ -89,6 +89,9 @@ en een tweede ontvanger op dezelfde frequentie.
 | B60 | AIOC herkennen (win-v0.83) | Quansheng UV-K5 of UV-5R aan een AIOC (Windows of Linux); Zoek mijn set, met een andere ontvanger erbij | Voorstel *AIOC* met de goede poort en geluidskaart, binnen enkele seconden; de portofoon zendt niet tijdens het zoeken | ☐ |
 | B61 | Ontvangen en zenden met de AIOC (win-v0.83) | Na B60: 2 Gebruiken, luistertest, testuitzending | Geluid komt binnen; de portofoon zendt en stopt vanzelf; packet is op een tweede ontvanger te lezen | ☐ |
 | B62 | Voice Clarity uitgeschakeld (Windows 11) | In Apparaatbeheer Voice Clarity uitschakelen, pc opnieuw starten; Geluidsverbetering van de set bekijken; daarna de kabel in een andere USB-poort en weer kijken; luistertest | Geluidsverbetering blijft uit, of de keuze Voice Clarity is weg; het niveau is voor en na het omsteken ongeveer gelijk | ❌ 29-12 (Gert, IC-9700): na herstart in een nieuwe USB-poort stond de microfoon weer op Voice Clarity; luistertest aan 57/63/65, uit 74/71/77, weer aan 61/63/58; met Apparaatbeheer weer ingeschakeld: aan 53/59/56, uit 75/78/72. Uitschakelen in Apparaatbeheer is niet genoeg; uitleg aangepast |
+| B63 | Zoekcode van RigReady op de Pi | Set met CAT (IC-9700, IC-7300 of FT-818 met SCU-17) aan de Pi; Zoek mijn set, 2 Gebruiken, luistertest, testuitzending | Rondje met seconden tijdens het zoeken; set gevonden met de goede geluidskaart; ontvangen en zenden werken; zoeklog: *op Raspberry Pi* en *Zoekcode: RigReady* | ☐ |
+| B64 | DigiRig op de Pi | FTM-200D of UV-5R met DigiRig aan de Pi; Zoek mijn set, luistertest, testuitzending | Voorstel DigiRig zoals voorheen; ontvangen en zenden werken | ☐ |
+| B65 | Nog eens zoeken op de Pi | Met een CAT-set in gebruik nog een keer Zoek mijn set; daarna frequentie wisselen | Geen melding *poort bezet*; daarna werkt de CAT weer en wisselt de frequentie | ☐ |
 
 ## C. Frequentie en CAT
 

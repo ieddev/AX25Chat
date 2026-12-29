@@ -868,12 +868,11 @@ wat zeker geen radio is:
 De voorstellen staan in volgorde van wat het beste werkt: eerst een set met CAT, dan een DigiRig, dan een herkende
 set zonder CAT (PTT via RTS) en als laatste een losse USB-geluidskaart (VOX).
 
-### Zoekcode van RigReady (Linux-PC, en Windows vanaf win-v0.82)
+### Zoekcode van RigReady (Linux-PC, Windows en Raspberry Pi)
 
 [RigReady](https://github.com/ieddev/rigready) heeft dezelfde knop **Zoek mijn set** als AX25Chat. Om het zoeken maar op één
 plek bij te houden, gebruikt AX25Chat de zoekcode van RigReady, als vaste kopie. Je hoeft RigReady daarvoor niet te
-installeren. Dat geldt op een **Linux-PC** en vanaf win-v0.82 ook op **Windows**. Op de Raspberry Pi zoekt AX25Chat nog met zijn
-eigen code. De knop, de stappen en je bewaarde profielen blijven hetzelfde.
+installeren. Dat geldt op een **Linux-PC**, op **Windows** (vanaf win-v0.82) en op de **Raspberry Pi**. De knop, de stappen en je bewaarde profielen blijven hetzelfde.
 
 Wat je ervan merkt:
 
@@ -912,9 +911,24 @@ set AX25CHAT_ZOEKCODE=oud
 "%LOCALAPPDATA%\Programs\AX25Chat\AX25Chat.exe"
 ```
 
-De volgende keer dat je gewoon start, zoekt hij weer met de code van RigReady. Stuur in dat geval van allebei het
-[zoeklog](#zoeklog-als-je-set-niet-gevonden-wordt), dan is te zien wat er verschilt. Met `AX25CHAT_ZOEKCODE=nieuw` kun je de
-nieuwe zoekcode ook op de Pi aanzetten, maar daar is hij nog niet getest.
+De volgende keer dat je gewoon start, zoekt hij weer met de code van RigReady.
+
+Op de **Raspberry Pi** draait AX25Chat als dienst. Log in via ssh en plak deze regels:
+
+```bash
+sudo mkdir -p /etc/systemd/system/ax25chat-web.service.d
+printf '[Service]\nEnvironment=AX25CHAT_ZOEKCODE=oud\n' | sudo tee /etc/systemd/system/ax25chat-web.service.d/zoekcode.conf
+sudo systemctl daemon-reload && sudo systemctl restart ax25chat-web
+```
+
+Dat blijft zo, ook na een herstart. Weer zoeken met de code van RigReady:
+
+```bash
+sudo rm /etc/systemd/system/ax25chat-web.service.d/zoekcode.conf
+sudo systemctl daemon-reload && sudo systemctl restart ax25chat-web
+```
+
+Stuur in dat geval van allebei het [zoeklog](#zoeklog-als-je-set-niet-gevonden-wordt), dan is te zien wat er verschilt.
 
 ### Zoeklog: als je set niet gevonden wordt
 

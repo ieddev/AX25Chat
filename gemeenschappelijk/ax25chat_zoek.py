@@ -7,8 +7,8 @@ hier nooit aan: wijzigen gebeurt in RigReady, daarna overnemen met installatie/r
 staat welke versie het is.
 
 Dit bestand is de tussenlaag: RigReady geeft Engelse codes, de rest van AX25Chat verwacht de Nederlandse namen en zinnen van
-ax25chat_usb.py en ax25chat_rig.py. Die roepen dit bestand aan als systeem.ZOEK_NIEUW waar is (op een PC, dus Linux en
-Windows); anders draait hun eigen, oude zoekcode. Die blijft erin tot ook de Pi goed is.
+ax25chat_usb.py en ax25chat_rig.py. Die roepen dit bestand aan als systeem.ZOEK_NIEUW waar is (de standaard);
+met AX25CHAT_ZOEKCODE=oud draait hun eigen, oude zoekcode. Die blijft erin tot het nieuwe zoeken ook op de Pi een tijd goed gaat.
 """
 
 import ax25chat_rig as rig
@@ -25,7 +25,7 @@ KIND = {v: k for k, v in SOORT.items()}
 
 def _eigen(pid, poort):
     """Is dit een hulpprogramma van AX25Chat zelf? pid 0 (Windows): heeft een eigen programma deze poort open?"""
-    return pid in systeem.eigen_pids() if pid else systeem._eigen_gebruikt(poort)
+    return pid in systeem.eigen_pids() or systeem.eigen_rigctld(pid) if pid else systeem._eigen_gebruikt(poort)
 
 
 rig_system.OWN_CHECKS.append(_eigen)
@@ -151,7 +151,8 @@ def _melding(m):
         "time_up": lambda: "Zoeken gestopt na anderhalve minuut; kies de set eventueel zelf in de lijst.",
         "no_hamlib": lambda: "Hamlib (rigctl) is niet gevonden, dus zoeken via CAT kan niet. "
                              + ("Installeer AX25Chat opnieuw." if usb.WINDOWS else "Draai het installatiescript opnieuw."),
-        "no_permission": lambda: f"{pad} mag niet geopend worden. Log één keer uit en weer in; helpt dat niet, draai dan het "
+        "no_permission": lambda: f"{pad} mag niet geopend worden. "
+                                 + ("Start de Pi één keer opnieuw" if systeem.IS_PI else "Log één keer uit en weer in") + "; helpt dat niet, draai dan het "
                                  "installatiescript opnieuw (je gebruiker moet in de groep dialout zitten).",
     }[m["code"]]()
 
