@@ -40,6 +40,7 @@ MOMENTOPNAME = os.path.join(systeem.CODE, "setprofielen-meegeleverd.json")
 STATION_FILE = os.path.join(systeem.MAP, "station.json")
 GEDEELD_FILE = os.path.join(systeem.MAP, "setprofielen-gedeeld.json")
 WACHT_FILE = os.path.join(systeem.MAP, "setprofielen-wacht.json")      # gedeeld zonder internet: {sleutel: melding}
+VERSTUURD_FILE = os.path.join(systeem.MAP, "setprofielen-verstuurd.json")      # uitkomst van later versturen, tot de gebruiker hem zag
 MELDING_URL = os.environ.get("AX25CHAT_SETPROFIELEN_MELDING_URL") or re.sub(r"/alle/?$", "/melding", URL)
 BAUD = (1200, 2400, 4800, 9600, 19200, 38400, 57600, 115200)
 ZICHTBAAR = ("bevestigd", "goedgekeurd")
@@ -471,7 +472,8 @@ def stuur(m, uitkomst, timeout=8, call=""):
             return True, (f"Er is nu geen internet. Je antwoord '{uitkomst}' is bewaard"
                           + (f", met je roepnaam {body['roepnaam']}," if "roepnaam" in body else "")
                           + " en AX25Chat verstuurt het vanzelf zodra er internet is.")
-        _wacht_weg(_sleutel(m))       # dit antwoord vervangt een bewaard antwoord
+        _haal_weg(WACHT_FILE, _sleutel(m))       # dit antwoord vervangt een bewaard antwoord
+        _haal_weg(VERSTUURD_FILE, _sleutel(m))
     return soort == "ok", tekst
 
 
@@ -515,10 +517,20 @@ def _verstuur(body, timeout):
     return "ok", (antw.get("uitleg") or "Dank je, je melding is ontvangen.") + lijst_.format(body.get("roepnaam", ""))
 
 
-def _wacht_weg(sleutel):
-    d = _lees_json_los(WACHT_FILE)
+def _haal_weg(pad, sleutel):
+    d = _lees_json_los(pad)
     if d.pop(sleutel, None) is not None:
-        _schrijf_json(WACHT_FILE, d)
+        _schrijf_json(pad, d)
+
+
+def later_verstuurd():
+    """Bewaarde antwoorden die intussen weg zijn, voor de pagina: [{gelukt, tekst, tijd, uitkomst, cat_model, set_naam}]."""
+    return [x for x in _lees_json_los(VERSTUURD_FILE).values() if isinstance(x, dict)]
+
+
+def verstuurd_gezien():
+    with _WACHT_SLOT:
+        _schrijf_json(VERSTUURD_FILE, {})
 
 
 def wacht(m):
@@ -534,7 +546,7 @@ def wacht_roepnaam(m):
 def vergeet_wachtend(m):
     """Toch niet versturen."""
     with _WACHT_SLOT:
-        _wacht_weg(_sleutel(m))
+        _haal_weg(WACHT_FILE, _sleutel(m))
 
 
 def verstuur_wachtend(timeout=8):
@@ -547,9 +559,12 @@ def verstuur_wachtend(timeout=8):
                 soort, tekst = _verstuur(body, timeout)
                 if soort in ("later", "storing"):
                     break
-                print(f"Setprofielen: bewaard antwoord verstuurd ({tekst})", flush=True)
+                print(f"Setprofielen: bewaard antwoord {'verstuurd' if soort == 'ok' else 'geweigerd'} ({tekst})", flush=True)
+                _schrijf_json(VERSTUURD_FILE, dict(_lees_json_los(VERSTUURD_FILE), **{sleutel: {
+                    "gelukt": soort == "ok", "tekst": tekst, "tijd": time.time(), "uitkomst": body.get("uitkomst", ""),
+                    "cat_model": body.get("profiel", {}).get("cat_model") or 0, "set_naam": body.get("set_naam", "")}}))
                 aantal += soort == "ok"
-            _wacht_weg(sleutel)                            # ook als delen intussen uitgezet is
+            _haal_weg(WACHT_FILE, sleutel)                            # ook als delen intussen uitgezet is
     return aantal
 
 

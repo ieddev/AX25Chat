@@ -1069,7 +1069,9 @@ met een berichtje via het contactformulier op ied.nl.
 
 **Geen internet**, bijvoorbeeld omdat de Pi op zijn eigen hotspot staat? Tik dan gewoon op Ja of Nee. AX25Chat bewaart je antwoord (met je roepnaam, als je die invulde), ook
 als je de Pi uitzet, en verstuurt het binnen ongeveer 5 minuten nadat er weer internet is. Dat is bijvoorbeeld als je op Status de hotspot
-tijdelijk uitschakelt om bij te werken. Tot dan staat bij de set *Je antwoord is bewaard*, met de knop **Toch niet versturen**. Zet je het
+tijdelijk uitschakelt om bij te werken. Tot dan staat bij de set *Je antwoord is bewaard*, met de knop **Toch niet versturen**. Daarna
+staat er een groene regel dat het verstuurd is, of een rode als ied.nl het niet aannam, tot je op **Gezien** tikt. Van een tweede antwoord
+over dezelfde set vanaf dezelfde Pi of PC komt geen nieuw profiel op ied.nl: het vervangt je eerste. Zet je het
 vinkje *Vragen of ik werkende instellingen wil delen* uit, dan vervalt een bewaard antwoord ook.
 
 Wil je niet gevraagd worden? Zet op Set → Zoek mijn set → Setprofielen het vinkje **Vragen of ik werkende instellingen
