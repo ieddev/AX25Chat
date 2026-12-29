@@ -167,6 +167,7 @@ class TestRig(unittest.TestCase):
         self.assertEqual(rig.kandidaten("usb-Silicon_Labs_CP2105_Dual_x-if01-port0"), [])
         self.assertIn(1041, rig.kandidaten("usb-Silicon_Labs_CP2105_Dual_x-if00-port0"))
 
+    @mock.patch.object(rig, "_setprofielen", lambda: (None, None))      # de volgorde zonder profielen van anderen
     def test_ft991_hardware_handshake(self):
         # Hamlib weigert rts_state=OFF bij sets met RTS/CTS-handshake (FT-991): daar mag het zoeken RTS niet zetten.
         nep = os.path.join(TMP, "nep-rigctl")
@@ -196,6 +197,7 @@ class TestRig(unittest.TestCase):
         os.chmod(nep, 0o755)
         return nep
 
+    @mock.patch.object(rig, "_setprofielen", lambda: (None, None))      # de volgorde zonder profielen van anderen
     def test_ft991_zonder_handshake(self):
         # Antwoordt de set alleen zonder RTS/CTS-handshake (met RTS aan), dan wordt dat gevonden en onthouden.
         nep = self._nep_rigctl("case \"$*\" in *'-m 1035 '*'-s 38400 '*serial_handshake=None,rts_state=ON*)"

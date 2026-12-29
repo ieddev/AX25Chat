@@ -50,10 +50,8 @@ CODE = os.path.dirname(os.path.abspath(__file__))        # waar de programma's s
 
 
 def _zoek_nieuw():
-    """Zoekt Zoek mijn set met de code van RigReady (ax25chat_zoek.py)? Op een PC (Linux en Windows) wel; de Pi volgt als dat
-    goed getest is. AX25CHAT_ZOEKCODE=oud of =nieuw kiest zelf."""
-    keuze = (os.environ.get("AX25CHAT_ZOEKCODE") or "").strip().lower()
-    return keuze == "nieuw" if keuze in ("oud", "nieuw") else not IS_PI
+    """Zoekt Zoek mijn set met de code van RigReady (ax25chat_zoek.py)? Ja, tenzij AX25CHAT_ZOEKCODE=oud."""
+    return (os.environ.get("AX25CHAT_ZOEKCODE") or "").strip().lower() != "oud"
 
 
 ZOEK_NIEUW = _zoek_nieuw()
@@ -513,6 +511,16 @@ def _win_programmas():
     return uit
 
 
+def eigen_rigctld(pid):
+    """Is dit de rigctld van AX25Chat zelf? Op de Pi start systemd hem (dienst ax25chat-rigctld), dus staat hij niet in eigen_pids()."""
+    try:
+        with open(f"/proc/{pid}/cmdline", "rb") as f:
+            cmd = f.read().split(b"\0")
+    except OSError:
+        return False
+    return os.path.basename(cmd[0]) == b"rigctld" and b"127.0.0.1" in cmd and b"-T" in cmd
+
+
 def _linux_gebruikers(pad):
     """Linux: [(pid, naam)] van processen die deze poort open hebben (via /proc/<pid>/fd)."""
     try:
@@ -526,11 +534,9 @@ def _linux_gebruikers(pad):
                 if os.path.realpath(os.path.join(map_, "fd", fd)) == doel:
                     with open(os.path.join(map_, "comm"), encoding="utf-8", errors="replace") as f:
                         naam = f.read().strip()
-                    with open(os.path.join(map_, "cmdline"), "rb") as f:
-                        cmd = f.read().split(b"\0")
-                    if naam == "rigctld" and b"127.0.0.1" in cmd and b"-T" in cmd:
-                        break                              # onze eigen rigctld (dienst ax25chat-rigctld)
-                    uit.append((int(os.path.basename(map_)), naam))
+                    pid = int(os.path.basename(map_))
+                    if not eigen_rigctld(pid):
+                        uit.append((pid, naam))
                     break
         except (OSError, ValueError):
             continue                                       # proces van een ander (geen rechten) of al weg

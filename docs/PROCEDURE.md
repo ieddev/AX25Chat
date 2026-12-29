@@ -868,12 +868,11 @@ wat zeker geen radio is:
 De voorstellen staan in volgorde van wat het beste werkt: eerst een set met CAT, dan een DigiRig, dan een herkende
 set zonder CAT (PTT via RTS) en als laatste een losse USB-geluidskaart (VOX).
 
-### Zoekcode van RigReady (Linux-PC, en Windows vanaf win-v0.82)
+### Zoekcode van RigReady (Linux-PC, Windows en Raspberry Pi)
 
 [RigReady](https://github.com/ieddev/rigready) heeft dezelfde knop **Zoek mijn set** als AX25Chat. Om het zoeken maar op één
 plek bij te houden, gebruikt AX25Chat de zoekcode van RigReady, als vaste kopie. Je hoeft RigReady daarvoor niet te
-installeren. Dat geldt op een **Linux-PC** en vanaf win-v0.82 ook op **Windows**. Op de Raspberry Pi zoekt AX25Chat nog met zijn
-eigen code. De knop, de stappen en je bewaarde profielen blijven hetzelfde.
+installeren. Dat geldt op een **Linux-PC**, op **Windows** (vanaf win-v0.82) en op de **Raspberry Pi**. De knop, de stappen en je bewaarde profielen blijven hetzelfde.
 
 Wat je ervan merkt:
 
@@ -912,9 +911,24 @@ set AX25CHAT_ZOEKCODE=oud
 "%LOCALAPPDATA%\Programs\AX25Chat\AX25Chat.exe"
 ```
 
-De volgende keer dat je gewoon start, zoekt hij weer met de code van RigReady. Stuur in dat geval van allebei het
-[zoeklog](#zoeklog-als-je-set-niet-gevonden-wordt), dan is te zien wat er verschilt. Met `AX25CHAT_ZOEKCODE=nieuw` kun je de
-nieuwe zoekcode ook op de Pi aanzetten, maar daar is hij nog niet getest.
+De volgende keer dat je gewoon start, zoekt hij weer met de code van RigReady.
+
+Op de **Raspberry Pi** draait AX25Chat als dienst. Log in via ssh en plak deze regels:
+
+```bash
+sudo mkdir -p /etc/systemd/system/ax25chat-web.service.d
+printf '[Service]\nEnvironment=AX25CHAT_ZOEKCODE=oud\n' | sudo tee /etc/systemd/system/ax25chat-web.service.d/zoekcode.conf
+sudo systemctl daemon-reload && sudo systemctl restart ax25chat-web
+```
+
+Dat blijft zo, ook na een herstart. Weer zoeken met de code van RigReady:
+
+```bash
+sudo rm /etc/systemd/system/ax25chat-web.service.d/zoekcode.conf
+sudo systemctl daemon-reload && sudo systemctl restart ax25chat-web
+```
+
+Stuur in dat geval van allebei het [zoeklog](#zoeklog-als-je-set-niet-gevonden-wordt), dan is te zien wat er verschilt.
 
 ### Zoeklog: als je set niet gevonden wordt
 
@@ -1044,7 +1058,12 @@ Zo deel je:
 1. Open *Wat er verstuurd wordt* om precies te zien wat er meegaat.
 2. Tik op **Ja, het werkt: anoniem delen** (de set zendt en het packet-geluid klinkt schoon, of chatten lukt) of op
    **Nee, het werkt niet: anoniem delen**. Pas dan gaat de melding naar ied.nl. Tik je nergens op, dan gebeurt er
-   **niets**: AX25Chat verstuurt nooit vanzelf iets.
+   **niets**: AX25Chat verstuurt nooit iets zonder dat je op Ja of Nee tikte.
+
+**Geen internet**, bijvoorbeeld omdat de Pi op zijn eigen hotspot staat? Tik dan gewoon op Ja of Nee. AX25Chat bewaart je antwoord, ook
+als je de Pi uitzet, en verstuurt het binnen ongeveer 5 minuten nadat er weer internet is. Dat is bijvoorbeeld als je op Status de hotspot
+tijdelijk uitschakelt om bij te werken. Tot dan staat bij de set *Je antwoord is bewaard*, met de knop **Toch niet versturen**. Zet je het
+vinkje *Vragen of ik werkende instellingen wil delen* uit, dan vervalt een bewaard antwoord ook.
 
 Wil je niet gevraagd worden? Zet op Set → Zoek mijn set → Setprofielen het vinkje **Vragen of ik werkende instellingen
 wil delen** uit en tik op **Opslaan**. Dan vraagt AX25Chat het nergens meer (ook niet na een nieuwe versie). Tot
@@ -2103,6 +2122,13 @@ Wat anders is dan op de Pi en op Linux:
   zie je dan de oude en de nieuwe naam. **Let op:** Windows ziet dit als een nieuw apparaat en zet *Geluidsverbetering* weer aan.
   Zet die weer uit, kijk het volume na en doe de luistertest. Koos je zelf bij *Handmatig instellen* een losse geluidskaart naast de USB van de
   set, dan laat AX25Chat die keuze staan.
+- **Voice Clarity uitschakelen in Apparaatbeheer is niet genoeg:** *Voice Clarity* is een van de keuzes onder *Geluidsverbetering* in Windows 11.
+  Je hoort soms de tip om het in *Apparaatbeheer* bij *Geluidsverwerkingsobjecten (APO's)* uit te schakelen, zodat je er daarna geen omkijken
+  meer naar hebt. Dat werkte bij onze test niet (IC-9700, 29-12-2026). Na opnieuw starten met de kabel in een nieuwe USB-poort stond de
+  microfoon weer op *Voice Clarity* en stonden de luidsprekers op *Standaardeffecten van apparaat*. De luistertest gaf gemiddeld 62 met Voice
+  Clarity aan, 74 met uit en 61 met weer aan. Met het onderdeel in Apparaatbeheer weer ingeschakeld was dat 56 en 75, dus bijna hetzelfde.
+  Alleen de keuze bij de geluidskaart zelf maakt verschil. Zet *Geluidsverbetering* dus per geluidskaart op *Uit*, bij de invoer en bij de uitvoer, en kijk dat
+  na elke keer dat je een andere USB-poort gebruikt.
 - **Meldingen 'Could not open tocalls.yaml / symbols-new.txt'** in het log van Direwolf zijn onschuldig. Vanaf
   win-v0.55 levert AX25Chat die bestanden mee, zodat Direwolf het type set en de nieuwere APRS-symbolen van andere
   stations kan benoemen.

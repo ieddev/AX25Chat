@@ -1060,7 +1060,7 @@ def zoek_mijn_set(roepnaam, versie=""):
             meld = ["Geen USB-geluidskaart of USB-serieel apparaat gevonden. Is de set (of DigiRig) aangesloten en aan?"]
             return [], meld
         poorten = [x for g in groepen for x in usb.cat_poorten(g)]
-        if poorten and setprofielen.aan():
+        if setprofielen.aan():                       # ook zonder CAT: daar komen de sets voor een DigiRig uit de lijst
             rig.zoekstand("Werkende instellingen van anderen ophalen")
             setprofielen.bijwerken(timeout=4)          # geen internet: binnen een paar seconden door met de bewaarde lijst
         if poorten:
@@ -1917,6 +1917,12 @@ def html_delen(verborgen, r, plek="test"):
         return ("<p class='uitleg'>Werkte het? Dan kun je andere gebruikers met dezelfde set helpen door deze instellingen "
                 "anoniem te delen. Je hebt dat vragen uitgezet (Zoek mijn set → <a href='#setprofielen'>Setprofielen</a>); "
                 "zet het vinkje weer aan als je wilt delen.</p>")
+    wacht = setprofielen.wacht(m)
+    if wacht:
+        return f"""<form method="post" action="/setprofiel_delen" style="margin:10px 0 0">{verborgen}
+<input type="hidden" name="plek" value="{e(plek)}">
+<p class="uitleg">Je antwoord <b>{e(wacht)}</b> is bewaard. AX25Chat verstuurt het vanzelf zodra er internet is.</p>
+<button type="submit" name="uitkomst" value="vergeet" class="licht">Toch niet versturen</button></form>"""
     eerder = setprofielen.gedeeld(m)
     al = (f"<p class='uitleg'>Al gedeeld op {time.strftime('%d-%m-%Y', time.localtime(eerder.get('tijd') or 0))} "
           f"als '{e(eerder.get('uitkomst', ''))}'. Nog eens delen vervangt die melding.</p>") if eerder else ""
@@ -1954,6 +1960,9 @@ def html_deelvraag(verborgen, r):
     """Blok bovenaan Set: 'Werkt je set? Deel het anoniem'. Ook zonder testuitzending (de meeste gebruikers zoeken de
     set, zien dat chatten werkt en doen nooit een testuitzending). Weg als het gedeeld is (na een poosje)."""
     m, eerder = _deelbaar(r)
+    if m and setprofielen.wacht(m):
+        return (f"<section id='deelvraag' class='werkte'><h2>Delen wacht op internet</h2>"
+                f"{html_delen(verborgen, r, plek='deelvraag')}</section>")
     if not m or eerder and time.time() - (eerder.get("tijd") or 0) > GEDEELD_TONEN:
         return ""
     return (f"<section id='deelvraag' class='werkte'><h2>Werkt je set? Help anderen: deel het anoniem</h2>"
@@ -1974,7 +1983,7 @@ def html_deelstrook():
     except OSError:
         oud = False
     m, eerder = _deelbaar(r) if oud else (None, None)
-    if not m or eerder:
+    if not m or eerder or setprofielen.wacht(m):
         return ""
     return ("<div class='melding let'>Werkt je set goed? Help anderen met dezelfde set: "
             "<a href='/set#deelvraag'><b>deel je instellingen anoniem</b></a> (geen roepnaam, je kiest zelf). "
@@ -1985,6 +1994,11 @@ def html_deelstrook():
 def verwerk_delen(f):
     """Knop Ja/Nee na de testuitzending. Geeft (gelukt, tekst)."""
     r = instellingen()
+    if f.get("uitkomst") == "vergeet":
+        m, _ = melding_nu(r)
+        if m:
+            setprofielen.vergeet_wachtend(m)
+        return True, "Je antwoord wordt niet verstuurd."
     if aansluiting(r):                      # set zonder CAT: welke set het is, onthouden voor de volgende keer
         lees_welke_set(f, r)
         if not r["set_type"]:

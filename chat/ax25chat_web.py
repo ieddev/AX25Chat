@@ -1495,6 +1495,7 @@ def main(argv=None):
               flush=True)
     threading.Thread(target=bewaak_direwolf, daemon=True).start()
     threading.Thread(target=bewaak_setcontrole, daemon=True, name="setcontrole").start()
+    threading.Thread(target=radio.setprofielen.bewaak_wachtend, daemon=True, name="delen").start()
     if not systeem.IS_PI:
         pcbijwerken.BIJ_NIEUW.append(lambda h: CHAT._meld("nieuweversie", {"html": h, "popup": pcbijwerken.html_popup()}))   # live in de balk
         pcbijwerken.start_automatisch()          # bovenin melden als er een nieuwe versie is

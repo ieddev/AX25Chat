@@ -37,7 +37,7 @@ def profiel(id_, platform, model, baud, ptt="CAT", letter="", status="goedgekeur
     return p
 
 
-DATA = {"formaat": 1, "versie": 5, "bijgewerkt": "2026-12-09T10:00:00Z", "sets": [
+DATA = {"formaat": 1, "versie": 5, "bijgewerkt": "2099-01-01T00:00:00Z", "sets": [
     {"id": 1, "merk": "Icom", "model": "IC-9700", "hamlib_model": 3081, "yaesu_id": [], "alleen_hf": False,
      "geen_hf": True, "tips": "USB SEND: OFF\nDATA MOD: USB", "usb": [{"vid_pid": "10c4:ea60", "naam": "IC-9700"}],
      "profielen": [profiel(1, "alle", 3081, 115200, cat_mode="PKTFM", modem="1200"),
@@ -163,6 +163,14 @@ class TestOphalen(unittest.TestCase):
         self.assertEqual(Server.koppen[1]["X-Setprofielen-Installatie"], k["X-Setprofielen-Installatie"])   # blijft gelijk
         self.assertIn("opgehaald van ied.nl", sp.omschrijving())
 
+    def test_ook_ophalen_zonder_cat(self):
+        """Gert, 29-12: met alleen een DigiRig haalde Zoek mijn set geen nieuwe lijst op."""
+        import ax25chat_radio as radio
+        groep = {"hub": "1-1", "kaart": "Device", "kaart_tekst": "", "soort": "digirig", "poorten": [("/dev/x", "digirig")], "naam": "DigiRig"}
+        with mock.patch.object(radio.usb, "inventaris", return_value=[groep]), mock.patch.object(radio, "schrijf_zoeklog"):
+            vs, _ = radio.zoek_mijn_set("PD3PAM")
+        self.assertEqual((vs[0]["set_naam"], len(Server.keer), sp.lijst()[1]), ("DigiRig", 1, "opgehaald"))
+
     def test_geen_internet(self):
         sp.URL = "http://127.0.0.1:9/alle"
         gelukt, tekst = sp.bijwerken(timeout=2)
@@ -172,9 +180,13 @@ class TestOphalen(unittest.TestCase):
         self.assertEqual(bron, "meegeleverd")
 
     def test_oude_cache_niet_boven_nieuwere_momentopname(self):
-        with open(sp.CACHE, "w") as f:
-            json.dump(dict(DATA, _opgehaald=1), f)          # opgehaald vóór deze versie van AX25Chat
-        self.assertEqual(sp.lijst()[1], "meegeleverd")
+        """Gert, 29-12: na bijwerken van de Pi werd de opgehaalde lijst niet meer gebruikt."""
+        datum = sp._lees_json(sp.MOMENTOPNAME)["bijgewerkt"]
+        for bijgewerkt, bron in (("2020-01-01T00:00:00Z", "meegeleverd"), ("", "meegeleverd"), (datum, "opgehaald"),
+                                 ("2099-01-01T00:00:00Z", "opgehaald")):
+            with open(sp.CACHE, "w") as f:
+                json.dump(dict(DATA, bijgewerkt=bijgewerkt, _opgehaald=1), f)       # opgehaald vóór het installeren
+            self.assertEqual(sp.lijst()[1], bron, bijgewerkt)
 
     def test_uit(self):
         sp.zet_aan(False)
@@ -207,10 +219,15 @@ class TestPagina(unittest.TestCase):
 
 
 class Melder(http.server.BaseHTTPRequestHandler):
-    ontvangen = []
+    ontvangen, code = [], 200
 
     def do_POST(self):
         body = json.loads(self.rfile.read(int(self.headers["Content-Length"])))
+        if Melder.code != 200:
+            self.send_response(Melder.code)
+            self.end_headers()
+            self.wfile.write(b'{"fout": "nee"}')
+            return
         Melder.ontvangen.append((body, dict(self.headers)))
         antw = json.dumps({"ok": True, "profiel_id": 9, "status": "nieuw", "uitleg": "Dank je."}).encode()
         self.send_response(200)
@@ -242,18 +259,19 @@ DATA_ZONDER["sets"] += [
 class TestDelen(unittest.TestCase):
     def setUp(self):
         self.map = tempfile.mkdtemp(prefix="sp-delen-")
-        self.oud = (sp.STATION_FILE, sp.GEDEELD_FILE, sp.MELDING_URL, sp.ID_FILE)
+        self.oud = (sp.STATION_FILE, sp.GEDEELD_FILE, sp.MELDING_URL, sp.ID_FILE, sp.WACHT_FILE)
+        sp.WACHT_FILE = os.path.join(self.map, "wacht.json")
         sp.STATION_FILE = os.path.join(self.map, "station.json")
         sp.GEDEELD_FILE = os.path.join(self.map, "gedeeld.json")
         sp.ID_FILE = os.path.join(self.map, "id.txt")
         self.srv = http.server.HTTPServer(("127.0.0.1", 0), Melder)
         threading.Thread(target=self.srv.serve_forever, daemon=True).start()
         sp.MELDING_URL = f"http://127.0.0.1:{self.srv.server_port}/melding"
-        Melder.ontvangen = []
+        Melder.ontvangen, Melder.code = [], 200
 
     def tearDown(self):
         self.srv.shutdown()
-        sp.STATION_FILE, sp.GEDEELD_FILE, sp.MELDING_URL, sp.ID_FILE = self.oud
+        sp.STATION_FILE, sp.GEDEELD_FILE, sp.MELDING_URL, sp.ID_FILE, sp.WACHT_FILE = self.oud
         shutil.rmtree(self.map, ignore_errors=True)
 
     def test_serienummer_weg(self):
@@ -328,6 +346,47 @@ class TestDelen(unittest.TestCase):
             sp.zet_aan(True, False)
             self.assertEqual(radio.html_deelvraag("", RADIO), "")
             self.assertEqual(radio.html_deelstrook(), "")
+
+    def test_zonder_internet_later_versturen(self):
+        """Gert, 29-12: op de hotspot heeft de Pi geen internet. Het antwoord blijft bewaard tot dat er wel is."""
+        import ax25chat_radio as radio
+        url, m = sp.MELDING_URL, sp.melding(RADIO, ICOM)[0]
+        radiojson = os.path.join(self.map, "radio.json")
+        with open(radiojson, "w") as f:
+            f.write("{}")
+        os.utime(radiojson, (0, 0))
+        with mock.patch.object(radio, "instellingen", return_value=dict(RADIO)), \
+                mock.patch.object(radio, "RADIO_FILE", radiojson), mock.patch.object(radio.usb, "usb_kenmerk", return_value=ICOM):
+            sp.MELDING_URL = "http://127.0.0.1:9/melding"
+            for uitkomst in ("mislukt", "werkt"):                      # het laatste antwoord telt
+                gelukt, tekst = radio.verwerk_delen({"uitkomst": uitkomst})
+                self.assertTrue(gelukt)
+                self.assertIn("geen internet", tekst)
+            self.assertEqual((sp.wacht(m), sp.gedeeld(m), sp.verstuur_wachtend()), ("werkt", None, 0))
+            self.assertIn("Toch niet versturen", radio.html_deelvraag("", RADIO))
+            self.assertNotIn("Ja, het werkt", radio.html_werkte("", RADIO))
+            self.assertEqual(radio.html_deelstrook(), "")
+            sp.MELDING_URL = url
+            Melder.code = 503                                          # storing: bewaren
+            self.assertEqual((sp.verstuur_wachtend(), sp.wacht(m)), (0, "werkt"))
+            Melder.code = 200
+            self.assertEqual(sp.verstuur_wachtend(), 1)
+            self.assertEqual([b["uitkomst"] for b, _ in Melder.ontvangen], ["werkt"])
+            self.assertEqual((sp.wacht(m), sp.gedeeld(m)["uitkomst"], sp.verstuur_wachtend()), ("", "werkt", 0))
+            sp.MELDING_URL = "http://127.0.0.1:9/melding"
+            sp.stuur(m, "mislukt")                                     # al eerder gedeeld: toch te zien dat er iets wacht
+            with mock.patch.object(radio.time, "time", return_value=radio.time.time() + 3600):
+                self.assertIn("Delen wacht op internet", radio.html_deelvraag("", RADIO))
+            self.assertTrue(radio.verwerk_delen({"uitkomst": "vergeet"})[0])
+            self.assertEqual(sp.wacht(m), "")
+        sp.stuur(m, "werkt")                                           # geweigerd door de server: vervalt
+        sp.MELDING_URL, Melder.code = url, 400
+        self.assertEqual((sp.verstuur_wachtend(), sp.wacht(m)), (0, ""))
+        sp.MELDING_URL = "http://127.0.0.1:9/melding"
+        sp.stuur(m, "werkt")                                           # vinkje uitgezet: niet meer versturen
+        sp.zet_aan(True, False)
+        sp.MELDING_URL, Melder.code = url, 200
+        self.assertEqual((sp.verstuur_wachtend(), sp.wacht(m), len(Melder.ontvangen)), (0, "", 1))
 
     def test_versturen_na_toestemming(self):
         sp.zet_aan(True, True)

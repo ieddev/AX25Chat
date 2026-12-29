@@ -16,6 +16,7 @@ GEMEEN = os.path.join(HIER, "..", "gemeenschappelijk")
 sys.path[:0] = [HIER, GEMEEN, os.path.join(HIER, "..", "chat")]
 
 import ax25chat_radio as radio  # noqa: E402
+import test_ax25chat  # noqa: E402
 import test_windows  # noqa: E402
 import ax25chat_zoek as zoek  # noqa: E402
 
@@ -35,13 +36,10 @@ class TestKopie(unittest.TestCase):
             with open(os.path.join(GEMEEN, naam), encoding="utf-8") as f:
                 self.assertEqual(hashlib.sha256(f.read().encode()).hexdigest(), som, naam)
 
-    def test_op_een_pc_en_niet_op_de_pi(self):
-        for pi, platform, keuze, nieuw in ((False, "linux", "", True), (True, "linux", "", False), (False, "win32", "", True),
-                                           (False, "linux", "oud", False), (False, "win32", "oud ", False), (True, "linux", "nieuw", True),
-                                           (False, "linux", "onzin", True)):
-            with mock.patch.object(systeem, "IS_PI", pi), mock.patch.object(systeem.sys, "platform", platform), \
-                    mock.patch.dict(os.environ, AX25CHAT_ZOEKCODE=keuze):
-                self.assertEqual(systeem._zoek_nieuw(), nieuw, (pi, platform, keuze))
+    def test_overal_tenzij_oud(self):
+        for keuze, nieuw in (("", True), ("oud", False), ("Oud ", False), ("nieuw", True), ("onzin", True)):
+            with mock.patch.dict(os.environ, AX25CHAT_ZOEKCODE=keuze):
+                self.assertEqual(systeem._zoek_nieuw(), nieuw, keuze)
 
 
 class MetNieuw(unittest.TestCase):
@@ -331,6 +329,46 @@ class TestUsb(MetNieuw):
         self.assertEqual(zonder[0], zonder[1])
         self.assertEqual(nieuw[1:], oud[1:])
         self.assertEqual([g["soort"] for g in nieuw[0]], ["digirig", "yaesu", "overig"])
+
+
+@unittest.skipIf(sys.platform == "win32", "namaak-/sys met links")
+class TestPi(MetNieuw):
+    """Op de Pi met de sets van Gert (USB-paden zoals op een Pi), en met rigctld als dienst van systemd."""
+
+    def test_zelfde_als_de_oude_code(self):
+        t, uit = test_ax25chat, []
+        t.maak_hardware(t.SETS)
+        with mock.patch.multiple(usb, ASOUND_CARDS=os.path.join(t.TMP, "cards"), SERIAL_BY_ID=os.path.join(t.TMP, "by-id"),
+                                 SYS=os.path.join(t.TMP, "sys")):
+            for nieuw in (True, False):
+                with mock.patch.object(systeem, "ZOEK_NIEUW", nieuw):
+                    groepen = usb.inventaris()
+                    uit.append(([{k: v for k, v in g.items() if k != "hub"} for g in groepen], [usb.cat_poorten(g) for g in groepen],
+                                usb.geluidskaarten(), usb.seriele_poorten()))
+        self.assertEqual([g["soort"] for g in uit[0][0]], ["icom", "icom", "yaesu", "digirig"])
+        self.assertEqual(uit[0], uit[1])
+
+    def test_eigen_rigctld_van_systemd(self):
+        """Die staat niet in eigen_pids(); de rigctld van een ander programma houdt de poort wel bezet."""
+        with tempfile.TemporaryDirectory() as map_:
+            nep = os.path.join(map_, "rigctld")
+            os.symlink("/bin/sh", nep)
+            for extra, eigen in ((["-T", "127.0.0.1", "-t", "4532"], True), (["-t", "4532"], False)):
+                p = subprocess.Popen([nep, "-c", "read x", *extra], stdin=subprocess.PIPE)
+                try:
+                    eind = time.time() + 5
+                    while time.time() < eind and os.readlink(f"/proc/{p.pid}/exe") == os.path.realpath(sys.executable):
+                        time.sleep(0.01)
+                    self.assertEqual(systeem.eigen_rigctld(p.pid), eigen)
+                    self.assertEqual(cat.system._own(p.pid, YAESU), eigen)
+                finally:
+                    p.communicate(b"\n")
+        self.assertFalse(systeem.eigen_rigctld(os.getpid()))
+
+    def test_geen_rechten(self):
+        for pi, tekst in ((True, "Start de Pi één keer opnieuw"), (False, "Log één keer uit")):
+            with mock.patch.object(systeem, "IS_PI", pi):
+                self.assertIn(tekst, zoek._melding({"code": "no_permission", "port": YAESU}))
 
 
 class NieuwOpWindows(MetNieuw):
