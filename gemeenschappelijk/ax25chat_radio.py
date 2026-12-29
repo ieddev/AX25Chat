@@ -1306,10 +1306,10 @@ def html_welke_set(aansluiting, set_type="", bekend=True):
     if aansluiting not in setprofielen.AANSLUITINGEN:
         return ""
     try:
-        sets = setprofielen.sets_keuze() if setprofielen.aan() else []
+        sets = setprofielen.sets_keuze() if setprofielen.aan() else list(setprofielen.SETS_ERBIJ)
         prof = setprofielen.zonder_cat(aansluiting) if setprofielen.aan() else []
     except Exception:
-        sets, prof = [], []
+        sets, prof = list(setprofielen.SETS_ERBIJ), []
     met = sorted({setprofielen.setnaam(s) for _, s in prof}, key=str.lower)
     gekozen = (set_type or "").lower()
     optie = lambda n: f"<option value='{e(n)}'{' selected' if n.lower() == gekozen else ''}>{e(n)}</option>"

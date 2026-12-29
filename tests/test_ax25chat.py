@@ -454,6 +454,8 @@ class TestRadio(unittest.TestCase):
         self.assertEqual((v["set_naam"], v["ptt_methode"], v["aansluiting"], v["modem"]), ("AIOC", "AIOC", "anders", "1200"))
         html = radio.html_voorstellen([v], [], "")
         self.assertIn("Welke set hangt eraan?", html)
+        self.assertIn("<option value='Quansheng UV-K5'>", html)
+        self.assertIn("<option value='Quansheng UV-K1'>", html)
         self.assertIn("PTT DTR -RTS op", html)
         with mock.patch.object(radio, "bewaar_profiel", return_value="stop hier") as bewaar:
             fouten, _ = radio.kies_voorstel({**{k: str(v.get(k) or "") for k in radio.VOORSTEL_VELDEN}, "set_type": "Quansheng UV-K5"})

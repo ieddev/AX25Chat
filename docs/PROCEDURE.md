@@ -688,7 +688,7 @@ echte AIOC is het nog niet getest**.
 
 1. Sluit de AIOC aan op de portofoon en de computer, en zet de portofoon aan. Druk op **Zoek mijn set**. Er verschijnt een voorstel **AIOC**.
    Op de AIOC wordt geen CAT geprobeerd: daar kan de portofoon kort van gaan zenden (dat deden oudere versies wel).
-2. Kies je portofoon bij **Welke set hangt eraan?**, of typ de naam, en klik op **Gebruiken en bewaren**.
+2. Kies je portofoon bij **Welke set hangt eraan?** (de Quansheng UV-K5 en UV-K1 staan er vanaf win-v0.86 in), of typ de naam, en klik op **Gebruiken en bewaren**.
 3. Zet de portofoon op de packetfrequentie, bijvoorbeeld 144,800 voor APRS. Doe de luistertest en daarna de testuitzending.
 
 **Besturing: AIOC.** De AIOC zendt als op zijn poort DTR aan staat en RTS uit. Direwolf krijgt daarom `PTT <poort> DTR -RTS` en `ARATE 48000`. Stel je
