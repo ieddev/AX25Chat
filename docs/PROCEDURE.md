@@ -702,7 +702,8 @@ De exacte menunamen kunnen per firmware iets verschillen; zoek dan naar de woord
 ### PTT testen: met en zonder toon (vanaf win-v0.86)
 
 Zendt je set niet, of hoor je geen geluid? Op **Set → Handmatig instellen → PTT testen** staan twee knoppen die PTT en geluid los van elkaar testen.
-Vanaf win-v0.87 kom je er ook met de link **Test dan de PTT** bij stap 4 (Testuitzending) en met **PTT testen** in het menu Set; het blok klapt dan vanzelf open:
+Vanaf win-v0.87 kom je er ook met de link **Test dan de PTT** bij stap 4 (Testuitzending) en met **PTT testen** in het menu Set; het blok klapt dan vanzelf open.
+Vanaf win-v0.91 blijft de pagina bij het gekozen onderdeel staan, ook als de lijst met geluidskaarten erboven later binnenkomt:
 
 - **PTT (2 s):** de set gaat 2 seconden zenden, zonder geluid. Zendt hij niet, dan ligt het aan de besturing: de PTT-poort, de methode of de kabel.
 - **PTT met toon (5 s):** de set zendt 5 seconden met de twee tonen van packet (bij 9600 baud die van 1200). Zendt hij wel maar hoor je
