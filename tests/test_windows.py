@@ -11,6 +11,7 @@ import os
 import sys
 import tempfile
 import unittest
+from unittest import mock
 
 HIER = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, os.path.join(HIER, "..", "gemeenschappelijk"))
@@ -299,6 +300,20 @@ PC_GERT = [
 ]
 
 
+# AIOC (portofoon) zoals Windows hem noemt, uit de probleemmelding van een tester (29-12-2026); serienummer verzonnen
+A = "PCIROOT(0)#PCI(1400)#USBROOT(0)#USB(9)#USB(2)"
+AIOC_PC = [
+    {"klasse": "AudioEndpoint", "naam": "Microfoon (AIOC Audio)", "id": "SWD\\MMDEVAPI\\{0.0.1.00000000}.{A1}",
+     "usb": "USB\\VID_1209&PID_7388\\1a2b3c4d", "pad": A},
+    {"klasse": "AudioEndpoint", "naam": "Luidsprekers (AIOC Audio)", "id": "SWD\\MMDEVAPI\\{0.0.0.00000000}.{A2}",
+     "usb": "USB\\VID_1209&PID_7388\\1a2b3c4d", "pad": A},
+    {"klasse": "Ports", "naam": "Serieel USB-apparaat (COM6)", "id": "USB\\VID_1209&PID_7388&MI_04\\7&1&4&0004",
+     "usb": "USB\\VID_1209&PID_7388\\1a2b3c4d", "pad": A},
+    {"klasse": "AudioEndpoint", "naam": "CABLE Output (VB-Audio Virtual Cable)", "id": "SWD\\MMDEVAPI\\{0.0.1.00000000}.{A3}",
+     "usb": "", "pad": ""},
+]
+
+
 # HRI-200 (WIRES-X), naam uit Apparaatbeheer van een tester; de nummers zijn verzonnen, dus alleen de naam verraadt hem
 HRI200 = [
     {"klasse": "Ports", "naam": "HRI-200 Communication device A (COM4)", "id": "USB\\VID_FFFF&PID_0001&MI_00\\7&2&0&0000",
@@ -330,6 +345,34 @@ class TestHri200(unittest.TestCase):
             self.assertIn("HRI-200", usb.geen_radio("COM4"))
             self.assertEqual(usb.cat_poorten(groepen[0]), [])
             self.assertEqual(radio.voorstellen(groepen, []), [], "een voorstel met RTS zou de andere set laten zenden")
+
+
+class TestAioc(TestHri200):
+    test_nooit_openen_en_geen_voorstel = None
+
+    def test_voorstel(self):
+        import ax25chat_radio as radio
+        usb, groepen = self.inventaris(AIOC_PC)
+        g = next(g for g in groepen if g["soort"] == "aioc")
+        self.assertEqual((g["kaart"], usb.cat_poorten(g)), ("AIOC Audio", []))
+        v = radio.voorstellen(groepen, [])[0]
+        self.assertEqual((v["set_naam"], v["ptt_methode"], v["ptt_poort"]), ("AIOC", "AIOC", "COM6"))
+
+    def test_met_de_hand_op_dtr(self):
+        """Zo stond hij bij de tester: Direwolf moet RTS dan toch uitzetten."""
+        import ax25chat_radio as radio
+        r = dict(radio.STANDAARD, geluidskaart="AIOC Audio", ptt_methode="DTR", ptt_poort="COM6")
+        t = radio.direwolf_tekst("PD3PAM", r)
+        self.assertIn("PTT COM6 DTR -RTS\n", t)
+        self.assertIn("ARATE 48000\n", t)
+        self.assertIn("PTT COM6 DTR\n", radio.direwolf_tekst("PD3PAM", dict(r, geluidskaart="USB Audio Device")))
+        conf = os.path.join(tempfile.mkdtemp(prefix="ax25chat-win-"), "direwolf.conf")
+        with mock.patch.object(radio, "DIREWOLF_CONF", conf):
+            for tekst, oud in (("PTT COM6 DTR\n", True), (t, False)):
+                with open(conf, "w", encoding="utf-8") as f:
+                    f.write(tekst)
+                self.assertEqual(radio.aioc_op_dtr(r), oud)
+            self.assertFalse(radio.aioc_op_dtr(dict(r, ptt_methode="RTS")))
 
 
 class TestDigirigMetEsp32EnWebcam(unittest.TestCase):

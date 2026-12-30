@@ -27,6 +27,7 @@ import time
 import urllib.request
 
 import ax25chat_systeem as systeem
+import rig_https
 
 e = html.escape
 REPO = os.path.dirname(systeem.CODE)               # ~/AX25Chat (gemeenschappelijk/ staat daarin)
@@ -74,6 +75,18 @@ def _nummer(tekst):
 # Controleren
 # ---------------------------------------------------------------------------
 
+RELEASEPAGINA = "https://github.com/ieddev/AX25Chat/releases"
+
+
+def _uitleg(fout):
+    """De fout in gewone taal, als het aan het certificaat ligt; anders de fout zelf."""
+    if not rig_https.is_certificate(fout):
+        return str(fout)
+    return ("een veilige verbinding met GitHub lukt niet, want deze computer kreeg een certificaat dat niet klopt of verlopen is. "
+            "Kijk of de datum van de computer goed staat. Een virusscanner die beveiligde verbindingen controleert, kan dit ook "
+            f"geven. Je kunt de nieuwe versie ook met je browser ophalen: {RELEASEPAGINA} ({fout})")
+
+
 def controleer(stil=False):
     """Is er een nieuwe versie? Geeft {"nieuw": bool, "tekst": ..., ...} en onthoudt het voor de pagina.
     stil (de controle die vanzelf gaat): lukt het niet, bijvoorbeeld zonder internet, dan blijft alles zoals het was."""
@@ -84,7 +97,7 @@ def controleer(stil=False):
     except Exception as fout:
         if stil:
             return {"nieuw": False, "fout": True, "tekst": str(fout)}
-        uit = {"nieuw": False, "fout": True, "tekst": f"Controleren lukte niet: {fout}"}
+        uit = {"nieuw": False, "fout": True, "tekst": f"Controleren lukte niet: {_uitleg(fout)}"}
     uit["tijd"] = time.time()
     was = nieuw()
     _LAATST.clear()
@@ -211,7 +224,7 @@ def bijwerken():
         if s == "windows":
             return _bijwerken_windows()
     except Exception as fout:
-        return False, f"Bijwerken lukte niet: {fout}"
+        return False, f"Bijwerken lukte niet: {_uitleg(fout)}"
     return False, "Deze installatie kan niet vanzelf bijwerken. Zie de procedure."
 
 

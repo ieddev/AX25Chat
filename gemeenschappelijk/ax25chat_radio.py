@@ -19,6 +19,8 @@ import json
 import math
 import os
 import re
+import signal
+import subprocess
 import sys
 import threading
 import time
@@ -170,6 +172,24 @@ def dw_heeft_hamlib():
         return False
 
 
+def ptt_methode(r):
+    """De besturing zoals Direwolf hem krijgt. Een AIOC die met de hand op DTR staat, gaat als AIOC: anders blijft RTS zoals
+    Windows of Linux hem zet, en met RTS aan zendt een AIOC niet."""
+    m = r.get("ptt_methode")
+    return "AIOC" if m == "DTR" and usb.AIOC_NAAM.search(r.get("geluidskaart") or "") else m
+
+
+def aioc_op_dtr(r):
+    """Staat een AIOC nog als gewone DTR in direwolf.conf (ingesteld vóór win-v0.86)?"""
+    if r.get("ptt_methode") != "DTR" or ptt_methode(r) != "AIOC":
+        return False
+    try:
+        with open(DIREWOLF_CONF, encoding="utf-8") as f:
+            return " DTR -RTS\n" not in f.read()
+    except OSError:
+        return False
+
+
 def direwolf_tekst(roepnaam, r):
     kaart = r.get("geluidskaart") or "Device"
     if rig.cat_actief(r) and usb.WINDOWS and r.get("ptt_poort") and r.get("ptt_poort") != r.get("cat_poort"):
@@ -181,7 +201,7 @@ def direwolf_tekst(roepnaam, r):
         # Windows: 127.0.0.1, want localhost kan daar eerst ::1 zijn (rigctld luistert alleen op 127.0.0.1)
         ptt = f"# PTT via CAT: rigctld (dienst ax25chat-rigctld)\nPTT RIG 2 {'127.0.0.1' if usb.WINDOWS else 'localhost'}:4532"
     elif r.get("ptt_poort") and r.get("ptt_methode") in PTT_LIJN:
-        ptt = f"PTT {r['ptt_poort']} {PTT_LIJN[r['ptt_methode']]}"
+        ptt = f"PTT {r['ptt_poort']} {PTT_LIJN[ptt_methode(r)]}"
     else:
         ptt = "# geen PTT ingesteld (VOX van de set)"
     try:
@@ -192,7 +212,7 @@ def direwolf_tekst(roepnaam, r):
 # Met de hand wijzigen heeft geen zin: dit bestand wordt overschreven.
 # Set: {r.get('set_naam') or '-'}
 {usb.win_adevice(kaart) if usb.WINDOWS else f"ADEVICE plughw:CARD={kaart},DEV=0"}
-{"ARATE 48000" + chr(10) if r.get("ptt_methode") == "AIOC" else ""}ACHANNELS 1
+{"ARATE 48000" + chr(10) if ptt_methode(r) == "AIOC" else ""}ACHANNELS 1
 CHANNEL 0
 MYCALL {schoon_call(roepnaam) or 'N0CALL'}
 {modem_regel(modem(r))}
@@ -813,6 +833,125 @@ def testuitzending(roepnaam, lang=False, wacht=None):
 
 
 # ---------------------------------------------------------------------------
+# PTT-test: de set even laten zenden, zonder of met toon
+# ---------------------------------------------------------------------------
+#
+# Direwolf kan dit zelf (-x p: alleen PTT, -x a: PTT met de twee packettonen). Zo gaat de test langs precies dezelfde PTT en
+# geluidskaart als een echt bericht. De gewone Direwolf houdt de poort bezet en stopt dus even. Drie dingen zorgen dat de set
+# weer stopt: Direwolf wordt na de tijd gestopt (de poort gaat dicht), bij CAT gaat er PTT uit naar rigctld, en de gewone
+# Direwolf zet bij het starten PTT uit. Valt AX25Chat zelf uit, dan stopt Direwolf na 60 seconden vanzelf.
+
+PTT_SECONDEN = {"ptt": 2, "toon": 5}
+PTT_CONF = os.path.join(MAP, "direwolf-ptt.conf")
+PTT_BEGIN = 2          # zo lang wachten we hooguit op de melding van Direwolf dat hij zendt
+
+
+def _ptt_start(cmd):
+    return subprocess.Popen(cmd, cwd=MAP, stdin=subprocess.DEVNULL, stdout=subprocess.PIPE, stderr=subprocess.STDOUT,
+                            creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))
+
+
+def _ptt_stop(p):
+    """Direwolf stoppen. Buiten Windows met Ctrl-C: dan zet hij PTT zelf nog uit."""
+    if p.poll() is None and not usb.WINDOWS:
+        p.send_signal(signal.SIGINT)
+        try:
+            p.wait(timeout=2)
+        except subprocess.TimeoutExpired:
+            pass
+    if p.poll() is None:
+        p.kill()
+    p.wait(timeout=5)
+
+
+@een_tegelijk
+def ptt_test(roepnaam, soort, akkoord):
+    """Laat de set PTT_SECONDEN[soort] zenden: 'ptt' zonder geluid, 'toon' met de packettonen. Geeft (gelukt, tekst)."""
+    r = instellingen()
+    if soort not in PTT_SECONDEN:
+        return False, "Onbekende test."
+    if not akkoord:
+        return False, "Niet gezonden: zet eerst het vinkje."
+    if not roepnaam or roepnaam.upper().startswith("N0CALL"):
+        return False, "Stel eerst je eigen roepnaam in (tabblad Radio, onderdeel Station)."
+    if rig.zend_verbod():
+        return False, rig.zend_verbod()
+    if not r.get("geluidskaart"):
+        return False, "Kies eerst de geluidskaart van de set en sla op."
+    if r.get("ptt_methode") == "VOX" and soort == "ptt":
+        return False, "Met VOX zendt de set alleen als er geluid is. Gebruik PTT met toon."
+    if r.get("ptt_methode") in PTT_LIJN and not r.get("ptt_poort"):
+        return False, "Kies eerst de PTT-poort en sla op."
+    if rig.cat_actief(r) and dienst_status(RIGD) != "active":
+        return False, "De CAT-besturing (rigctld) draait niet. Staat de set aan?"
+    # De tonen bestaan niet bij 9600 baud; daar test 1200 dezelfde PTT en geluidskaart
+    conf = direwolf_tekst(roepnaam, dict(r, modem="300" if modem(r) == 300 else "1200"))
+    regels, zendt, p = [], threading.Event(), None
+    _uit_ok, fout = dienst("stop", DW)
+    if not _uit_ok:
+        return False, f"Direwolf stoppen lukte niet: {fout}"
+    try:
+        with open(PTT_CONF, "w", encoding="utf-8") as f:
+            f.write(conf)
+        p = _ptt_start([DIREWOLF, "-c", PTT_CONF, "-t", "0", "-x", "p" if soort == "ptt" else "a"])
+
+        def lees_mee():
+            for regel in iter(p.stdout.readline, b""):
+                regels.append(regel.decode("utf-8", errors="replace").strip())
+                if "Press control-C" in regels[-1]:
+                    zendt.set()
+        lezer = threading.Thread(target=lees_mee, daemon=True)
+        lezer.start()
+        eind = time.time() + PTT_BEGIN
+        while not zendt.is_set() and p.poll() is None and time.time() < eind:
+            time.sleep(0.05)
+        eind = time.time() + PTT_SECONDEN[soort]
+        while p.poll() is None and time.time() < eind:
+            time.sleep(0.05)
+        vroeg = p.poll() is not None
+    except OSError as f:
+        return False, f"Direwolf starten lukte niet: {f}"
+    finally:
+        if p:
+            _ptt_stop(p)
+        if rig.cat_actief(r):
+            rig.opdracht("T 0")
+        dienst("start", DW)
+        try:
+            os.remove(PTT_CONF)
+        except OSError:
+            pass
+    lezer.join(timeout=2)
+    print(f"PTT-test ({soort}): {'gestopt voor de tijd' if vroeg else 'klaar'}", flush=True)
+    if vroeg:
+        reden = " · ".join([x for x in regels if x and re.search(r"error|can't|could not|invalid|cannot", x, re.I)][:3] or
+                           [x for x in regels if x][-2:])
+        return False, f"Direwolf stopte voor de tijd, dus de test is niet goed gegaan: {reden or 'geen uitleg'}"
+    eind = time.time() + DW_OPSTART
+    while dienst_status(DW) == "activating" and time.time() < eind:
+        time.sleep(0.2)
+    let = "" if dienst_status(DW) == "active" else " Let op: Direwolf is niet opnieuw gestart, kijk op het tabblad Status."
+    wat = "2 seconden PTT zonder toon" if soort == "ptt" else "5 seconden PTT met toon"
+    return True, (f"AX25Chat gaf {wat} en heeft de PTT weer uitgezet. Ging de set zenden, en is hij gestopt? "
+                  f"Zendt hij nog, zet hem dan uit.{let}")
+
+
+def html_ptt(verborgen, r, uitslag=None):
+    """Blok onder Handmatig instellen: PTT en PTT met toon."""
+    meld = f'<div class="melding {"ok" if uitslag[0] else "fout"}">{e(uitslag[1])}</div>' if uitslag else ""
+    vox = r.get("ptt_methode") == "VOX"
+    return f"""<section id="ptt" style="margin-top:10px"><h3 style="margin-top:0">PTT testen</h3>{meld}
+<p class="uitleg">Zo zie je of het aan de PTT of aan het geluid ligt. Dit gaat met de opgeslagen instellingen, dus sla wijzigingen
+hierboven eerst op. De set stopt vanzelf. AX25Chat zendt hierbij geen roepnaam; dat doet wel de testuitzending in stap 4.</p>
+<form method="post" action="/ptttest" data-bezig="De set zendt zo even">{verborgen}
+<label style="font-weight:400"><input type="checkbox" name="akkoord" value="1" required> De set staat op een vrije amateurfrequentie
+(niet op 144,800, daar zit APRS), op laag vermogen en met een antenne of dummyload</label>
+<div class="balk"><button type="submit" name="soort" value="ptt" class="licht"{" disabled" if vox else ""}>PTT (2 s)</button>
+<button type="submit" name="soort" value="toon" class="licht">PTT met toon (5 s)</button></div>
+{"<p class='uitleg'>Met VOX zendt de set alleen als er geluid is, dus hier werkt alleen PTT met toon.</p>" if vox else ""}</form></section>"""
+
+
+# ---------------------------------------------------------------------------
 # Zoek mijn set
 # ---------------------------------------------------------------------------
 
@@ -1306,10 +1445,10 @@ def html_welke_set(aansluiting, set_type="", bekend=True):
     if aansluiting not in setprofielen.AANSLUITINGEN:
         return ""
     try:
-        sets = setprofielen.sets_keuze() if setprofielen.aan() else []
+        sets = setprofielen.sets_keuze() if setprofielen.aan() else list(setprofielen.SETS_ERBIJ)
         prof = setprofielen.zonder_cat(aansluiting) if setprofielen.aan() else []
     except Exception:
-        sets, prof = [], []
+        sets, prof = list(setprofielen.SETS_ERBIJ), []
     met = sorted({setprofielen.setnaam(s) for _, s in prof}, key=str.lower)
     gekozen = (set_type or "").lower()
     optie = lambda n: f"<option value='{e(n)}'{' selected' if n.lower() == gekozen else ''}>{e(n)}</option>"
@@ -2065,11 +2204,11 @@ def html_profielen(verborgen, r):
 <button type="submit" class="licht">Bewaren</button></form></section>"""
 
 
-def html_handmatig(verborgen, r):
+def html_handmatig(verborgen, r, ptt=None):
     kaarten = [(k, f"{k} - {t}") for _, k, t in usb.geluidskaarten()]
     poorten = [(p, usb.korte_naam(p)) for p in usb.seriele_poorten()]
     verm = "" if r.get("cat_watt") in (None, "") else f"{float(r['cat_watt']):g}"
-    return f"""<details id="handmatig"><summary>Handmatig instellen</summary><form method="post" action="/radio">{verborgen}
+    return f"""<details id="handmatig"{" open" if ptt else ""}><summary>Handmatig instellen</summary><form method="post" action="/radio">{verborgen}
 <section style="margin-top:10px"><p class="uitleg">Meestal niet nodig: Zoek mijn set vult dit in. Na opslaan worden Direwolf
 en rigctld opnieuw gestart.</p>
 <label>Geluidskaart van de set</label><select name="geluidskaart">{_opties(kaarten, r.get('geluidskaart'), '- kies -')}</select>
@@ -2086,7 +2225,7 @@ en rigctld opnieuw gestart.</p>
 <p class="uitleg" style="margin-top:8px">DigiRig: de CP2102N-poort met RTS. FT-818 met SCU-17: poort B met RTS. AIOC: kies ook bij Besturing AIOC.</p></div>
 <div class="rij"><div><label>Modem</label><select name="modem">{_opties([("auto", "Automatisch (zoals bij de frequentie; HF 300, anders 1200)"), ("1200", "1200 baud (VHF/UHF)"), ("300", "300 baud (HF)"), ("9600", "9600 baud (alleen sets met een 9k6-aansluiting)")], r.get('modem') or 'auto')}</select></div>
 <div><label>TXDELAY <small>ms; Baofeng: 300-400</small></label><input type="number" name="txdelay_ms" min="50" max="1000" step="10" value="{e(str(r.get('txdelay_ms') or 300))}"></div></div>
-<div class="balk"><button type="submit">Opslaan en herstarten</button></div></section></form></details>
+<div class="balk"><button type="submit">Opslaan en herstarten</button></div></section></form>{html_ptt(verborgen, r, ptt)}</details>
 <script>function toonCat(){{var m=document.getElementById('ptt_methode').value;
 document.getElementById('cat_deel').style.display=m==='CAT'?'':'none';
 document.getElementById('rts_deel').style.display=(m==='RTS'||m==='DTR'||m==='AIOC')?'':'none';}}toonCat();</script>"""
@@ -2229,13 +2368,13 @@ def html_stappen(stap=""):
 
 
 def html_setpagina(verborgen, bovenaan="", luister=None, test="", zoeklog_open=False, stap="", voorstellen="",
-                   controle=None):
+                   controle=None, ptt=None):
     """Tabblad Set: de huidige set, Zoek mijn set (met setprofielen), mijn sets, luistertest, testuitzending, handmatig."""
     r = instellingen()
     deelvraag = "" if DELEN_PLEK in (test or "") else html_deelvraag(verborgen, r)      # na de test: stap 5 zelf
     return (html_stappen(stap) + bovenaan + html_set(verborgen, r, controle=controle) + html_later_verstuurd(verborgen) + deelvraag + html_zoek(verborgen, zoeklog_open, voorstellen) +
             html_profielen(verborgen, r) + html_luister(verborgen, luister, r) + html_test(verborgen, r, test) +
-            html_handmatig(verborgen, r) + BEZIG_SCRIPT)
+            html_handmatig(verborgen, r, ptt) + BEZIG_SCRIPT)
 
 
 def stand(r=None):

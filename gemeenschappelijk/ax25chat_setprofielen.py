@@ -300,11 +300,15 @@ def setnaam(s):
     return f"{s.get('merk', '')} {s.get('model', '')}".strip()
 
 
+# Portofoons zonder CAT die nog niet op ied.nl staan, maar wel in de keuzelijst horen (bijv. aan een AIOC)
+SETS_ERBIJ = ("Quansheng UV-K1", "Quansheng UV-K5")
+
+
 def sets_keuze(data=None):
     """['Merk Model'] voor de keuzelijst 'Welke set hangt eraan?': alle sets met een merk (zoals /sets).
     Op naam, niet op nummer: de meegeleverde lijst kan andere nummers hebben dan ied.nl."""
     data = data or lijst()[0]
-    return sorted({setnaam(s) for s in data.get("sets", []) if s.get("merk")}, key=str.lower)
+    return sorted({setnaam(s) for s in data.get("sets", []) if s.get("merk")} | set(SETS_ERBIJ), key=str.lower)
 
 
 def _zelfde_set(naam, s):

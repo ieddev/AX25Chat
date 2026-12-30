@@ -31,7 +31,7 @@ class TestKopie(unittest.TestCase):
         """De zoekcode wijzigen we in RigReady, niet hier; overnemen met installatie/rigready_overnemen.py."""
         with open(os.path.join(GEMEEN, "rigready-kopie.json"), encoding="utf-8") as f:
             kopie = json.load(f)
-        self.assertEqual(sorted(kopie["sha256"]), ["rig_cat.py", "rig_system.py", "rig_usb.py"])
+        self.assertEqual(sorted(kopie["sha256"]), ["rig_cat.py", "rig_https.py", "rig_system.py", "rig_usb.py"])
         for naam, som in kopie["sha256"].items():
             with open(os.path.join(GEMEEN, naam), encoding="utf-8") as f:
                 self.assertEqual(hashlib.sha256(f.read().encode()).hexdigest(), som, naam)

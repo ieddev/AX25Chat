@@ -680,6 +680,20 @@ De exacte menunamen kunnen per firmware iets verschillen; zoek dan naar de woord
 - **Wordt hij niet gevonden?** Stuur het zoeklog (Set → Zoek mijn set → Zoeklog → Mailen). Daarin staat hoe de
   USB-poorten heten en wat de set op elke proef antwoordde.
 
+### PTT testen: met en zonder toon (vanaf win-v0.86)
+
+Zendt je set niet, of hoor je geen geluid? Op **Set → Handmatig instellen → PTT testen** staan twee knoppen die PTT en geluid los van elkaar testen:
+
+- **PTT (2 s):** de set gaat 2 seconden zenden, zonder geluid. Zendt hij niet, dan ligt het aan de besturing: de PTT-poort, de methode of de kabel.
+- **PTT met toon (5 s):** de set zendt 5 seconden met de twee tonen van packet (bij 9600 baud die van 1200). Zendt hij wel maar hoor je
+  niets op een andere ontvanger, dan ligt het aan het geluid: de geluidskaart of het zendniveau. Je kunt hierbij ook het zendniveau afstellen.
+
+Zet eerst de set op een vrije amateurfrequentie, niet op 144,800 (daar zit APRS), met laag vermogen en een antenne of dummyload. Zet dan het
+vinkje; zonder vinkje zendt AX25Chat niet. Sla wijzigingen in de instellingen eerst op. De test zendt geen roepnaam; dat doet de testuitzending in stap 4 wel.
+
+De set stopt vanzelf. Direwolf is tijdens de test even uit en start daarna weer; een BBS-verbinding valt dan weg. Blijft de set toch zenden,
+zet hem dan uit: bij een portofoon komt dat vaak door het eigen zendsignaal op de USB-kabel. Bij **VOX** werkt alleen *PTT met toon*.
+
 ### Een portofoon aan een AIOC (Quansheng UV-K5)
 
 De [AIOC](https://github.com/skuep/AIOC) (All-In-One-Cable) is een USB-kabel met geluidskaart en PTT voor portofoons met de stekker van Kenwood en
@@ -688,11 +702,11 @@ echte AIOC is het nog niet getest**.
 
 1. Sluit de AIOC aan op de portofoon en de computer, en zet de portofoon aan. Druk op **Zoek mijn set**. Er verschijnt een voorstel **AIOC**.
    Op de AIOC wordt geen CAT geprobeerd: daar kan de portofoon kort van gaan zenden (dat deden oudere versies wel).
-2. Kies je portofoon bij **Welke set hangt eraan?**, of typ de naam, en klik op **Gebruiken en bewaren**.
+2. Kies je portofoon bij **Welke set hangt eraan?** (de Quansheng UV-K5 en UV-K1 staan er vanaf win-v0.86 in), of typ de naam, en klik op **Gebruiken en bewaren**.
 3. Zet de portofoon op de packetfrequentie, bijvoorbeeld 144,800 voor APRS. Doe de luistertest en daarna de testuitzending.
 
 **Besturing: AIOC.** De AIOC zendt als op zijn poort DTR aan staat en RTS uit. Direwolf krijgt daarom `PTT <poort> DTR -RTS` en `ARATE 48000`. Stel je
-met de hand in, kies dan bij *Besturing* **AIOC**; met *RTS* zendt hij niet, en met *DTR* soms niet. Dit geldt vanaf firmware 1.2.0 van de AIOC.
+met de hand in, kies dan bij *Besturing* **AIOC**; met *RTS* zendt hij niet. Staat er *DTR*, dan maakt AX25Chat er vanaf win-v0.86 zelf *AIOC* van. Dit geldt vanaf firmware 1.2.0 van de AIOC.
 
 Zet op de **Quansheng UV-K5** (namen uit de firmware van egzumer; andere firmware kan andere namen hebben):
 
@@ -2096,7 +2110,7 @@ of *Direwolf is niet bereikbaar*, terwijl de set goed is ingesteld.
 - Dit is iets anders dan de vraag van de **Windows Firewall** over Direwolf (zie verderop): die mag je wel annuleren.
 
 **Bijwerken:** is er een nieuwe versie, dan staat midden in de blauwe balk **Nieuwe versie beschikbaar · Bijwerken**
-(bij een smal venster als strook onder de balk; vanaf versie 0.8, in het midden vanaf 0.14; AX25Chat kijkt bij het starten en daarna eens per dag, alleen met internet). Of zelf: tabblad **Status**, blok *Bijwerken*: **Controleren op nieuwe versie**, daarna **Nu bijwerken**. AX25Chat downloadt de nieuwe installer, sluit en start de installer; daarna start AX25Chat vanzelf weer. Met de hand kan ook: download de nieuwe installer en installeer over de oude heen. **Verwijderen:** via Instellingen, Apps. Je
+(bij een smal venster als strook onder de balk; vanaf versie 0.8, in het midden vanaf 0.14; AX25Chat kijkt bij het starten en daarna eens per dag, alleen met internet). Of zelf: tabblad **Status**, blok *Bijwerken*: **Controleren op nieuwe versie**, daarna **Nu bijwerken**. AX25Chat downloadt de nieuwe installer, sluit en start de installer; daarna start AX25Chat vanzelf weer. Met de hand kan ook: download de nieuwe installer van [de releasepagina](https://github.com/ieddev/AX25Chat/releases) en installeer over de oude heen. Doe dat ook als bijwerken een fout over een *certificaat* geeft: kijk eerst of de datum van de computer goed staat; een virusscanner die beveiligde verbindingen controleert, kan het ook geven. Vanaf win-v0.86 slaat AX25Chat verlopen certificaten over die nog in Windows staan. **Verwijderen:** via Instellingen, Apps. Je
 instellingen staan apart in `%APPDATA%\AX25Chat` en blijven bewaard.
 
 Wat anders is dan op de Pi en op Linux:
