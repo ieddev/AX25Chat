@@ -396,7 +396,7 @@ class TestRadio(unittest.TestCase):
             self.assertNotIn("niveau_ontvang", radio.html_luister("", None, {"geluidskaart": "Device"}))
 
     def test_geluidsverbetering_alleen_windows(self):
-        """Windows: opvallende tip Geluidsverbetering uit bij Zoek mijn set en Luistertest; op Pi/Linux niet."""
+        """Windows: opvallende tip Audioverbeteringen uit bij Zoek mijn set en Luistertest; op Pi/Linux niet."""
         with mock.patch.object(radio, "mixer", return_value={}), \
                 mock.patch.object(radio.setprofielen, "aan", return_value=True):
             for win in (True, False):

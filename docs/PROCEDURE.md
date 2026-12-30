@@ -373,7 +373,7 @@ betrouwbaarder. De grenzen zijn die van Direwolf:
 
 | Uitslag (Windows) | Niveau Direwolf | Wat doen |
 |---|---|---|
-| (Bijna) geen geluid | onder 5 | Geluidskaart, Geluidsverbetering uit, microfoonprivacy, squelch open |
+| (Bijna) geen geluid | onder 5 | Geluidskaart, Audioverbeteringen uit, microfoonprivacy, squelch open |
 | **Te zacht** | 5 tot 10 | Eerst het niveau op de set hoger, daarna eventueel Windows |
 | **Goed** | 10 tot 150 | Squelch weer terugzetten, klaar |
 | Aan de harde kant | 150 tot 190 | Iets lager zetten |
@@ -382,15 +382,17 @@ betrouwbaarder. De grenzen zijn die van Direwolf:
 **De uitslag is kort** (vanaf win-v0.88): één regel met het niveau, daaronder genummerd wat je moet doen. De lange uitleg staat onder
 **Meer uitleg**. Op Windows leest AX25Chat daarbij deze instellingen van de geluidskaart van je set. Het leest ze alleen en verandert niets:
 
-- **Geluidsverbetering** (o.a. *Voice Clarity*) bij Invoer en Uitvoer. Staat die bij Invoer aan en is het niveau niet goed, dan vraagt de
-  luistertest alleen om die uit te zetten en opnieuw te testen. Het niveau zegt dan namelijk niets: met een DigiRig gaf Voice Clarity
-  aan 8, 0 en 0, en met uit 120, 122 en 123, met het invoervolume allebei de keren op 50 (PD3PAM, 30-12-2026). Heb je nooit iets gekozen, dan staat er dat hij op de
-  *standaard van Windows* staat; dat is meestal aan.
+- **Audioverbeteringen** (o.a. *Voice Clarity*) bij Invoer en Uitvoer. Staan die bij Invoer aan en is het niveau niet goed, dan vraagt de
+  luistertest alleen om ze uit te zetten en opnieuw te testen. Het niveau zegt dan namelijk niets: met een DigiRig gaf Voice Clarity
+  aan 8, 0 en 0, en met uit 120, 122 en 123, met het invoervolume allebei de keren op 50 (PD3PAM, 30-12-2026). Heb je nooit iets gekozen, dan staat er dat ze op de
+  *standaard van Windows* staan; dat is meestal aan.
 - **Het invoervolume**, zodat je ziet waar het nu op staat.
 - **Microfoonprivacy**: of bureaublad-apps de microfoon mogen gebruiken.
 
-De knop **Geluid in Windows openen** opent het goede scherm, op de PC waar AX25Chat draait. Kan AX25Chat een instelling niet lezen, dan vraagt
-het je om zelf te kijken. Microsoft beschrijft niet officieel waar Geluidsverbetering bewaard wordt, dus na een Windows-update kan het lezen
+De knop **Geluid in Windows openen** opent meteen het scherm van de geluidskaart van je set (vanaf win-v0.89), op de PC waar AX25Chat draait.
+Daar staan *Audioverbeteringen* en het volume. Zie je alleen het scherm *Geluid*, klik dan eerst bij *Invoer* op de geluidskaart van de set.
+In win-v0.88 en ouder schreven we *Geluidsverbetering*; in de Nederlandse Windows heet het *Audioverbeteringen*. Kan AX25Chat een instelling niet lezen, dan vraagt
+het je om zelf te kijken. Microsoft beschrijft niet officieel waar Audioverbeteringen bewaard worden, dus na een Windows-update kan het lezen
 veranderen. Zegt AX25Chat iets anders dan Windows zelf, ga dan uit van Windows en laat het ons weten via *Probleem melden*.
 
 Tot en met win-v0.70 gold op Windows 25 tot 90 als goed, en telde één meting. In win-v0.71 tot 0.74 was de ondergrens 30
@@ -920,8 +922,8 @@ Wat je ervan merkt:
   De luistertest en de testuitzending wachten daar ook op. Bij de uitslag van de luistertest staat met welke set en geluidskaart gemeten is.
 - **Te zacht bij een FT-817, 818, 857 of 897:** het geluid uit de DATA-aansluiting heeft een vast niveau. De volumeknop doet niets en
   er is geen menu voor. Draai de knop *RX* op de SCU-17 hoger, of zet het opnameniveau in Windows hoger.
-- **Te hard bij een SCU-17:** zet eerst in Windows *Geluidsverbetering* uit, want die verandert het niveau flink (gemeten met een FT-818: 69
-  met Geluidsverbetering aan, 169 met uit). Draai daarna de knop *RX* op de SCU-17 een stukje terug en doe de luistertest opnieuw, tot
+- **Te hard bij een SCU-17:** zet eerst in Windows *Audioverbeteringen* uit, want die veranderen het niveau flink (gemeten met een FT-818: 69
+  met Audioverbeteringen aan, 169 met uit). Draai daarna de knop *RX* op de SCU-17 een stukje terug en doe de luistertest opnieuw, tot
   het goed is.
 - **Meer sets tegelijk aan de computer** mag, maar dan duurt het zoeken langer: op een poort die niet antwoordt, wacht AX25Chat bij elke
   poging 4 seconden. Een FT-818 aan een SCU-17 kost het meest, omdat de SCU-17 er via USB uitziet als een FT-991A.
@@ -2145,28 +2147,28 @@ Wat anders is dan op de Pi en op Linux:
   hem niet verschuiven: dan heeft Direwolf geen actieve geluidssessie. Dat is gewoon Windows (WSJT-X staat er net zo
   bij); verschuif hem vlak na of tijdens een testuitzending (*Lang (6 s)*). In win-v0.72 en 0.73 liet AX25Chat deze
   schuif zien bij stap 4; dat was te verwarrend en is in win-v0.74 weer weggehaald.
-- **Geluidsverbetering uit:** zet bij *Invoer*, de geluidskaart van de set (bijv. *Microfoon (USB Audio CODEC)*),
-  **Geluidsverbetering** (Audio enhancements) uit. Staat die aan, dan kan Windows het packetgeluid wegfilteren: de
+- **Audioverbeteringen uit:** zet bij *Invoer*, de geluidskaart van de set (bijv. *Microfoon (USB Audio CODEC)*),
+  **Audioverbeteringen** (Audio enhancements) uit. Staan die aan, dan kan Windows het packetgeluid wegfilteren: de
   meter in Windows slaat dan wel uit, maar Direwolf hoort (bijna) niets (ontvangstniveau 0 of 1). Zo gevonden door
   PA7HS (FT-991A, 12-12-2026) en daarna PD3F (FT-991A). Vanaf win-v0.63 staat deze tip daarom als oranje blok
   bij **1 Zoek mijn set** en bij **3 Luistertest** (alleen op Windows; op de Pi en Linux bestaat die instelling niet).
   Kijk ook bij *Privacy en beveiliging, Microfoon* of bureaublad-apps de microfoon mogen
   gebruiken, en sluit programma's als TeamSpeak die dezelfde geluidskaart gebruiken.
 - **Twee sets met bijna dezelfde naam:** Windows zet een nummer voor de naam van de tweede geluidskaart, bijvoorbeeld *USB Audio CODEC*
-  voor de IC-9700 en *4- USB Audio CODEC* voor de SCU-17 met FT-818. Volume en Geluidsverbetering stel je per geluidskaart in. Bij de
+  voor de IC-9700 en *4- USB Audio CODEC* voor de SCU-17 met FT-818. Volume en Audioverbeteringen stel je per geluidskaart in. Bij de
   uitslag van de luistertest staat welke naam bij de gekozen set hoort. Dat nummer kan veranderen als je de kabel in een andere
   USB-poort steekt.
 - **Kabel in een andere USB-poort gestoken:** AX25Chat zoekt bij het starten van Direwolf en bij de luistertest vanzelf de goede
   geluidskaart weer op. Dat kan omdat de geluidskaart en de COM-poort van een set samen op één USB-aansluiting zitten. Bij de luistertest
-  zie je dan de oude en de nieuwe naam. **Let op:** Windows ziet dit als een nieuw apparaat en zet *Geluidsverbetering* weer aan.
+  zie je dan de oude en de nieuwe naam. **Let op:** Windows ziet dit als een nieuw apparaat en zet *Audioverbeteringen* weer aan.
   Zet die weer uit, kijk het volume na en doe de luistertest. Koos je zelf bij *Handmatig instellen* een losse geluidskaart naast de USB van de
   set, dan laat AX25Chat die keuze staan.
-- **Voice Clarity uitschakelen in Apparaatbeheer is niet genoeg:** *Voice Clarity* is een van de keuzes onder *Geluidsverbetering* in Windows 11.
+- **Voice Clarity uitschakelen in Apparaatbeheer is niet genoeg:** *Voice Clarity* is een van de keuzes onder *Audioverbeteringen* in Windows 11.
   Je hoort soms de tip om het in *Apparaatbeheer* bij *Geluidsverwerkingsobjecten (APO's)* uit te schakelen, zodat je er daarna geen omkijken
   meer naar hebt. Dat werkte bij onze test niet (IC-9700, 29-12-2026). Na opnieuw starten met de kabel in een nieuwe USB-poort stond de
   microfoon weer op *Voice Clarity* en stonden de luidsprekers op *Standaardeffecten van apparaat*. De luistertest gaf gemiddeld 62 met Voice
   Clarity aan, 74 met uit en 61 met weer aan. Met het onderdeel in Apparaatbeheer weer ingeschakeld was dat 56 en 75, dus bijna hetzelfde.
-  Alleen de keuze bij de geluidskaart zelf maakt verschil. Zet *Geluidsverbetering* dus per geluidskaart op *Uit*, bij de invoer en bij de uitvoer, en kijk dat
+  Alleen de keuze bij de geluidskaart zelf maakt verschil. Zet *Audioverbeteringen* dus per geluidskaart op *Uit*, bij de invoer en bij de uitvoer, en kijk dat
   na elke keer dat je een andere USB-poort gebruikt.
 - **Meldingen 'Could not open tocalls.yaml / symbols-new.txt'** in het log van Direwolf zijn onschuldig. Vanaf
   win-v0.55 levert AX25Chat die bestanden mee, zodat Direwolf het type set en de nieuwere APRS-symbolen van andere

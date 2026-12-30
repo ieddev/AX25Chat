@@ -1,4 +1,4 @@
-"""Windows-geluid uitlezen (Geluidsverbetering, invoervolume, microfoonprivacy) en de korte uitslag van de luistertest."""
+"""Windows-geluid uitlezen (Audioverbeteringen, invoervolume, microfoonprivacy) en de korte uitslag van de luistertest."""
 
 import os
 import sys
@@ -59,6 +59,13 @@ class TestLezen(unittest.TestCase):
 
     def test_alleen_bekende_schermen(self):
         self.assertFalse(wg.open_scherm("calc.exe"))
+        self.assertIsNone(wg.adres("calc.exe"))
+
+    def test_scherm_van_de_kaart(self):
+        with mock.patch.object(wg, "apparaat", lambda k, r: "{nu}" if k == KAART else None):
+            self.assertEqual(wg.adres("invoer", KAART), "ms-settings:sound-properties?endpointId={0.0.1.00000000}.{nu}")
+            self.assertEqual(wg.adres("uitvoer", KAART), "ms-settings:sound-properties?endpointId={0.0.0.00000000}.{nu}")
+            self.assertEqual(wg.adres("invoer", "weg"), "ms-settings:sound")
 
     @unittest.skipUnless(sys.platform == "win32", "echt register en Core Audio")
     def test_echt_windows(self):
@@ -94,10 +101,10 @@ class TestUitslag(unittest.TestCase):
             for niveau in (0, 170):
                 soort, t, h = self.html(niveau, invoer=stand)
                 self.assertNotEqual(soort, "ok")
-                self.assertIn("Zet eerst Geluidsverbetering uit", t.kop)
+                self.assertIn("Zet eerst Audioverbeteringen uit", t.kop)
                 self.assertNotRegex(" ".join(t.stappen), "volume|squelch")
                 self.assertNotIn("id='geluidsverbetering'", h)            # niet twee keer
-                self.assertIn("data-windows='geluid'", h)
+                self.assertIn("data-windows='invoer'", h)
 
     def test_goed_niveau_mag_door(self):
         soort, t, h = self.html(62, invoer="standaard")
@@ -117,7 +124,7 @@ class TestUitslag(unittest.TestCase):
 
     def test_niet_te_lezen(self):
         _, t, _ = self.html(170, invoer=None, uitvoer=None, volume=None, microfoon=None)
-        self.assertIn("moet uit staan", t.stappen[0])
+        self.assertIn("moeten uit staan", t.stappen[0])
         self.assertNotIn("Dat staat nu op", " ".join(t.stappen))
 
     def test_uitvoer_nog_aan(self):

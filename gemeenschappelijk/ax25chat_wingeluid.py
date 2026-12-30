@@ -2,7 +2,7 @@
 ax25chat_wingeluid.py - de geluidsinstellingen van Windows uitlezen voor de geluidskaart van de set (luistertest).
 
 Alleen lezen, nooit wijzigen:
-  - Geluidsverbetering (o.a. Voice Clarity) bij in- en uitvoer. Windows bewaart die per geluidskaart in het register
+  - Audioverbeteringen (o.a. Voice Clarity) bij in- en uitvoer. Windows bewaart die per geluidskaart in het register
     (PKEY_AudioEndpoint_Disable_SysFx). Microsoft beschrijft die plek niet als officiële weg; lukt het lezen niet, dan
     is het antwoord None en vraagt AX25Chat de gebruiker om zelf te kijken.
   - het invoervolume, via Core Audio (IAudioEndpointVolume)
@@ -17,7 +17,7 @@ import sys
 MMDEVICES = r"SOFTWARE\Microsoft\Windows\CurrentVersion\MMDevices\Audio"
 PRIVACY = r"Software\Microsoft\Windows\CurrentVersion\CapabilityAccessManager\ConsentStore\microphone"
 NAAM = "{b3f8fa53-0004-438e-9003-51a46e139bfc},6"            # bijv. '4- USB Audio CODEC'
-SYSFX_UIT = "{1da5d803-d492-4edd-8c23-e0c0ffee7f0e},5"       # 1 = Geluidsverbetering uit
+SYSFX_UIT = "{1da5d803-d492-4edd-8c23-e0c0ffee7f0e},5"       # 1 = Audioverbeteringen uit
 ACTIEF = 1                                                   # DEVICE_STATE_ACTIVE
 RICHTING = {"invoer": ("Capture", "{0.0.1.00000000}."), "uitvoer": ("Render", "{0.0.0.00000000}.")}
 # Schermen van Windows Instellingen die de webpagina mag openen
@@ -116,7 +116,7 @@ def volume(sleutel, richting):
 
 
 def lees(kaart):
-    """{'invoer', 'uitvoer': Geluidsverbetering, 'volume': invoervolume, 'microfoon'}; None waar het niet te lezen is."""
+    """{'invoer', 'uitvoer': Audioverbeteringen, 'volume': invoervolume, 'microfoon'}; None waar het niet te lezen is."""
     uit = {"invoer": None, "uitvoer": None, "volume": None, "microfoon": None}
     if sys.platform != "win32":
         return uit
@@ -133,12 +133,21 @@ def lees(kaart):
     return uit
 
 
-def open_scherm(welk):
+def adres(welk, kaart=""):
+    """Het ms-settings-adres van een scherm, of None. 'invoer' en 'uitvoer': het scherm van deze geluidskaart zelf (zo
+    beschreven door Microsoft bij Launch Windows Settings); is die kaart er niet, dan het gewone scherm Geluid."""
+    if welk in RICHTING:
+        sleutel = apparaat(kaart, welk) if kaart else None
+        return f"ms-settings:sound-properties?endpointId={RICHTING[welk][1]}{sleutel}" if sleutel else SCHERMEN["geluid"]
+    return SCHERMEN.get(welk)
+
+
+def open_scherm(welk, kaart=""):
     """Het scherm van Windows Instellingen openen op de PC waar AX25Chat draait."""
-    if welk not in SCHERMEN or sys.platform != "win32":
+    if sys.platform != "win32" or not adres(welk, kaart):
         return False
     try:
-        os.startfile(SCHERMEN[welk])
+        os.startfile(adres(welk, kaart))
         return True
     except OSError:
         return False
