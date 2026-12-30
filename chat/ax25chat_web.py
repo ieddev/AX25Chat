@@ -272,8 +272,8 @@ PAGINA_JS = """(function () {
   });
   // Naar een onderdeel springen en er blijven, ook als erboven nog iets geladen wordt (de geluidskaarten kunnen op
   // Windows lang duren). Zodra je zelf scrolt, klikt of typt, laat de pagina je met rust.
-  var vast = null;
-  function houd() { if (vast) vast.scrollIntoView(); }
+  var vast = null, y = 0, hoog = 0, wortel = document.documentElement;
+  function houd() { if (vast) { vast.scrollIntoView(); y = scrollY; hoog = wortel.scrollHeight; } }
   function spring(id) {
     vast = open(id) || null; houd();
     return vast;
@@ -281,6 +281,10 @@ PAGINA_JS = """(function () {
   ['wheel', 'touchstart', 'pointerdown', 'keydown'].forEach(function (s) {
     addEventListener(s, function () { vast = null; }, {capture: true, passive: true});
   });
+  // De schuifbalk slepen geeft geen klik: de pagina is even hoog gebleven en toch verschoven
+  addEventListener('scroll', function () {
+    if (vast && wortel.scrollHeight === hoog && Math.abs(scrollY - y) > 2) vast = null;
+  }, {passive: true});
   if (window.ResizeObserver) new ResizeObserver(houd).observe(document.body);
   addEventListener('load', houd);
   document.querySelectorAll('a[href^="#"]').forEach(function (a) {

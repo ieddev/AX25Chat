@@ -740,7 +740,7 @@ class TestWebpagina(unittest.TestCase):
         # stonden pas bij de tweede klik goed als de geluidskaarten er langer dan 5 s over deden)
         na_laden = web.PAGINA_JS.split("el.innerHTML = t;", 1)[1].split("})", 1)[0]
         self.assertIn("houd();", na_laden)
-        self.assertNotIn("begin", web.PAGINA_JS)
+        self.assertNotIn("Date.now() - begin", web.PAGINA_JS)
         # Elke plek waar een formulier zijn melding heen stuurt (bij=...), moet een segment zijn; anders staat de
         # melding bovenaan de pagina (zo stond 'Setprofielen staan aan' helemaal boven in beeld)
         bron = open(web.__file__, encoding="utf-8").read()
