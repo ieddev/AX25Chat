@@ -150,6 +150,9 @@ class TestMelden(unittest.TestCase):
         self.zet(station=144800000)
         self.hoor("PD4R")
         self.assertEqual(self.r.stap(), 0)
+        radio.schrijf(radio.STATION_FILE, dict(radio.station(), frequentie=144390000, aprs_freq=144390000))
+        self.assertEqual(rp.frequenties(), {})                # zelf ingestelde APRS-frequentie: ook niet
+        self.assertIn("APRS (144,390 MHz)", rp.html(""))
         self.zet(station=27235000)
         self.hoor("PD4R")
         self.assertEqual(self.r.stap(), 0)

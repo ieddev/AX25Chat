@@ -197,6 +197,15 @@ class TestBaken(unittest.TestCase):
         self.assertFalse(self.chat.gepauzeerd)
         self.assertFalse(self.b.weg)
 
+    def test_eigen_aprs_frequentie(self):
+        """Buiten Europa: baken op de zelf ingestelde APRS-frequentie (bijv. 144,390)."""
+        self.met_cat()
+        self.zet(144925000)
+        radio.schrijf(radio.STATION_FILE, dict(radio.station(), aprs_freq=144390000))
+        self.assertTrue(self.b.stap())
+        self.assertEqual([x[:2] for x in self.set_log],
+                         [("set", 144390000), ("zend", 144390000), ("set", 144925000)])
+
     def test_terug_als_ptt_nog_aan(self):
         # Vlak na het zenden staat de PTT (via CAT) soms nog aan: zet_set weigert dan. Blijven proberen tot het lukt.
         self.met_cat()
@@ -267,6 +276,24 @@ class TestBaken(unittest.TestCase):
         self.assertEqual((b["band"], b["interval_hf"], b["pad_hf"]), ("hf", 60, ""))
         self.assertTrue(baken.verwerk(dict(f, pad_hf="WIDE1-1,WIDE2-1"))[0])                 # op HF hoogstens één
         self.assertIn("10,1476", baken.html(""))
+
+    def test_verwerk_aprs_frequentie(self):
+        f = {"bron": "handmatig", "lat": "12,1", "lon": "-68,2"}
+        self.assertEqual(baken.verwerk(dict(f, aprs_freq="144.390"))[0], [])
+        self.assertEqual(rig.aprs_freq(), 144390000)
+        self.assertIn("2 m: 144,390 MHz", baken.html(""))
+        self.assertIn('value="144390000"', rig.html_frequentie_keuze(0))
+        self.assertIn(144390000, rig.frequentie_keuzes())
+        self.assertEqual(radio.verwerk_station({"roepnaam": "PJ4NX", "frequentie": "144390000"})[0], [])
+        self.assertEqual(rig.aprs_freq(), 144390000)                          # Station opslaan laat hem staan
+        self.assertEqual(baken.verwerk(f)[0], [])                             # formulier zonder dit veld ook
+        self.assertEqual(rig.aprs_freq(), 144390000)
+        for fout in ("10,1476", "438,175", "abc"):
+            self.assertTrue(baken.verwerk(dict(f, aprs_freq=fout))[0])
+        self.assertEqual(rig.aprs_freq(), 144390000)
+        self.assertEqual(baken.verwerk(dict(f, aprs_freq=""))[0], [])         # leeg = weer 144,800
+        self.assertEqual(rig.aprs_freq(), 144800000)
+        self.assertNotIn("aprs_freq", radio.station())
 
     def test_uit(self):
         self.zet(rig.APRS_FREQ, aan=False)

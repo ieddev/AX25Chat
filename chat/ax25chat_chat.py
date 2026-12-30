@@ -272,7 +272,9 @@ CREATE INDEX IF NOT EXISTS berichten_gewijzigd ON berichten(gewijzigd);
 class Chat:
     """Verbindt Direwolf (KISS) met de opslag. lees_station() geeft {'roepnaam', 'pad'} (pad: 'WIDE1-1' of '')."""
 
-    def __init__(self, opslag, lees_station, link=None, log=print, direwolf=ax25.DIREWOLF, met_cat=None):
+    def __init__(self, opslag, lees_station, link=None, log=print, direwolf=ax25.DIREWOLF, met_cat=None,
+                 aprs_freq=lambda: aprs.APRS_FREQ):
+        self.aprs_freq = aprs_freq                        # () -> Hz: de APRS-frequentie op 2 m
         self.opslag, self.lees_station, self.log = opslag, lees_station, log
         self.met_cat = met_cat or (lambda: False)         # f() -> True als AX25Chat de set via CAT bedient
         self.luisteraars, self.llock = [], threading.Lock()
@@ -418,7 +420,8 @@ class Chat:
         """Op welke frequentie een frame gehoord is, voor 'Onlangs gehoord'. Meestal de Station-frequentie.
         Maar zonder CAT weet AX25Chat niet waar de set staat, en een set met dual receive (bijv. FTM-200D:
         A 144,925 en B 144,800) hoort APRS op de andere band. APRS-pakketten (posities, Mic-E, objecten,
-        APRS-berichten die niet van AX25Chat komen) komen op 2 m altijd van 144,800, dus die tonen we daar.
+        APRS-berichten die niet van AX25Chat komen) komen op 2 m altijd van de APRS-frequentie
+        (144,800, of zelf ingesteld bij het baken), dus die tonen we daar.
         Met CAT staat de set waar AX25Chat hem zette; dan blijft het de Station-frequentie."""
         hz = self.lees_station().get("frequentie")
         try:
@@ -432,7 +435,7 @@ class Chat:
         except Exception:
             met_cat = False
         if not met_cat and aprs.is_aprs(aan, info):
-            return aprs.APRS_FREQ
+            return self.aprs_freq()
         return hz
 
     def ontvangen(self, van, aan, pad, info):
@@ -490,8 +493,8 @@ class Chat:
                                                   via=aprs.route(pad, igate)))
 
 
-def open_chat(map_, lees_station, log=print, met_cat=None):
+def open_chat(map_, lees_station, log=print, met_cat=None, aprs_freq=lambda: aprs.APRS_FREQ):
     opslag = Opslag(os.path.join(map_, "berichten.db"))
-    chat = Chat(opslag, lees_station, log=log, met_cat=met_cat)
+    chat = Chat(opslag, lees_station, log=log, met_cat=met_cat, aprs_freq=aprs_freq)
     chat.start()
     return chat
