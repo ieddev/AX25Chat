@@ -770,7 +770,7 @@ def frequenties():
             keuzes.append({"hz": hz, "tekst": rig.eigen_tekst(eigen[hz]), "eigen": True})
         elif not any(k["hz"] == hz for k in keuzes):
             x = rig.instelling(hz)
-            tekst = rig.eigen_tekst(x) if x else rig.mhz(hz) + (" (APRS)" if hz == rig.APRS_FREQ else "")
+            tekst = rig.eigen_tekst(x) if x else rig.mhz(hz) + (" (APRS)" if hz == rig.aprs_freq() else "")
             keuzes.append({"hz": hz, "tekst": tekst, "eigen": False})
     keuzes.sort(key=lambda k: (not k["eigen"], k["hz"]) if k["hz"] else (False, -1))
     s = radio.station()
@@ -1505,7 +1505,7 @@ def main(argv=None):
     global CHAT
     import ax25chat_chat
     CHAT = ax25chat_chat.open_chat(MAP, radio.station, log=lambda t: print(t, flush=True),
-                                   met_cat=lambda: bool(rig.cat_actief(radio.instellingen())))
+                                   met_cat=lambda: bool(rig.cat_actief(radio.instellingen())), aprs_freq=rig.aprs_freq)
     r = radio.instellingen()
     if r.get("geluidskaart") and (not radio.direwolf_met_agw() or radio.aioc_op_dtr(r)):     # oudere direwolf.conf
         print("direwolf.conf bijwerken (AGW-poort 8000, AX.25 v2.0 voor BBS'en, AIOC)", flush=True)

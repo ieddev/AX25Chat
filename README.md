@@ -45,6 +45,7 @@ kan bedienen. Een set zonder CAT, zoals de **Baofeng UV-5R** of de **Motorola GM
 de hand in: daarmee kun je het baken niet naast het chatten aanzetten. Het baken zendt dan alleen als je de set zelf
 op 144,800 zet en bij Station ook 144,800 kiest (je chat dan ook op 144,800). Let op: **Station** is je
 chatfrequentie. APRS van anderen (posities en berichten op 144,800) hoor je alleen als Station zelf op 144,800 staat.
+Buiten Europa kun je bij het baken een andere APRS-frequentie invullen (bijv. 144,390).
 Met een HF-set kan het baken ook op **HF 30 m** (10,1476 MHz, 300 baud). Zie
 [docs/PROCEDURE.md](docs/PROCEDURE.md#aprs-baken-je-positie-op-de-kaart).
 

@@ -14,6 +14,7 @@ ax25chat_baken.py - APRS-positiebaken op 144,800 MHz (2 m, 1200 baud) of op HF 1
   Zolang de set weg is, wachten berichten in de chat even. De set gaat pas terug als Direwolf meldt dat hij het
   baken echt gezonden heeft (hij wacht eerst op een vrij kanaal), plus de zendtijd. Met een pad luistert AX25Chat
   daarna nog even of een digipeater het baken herhaalt; dat staat bij 'Laatste baken'.
+- De APRS-frequentie op 2 m is 144,800 (Europa), of wat je zelf invult (rig.aprs_freq), bijv. 144,390 in Amerika.
 - Op HF (keuze 'Waar zenden'): 10,1476 MHz USB-D, 300 baud, elke 30 of 60 minuten (geen SmartBeaconing; op HF is
   het kanaal smal en traag), en standaard zonder pad. Hetzelfde uitstapje met CAT, maar dan alleen vanaf een
   frequentie met 300 baud en met een set die HF kan (de IC-9700 niet).
@@ -38,7 +39,7 @@ import ax25chat_usb as usb
 
 INTERVALLEN = [10, 15, 20, 30]                  # minuten
 INTERVALLEN_HF = [30, 60]                       # minuten, op HF
-BANDEN = [("2m", "2 m: 144,800 MHz (FM-D, 1200 baud)"), ("hf", "HF 30 m: 10,1476 MHz (USB-D, 300 baud)")]
+BANDEN = [("2m", "2 m: {aprs} (FM-D, 1200 baud)"), ("hf", "HF 30 m: 10,1476 MHz (USB-D, 300 baud)")]
 SYMBOLEN = [(">", "Auto"), ("v", "Bus/camper"), ("j", "Jeep"), ("k", "Vrachtwagen"), ("<", "Motor"), ("b", "Fiets"),
             ("[", "Lopend"), ("-", "Huis"), (";", "Portabel (tent)"), ("s", "Boot")]
 STANDAARD = {"aan": False, "bron": "gps", "gps_poort": "", "lat": None, "lon": None, "interval": 20, "slim": True,
@@ -107,7 +108,7 @@ def op_hf(b):
 
 def baken_freq(b):
     """(Hz, baud, mode) waarop het baken zendt."""
-    return (rig.APRS_HF_FREQ, 300, "USB-D") if op_hf(b) else (rig.APRS_FREQ, 1200, "FM-D")
+    return (rig.APRS_HF_FREQ, 300, "USB-D") if op_hf(b) else (rig.aprs_freq(), 1200, "FM-D")
 
 
 # ---------------------------------------------------------------------------
@@ -492,7 +493,7 @@ class Baken:
             return (f"de {rig.MODEL_NAAM.get(model, 'set')} kan niet op {'HF' if hf else '2 m'}. Kies bij het baken "
                     f"'Waar zenden' {'2 m' if hf else 'HF 30 m'}, of zet het baken uit.")
         if radio.modem(r) != baud:
-            terug = "10,1476 of een andere HF-frequentie met 300 baud" if hf else "144,800 of een 1200-baudfrequentie"
+            terug = "10,1476 of een andere HF-frequentie met 300 baud" if hf else f"{rig.mhz(doel)} of een 1200-baudfrequentie"
             return (f"op {waar} wordt {radio.modem(r)} baud gebruikt; voor het baken ({baud} baud) zou Direwolf twee keer "
                     f"opnieuw moeten starten. Het baken zendt weer als Station op {terug} staat.")
         return ""
@@ -501,7 +502,7 @@ class Baken:
         """Set even naar de bakenfrequentie (144,800 FM-D of 10,1476 USB-D), zenden, wachten tot Direwolf echt
         gezonden heeft (klaar), eventueel nog even luisteren naar een digipeater, en terug naar waar hij stond.
         Geeft (ok, fout)."""
-        doel = doel or rig.APRS_FREQ
+        doel = doel or rig.aprs_freq()
         r = radio.instellingen()
         terug_hz = radio.station().get("frequentie")
         voor = rig.status() if not terug_hz else {}
@@ -641,12 +642,22 @@ def verwerk(f):
     if len(pad_hf) > 1 or not all(radio.ROEPNAAM_RE.match(x) for x in pad_hf):
         fouten.append("Pad op HF: leeg (gebruikelijk), of hoogstens één, bijv. WIDE1-1.")
     b["pad_hf"] = ",".join(pad_hf)
+    aprs_hz = rig.aprs_freq()
+    if "aprs_freq" in f:
+        tekst = (f.get("aprs_freq") or "").strip()
+        aprs_hz = rig.lees_mhz(tekst) if tekst else rig.APRS_FREQ       # leeg = standaard
+        if not aprs_hz or not rig.APRS_BAND[0] <= aprs_hz <= rig.APRS_BAND[1]:
+            fouten.append("APRS-frequentie: in MHz tussen 144 en 146, bijv. 144,800 (Europa) of 144,390 "
+                          "(Noord-Amerika). Leeg = 144,800.")
     if fouten:
         return fouten, None
     s = radio.station()
     s["baken"] = b
+    s.pop("aprs_freq", None)
+    if aprs_hz != rig.APRS_FREQ:                      # alleen een afwijkende frequentie bewaren
+        s["aprs_freq"] = aprs_hz
     radio.schrijf(radio.STATION_FILE, s)
-    return [], ("Baken opgeslagen" + (" (HF 30 m, 10,1476 MHz)." if op_hf(b) else ".")
+    return [], ("Baken opgeslagen" + (" (HF 30 m, 10,1476 MHz)." if op_hf(b) else f" (2 m, {rig.mhz(aprs_hz)}).")
                 + ("" if b["aan"] else " (Het baken staat uit.)"))
 
 
@@ -663,7 +674,8 @@ def html(verborgen, baken=None):
     iv = "".join(f'<option value="{m}"{" selected" if m == b["interval"] else ""}>elke {m} minuten</option>' for m in INTERVALLEN)
     iv_hf = "".join(f'<option value="{m}"{" selected" if m == b.get("interval_hf") else ""}>elke {m} minuten</option>'
                     for m in INTERVALLEN_HF)
-    band = "".join(f'<option value="{k}"{" selected" if k == b.get("band") else ""}>{e(t)}</option>' for k, t in BANDEN)
+    band = "".join(f'<option value="{k}"{" selected" if k == b.get("band") else ""}>{e(t.format(aprs=rig.mhz(rig.aprs_freq())))}</option>'
+                   for k, t in BANDEN)
     doel, baud, mode = baken_freq(b)
     stand, laatst = "", ""
     if baken:
@@ -703,7 +715,7 @@ de set op een andere frequentie, dan gaat hij even naar {rig.mhz(doel)} en daarn
 <label><input type="checkbox" name="stilstaand" value="1"{' checked' if b['stilstaand'] else ''} style="width:auto"> Ook stilstaand eens per uur
 <small>(op HF: zo vaak als bij Hoe vaak op HF; anders alleen als je positie verandert)</small></label>
 <div class="rij"><div><label>APRS-SSID <small>voor baken, chat en APRS-berichten</small></label><select name="ssid">{ssid}</select></div>
-<div></div></div>
+<div><label>APRS-frequentie op 2 m <small>MHz; in Europa 144,800</small></label><input type="text" name="aprs_freq" inputmode="decimal" value="{rig.mhz(rig.aprs_freq()).replace(' MHz', '')}" placeholder="144,800"></div></div>
 {radio.html_roepnamen()}
 <div class="rij"><div><label>Commentaar <small>max. 40 tekens</small></label><input type="text" name="commentaar" maxlength="40" value="{e(b['commentaar'])}"></div>
 <div><label>Pad <small>digipeaters op 2 m</small></label><input type="text" name="pad" value="{e(b['pad'])}" placeholder="WIDE1-1,WIDE2-1"></div></div>

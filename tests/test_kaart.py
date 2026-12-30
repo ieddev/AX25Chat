@@ -165,6 +165,9 @@ class TestStations(unittest.TestCase):
         self.assertEqual({x["call"]: x["frequentie"] for x in self.opslag.gehoord_lijst()}["PA1ES-7"], 144925000)
         # HF zonder CAT: geen 144,800
         self.chat.met_cat = lambda: False
+        self.chat.aprs_freq = lambda: 144390000                                     # zelf ingesteld
+        self.chat.ontvangen("PA1ES-7", "T2SP0W", [], b"`c_Vm6hk/`\"49}")
+        self.assertEqual({x["call"]: x["frequentie"] for x in self.opslag.gehoord_lijst()}["PA1ES-7"], 144390000)
         self.chat.lees_station = lambda: {"roepnaam": "PD3PAM-7", "frequentie": 10147600}
         self.chat.ontvangen("PA1ES-7", "APRS", [], b"!5212.34N/00612.34E#")
         self.assertEqual({x["call"]: x["frequentie"] for x in self.opslag.gehoord_lijst()}["PA1ES-7"], 10147600)

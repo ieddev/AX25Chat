@@ -135,7 +135,7 @@ def lees_positie(info, bestemming=""):
 _DERDE = re.compile(r"^([A-Z0-9]{1,6}(?:-[0-9]{1,2})?)>([A-Z0-9]{1,6}(?:-[0-9]{1,2})?)((?:,[A-Za-z0-9-]{1,9}\*?)*)$")
 
 
-APRS_FREQ = 144800000               # Hz: de APRS-frequentie op 2 m
+APRS_FREQ = 144800000               # Hz: de APRS-frequentie op 2 m (standaard; zie rig.aprs_freq)
 CHAT_BESTEMMING = "APZAXC"          # AX.25-bestemming van AX25Chat (ax25chat_ax25.TOCALL): chat, geen APRS-net
 # Eerste teken van het info-veld bij APRS (APRS 1.0.1, hoofdstuk 5): positie, Mic-E, object, item, status,
 # weer, telemetrie, doorgegeven frame (}) enz. Een bericht (:) telt alleen als het niet van AX25Chat komt.

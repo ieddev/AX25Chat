@@ -237,6 +237,7 @@ TNC of via geluid), of een set met APRS-berichten. Spreek een frequentie af.
 | H11 | Interval op HF | Baken HF, elke 30 minuten, een uur laten staan | Twee bakens, niet vaker | ☐ |
 | H12 | Wachten tot Direwolf zendt | IC-9700 met CAT, Station 144,925, baken 2 m met pad; Nu een baken zenden | Set gaat naar 144,800, zendt, gaat pas daarna terug; bij Laatste baken *Door Direwolf gezonden om …* | ☐ |
 | H13 | Digipeater gehoord | Als H12, binnen bereik van een digipeater | *herhaald door* (roepnaam digipeater); binnen een minuut op aprs.fi | ☐ |
+| H14 | Eigen APRS-frequentie | IC-9700 met CAT aan een dummyload, Station 144,925; Radio → APRS-baken: APRS-frequentie 144,390, opslaan; Nu een baken zenden. Daarna veld leegmaken en opslaan | Set gaat naar 144,390 en terug naar 144,925; na leegmaken weer naar 144,800 | ☐ |
 
 ## H2. Tekstbaken
 

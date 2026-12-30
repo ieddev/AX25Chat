@@ -80,7 +80,7 @@ def frequenties(t=None):
     if t.get("chat") and station:
         uit[station] = "chat"
     return {hz: w for hz, w in uit.items()
-            if hz not in (rig.APRS_FREQ, getattr(rig, "APRS_HF_FREQ", 0)) and not rig.is_cb(hz)}
+            if hz not in (rig.aprs_freq(), getattr(rig, "APRS_HF_FREQ", 0)) and not rig.is_cb(hz)}
 
 
 TOON = 1700                          # Hz: midden tussen de tonen, bij 300 baud (1600/1800) en 1200 baud (1200/2200)
@@ -470,7 +470,7 @@ def html(verborgen, rp=None):
     station = rig.ingestelde_frequentie()
     tb_hz = int(tb.get("frequentie") or 0) or station
     chat_txt = rig.mhz(station) if station else "Zelf instellen (dan meldt AX25Chat niets)"
-    if station in (rig.APRS_FREQ, getattr(rig, "APRS_HF_FREQ", 0)) or rig.is_cb(station):
+    if station in (rig.aprs_freq(), getattr(rig, "APRS_HF_FREQ", 0)) or rig.is_cb(station):
         chat_txt += " - APRS/CB, wordt niet gemeld"
     if not tb.get("aan"):
         tb_txt = "het tekstbaken staat uit (Radio → Tekstbaken)"
@@ -497,7 +497,7 @@ def html(verborgen, rp=None):
     return f"""<section id="rapportage"><h2>Melden aan PSKReporter</h2><p class="uitleg">PSKReporter is een kaart
 van wie wie hoort. AX25Chat meldt de packetstations die het hoort op je chat- en tekstbakenfrequentie (modus PKT).
 Zo sta je zelf op de kaart als luisteraar op die band, en wie jouw tekstbaken hoort en ook meldt, zet jou op de kaart
-op die frequentie. APRS (144,800) en CB worden nooit gemeld.</p>
+op die frequentie. APRS ({rig.mhz(rig.aprs_freq())}) en CB worden nooit gemeld.</p>
 <p class="melding {'ok' if t['aan'] and 'gemeld' in stand else 'let'}" style="margin:0 0 8px">{e(stand)}</p>
 <form method="post" action="/rapportage">{verborgen}
 <label><input type="checkbox" name="aan" value="1"{vink('aan')} style="width:auto"> Gehoorde stations melden aan PSKReporter</label>

@@ -37,8 +37,9 @@ HOST, POORT = "127.0.0.1", int(os.environ.get("AX25CHAT_RIGCTLD_POORT", "4532"))
 # voorkeuzelijst (voorkeuze.json, zelf aan te passen); dit is de standaard daarvan.
 FREQ_2M = list(range(144850000, 144950001, 12500))
 VOORKEUZE_FILE = os.path.join(MAP, "voorkeuze.json")
-APRS_FREQ = 144800000                     # APRS: om te luisteren en APRS-berichten (bijv. met APRSdroid)
+APRS_FREQ = 144800000                     # APRS op 2 m in Europa: de standaard. Zelf te kiezen, zie aprs_freq()
 APRS_HF_FREQ = 10147600                   # HF-APRS op 30 m: dial USB-D, 300 baud (tonen 1600/1800 Hz)
+APRS_BAND = (144000000, 146000000)        # daarbinnen mag je de APRS-frequentie kiezen
 STANDAARD_FREQ = 144900000
 PAKKET_MODES = {"PKTFM", "FM-D", "FMD", "DATA-FM", "FM-DATA", "PKTUSB", "PKTLSB", "USB-D", "LSB-D"}
 # Keuze bij Station (naast de frequentie). "" = automatisch: FM-D op 2 m en 70 cm, USB-D op HF.
@@ -174,6 +175,17 @@ def ingestelde_frequentie():
         except (TypeError, ValueError):
             return STANDAARD_FREQ
     return STANDAARD_FREQ
+
+
+def aprs_freq():
+    """De APRS-frequentie op 2 m in Hz: zelf ingesteld bij het APRS-baken ('aprs_freq' in station.json, voor landen
+    buiten Europa, bijv. 144,390), anders 144,800."""
+    d = _lees(STATION_FILE)
+    try:
+        hz = int(d["aprs_freq"])
+    except (TypeError, ValueError, KeyError):
+        return APRS_FREQ
+    return hz if APRS_BAND[0] <= hz <= APRS_BAND[1] else APRS_FREQ
 
 
 def mhz(hz):
@@ -373,7 +385,7 @@ def instelling(hz):
 
 
 def frequentie_keuzes():
-    lijst = [APRS_FREQ] + [x["hz"] for x in voorkeuzes()] + [x["hz"] for x in eigen_frequenties()]
+    lijst = [aprs_freq()] + [x["hz"] for x in voorkeuzes()] + [x["hz"] for x in eigen_frequenties()]
     return list(dict.fromkeys(lijst))
 
 
@@ -405,8 +417,9 @@ def html_frequentie_opties(huidig, balk=""):
     mijn = eigen_frequenties()
     eigen_hz = {x["hz"] for x in mijn}
     groepen = voorkeuze_groepen()
-    if not any(x["hz"] == APRS_FREQ for _, lijst in groepen for x in lijst):     # het baken heeft 144,800 nodig
-        groepen = [("2 m", [{"hz": APRS_FREQ, "mode": "", "baud": "1200", "naam": "APRS"}])] + groepen
+    aprs_hz = aprs_freq()
+    if not any(x["hz"] == aprs_hz for _, lijst in groepen for x in lijst):     # het baken heeft hem nodig
+        groepen = [("2 m", [{"hz": aprs_hz, "mode": "", "baud": "1200", "naam": "APRS"}])] + groepen
     for groep, lijst in groepen:
         lijst = [x for x in lijst if x["hz"] not in eigen_hz]   # staat bij Mijn frequenties: die gaat voor
         if not lijst:

@@ -164,7 +164,10 @@ Elke frequentie staat op één regel, in een groep (de kopjes in de keuzelijst b
 - `baud`: `300`, `1200`, `9600`, of leeg voor automatisch (HF 300, anders 1200).
 - `naam`: optioneel, komt achter de frequentie in de lijst.
 
-144,800 (APRS) blijft altijd in de lijst, ook als je hem weghaalt: het APRS-baken heeft hem nodig. Bijwerken van
+144,800 (APRS) blijft altijd in de lijst, ook als je hem weghaalt: het APRS-baken heeft hem nodig. Een andere
+frequentie in deze lijst met de naam *APRS* verandert het baken **niet**. Woon je buiten Europa, vul dan bij
+**Radio → APRS-baken → APRS-frequentie op 2 m** je eigen APRS-frequentie in; die blijft dan altijd in de lijst (zie
+[Andere APRS-frequentie](#andere-aprs-frequentie-buiten-europa)). Bijwerken van
 AX25Chat laat je eigen `voorkeuze.json` staan; nieuwe standaardfrequenties krijg je dan pas na **Terug naar standaard**.
 Haal je een frequentie weg die nu bij Station gekozen is, dan meldt Station dat en kies je een andere.
 
@@ -1378,6 +1381,9 @@ het ook op **HF 30 m** (10,1476 MHz, 300 baud), zie [APRS-baken op HF](#aprs-bak
 - **Waar zenden**: **2 m** (144,800, standaard) of **HF 30 m** (10,1476 USB-D, 300 baud). Alles hieronder geldt
   voor 2 m; wat op HF anders is, staat bij *APRS-baken op HF*.
 
+- **APRS-frequentie op 2 m**: standaard **144,800**. In Nederland en de rest van Europa laat je dit zo staan; zie
+  [Andere APRS-frequentie](#andere-aprs-frequentie-buiten-europa) als je ergens anders woont.
+
 - **Positie uit** (drie keuzes):
   - **GPS-ontvanger (USB)**: een u-blox-stickje (NMEA, een paar tientjes) in de Pi, en druk op **Zoek GPS**.
   - **GPS van de telefoon (app AX25Chat)**: geen stickje nodig. Zet in de Android-app bij Instellingen *Mijn
@@ -1432,6 +1438,21 @@ het ook op **HF 30 m** (10,1476 MHz, 300 baud), zie [APRS-baken op HF](#aprs-bak
     opnieuw.
 
 Het is een gedeeld kanaal: zend niet vaker dan nodig.
+
+### Andere APRS-frequentie (buiten Europa)
+
+144,800 geldt in Europa. Elders is APRS op 2 m vaak op een andere frequentie, bijv. **144,390** in Noord-Amerika.
+Vraag na wat bij jou gebruikt wordt. Zo stel je hem in (vanaf win-v0.92):
+
+1. Ga naar **Radio → APRS-baken** en vul bij **APRS-frequentie op 2 m** de frequentie in, bijv. `144,390` (komma of
+   punt, tussen 144 en 146 MHz).
+2. Tik op **Opslaan**. In de melding en bij *Waar zenden* staat nu je eigen frequentie.
+
+Waar in deze procedure 144,800 als APRS-frequentie staat, gebruikt AX25Chat dan die van jou: het baken zendt erop
+(met CAT even erheen en terug), hij staat altijd in de keuzelijst bij Station (ook in de app), *Onlangs gehoord* toont
+APRS daar als je set geen CAT heeft, en hij wordt nooit aan PSKReporter gemeld. Station zelf verandert niet: wil je
+APRS van anderen horen, kies hem dan ook bij **Station**. Leegmaken en opslaan zet hem terug op 144,800. De
+HF-frequentie (10,1476) is overal dezelfde en blijft vast.
 
 ### APRS-baken op HF (30 m)
 
