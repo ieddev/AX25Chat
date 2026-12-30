@@ -124,7 +124,8 @@ class TestUitslag(unittest.TestCase):
         self.assertIn("bij <b>Uitvoer</b> nog niet", self.html(62, uitvoer="aan")[2])
 
     def test_linux(self):
-        with mock.patch.object(radio, "mixer", return_value={"ontvang": ("Mic", 90)}), mock.patch.object(radio, "_op_hf", return_value=False):
+        with mock.patch.object(radio.usb, "WINDOWS", False), \
+                mock.patch.object(radio, "mixer", return_value={"ontvang": ("Mic", 90)}), mock.patch.object(radio, "_op_hf", return_value=False):
             s, t = radio.vat_samen(*radio.advies_luister(100, 0, self.R), self.R, 100, 20, 80, 99)
             h = radio.html_luister("", (s, t, 100, 0), self.R)
         self.assertEqual((s, t.kop, t.bereik), ("let", "Overstuurd: 100%", "goed is 20 tot 80%"))
