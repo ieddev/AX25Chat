@@ -1621,6 +1621,11 @@ zijn.
   Roepnamen gaan zonder SSID (PD4R-12 wordt PD4R). Woorden als ID, CQ of WIDE2 worden niet gemeld.
 - **Nooit gemeld:** 144,800 en 10,1476 (APRS: daar is [aprs.fi](https://aprs.fi) voor), CB (27 MHz), en
   'Zelf instellen' (dan weet AX25Chat de frequentie niet).
+- **Alleen als de set er echt staat** (met CAT, vanaf win-v0.93). AX25Chat vraagt de set waar hij staat. Is dat meer
+  dan 1 kHz naast de gekozen frequentie, dan wordt er niets gemeld en staat bij *Laatst gehoord* bijvoorbeeld
+  *de set staat op 14,105 MHz, niet op 144,390 MHz*. Dat gebeurt als je een band kiest die je set niet heeft: hij
+  blijft dan staan waar hij stond. Is de set via CAT niet uit te lezen, dan wordt er ook niets gemeld. **Zonder CAT**
+  kan AX25Chat dit niet controleren: zorg dan zelf dat Station klopt met de set.
 - **APRS-pakketten worden nooit gemeld**, ook niet als ze op de chatfrequentie binnenkomen: posities, Mic-E,
   objecten, status, weer, telemetrie en APRS-berichten van bijv. APRSdroid of een Kenwood/Yaesu. Een set met dual
   receive (zoals de FTM-200D: A 144,925, B 144,800) hoort APRS op de andere band, en zonder CAT weet AX25Chat dat

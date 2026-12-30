@@ -597,6 +597,15 @@ def _waarde(regels, sleutel=None):
     return regels[0].strip() if regels and not sleutel else None
 
 
+def lees_frequentie(timeout=2):
+    """De frequentie waar de set nu echt op staat, in Hz (via CAT), of None als hij niet uit te lezen is."""
+    ok, f = opdracht("f", timeout)
+    try:
+        return int(float(_waarde(f, "Frequency"))) if ok else None
+    except (TypeError, ValueError):
+        return None
+
+
 def status():
     """Live gegevens van de set. Geeft dict; 'fout' als rigctld niet antwoordt."""
     ok, f = opdracht("f")
@@ -660,7 +669,11 @@ def zet_set(r, freq=None):
     if freq:
         ok, uit = opdracht(f"F {freq}")
         if not ok:
-            return ["Frequentie zetten lukte niet: " + " ".join(uit)]
+            waar = lees_frequentie()
+            if waar and abs(waar - freq) > 100:           # de set antwoordt wel, maar wil deze frequentie niet
+                return [f"Frequentie zetten lukte niet: de set weigert {mhz(freq)} en staat nog op {mhz(waar)}. "
+                        f"Kan je set deze band wel? Kies anders bij Station een andere frequentie."]
+            return ["Frequentie zetten lukte niet: " + (" ".join(uit) or "de set gaf een fout")]
     mode = doelmode(r)
     ok, nu, fout = zet_mode(r, mode)
     if not ok and mode == "PKTFM" and int(r.get("cat_model") or 0) not in MET_PKT:
