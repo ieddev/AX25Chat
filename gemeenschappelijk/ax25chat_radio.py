@@ -797,6 +797,8 @@ def vat_samen(soort, tekst, r, waarde, laag, hoog, vol, win=None):
             stappen.append(f"Zet het invoervolume in Windows {richting}.{nu}")
     elif "ontvang" in mixer(r.get("geluidskaart")):
         stappen.append(f"Zet de schuif Ontvangstniveau hieronder {richting}.")
+    if win is not None and win["invoer"] == "geen":          # niets gevonden: geen waarschuwing, wel een tip achteraan
+        stappen.append("Zie je in Windows bij deze microfoon <i>Audioverbeteringen</i> staan? Zet ze dan uit.")
     u.stappen = tuple(x for x in stappen if x) + (opnieuw,)
     return soort, u
 
@@ -1997,17 +1999,20 @@ def html_geluidsverbetering(kaart="", win=None):
     """Alleen op Windows: Audioverbeteringen (audio enhancements) op de geluidskaart van de set filtert het packetgeluid
     weg. Dan slaat de meter in Windows wel uit, maar hoort Direwolf (bijna) niets. Gevonden door PA7HS en PD3F (FT-991A).
     kaart: de ingestelde geluidskaart. Met twee sets heten ze bijna gelijk (USB Audio CODEC en 4- USB Audio CODEC).
-    win: wat wingeluid.lees las. Staat hij bij de invoer uit, dan is één regel met de stand genoeg."""
+    win: wat wingeluid.lees las. Staan ze bij de invoer uit of zijn ze er niet, dan is één regel genoeg."""
     if not usb.WINDOWS:
         return ""
-    if win and win["invoer"] == "uit":
-        delen = ["Audioverbeteringen uit ✓" if win["uitvoer"] in ("uit", None) else
-                 "Audioverbeteringen bij Invoer uit ✓, bij <b>Uitvoer</b> nog niet: zet die ook uit"]
+    if win and win["invoer"] in ("uit", "geen"):
+        uitvoer_aan = win["uitvoer"] in ("aan", "standaard")
+        delen = ["geen Audioverbeteringen bij deze microfoon ✓" if win["invoer"] == "geen" else
+                 "Audioverbeteringen bij Invoer uit ✓" if uitvoer_aan else "Audioverbeteringen uit ✓"]
+        if uitvoer_aan:
+            delen.append("bij <b>Uitvoer</b> staan Audioverbeteringen nog niet uit: zet die ook uit")
         if win["volume"] is not None:
             delen.append(f"invoervolume {win['volume']}")
         if win["microfoon"] is not None:
             delen.append("microfoon toegestaan ✓" if win["microfoon"] else "<b>microfoon niet toegestaan</b> voor bureaublad-apps")
-        knop = "" if win["uitvoer"] in ("uit", None) else f"<p>{knop_windows('uitvoer', 'Uitvoer in Windows openen')}</p>"
+        knop = f"<p>{knop_windows('uitvoer', 'Uitvoer in Windows openen')}</p>" if uitvoer_aan else ""
         return f"<p class='uitleg' id='geluidsverbetering'>Windows: {' · '.join(delen)}</p>{knop}"
     stand = {"aan": " Die staan nu aan.", "standaard": " Die staan nu op de standaard van Windows, en dat is meestal aan."}
     return ("<div class='melding let' id='geluidsverbetering'><b>Windows: zet Audioverbeteringen uit.</b>"

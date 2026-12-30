@@ -386,6 +386,8 @@ betrouwbaarder. De grenzen zijn die van Direwolf:
   luistertest alleen om ze uit te zetten en opnieuw te testen. Het niveau zegt dan namelijk niets: met een DigiRig gaf Voice Clarity
   aan 8, 0 en 0, en met uit 120, 122 en 123, met het invoervolume allebei de keren op 50 (PD3PAM, 30-12-2026). Heb je nooit iets gekozen, dan staat er dat ze op de
   *standaard van Windows* staan; dat is meestal aan.
+  Op een pc of geluidskaart zonder zo'n filter (bijvoorbeeld Windows 11 23H2 met een IC-7300) bestaat de keuze niet, en dan meldt AX25Chat er
+  vanaf win-v0.90 ook niets over.
 - **Het invoervolume**, zodat je ziet waar het nu op staat.
 - **Microfoonprivacy**: of bureaublad-apps de microfoon mogen gebruiken.
 

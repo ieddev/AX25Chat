@@ -12,12 +12,17 @@ Op andere systemen geeft alles None. Alleen standaard-Python (winreg, ctypes).
 """
 
 import os
+import re
 import sys
 
 MMDEVICES = r"SOFTWARE\Microsoft\Windows\CurrentVersion\MMDevices\Audio"
 PRIVACY = r"Software\Microsoft\Windows\CurrentVersion\CapabilityAccessManager\ConsentStore\microphone"
 NAAM = "{b3f8fa53-0004-438e-9003-51a46e139bfc},6"            # bijv. '4- USB Audio CODEC'
 SYSFX_UIT = "{1da5d803-d492-4edd-8c23-e0c0ffee7f0e},5"       # 1 = Audioverbeteringen uit
+# Waarden die een filter noemen: die van de driver (PKEY_FX_...; 0, 3 en 4 zijn alleen soort, instelscherm en naam) en
+# Voice Clarity, dat sinds 24H2 bij Windows zelf hoort. Zonder zo'n waarde is er niets uit te zetten en toont Windows de
+# keuze niet (Gert, 30-12: IC-7300 op 23H2). Zelfde regel als RigReady (common/rig_winsound.py).
+FILTER = re.compile(r"\{d04e05a6-594b-4fb6-a80d-01af5eed7d1d\},(?![034]$)\d+$|\{9e6136e0-57ab-4949-b57a-3627be142855\},\d+$", re.I)
 ACTIEF = 1                                                   # DEVICE_STATE_ACTIVE
 RICHTING = {"invoer": ("Capture", "{0.0.1.00000000}."), "uitvoer": ("Render", "{0.0.0.00000000}.")}
 # Schermen van Windows Instellingen die de webpagina mag openen
@@ -37,6 +42,16 @@ def _waarde(wortel, pad, naam):
             return winreg.QueryValueEx(k, naam)[0]
     except OSError:
         return None
+
+
+def _waarden(wortel, pad):
+    """Alle waarden van een sleutel: {naam: waarde}; leeg als de sleutel er niet is."""
+    import winreg
+    try:
+        with winreg.OpenKey(_wortel(wortel), pad, 0, winreg.KEY_READ | winreg.KEY_WOW64_64KEY) as k:
+            return {n: x for n, x, _ in (winreg.EnumValue(k, i) for i in range(winreg.QueryInfoKey(k)[1]))}
+    except OSError:
+        return {}
 
 
 def _ondersleutels(wortel, pad):
@@ -61,11 +76,14 @@ def apparaat(kaart, richting):
 
 
 def verbetering(sleutel, richting):
-    """'uit', 'aan' of 'standaard' (nooit gekozen: dan beslist Windows, en dat is meestal aan)."""
-    x = _waarde("HKLM", f"{MMDEVICES}\\{RICHTING[richting][0]}\\{sleutel}\\FxProperties", SYSFX_UIT)
-    if x is None:
-        return "standaard"
-    return "uit" if x == 1 else "aan"
+    """'uit', 'aan', 'standaard' (nooit gekozen: dan beslist Windows, en dat is meestal aan) of 'geen' (er staat geen
+    filter op deze kaart, dus is er niets uit te zetten)."""
+    x = _waarden("HKLM", f"{MMDEVICES}\\{RICHTING[richting][0]}\\{sleutel}\\FxProperties")
+    if x.get(SYSFX_UIT) == 1:
+        return "uit"
+    if not any(FILTER.match(naam) and waarde for naam, waarde in x.items()):
+        return "geen"
+    return "standaard" if x.get(SYSFX_UIT) is None else "aan"
 
 
 def microfoon_mag():
