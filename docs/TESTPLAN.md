@@ -98,7 +98,8 @@ en een tweede ontvanger op dezelfde frequentie.
 | B69 | Uitkomst van later versturen (win-v0.85) | Als B66 | Na het versturen staat op Set een groene regel *is verstuurd* met de set en de tijd; na *Gezien* is die weg | ☐ |
 | B70 | Quansheng in de lijst (win-v0.86) | AIOC aangesloten; Zoek mijn set | Voorstel *AIOC*; bij *Welke set hangt eraan?* staan Quansheng UV-K5 en UV-K1 | ☐ |
 | B71 | Bijwerken na een certificaatfout (win-v0.86) | Windows-pc waar *certificate has expired* kwam; Status, Controleren op nieuwe versie | De controle lukt. Zo niet, dan staat er uitleg met het adres van de releasepagina | ☐ |
-| B72 | PTT en PTT met toon (win-v0.86) | Set → Handmatig instellen → PTT testen, met een set met CAT en een zonder (DigiRig of AIOC), op Windows en Linux; andere ontvanger erbij | PTT: 2 s draaggolf zonder geluid; met toon: 5 s packettonen; de set stopt steeds vanzelf, en daarna werkt chatten weer | ☐ |
+| B72 | PTT en PTT met toon (win-v0.86) | Set → Handmatig instellen → PTT testen, met een set met CAT en een zonder (DigiRig of AIOC), op Windows en Linux; andere ontvanger erbij | PTT: 2 s draaggolf zonder geluid; met toon: 5 s packettonen; de set stopt steeds vanzelf, en daarna werkt chatten weer | ☐ (goed 30-12: FTM-200D, en IC-9700 op Windows; Pi en AIOC nog open) |
+| B73 | PTT testen vinden (win-v0.87) | Set → bij stap 4 op *Test dan de PTT*; daarna het menu Set → *PTT testen*; doe dan een PTT-test | Handmatig instellen klapt vanzelf open en de pagina springt naar *PTT testen*; na de test sta je weer bij dat blok en zie je de uitslag | ☐ |
 
 ## C. Frequentie en CAT
 

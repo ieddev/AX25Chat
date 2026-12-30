@@ -172,7 +172,7 @@ Haal je een frequentie weg die nu bij Station gekozen is, dan meldt Station dat 
 
 - **Menu**: tik in de balk op **Radio**, **Set** of **Status**. Er klapt een lijstje open met de onderdelen van die
   pagina (Radio: Station, Mijn frequenties, APRS-baken, Tekstbaken, Kaart; Set: In 5 stappen, Huidige set, Zoek mijn
-  set, Setprofielen, Mijn sets, Luistertest, Testuitzending, Handmatig instellen; Status: Diensten, Wifi-hotspot,
+  set, Setprofielen, Mijn sets, Luistertest, Testuitzending, Handmatig instellen, PTT testen; Status: Diensten, Wifi-hotspot,
   Bijwerken, Log van Direwolf, Raspberry Pi). Alles over de set zelf staat sinds win-v0.37 op een eigen tabblad
   **Set**, zodat Radio sneller opent. Oude links (bijv. `/radio#zoek`) springen vanzelf naar Set. Tik op een onderdeel en de pagina springt er meteen naartoe. Tik ergens anders of druk op Esc om
   het lijstje te sluiten. Dit werkt op de PC en op de telefoon (op de telefoon is het lijstje schermbreed).
@@ -280,6 +280,7 @@ elke stap springt de pagina naar de volgende, met een korte melding in dat blok 
 3. **Luistertest** (als je wilt): komt er geluid van de set binnen? Is het goed, dan springt de pagina door naar de
    testuitzending. Is het niet goed, dan blijf je bij de luistertest met het advies.
 4. **Testuitzending**: AX25Chat zendt een kort testbericht. Lukt dat, dan springt de pagina naar stap 5.
+   Zendt de set niet of hoor je geen geluid, tik dan op **Test dan de PTT** onder de knoppen.
 5. **Werkte het?** Ging de set op zenden en klonk het packet-geluid op een tweede ontvanger schoon? Dan is de set
    klaar. Onder *Werkte het niet?* staan de tips (PTT, zendniveau, luistertest). Hier kun je ook je antwoord anoniem
    delen (zie *Je instellingen delen*). Sla je de testuitzending over, dan vraagt AX25Chat het ook bovenaan Set
@@ -682,7 +683,8 @@ De exacte menunamen kunnen per firmware iets verschillen; zoek dan naar de woord
 
 ### PTT testen: met en zonder toon (vanaf win-v0.86)
 
-Zendt je set niet, of hoor je geen geluid? Op **Set → Handmatig instellen → PTT testen** staan twee knoppen die PTT en geluid los van elkaar testen:
+Zendt je set niet, of hoor je geen geluid? Op **Set → Handmatig instellen → PTT testen** staan twee knoppen die PTT en geluid los van elkaar testen.
+Vanaf win-v0.87 kom je er ook met de link **Test dan de PTT** bij stap 4 (Testuitzending) en met **PTT testen** in het menu Set; het blok klapt dan vanzelf open:
 
 - **PTT (2 s):** de set gaat 2 seconden zenden, zonder geluid. Zendt hij niet, dan ligt het aan de besturing: de PTT-poort, de methode of de kabel.
 - **PTT met toon (5 s):** de set zendt 5 seconden met de twee tonen van packet (bij 9600 baud die van 1200). Zendt hij wel maar hoor je

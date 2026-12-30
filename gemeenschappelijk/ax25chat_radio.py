@@ -2031,7 +2031,7 @@ def melding_nu(r=None):
 
 
 WERKTE_NIET = [
-    "Ging de set <b>niet op zenden</b>? Kijk bij <a href='#handmatig'>Handmatig instellen</a> naar de besturing (PTT). "
+    "Ging de set <b>niet op zenden</b>? <a href='#ptt'>Test de PTT</a> en kijk bij <a href='#handmatig'>Handmatig instellen</a> naar de besturing (PTT). "
     "Met CAT: staat rigctld aan (bovenaan bij de set) en bij een Icom USB SEND op OFF? Zonder CAT: VOX aan op de set?",
     "Ging hij wel op zenden, maar klinkt het vervormd of hoor je bijna niets? Zet het <b>zendniveau</b> lager of hoger "
     "en probeer opnieuw. Met <b>Lang (6 s)</b> kun je het vermogen en de SWR aflezen.",
@@ -2287,6 +2287,7 @@ niet vervormd. <b>Lang</b> houdt de zender ongeveer 6 seconden aan (vermogen en 
 <div class="balk"><button type="submit" name="duur" value="kort">Opslaan + testuitzending</button>
 <button type="submit" name="duur" value="lang" class="licht">Lang (6 s)</button>
 <button type="submit" name="duur" value="opslaan" class="licht">Alleen opslaan</button></div></form>
+<p class="uitleg" id="naar-ptt" style="margin-top:10px">Zendt je set niet, of hoor je geen geluid? <a href="#ptt"><b>Test dan de PTT</b></a>, met en zonder toon.</p>
 <h3 style="margin-top:16px">Gehoorde stations (laatste 24 uur)</h3>
 {LADEN.format(deel="gehoord", tekst="Het log van Direwolf wordt doorzocht…", hoog=60)}</section>"""
 
