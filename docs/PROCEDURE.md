@@ -680,6 +680,20 @@ De exacte menunamen kunnen per firmware iets verschillen; zoek dan naar de woord
 - **Wordt hij niet gevonden?** Stuur het zoeklog (Set → Zoek mijn set → Zoeklog → Mailen). Daarin staat hoe de
   USB-poorten heten en wat de set op elke proef antwoordde.
 
+### PTT testen: met en zonder toon (vanaf win-v0.86)
+
+Zendt je set niet, of hoor je geen geluid? Op **Set → Handmatig instellen → PTT testen** staan twee knoppen die PTT en geluid los van elkaar testen:
+
+- **PTT (2 s):** de set gaat 2 seconden zenden, zonder geluid. Zendt hij niet, dan ligt het aan de besturing: de PTT-poort, de methode of de kabel.
+- **PTT met toon (5 s):** de set zendt 5 seconden met de twee tonen van packet (bij 9600 baud die van 1200). Zendt hij wel maar hoor je
+  niets op een andere ontvanger, dan ligt het aan het geluid: de geluidskaart of het zendniveau. Je kunt hierbij ook het zendniveau afstellen.
+
+Zet eerst de set op een vrije amateurfrequentie, niet op 144,800 (daar zit APRS), met laag vermogen en een antenne of dummyload. Zet dan het
+vinkje; zonder vinkje zendt AX25Chat niet. Sla wijzigingen in de instellingen eerst op. De test zendt geen roepnaam; dat doet de testuitzending in stap 4 wel.
+
+De set stopt vanzelf. Direwolf is tijdens de test even uit en start daarna weer; een BBS-verbinding valt dan weg. Blijft de set toch zenden,
+zet hem dan uit: bij een portofoon komt dat vaak door het eigen zendsignaal op de USB-kabel. Bij **VOX** werkt alleen *PTT met toon*.
+
 ### Een portofoon aan een AIOC (Quansheng UV-K5)
 
 De [AIOC](https://github.com/skuep/AIOC) (All-In-One-Cable) is een USB-kabel met geluidskaart en PTT voor portofoons met de stekker van Kenwood en

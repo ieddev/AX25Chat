@@ -1327,6 +1327,9 @@ class Handler(BaseHTTPRequestHandler):
             werkte = radio.DELEN_PLEK in uitslag                  # testuitzending gelukt: door naar stap 5
             return self._stuur(pagina("set", radio.html_setpagina(verborgen(), test=uitslag, stap="werkte" if werkte else "test"),
                                       bij="werkte" if werkte else "test"))
+        if pad == "ptttest":
+            uitslag = radio.ptt_test(s["roepnaam"], f.get("soort"), f.get("akkoord") == "1")
+            return self._stuur(pagina("set", radio.html_setpagina(verborgen(), ptt=uitslag), bij="ptt"))
         if pad == "set_controle":
             uit = radio.controleer_set()
             CHAT._meld("setcontrole", {"html": _setstrook()})        # strook op Chat meteen mee
