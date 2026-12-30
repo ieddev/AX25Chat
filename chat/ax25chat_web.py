@@ -270,22 +270,39 @@ PAGINA_JS = """(function () {
         .catch(function () { k.textContent = 'Lukte niet: open zelf Instellingen, Systeem, Geluid'; });
     });
   });
+  // Naar een onderdeel springen en er blijven, ook als erboven nog iets geladen wordt (de geluidskaarten kunnen op
+  // Windows lang duren). Zodra je zelf scrolt, klikt of typt, laat de pagina je met rust.
+  var vast = null, y = 0, hoog = 0, wortel = document.documentElement;
+  function houd() { if (vast) { vast.scrollIntoView(); y = scrollY; hoog = wortel.scrollHeight; } }
+  function spring(id) {
+    vast = open(id) || null; houd();
+    return vast;
+  }
+  ['wheel', 'touchstart', 'pointerdown', 'keydown'].forEach(function (s) {
+    addEventListener(s, function () { vast = null; }, {capture: true, passive: true});
+  });
+  // De schuifbalk slepen geeft geen klik: de pagina is even hoog gebleven en toch verschoven
+  addEventListener('scroll', function () {
+    if (vast && wortel.scrollHeight === hoog && Math.abs(scrollY - y) > 2) vast = null;
+  }, {passive: true});
+  if (window.ResizeObserver) new ResizeObserver(houd).observe(document.body);
+  addEventListener('load', houd);
   document.querySelectorAll('a[href^="#"]').forEach(function (a) {
-    a.addEventListener('click', function () { open(a.hash.slice(1)); });
+    a.addEventListener('click', function () { spring(a.hash.slice(1)); });
   });
   nav.querySelectorAll('.menulijst a').forEach(function (a) {
-    a.addEventListener('click', function () { sluit(); if (a.pathname === location.pathname) open(a.hash.slice(1)); });
+    a.addEventListener('click', function () { sluit(); if (a.pathname === location.pathname) spring(a.hash.slice(1)); });
   });
   if (location.pathname === '/radio' && NAAR_SET.indexOf(location.hash.slice(1)) >= 0) {
     location.replace('/set' + location.hash); return;
   }
-  var bij = document.body.getAttribute('data-bij'), doel = open(bij || location.hash.slice(1)), m = document.getElementById('meld');
+  var bij = document.body.getAttribute('data-bij'), doel = spring(bij || location.hash.slice(1)), m = document.getElementById('meld');
   if (bij && doel) {
     if (m && m.children.length) {
       var h = doel.querySelector('h2');
       if (h) h.after(m); else (doel.querySelector('section') || doel).prepend(m);
     }
-    doel.scrollIntoView();
+    houd();
     if (history.replaceState) history.replaceState(null, '', location.pathname + '#' + bij);
   }
   // Popup 'Nieuwe versie beschikbaar': één keer per sessie; na Later niet opnieuw (tot er weer een nieuwere is).
@@ -382,16 +399,13 @@ PAGINA_JS = """(function () {
     zetSet(sm.innerHTML);
     if (window.EventSource) axLive().addEventListener('setcontrole', function (ev) { zetSet(JSON.parse(ev.data).html); });
   }
-  var begin = Date.now();
   document.querySelectorAll('[data-deel]').forEach(function (el) {
     if (el.getAttribute('data-deel') === 'deelstrook' && +localStorage.getItem('ax-deel-later') > Date.now()) return;
     fetch('/deel/' + el.getAttribute('data-deel'), {credentials: 'same-origin'})
       .then(function (r) { if (!r.ok) throw r.status; return r.text(); })
       .then(function (t) {
-        var d = document.getElementById(location.hash.slice(1));
-        var na = d && (el.compareDocumentPosition(d) & 4), y = d && d.getBoundingClientRect().top;
         el.innerHTML = t; el.style.minHeight = '';
-        if (na && Date.now() - begin < 5000) scrollBy(0, d.getBoundingClientRect().top - y);   // segment blijft staan
+        houd();                                              // het gekozen onderdeel blijft in beeld
       })
       .catch(function () { el.innerHTML = el.hasAttribute('data-stil') ? '' : "<p class='uitleg'>Laden lukte niet. Ververs de pagina.</p>"; });
   });
