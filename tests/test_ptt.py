@@ -116,6 +116,14 @@ class TestPtt(unittest.TestCase):
         self.assertIn('<details id="handmatig" open>', radio.html_handmatig("", self.r, (True, "klaar")))
         self.assertIn('value="ptt" class="licht" disabled', radio.html_ptt("", dict(self.r, ptt_methode="VOX")))
 
+    def test_weg_naar_ptt(self):
+        """Vanaf stap 4 en uit het menu; na de test springt de pagina naar het blok met de uitslag."""
+        sys.path.insert(0, os.path.join(HIER, "..", "chat"))
+        import ax25chat_web as web
+        self.assertIn('<a href="#ptt">', radio.html_test("", self.r))
+        self.assertIn('href="/set#ptt" class=sub', web.html_nav("set"))
+        self.assertIn("ptt", web.SEGMENTEN)
+
 
 if __name__ == "__main__":
     unittest.main()

@@ -195,7 +195,7 @@ MENU = {"radio": [("station", "Station", 0), ("frequenties", "Mijn frequenties",
                   ("kaarten", "Kaart", 0)],
         "set": [("stappen", "In 5 stappen", 0), ("set", "Huidige set", 0), ("zoek", "Zoek mijn set", 0),
                 ("setprofielen", "Setprofielen", 1), ("sets", "Mijn sets", 0), ("luister", "Luistertest", 0),
-                ("test", "Testuitzending", 0), ("handmatig", "Handmatig instellen", 0)],
+                ("test", "Testuitzending", 0), ("handmatig", "Handmatig instellen", 0), ("ptt", "PTT testen", 1)],
         "status": [("diensten", "Diensten", 0), ("hotspot", "Wifi-hotspot", 0), ("bijwerken", "Bijwerken", 0),
                    ("log", "Log van Direwolf", 0), ("pi", "Raspberry Pi", 0), ("probleem", "Probleem melden", 0)]}
 if not systeem.IS_PI:                      # PC: geen hotspot, geen Pi uitzetten; bijwerken gaat anders; wel Telefoon
@@ -253,7 +253,15 @@ PAGINA_JS = """(function () {
   menus.forEach(function (d) { d.addEventListener('toggle', function () { if (d.open) sluit(d); }); });
   document.addEventListener('click', function (ev) { if (!ev.target.closest('nav details.navmenu')) sluit(); });
   document.addEventListener('keydown', function (ev) { if (ev.key === 'Escape') sluit(); });
-  function open(id) { var el = id && document.getElementById(id); if (el && el.tagName === 'DETAILS') el.open = true; return el; }
+  // Onderdeel openklappen, ook als het in een dichtgeklapt blok zit (PTT testen zit in Handmatig instellen)
+  function open(id) {
+    var el = id && document.getElementById(id);
+    for (var d = el && el.closest('details'); d; d = d.parentElement.closest('details')) d.open = true;
+    return el;
+  }
+  document.querySelectorAll('a[href^="#"]').forEach(function (a) {
+    a.addEventListener('click', function () { open(a.hash.slice(1)); });
+  });
   nav.querySelectorAll('.menulijst a').forEach(function (a) {
     a.addEventListener('click', function () { sluit(); if (a.pathname === location.pathname) open(a.hash.slice(1)); });
   });
