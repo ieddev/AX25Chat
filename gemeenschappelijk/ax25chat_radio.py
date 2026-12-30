@@ -30,6 +30,7 @@ import ax25chat_setcontrole as setcontrole
 import ax25chat_setprofielen as setprofielen
 import ax25chat_systeem as systeem
 import ax25chat_usb as usb
+import ax25chat_wingeluid as wingeluid
 
 e = html.escape
 
@@ -728,6 +729,77 @@ def midden(getallen):
     return g[(len(g) - 1) // 2]
 
 
+class Uitslag(str):
+    """Tekst van de luistertest (de lange uitleg), met daarbij een kop van één regel, wat goed is en de stappen (html)."""
+    kop = bereik = ""
+    stappen = ()
+
+
+def _stap_set(r, omhoog):
+    """Wat je op de set zelf doet, in één regel; '' als er op de set niets te regelen is. De uitleg staat in tip_niveau."""
+    naam = f"{r.get('set_naam') or ''} {r.get('set_type') or ''}".lower()
+    richting = "hoger" if omhoog else "lager"
+    if set_zonder_cat(r):
+        if re.search(r"\bftm-?\d", naam):
+            return "Meet met de squelch open of met een echt signaal." if omhoog else ""
+        if omhoog and ("motorola" in naam or re.search(r"\b(gm|dm|cm)-?\d", naam)):
+            return "Druk tijdens de luistertest op de Monitor-knop van de set."
+        return (f"Draai de volumeknop van de set iets {'open' if omhoog else 'terug'} "
+                "<small>(bij een data-aansluiting achterop doet die niets)</small>.")
+    if int(r.get("cat_model") or 0) in rig.MET_PKT:
+        return f"Draai bij een SCU-17 de knop RX iets {richting}."
+    if "icom" in naam or re.search(r"\bic-?\d", naam):
+        return f"Zet op de set <b>AF Output Level</b> van de USB-uitgang {richting}."
+    if "yaesu" in naam or re.search(r"\bft", naam):
+        return f"Zet op de set <b>{'DATA' if _op_hf() else 'FM'} OUT LEVEL</b> {richting}."
+    return f"Zet op de set het niveau van de USB-uitgang {richting}."
+
+
+def vat_samen(soort, tekst, r, waarde, laag, hoog, vol, win=None):
+    """De lange uitslag met een kop en stappen erbij. waarde: niveau van Direwolf (Windows) of piek in % (Linux, Pi).
+    Geeft (soort, Uitslag). Staat Geluidsverbetering in Windows aan, dan zegt het niveau niets (Gert, 30-12, DigiRig: aan 0,
+    uit overstuurd): dan alleen vragen om die uit te zetten. Is het niveau goed, dan houdt dat niemand tegen."""
+    r, u = r or {}, Uitslag(tekst)
+    if waarde is None:
+        return soort, u                                      # er is niets gemeten: de tekst zegt wat er mis is
+    eenheid = "" if win is not None else "%"
+    u.bereik = f"goed is {laag} tot {hoog}{eenheid}" if hoog else f"goed is {laag} of meer"
+    if soort == "ok":
+        u.kop = f"Goed: {waarde:g}{eenheid}"
+        u.stappen = () if _op_hf() else ("Zet de squelch weer terug.",)
+        return soort, u
+    omhoog = waarde < laag
+    u.kop = f"{'Bijna geen geluid' if soort == 'fout' else 'Te zacht' if omhoog else 'Overstuurd' if waarde >= vol else 'Te hard'}: {waarde:g}{eenheid}"
+    opnieuw = "Doe de luistertest opnieuw."
+    kaart = e(r.get("geluidskaart") or "de geluidskaart van de set")
+    stappen = []
+    if win is not None:
+        if win["microfoon"] is False:
+            stappen.append("Sta in Windows toe dat <b>bureaublad-apps de microfoon</b> gebruiken.")
+        if win["invoer"] in ("aan", "standaard"):
+            u.kop = f"Zet eerst Geluidsverbetering uit (niveau {waarde:g})"
+            u.bereik = "zolang die aanstaat, zegt het niveau niets"
+            hoe = "staat nu <b>aan</b>" if win["invoer"] == "aan" else "staat op de standaard van Windows, en dat is meestal aan"
+            stappen += [f"Open Geluid in Windows en kies bij <b>Invoer</b>: {kaart}.",
+                        f"Zet <b>Geluidsverbetering</b> op Uit. Die {hoe}.", opnieuw]
+            u.stappen = tuple(stappen)
+            return soort, u
+        if win["invoer"] is None:
+            stappen.append(f"Kijk in Windows bij Geluid, Invoer, {kaart}: <b>Geluidsverbetering</b> moet uit staan.")
+    if soort == "fout":
+        stappen.append("Staat de set aan" + ("?" if _op_hf() else " en de squelch open?"))
+    stappen.append(_stap_set(r, omhoog))
+    richting = "hoger" if omhoog else "lager"
+    if win is not None:
+        nu = f" Dat staat nu op <b>{win['volume']}</b>." if win["volume"] is not None else ""
+        if not (omhoog and win["volume"] == 100):
+            stappen.append(f"Zet het invoervolume in Windows {richting}.{nu}")
+    elif "ontvang" in mixer(r.get("geluidskaart")):
+        stappen.append(f"Zet de schuif Ontvangstniveau hieronder {richting}.")
+    u.stappen = tuple(x for x in stappen if x) + (opnieuw,)
+    return soort, u
+
+
 DW_OPSTART = 15       # zo lang mag Direwolf na het kiezen van een set nog aan het starten zijn
 
 
@@ -764,10 +836,13 @@ def luistertest_direwolf(seconden=20, r=None, aantal=3):
     if weg:
         return "fout", (f"Direwolf kan de geluidskaart {weg} niet vinden en luistert nu naar het standaardapparaat van "
                         "Windows. Zit de USB-kabel erin en staat de set aan? Doe daarna Zoek mijn set opnieuw."), None, None
-    soort, tekst = advies_niveau(midden(metingen) if metingen else None, r, metingen, seconden)
+    niveau = midden(metingen) if metingen else None
+    soort, tekst = advies_niveau(niveau, r, metingen, seconden)
     kaart = kaart_in_gebruik(log)
     if soort == "fout" and kaart:             # dan is meteen te zien of het aan de keuze van de kaart ligt
         tekst += f" Direwolf luistert naar: {kaart}."
+    laag, hoog = (HF_NIVEAU_ZACHT, None) if _op_hf() else (NIVEAU_ZACHT, NIVEAU_HARD)
+    soort, tekst = vat_samen(soort, tekst, r, niveau, laag, hoog, NIVEAU_VOL, wingeluid.lees((r or {}).get("geluidskaart")))
     return soort, tekst, None, None
 
 
@@ -786,8 +861,10 @@ def luistertest(r=None, seconden=5):
             r = instellingen()
         uitslag = luistertest_direwolf(r=r)
         if uitslag[0] == "ok" and r.get("kaart_was"):      # ook met Geluidsverbetering aan kan het niveau goed zijn
-            uitslag = ("ok", f"{uitslag[1]} Let op: Windows noemt deze geluidskaart nu {r['geluidskaart']} (eerst "
-                             f"{r.pop('kaart_was')}). Kijk of Geluidsverbetering daar weer uit staat.") + tuple(uitslag[2:])
+            tekst = Uitslag(f"{uitslag[1]} Let op: Windows noemt deze geluidskaart nu {r['geluidskaart']} (eerst "
+                            f"{r.pop('kaart_was')}). Kijk of Geluidsverbetering daar weer uit staat.")
+            tekst.__dict__.update(getattr(uitslag[1], "__dict__", {}))
+            uitslag = ("ok", tekst) + tuple(uitslag[2:])
             schrijf(RADIO_FILE, r)
         return uitslag
     dienst("stop", DW)
@@ -798,7 +875,7 @@ def luistertest(r=None, seconden=5):
     if not data:
         return "fout", f"Opnemen lukte niet ({fout[:200] or 'geen geluid'}). Klopt de geluidskaart?", None, None
     piek, dbfs = meet_geluid(data)
-    soort, tekst = advies_luister(piek, dbfs, r)
+    soort, tekst = vat_samen(*advies_luister(piek, dbfs, r), r, piek, PIEK_ZACHT, PIEK_HARD, 99)
     return soort, tekst, piek, dbfs
 
 
@@ -937,14 +1014,14 @@ def ptt_test(roepnaam, soort, akkoord):
 
 
 def html_ptt(verborgen, r, uitslag=None):
-    """Blok onder Handmatig instellen: PTT en PTT met toon."""
+    """Blok onder Handmatig instellen: PTT en PTT met toon. Na een gelukte test blijft het vinkje staan voor de volgende."""
     meld = f'<div class="melding {"ok" if uitslag[0] else "fout"}">{e(uitslag[1])}</div>' if uitslag else ""
     vox = r.get("ptt_methode") == "VOX"
     return f"""<section id="ptt" style="margin-top:10px"><h3 style="margin-top:0">PTT testen</h3>{meld}
 <p class="uitleg">Zo zie je of het aan de PTT of aan het geluid ligt. Dit gaat met de opgeslagen instellingen, dus sla wijzigingen
 hierboven eerst op. De set stopt vanzelf. AX25Chat zendt hierbij geen roepnaam; dat doet wel de testuitzending in stap 4.</p>
 <form method="post" action="/ptttest" data-bezig="De set zendt zo even">{verborgen}
-<label style="font-weight:400"><input type="checkbox" name="akkoord" value="1" required> De set staat op een vrije amateurfrequentie
+<label style="font-weight:400"><input type="checkbox" name="akkoord" value="1" required{" checked" if uitslag and uitslag[0] else ""}> De set staat op een vrije amateurfrequentie
 (niet op 144,800, daar zit APRS), op laag vermogen en met een antenne of dummyload</label>
 <div class="balk"><button type="submit" name="soort" value="ptt" class="licht"{" disabled" if vox else ""}>PTT (2 s)</button>
 <button type="submit" name="soort" value="toon" class="licht">PTT met toon (5 s)</button></div>
@@ -1909,17 +1986,34 @@ def html_set_live(r=None):
     return live
 
 
-def html_geluidsverbetering(kaart=""):
+def knop_windows(welk="geluid", tekst="Geluid in Windows openen"):
+    """Knop die een scherm van Windows Instellingen opent op de PC waar AX25Chat draait (PAGINA_JS doet het verzoek)."""
+    return f"<button type='button' class='licht' data-windows='{welk}'>{tekst}</button>"
+
+
+def html_geluidsverbetering(kaart="", win=None):
     """Alleen op Windows: Geluidsverbetering (audio enhancements) op de geluidskaart van de set filtert het packetgeluid
     weg. Dan slaat de meter in Windows wel uit, maar hoort Direwolf (bijna) niets. Gevonden door PA7HS en PD3F (FT-991A).
-    kaart: de ingestelde geluidskaart. Met twee sets heten ze bijna gelijk (USB Audio CODEC en 4- USB Audio CODEC)."""
+    kaart: de ingestelde geluidskaart. Met twee sets heten ze bijna gelijk (USB Audio CODEC en 4- USB Audio CODEC).
+    win: wat wingeluid.lees las. Staat hij bij de invoer uit, dan is één regel met de stand genoeg."""
     if not usb.WINDOWS:
         return ""
-    return ("<div class='melding let' id='geluidsverbetering'><b>Windows: zet Geluidsverbetering uit.</b> "
+    if win and win["invoer"] == "uit":
+        delen = ["Geluidsverbetering uit ✓" if win["uitvoer"] in ("uit", None) else
+                 "Geluidsverbetering bij Invoer uit ✓, bij <b>Uitvoer</b> nog niet: zet die ook uit"]
+        if win["volume"] is not None:
+            delen.append(f"invoervolume {win['volume']}")
+        if win["microfoon"] is not None:
+            delen.append("microfoon toegestaan ✓" if win["microfoon"] else "<b>microfoon niet toegestaan</b> voor bureaublad-apps")
+        return f"<p class='uitleg' id='geluidsverbetering'>Windows: {' · '.join(delen)}</p>"
+    stand = {"aan": " Die staat nu aan.", "standaard": " Die staat nu op de standaard van Windows, en dat is meestal aan."}
+    return ("<div class='melding let' id='geluidsverbetering'><b>Windows: zet Geluidsverbetering uit.</b>"
+            f"{stand.get((win or {}).get('invoer'), '')}<details><summary>Hoe en waarom</summary>"
             "Ga naar Instellingen, Systeem, Geluid. Kies bij <i>Invoer</i> de geluidskaart van de set "
-            f"({f'nu <i>{e(kaart)}</i>' if kaart else 'in de naam staat vaak <i>USB Audio CODEC</i>'}) en zet <b>Geluidsverbetering</b> (Audio enhancements) uit. Staat die "
-            "aan, dan filtert Windows het packetgeluid weg en hoort AX25Chat niets. Steek je de set in een andere USB-poort, dan "
-            "zet Windows Geluidsverbetering weer aan.</div>")
+            f"({f'nu <i>{e(kaart)}</i>' if kaart else 'in de naam staat vaak <i>USB Audio CODEC</i>'}) en zet <b>Geluidsverbetering</b> "
+            "(Audio enhancements, bijvoorbeeld Voice Clarity) uit. Doe dat ook bij <i>Uitvoer</i>. Staat die aan, dan filtert Windows "
+            "het packetgeluid weg en hoort AX25Chat niets. Steek je de set in een andere USB-poort, dan zet Windows "
+            f"Geluidsverbetering weer aan.</details><div style='margin-top:8px'>{knop_windows()}</div></div>")
 
 
 # Tijdens het zoeken blijft de oude pagina staan tot het antwoord er is: laat zien dat er iets gebeurt, en wat
@@ -2255,15 +2349,29 @@ def html_luister(verborgen, uitslag=None, r=None):
         met = ", ".join(x for x in ((r or {}).get("set_naam"), f"geluidskaart {r['geluidskaart']}"
                                     if (r or {}).get("geluidskaart") else "") if x)
         gemeten = f"<b>Gemeten met {e(met)}.</b> " if met else ""
-        meting = f"<div class='melding {soort}'>{gemeten}{e(tekst)}{e(cijfers)}</div>"
+        kop, stappen = getattr(tekst, "kop", ""), getattr(tekst, "stappen", ())
+        lang = f"{gemeten}{e(tekst)}{e(cijfers)}"
+        if kop:
+            doen = (f"<ol>{''.join(f'<li>{x}</li>' for x in stappen)}</ol>" if len(stappen) > 1 else
+                    "".join(f"<div>{x}</div>" for x in stappen))
+            knop = ""
+            if usb.WINDOWS and soort != "ok":
+                mic = any("microfoon" in x for x in stappen)
+                knop = (f"<div class='balk'>{knop_windows()}"
+                        f"{knop_windows('microfoon', 'Microfoonprivacy openen') if mic else ''}</div>")
+            lang = (f"<b class='kop'>{e(kop)}</b> ({e(tekst.bereik)}){doen}{knop}"
+                    f"<details><summary>Meer uitleg</summary>{lang}</details>")
+        meting = f"<div class='melding {soort} uitslag'>{lang}</div>"
     r = r or {}
+    win = wingeluid.lees(r.get("geluidskaart")) if usb.WINDOWS else None
+    # Vraagt de uitslag er al om, dan niet nog een blok over Geluidsverbetering
+    verbetering = "" if "Geluidsverbetering</b>" in meting else html_geluidsverbetering(r.get("geluidskaart"), win)
     m = mixer(r.get("geluidskaart"))
     # De schuif staat ook hier: de luistertest slaat hem eerst op en meet dan met die stand
     schuif = (niveau_balk(m, r, "ontvang", "Ontvangstniveau", "wordt opgeslagen bij de luistertest") +
               "<div style='height:8px'></div>") if "ontvang" in m else ""
     return f"""<section id="luister"><h2>3 Luistertest</h2><p class="uitleg">Komt er geluid van de set binnen? Open de
-ruisonderdrukking (squelch) van de set, zodat je ruis hoort, en tik op de knop. Het rondje laat zien dat AX25Chat luistert.
-Werkt ook bij sets zonder CAT.</p>{meting}{html_kaart_was(r)}{html_geluidsverbetering(r.get("geluidskaart"))}
+squelch (ruisonderdrukking) van de set, zodat je ruis hoort, en tik op de knop.</p>{meting}{html_kaart_was(r)}{verbetering}
 <form method="post" action="/luistertest" data-bezig="AX25Chat luistert">{verborgen}{schuif}<button type="submit" class="licht">Luistertest</button></form></section>"""
 
 

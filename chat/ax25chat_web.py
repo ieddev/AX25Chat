@@ -107,6 +107,7 @@ button.licht,a.knop.licht{background:transparent;color:var(--blauw);border:1px s
 .balk{display:flex;gap:8px;flex-wrap:wrap;margin-top:16px}
 .zoekt{display:flex;align-items:center;gap:12px;margin-top:14px}.zoekt[hidden]{display:none}.zoekt .tijd{font-variant-numeric:tabular-nums}
 .rondje{flex:none;width:28px;height:28px;border:4px solid var(--lijn);border-top-color:var(--blauw);border-radius:50%;animation:rond 1s linear infinite}@keyframes rond{to{transform:rotate(360deg)}}
+.uitslag .kop{font-size:1.1em}.uitslag ol{margin:8px 0;padding-left:22px;line-height:1.6}.melding details{margin-top:8px}
 .melding{padding:12px 14px;border-radius:8px;margin-bottom:12px}.ok{background:var(--groen-z);color:var(--groen)}
 .fout{background:var(--rood-z);color:var(--rood)}.let{background:var(--oranje-z);color:var(--oranje)}
 table{width:100%;border-collapse:collapse;font-size:15px}th,td{text-align:left;padding:8px 6px;border-bottom:1px solid var(--lijn);vertical-align:middle}
@@ -259,6 +260,16 @@ PAGINA_JS = """(function () {
     for (var d = el && el.closest('details'); d; d = d.parentElement.closest('details')) d.open = true;
     return el;
   }
+  // Scherm van Windows Instellingen openen op de PC (luistertest); de uitslag blijft in beeld
+  document.querySelectorAll('button[data-windows]').forEach(function (k) {
+    k.addEventListener('click', function () {
+      var csrf = document.querySelector('input[name=csrf]');
+      fetch('/windowsgeluid', {method: 'POST', credentials: 'same-origin',
+        body: new URLSearchParams({csrf: csrf ? csrf.value : '', welk: k.getAttribute('data-windows')})})
+        .then(function (r) { return r.json(); }).then(function (d) { if (!d.ok) throw 0; })
+        .catch(function () { k.textContent = 'Lukte niet: open zelf Instellingen, Systeem, Geluid'; });
+    });
+  });
   document.querySelectorAll('a[href^="#"]').forEach(function (a) {
     a.addEventListener('click', function () { open(a.hash.slice(1)); });
   });
@@ -1335,6 +1346,9 @@ class Handler(BaseHTTPRequestHandler):
             werkte = radio.DELEN_PLEK in uitslag                  # testuitzending gelukt: door naar stap 5
             return self._stuur(pagina("set", radio.html_setpagina(verborgen(), test=uitslag, stap="werkte" if werkte else "test"),
                                       bij="werkte" if werkte else "test"))
+        if pad == "windowsgeluid":                    # knop 'Geluid in Windows openen' (fetch, de pagina blijft staan)
+            gelukt = radio.wingeluid.open_scherm(f.get("welk"))
+            return self._json({"ok": gelukt})
         if pad == "ptttest":
             uitslag = radio.ptt_test(s["roepnaam"], f.get("soort"), f.get("akkoord") == "1")
             return self._stuur(pagina("set", radio.html_setpagina(verborgen(), ptt=uitslag), bij="ptt"))
