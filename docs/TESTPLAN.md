@@ -261,6 +261,7 @@ TNC of via geluid), of een set met APRS-berichten. Spreek een frequentie af.
 | R5 | Op de kaart | Een uur laten staan | Op pskreporter.info (link onder het formulier) sta je als luisteraar met PKT-meldingen; elk station hoogstens eens per 5 min | ☐ |
 | R6 | Samen | PD3F en PD3PAM beide Rapportage aan, chat of tekstbaken naar elkaar | Beide roepnamen op de kaart, met een lijn | ☐ |
 | R7 | Geen APRS melden | Rapportage aan, Station 144,925, set met dual receive hoort ook 144,800 (of iemand stuurt een APRS-positie op 144,925) | *Laatst gehoord*: *niet gemeld: APRS-pakket*; geen APRS-stations op 144,925 op de PSKReporter-kaart | ☐ |
+| R8 | Set staat ergens anders | IC-7300 met CAT, Rapportage aan, Station op 144,925 zetten; wachten tot er op HF iets gehoord wordt | Melding dat de IC-7300 niet op 144,925 kan; *Laatst gehoord*: *de set staat op …, niet op 144,925 MHz*; niets op PSKReporter | ☐ |
 
 ## I. Kaart
 

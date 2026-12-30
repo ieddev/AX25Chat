@@ -9,6 +9,8 @@ tekstbaken hoort (en ook meldt), zet jou als zender op die frequentie.
 Wat AX25Chat meldt:
 - alleen frames die echt gehoord zijn, op de chatfrequentie (Station) en/of de tekstbakenfrequentie
 - niet op 144,800 of 10,1476 (APRS: daar is aprs.fi voor), niet op CB (27 MHz), niet op de Pi (hotspot)
+- met CAT: alleen als de set echt op die frequentie staat. Een HF-set die 144,390 weigert, blijft op HF staan en
+  hoort daar ook packet; dat hoort niet als 2 m op de kaart
 - via een digipeater: de digipeater, want die heb je gehoord (niet de oorspronkelijke afzender)
 - roepnaam zonder SSID (PD4R-12 -> PD4R), modus PKT (ADIF), frequentie in Hz
 
@@ -83,6 +85,7 @@ def frequenties(t=None):
             if hz not in (rig.aprs_freq(), getattr(rig, "APRS_HF_FREQ", 0)) and not rig.is_cb(hz)}
 
 
+SPELING = 1000                       # Hz: zover mag de set naast de ingestelde frequentie staan (met de hand bijgestemd)
 TOON = 1700                          # Hz: midden tussen de tonen, bij 300 baud (1600/1800) en 1200 baud (1200/2200)
 
 
@@ -98,6 +101,19 @@ def rf_frequentie(hz):
     if "LSB" in mode:
         return hz - TOON
     return hz
+
+
+def set_elders(hz):
+    """Waarom een frame niet op hz gehoord kan zijn ('' = in orde): met CAT vragen waar de set echt staat. Zonder CAT
+    is dat niet te weten en geldt de gekozen frequentie."""
+    if not rig.cat_actief(radio.instellingen()):
+        return ""
+    echt = rig.lees_frequentie()
+    if echt is None:
+        return f"niet gemeld: de set is via CAT niet uit te lezen, dus het is niet zeker dat hij op {rig.mhz(hz)} staat"
+    if abs(echt - hz) > SPELING:
+        return f"niet gemeld: de set staat op {rig.mhz(echt)}, niet op {rig.mhz(hz)}"
+    return ""
 
 
 def van_positie(lat, lon):
@@ -297,14 +313,19 @@ class Rapportage:
         if self.chat.is_mij(call):
             return "niet gemeld: mijn eigen roepnaam"
         nu = self.klok()
-        loc = self.locator_van(call)
         with self.lock:
             vorig = self.gemeld.get(call)
             if vorig and (nu - vorig[1] < PER_CALL or (vorig[0] == rf_frequentie(hz) and nu - vorig[1] < ZELFDE)):
                 return (f"{call} is om {time.strftime('%H:%M', time.localtime(vorig[1]))} al gemeld; "
                         "zelfde frequentie: pas na 25 minuten weer")
-            if call not in self.wacht:
-                self.wacht[call] = {"call": call, "hz": rf_frequentie(hz), "tijd": nu, "locator": loc}
+            klaar = call in self.wacht
+        if not klaar:
+            elders = set_elders(hz)              # pas hier (en buiten de lock): CAT kost tijd
+            if elders:
+                return elders
+            loc = self.locator_van(call)
+            with self.lock:
+                self.wacht.setdefault(call, {"call": call, "hz": rf_frequentie(hz), "tijd": nu, "locator": loc})
         return f"{call} staat klaar om gemeld te worden (binnen 5 minuten)"
 
     # -- versturen --

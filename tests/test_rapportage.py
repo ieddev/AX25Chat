@@ -4,6 +4,7 @@ import os
 import sys
 import tempfile
 import unittest
+from unittest import mock
 
 HIER = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, os.path.join(HIER, "..", "gemeenschappelijk"))
@@ -119,6 +120,60 @@ class TestMelden(unittest.TestCase):
         self.nu += 1100                                       # ruim 25 minuten na de eerste melding
         self.hoor("PD4R")
         self.assertEqual(self.r.stap(), 1)
+
+    def test_alleen_als_de_set_er_echt_staat(self):
+        """PJ4NX, 30-12: Station op 144,390, maar een HF-set blijft op HF staan; HF-packet werd als 2 m gemeld."""
+        self.zet(station=144390000)
+        cat = {"ptt_methode": "CAT", "cat_model": 3073, "cat_poort": "/dev/x"}
+        with mock.patch.object(rp.radio, "instellingen", return_value=cat):
+            for echt, woord in ((14105000, "de set staat op 14,105 MHz"), (None, "niet uit te lezen")):
+                with mock.patch.object(rig, "lees_frequentie", return_value=echt):
+                    self.hoor("KB8UVN")
+                self.assertIn(woord, self.r.laatst_gehoord[2])
+                self.assertEqual(self.r.wacht, {})
+            with mock.patch.object(rig, "lees_frequentie", return_value=144390000) as lees:
+                self.hoor("KB8UVN")
+                self.hoor("KB8UVN")
+            self.assertEqual(lees.call_count, 1)              # staat al klaar: de set niet nog eens vragen
+        self.assertEqual(self.r.wacht["KB8UVN"]["hz"], 144390000)
+
+    def test_pakket_tijdens_het_wisselen(self):
+        """Bij het wisselen staat Station al op de nieuwe frequentie terwijl Direwolf en de set nog op de oude staan."""
+        import ax25chat_web as web
+        self.zet(station=14105000)
+        cat = {"ptt_methode": "CAT", "cat_model": 3068, "cat_poort": "/dev/x", "geluidskaart": "x"}
+        set_hz = [14105000]
+
+        def herstart(r, roepnaam, met_rig=True):              # Direwolf stopt pas hier: nog net een HF-pakket
+            self.assertEqual(rig.doelfrequentie(), 144390000)
+            self.hoor("KB8UVN")
+            return []
+
+        def zet_set(r):
+            set_hz[0] = rig.doelfrequentie()
+            return []
+        with mock.patch.object(rp.radio, "instellingen", return_value=cat), \
+                mock.patch.object(radio, "pas_toe", side_effect=herstart), \
+                mock.patch.object(rig, "zet_set", side_effect=zet_set), \
+                mock.patch.object(rig, "frequentie_keuzes", return_value=[144390000]), \
+                mock.patch.object(rig, "lees_frequentie", side_effect=lambda *a: set_hz[0]):
+            self.assertEqual(web.station_opslaan({"roepnaam": "PJ4NX", "frequentie": "144390000"}), ([], []))
+            self.assertEqual(self.r.wacht, {})
+            self.assertIn("de set staat op 14,105 MHz", self.r.laatst_gehoord[2])
+            self.hoor("PJ4ABC")                               # na het wisselen gewoon weer melden
+        self.assertEqual(list(self.r.wacht), ["PJ4ABC"])
+
+    def test_zonder_cat_geldt_station(self):
+        with mock.patch.object(rig, "lees_frequentie", side_effect=AssertionError("geen CAT")):
+            self.hoor("PD4R")
+        self.assertIn("PD4R", self.r.wacht)
+
+    def test_set_weigert_frequentie(self):
+        antwoord = {"t": (True, ["PTT: 0"]), "f": (True, ["Frequency: 14105000"])}
+        with mock.patch.object(rig, "opdracht", side_effect=lambda c, *a: antwoord.get(c, (False, []))):
+            meld = rig.zet_set({"cat_model": 1035}, 144390000)
+        self.assertIn("weigert 144,390 MHz en staat nog op 14,105 MHz", meld[0])
+        self.assertTrue(meld[0].startswith("Frequentie zetten lukte niet"))
 
     def test_aprs_wordt_nooit_gemeld(self):
         """Een FTM-200D zonder CAT met dual receive hoort ook 144,800: die APRS-pakketten niet als 144,925 melden."""
