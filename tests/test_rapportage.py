@@ -137,6 +137,32 @@ class TestMelden(unittest.TestCase):
             self.assertEqual(lees.call_count, 1)              # staat al klaar: de set niet nog eens vragen
         self.assertEqual(self.r.wacht["KB8UVN"]["hz"], 144390000)
 
+    def test_pakket_tijdens_het_wisselen(self):
+        """Bij het wisselen staat Station al op de nieuwe frequentie terwijl Direwolf en de set nog op de oude staan."""
+        import ax25chat_web as web
+        self.zet(station=14105000)
+        cat = {"ptt_methode": "CAT", "cat_model": 3068, "cat_poort": "/dev/x", "geluidskaart": "x"}
+        set_hz = [14105000]
+
+        def herstart(r, roepnaam, met_rig=True):              # Direwolf stopt pas hier: nog net een HF-pakket
+            self.assertEqual(rig.doelfrequentie(), 144390000)
+            self.hoor("KB8UVN")
+            return []
+
+        def zet_set(r):
+            set_hz[0] = rig.doelfrequentie()
+            return []
+        with mock.patch.object(rp.radio, "instellingen", return_value=cat), \
+                mock.patch.object(radio, "pas_toe", side_effect=herstart), \
+                mock.patch.object(rig, "zet_set", side_effect=zet_set), \
+                mock.patch.object(rig, "frequentie_keuzes", return_value=[144390000]), \
+                mock.patch.object(rig, "lees_frequentie", side_effect=lambda *a: set_hz[0]):
+            self.assertEqual(web.station_opslaan({"roepnaam": "PJ4NX", "frequentie": "144390000"}), ([], []))
+            self.assertEqual(self.r.wacht, {})
+            self.assertIn("de set staat op 14,105 MHz", self.r.laatst_gehoord[2])
+            self.hoor("PJ4ABC")                               # na het wisselen gewoon weer melden
+        self.assertEqual(list(self.r.wacht), ["PJ4ABC"])
+
     def test_zonder_cat_geldt_station(self):
         with mock.patch.object(rig, "lees_frequentie", side_effect=AssertionError("geen CAT")):
             self.hoor("PD4R")
