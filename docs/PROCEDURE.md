@@ -379,6 +379,20 @@ betrouwbaarder. De grenzen zijn die van Direwolf:
 | Aan de harde kant | 150 tot 190 | Iets lager zetten |
 | **Overstuurd** | 190 en hoger | Niveau op de set of in Windows lager |
 
+**De uitslag is kort** (vanaf win-v0.88): één regel met het niveau, daaronder genummerd wat je moet doen. De lange uitleg staat onder
+**Meer uitleg**. Op Windows leest AX25Chat daarbij deze instellingen van de geluidskaart van je set. Het leest ze alleen en verandert niets:
+
+- **Geluidsverbetering** (o.a. *Voice Clarity*) bij Invoer en Uitvoer. Staat die bij Invoer aan en is het niveau niet goed, dan vraagt de
+  luistertest alleen om die uit te zetten en opnieuw te testen. Het niveau zegt dan namelijk niets: met een DigiRig gaf Voice Clarity
+  aan 8, 0 en 0, en met uit 120, 122 en 123, met het invoervolume allebei de keren op 50 (PD3PAM, 30-12-2026). Heb je nooit iets gekozen, dan staat er dat hij op de
+  *standaard van Windows* staat; dat is meestal aan.
+- **Het invoervolume**, zodat je ziet waar het nu op staat.
+- **Microfoonprivacy**: of bureaublad-apps de microfoon mogen gebruiken.
+
+De knop **Geluid in Windows openen** opent het goede scherm, op de PC waar AX25Chat draait. Kan AX25Chat een instelling niet lezen, dan vraagt
+het je om zelf te kijken. Microsoft beschrijft niet officieel waar Geluidsverbetering bewaard wordt, dus na een Windows-update kan het lezen
+veranderen. Zegt AX25Chat iets anders dan Windows zelf, ga dan uit van Windows en laat het ons weten via *Probleem melden*.
+
 Tot en met win-v0.70 gold op Windows 25 tot 90 als goed, en telde één meting. In win-v0.71 tot 0.74 was de ondergrens 30
 (zo staat het in de Direwolf-handleiding). Vanaf win-v0.75 is dat **10**: de demodulator van Direwolf regelt zelf
 bij (AGC), dus het precieze niveau doet er weinig toe. PA7HS (FT-991A) heeft Windows-opname altijd op 60, omdat
@@ -691,7 +705,7 @@ Vanaf win-v0.87 kom je er ook met de link **Test dan de PTT** bij stap 4 (Testui
   niets op een andere ontvanger, dan ligt het aan het geluid: de geluidskaart of het zendniveau. Je kunt hierbij ook het zendniveau afstellen.
 
 Zet eerst de set op een vrije amateurfrequentie, niet op 144,800 (daar zit APRS), met laag vermogen en een antenne of dummyload. Zet dan het
-vinkje; zonder vinkje zendt AX25Chat niet. Sla wijzigingen in de instellingen eerst op. De test zendt geen roepnaam; dat doet de testuitzending in stap 4 wel.
+vinkje; zonder vinkje zendt AX25Chat niet. Na een gelukte test blijft het vinkje staan (vanaf win-v0.88), zodat je meteen de andere knop kunt proberen. Sla wijzigingen in de instellingen eerst op. De test zendt geen roepnaam; dat doet de testuitzending in stap 4 wel.
 
 De set stopt vanzelf. Direwolf is tijdens de test even uit en start daarna weer; een BBS-verbinding valt dan weg. Blijft de set toch zenden,
 zet hem dan uit: bij een portofoon komt dat vaak door het eigen zendsignaal op de USB-kabel. Bij **VOX** werkt alleen *PTT met toon*.

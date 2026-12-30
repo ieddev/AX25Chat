@@ -1,0 +1,146 @@
+"""Windows-geluid uitlezen (Geluidsverbetering, invoervolume, microfoonprivacy) en de korte uitslag van de luistertest."""
+
+import os
+import sys
+import tempfile
+import unittest
+from unittest import mock
+
+os.environ.setdefault("AX25CHAT_MAP", tempfile.mkdtemp(prefix="ax25chat-wingeluid-"))
+HIER = os.path.dirname(os.path.abspath(__file__))
+sys.path.insert(0, os.path.join(HIER, "..", "gemeenschappelijk"))
+
+import ax25chat_radio as radio  # noqa: E402
+import ax25chat_wingeluid as wg  # noqa: E402
+
+KAART = "4- USB Audio CODEC"
+IN, UIT = wg.MMDEVICES + r"\Capture", wg.MMDEVICES + r"\Render"
+
+
+def register(verbetering=None, **meer):
+    """Nagemaakt register: een oude en een actieve kaart met dezelfde naam."""
+    d = {}
+    for pad, sleutel, staat in ((IN, "{oud}", 4), (IN, "{nu}", 1), (UIT, "{uit}", 1)):
+        d["HKLM", f"{pad}\\{sleutel}", "DeviceState"] = staat
+        d["HKLM", f"{pad}\\{sleutel}\\Properties", wg.NAAM] = KAART + " "
+    d["HKLM", IN + r"\{oud}\FxProperties", wg.SYSFX_UIT] = 1
+    if verbetering is not None:
+        d["HKLM", IN + r"\{nu}\FxProperties", wg.SYSFX_UIT] = verbetering
+    d["HKCU", wg.PRIVACY, "Value"] = d["HKCU", wg.PRIVACY + r"\NonPackaged", "Value"] = "Allow"
+    d.update(meer.get("extra", {}))
+    return d
+
+
+class TestLezen(unittest.TestCase):
+    def lees(self, d, kaart=KAART):
+        def onder(w, pad):
+            return sorted({p[len(pad) + 1:].split("\\")[0] for x, p, _ in d if x == w and p.startswith(pad + "\\")}, reverse=True)
+        with mock.patch.object(wg, "_waarde", lambda *a: d.get(a)), mock.patch.object(wg, "_ondersleutels", onder), \
+                mock.patch.object(wg.sys, "platform", "win32"), mock.patch.object(wg, "volume", lambda *a: 70):
+            return wg.lees(kaart)
+
+    def test_standen(self):
+        for waarde, stand in ((1, "uit"), (0, "aan"), (None, "standaard")):
+            x = self.lees(register(waarde))
+            self.assertEqual((x["invoer"], x["uitvoer"], x["volume"], x["microfoon"]), (stand, "standaard", 70, True))
+
+    def test_andere_kaart(self):
+        x = self.lees(register(1), "USB Audio CODEC")          # lijkt erop, maar is van de andere set
+        self.assertEqual((x["invoer"], x["volume"]), (None, None))
+
+    def test_microfoon_uit(self):
+        for sleutel in (("HKLM", wg.PRIVACY, "Value"), ("HKCU", wg.PRIVACY + r"\NonPackaged", "Value")):
+            self.assertIs(self.lees(register(1, extra={sleutel: "Deny"}))["microfoon"], False)
+
+    def test_fout_breekt_niets(self):
+        with mock.patch.object(wg, "apparaat", side_effect=ValueError("x")), mock.patch.object(wg.sys, "platform", "win32"), \
+                mock.patch.object(wg, "microfoon_mag", lambda: True), mock.patch("builtins.print"):
+            self.assertIsNone(wg.lees(KAART)["invoer"])
+
+    def test_alleen_bekende_schermen(self):
+        self.assertFalse(wg.open_scherm("calc.exe"))
+
+    @unittest.skipUnless(sys.platform == "win32", "echt register en Core Audio")
+    def test_echt_windows(self):
+        import winreg
+        basis = r"Software\AX25Chat-test"
+        def zet(pad, naam, soort, waarde):
+            with winreg.CreateKey(winreg.HKEY_CURRENT_USER, basis + pad) as k:
+                winreg.SetValueEx(k, naam, 0, soort, waarde)
+        zet(r"\Capture\{nu}", "DeviceState", winreg.REG_DWORD, 1)
+        zet(r"\Capture\{nu}\Properties", wg.NAAM, winreg.REG_SZ, KAART)
+        zet(r"\Capture\{nu}\FxProperties", wg.SYSFX_UIT, winreg.REG_DWORD, 1)
+        with mock.patch.object(wg, "MMDEVICES", basis), mock.patch.object(wg, "_wortel", lambda n: winreg.HKEY_CURRENT_USER):
+            self.assertEqual(wg.apparaat(KAART, "invoer"), "{nu}")
+            self.assertEqual(wg.verbetering("{nu}", "invoer"), "uit")
+        self.assertIsNone(wg.volume("{00000000-0000-0000-0000-000000000000}", "invoer"))      # COM zelf werkt, kaart bestaat niet
+        self.assertEqual(set(wg.lees("bestaat niet")), {"invoer", "uitvoer", "volume", "microfoon"})
+
+
+class TestUitslag(unittest.TestCase):
+    R = {"set_naam": "DigiRig", "set_type": "Baofeng UV-5R", "geluidskaart": KAART}
+
+    def html(self, niveau, r=None, **win):
+        r, w = r or self.R, dict({"invoer": "uit", "uitvoer": "uit", "volume": 70, "microfoon": True}, **win)
+        with mock.patch.object(radio.usb, "WINDOWS", True), mock.patch.object(radio, "mixer", return_value={}), \
+                mock.patch.object(radio, "_op_hf", return_value=False), mock.patch.object(wg, "lees", return_value=w):
+            s, t = radio.advies_niveau(niveau, r, [niveau] * 3)
+            s, t = radio.vat_samen(s, t, r, niveau, 10, 150, 190, w)
+            return s, t, radio.html_luister("", (s, t, None, None), r)
+
+    def test_verbetering_aan_dan_geen_volumeadvies(self):
+        """Gert, 30-12, DigiRig: met Voice Clarity aan niveau 0, met uit overstuurd."""
+        for stand in ("aan", "standaard"):
+            for niveau in (0, 170):
+                soort, t, h = self.html(niveau, invoer=stand)
+                self.assertNotEqual(soort, "ok")
+                self.assertIn("Zet eerst Geluidsverbetering uit", t.kop)
+                self.assertNotRegex(" ".join(t.stappen), "volume|squelch")
+                self.assertNotIn("id='geluidsverbetering'", h)            # niet twee keer
+                self.assertIn("data-windows='geluid'", h)
+
+    def test_goed_niveau_mag_door(self):
+        soort, t, h = self.html(62, invoer="standaard")
+        self.assertEqual((soort, t.kop), ("ok", "Goed: 62"))
+        self.assertIn("standaard van Windows", h)                          # het blok erover blijft wel staan
+
+    def test_te_hard_en_te_zacht(self):
+        soort, t, h = self.html(170)
+        self.assertEqual((soort, t.kop, t.bereik), ("let", "Te hard: 170", "goed is 10 tot 150"))
+        self.assertRegex(" ".join(t.stappen), "volumeknop van de set iets terug.*invoervolume in Windows lager.*<b>70</b>")
+        self.assertIn("<details><summary>Meer uitleg</summary>", h)
+        self.assertIn("invoervolume 70", h)
+        soort, t, _ = self.html(2, microfoon=False, volume=100)
+        self.assertEqual((soort, t.kop), ("fout", "Bijna geen geluid: 2"))
+        self.assertIn("microfoon", t.stappen[0])
+        self.assertNotIn("invoervolume", " ".join(t.stappen))              # staat al op 100
+
+    def test_niet_te_lezen(self):
+        _, t, _ = self.html(170, invoer=None, uitvoer=None, volume=None, microfoon=None)
+        self.assertIn("moet uit staan", t.stappen[0])
+        self.assertNotIn("Dat staat nu op", " ".join(t.stappen))
+
+    def test_uitvoer_nog_aan(self):
+        self.assertIn("bij <b>Uitvoer</b> nog niet", self.html(62, uitvoer="aan")[2])
+
+    def test_linux(self):
+        with mock.patch.object(radio.usb, "WINDOWS", False), \
+                mock.patch.object(radio, "mixer", return_value={"ontvang": ("Mic", 90)}), mock.patch.object(radio, "_op_hf", return_value=False):
+            s, t = radio.vat_samen(*radio.advies_luister(100, 0, self.R), self.R, 100, 20, 80, 99)
+            h = radio.html_luister("", (s, t, 100, 0), self.R)
+        self.assertEqual((s, t.kop, t.bereik), ("let", "Overstuurd: 100%", "goed is 20 tot 80%"))
+        self.assertIn("schuif Ontvangstniveau hieronder lager", h)
+        self.assertNotIn("Windows", " ".join(t.stappen))
+        self.assertNotIn("data-windows", h)
+
+    def test_niets_gemeten(self):
+        s, t = radio.vat_samen("fout", "Direwolf draait niet.", {}, None, 10, 150, 190, {})
+        self.assertEqual((s, t.kop, str(t)), ("fout", "", "Direwolf draait niet."))
+
+    def test_vinkje_blijft_na_gelukte_ptt_test(self):
+        for uitslag, blijft in ((None, False), ((False, "x"), False), ((True, "x"), True)):
+            self.assertEqual("required checked>" in radio.html_ptt("", {}, uitslag), blijft)
+
+
+if __name__ == "__main__":
+    unittest.main()
