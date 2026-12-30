@@ -1347,7 +1347,7 @@ class Handler(BaseHTTPRequestHandler):
             return self._stuur(pagina("set", radio.html_setpagina(verborgen(), test=uitslag, stap="werkte" if werkte else "test"),
                                       bij="werkte" if werkte else "test"))
         if pad == "windowsgeluid":                    # knop 'Geluid in Windows openen' (fetch, de pagina blijft staan)
-            gelukt = radio.wingeluid.open_scherm(f.get("welk"))
+            gelukt = radio.wingeluid.open_scherm(f.get("welk"), radio.instellingen().get("geluidskaart") or "")
             return self._json({"ok": gelukt})
         if pad == "ptttest":
             uitslag = radio.ptt_test(s["roepnaam"], f.get("soort"), f.get("akkoord") == "1")

@@ -361,11 +361,11 @@ def kaart_voor_direwolf():
 
 
 def html_kaart_was(r):
-    """Na een nieuwe naam: Windows ziet een nieuw apparaat, dus volume en Geluidsverbetering staan weer op standaard."""
+    """Na een nieuwe naam: Windows ziet een nieuw apparaat, dus volume en Audioverbeteringen staan weer op standaard."""
     if not usb.WINDOWS or not r.get("kaart_was"):
         return ""
     return (f"<div class='melding let'><b>Windows noemt de geluidskaart van deze set nu {e(r['geluidskaart'])}</b> (eerst "
-            f"{e(r['kaart_was'])}). AX25Chat heeft dat aangepast. Windows zet dan ook Geluidsverbetering weer aan: zet die "
+            f"{e(r['kaart_was'])}). AX25Chat heeft dat aangepast. Windows zet dan ook Audioverbeteringen weer aan: zet die "
             "uit, kijk het volume na en doe de luistertest.</div>")
 
 
@@ -578,7 +578,7 @@ def tip_niveau(r, omhoog):
     r = r or {}
     richting = "hoger" if omhoog else "lager"
     pc = (f"het opnameniveau in Windows (Instellingen, Systeem, Geluid, Invoer: {win_kaart(r)}; zet daar "
-          "ook Geluidsverbetering uit)") \
+          "ook Audioverbeteringen uit)") \
         if usb.WINDOWS else "de schuif Ontvangstniveau hieronder (in alsamixer: Capture; daarna Alleen opslaan)"
     # set_naam is de naam van het profiel (bijv. 'DigiRig' of 'UV-5R onderweg'); set_type is wat er bij 'Welke set
     # hangt eraan?' gekozen is (bijv. 'Yaesu FTM-200D')
@@ -615,8 +615,8 @@ def tip_niveau(r, omhoog):
     if "icom" in naam or re.search(r"\bic-?\d", naam):
         set_tip = "op de set het niveau van de USB-uitgang (Icom: AF Output Level / USB AF Output Level in het Connectors-menu)"
     elif int(r.get("cat_model") or 0) in rig.MET_PKT:      # FT-817/818/857/897: geen menu voor het ontvangstniveau
-        if not omhoog:                                     # Gert, 28-12: FT-818 + SCU-17, Geluidsverbetering aan 69, uit 169
-            uit = f"Zet eerst in Windows Geluidsverbetering uit bij {win_kaart(r)}. " if usb.WINDOWS else ""
+        if not omhoog:                                     # Gert, 28-12: FT-818 + SCU-17, Audioverbeteringen aan 69, uit 169
+            uit = f"Zet eerst in Windows Audioverbeteringen uit bij {win_kaart(r)}. " if usb.WINDOWS else ""
             return (f"{uit}Draai dan bij een SCU-17 de knop RX een stukje terug en doe de luistertest opnieuw, tot het goed is. "
                     f"Zonder SCU-17: zet {pc} lager. De volumeknop van de set doet hier niets.")
         return ("De FT-817, 818, 857 en 897 geven via de DATA-aansluiting een vast niveau: de volumeknop doet niets, en er is "
@@ -707,7 +707,7 @@ def advies_niveau(niveau, r=None, metingen=None, seconden=20):
                       "stations zie je welke pakketten echt binnenkomen.")
     if niveau < 5:
         windows = (f"Kijk eerst in Windows bij Instellingen, Systeem, Geluid, Invoer, {win_kaart(r)}: staat het volume "
-                   "hoog genoeg en staat Geluidsverbetering uit? Kijk ook of bureaublad-apps de microfoon mogen "
+                   "hoog genoeg en staan Audioverbeteringen uit? Kijk ook of bureaublad-apps de microfoon mogen "
                    "gebruiken (Privacy en beveiliging, Microfoon). ") if usb.WINDOWS else ""
         return "fout", (f"{wat}: er komt (bijna) geen geluid binnen. {windows}Klopt de geluidskaart, staat de "
                         "set aan en is de ruisonderdrukking (squelch) even open? " + tip_niveau(r, True))
@@ -757,7 +757,7 @@ def _stap_set(r, omhoog):
 
 def vat_samen(soort, tekst, r, waarde, laag, hoog, vol, win=None):
     """De lange uitslag met een kop en stappen erbij. waarde: niveau van Direwolf (Windows) of piek in % (Linux, Pi).
-    Geeft (soort, Uitslag). Staat Geluidsverbetering in Windows aan, dan zegt het niveau niets (Gert, 30-12, DigiRig: aan 0,
+    Geeft (soort, Uitslag). Staan Audioverbeteringen in Windows aan, dan zegt het niveau niets (Gert, 30-12, DigiRig: aan 0,
     uit overstuurd): dan alleen vragen om die uit te zetten. Is het niveau goed, dan houdt dat niemand tegen."""
     r, u = r or {}, Uitslag(tekst)
     if waarde is None:
@@ -777,15 +777,16 @@ def vat_samen(soort, tekst, r, waarde, laag, hoog, vol, win=None):
         if win["microfoon"] is False:
             stappen.append("Sta in Windows toe dat <b>bureaublad-apps de microfoon</b> gebruiken.")
         if win["invoer"] in ("aan", "standaard"):
-            u.kop = f"Zet eerst Geluidsverbetering uit (niveau {waarde:g})"
-            u.bereik = "zolang die aanstaat, zegt het niveau niets"
-            hoe = "staat nu <b>aan</b>" if win["invoer"] == "aan" else "staat op de standaard van Windows, en dat is meestal aan"
-            stappen += [f"Open Geluid in Windows en kies bij <b>Invoer</b>: {kaart}.",
-                        f"Zet <b>Geluidsverbetering</b> op Uit. Die {hoe}.", opnieuw]
+            u.kop = f"Zet eerst Audioverbeteringen uit (niveau {waarde:g})"
+            u.bereik = "zolang die aanstaan, zegt het niveau niets"
+            hoe = "staan nu <b>aan</b>" if win["invoer"] == "aan" else "staan op de standaard van Windows, en dat is meestal aan"
+            stappen += ["Klik hieronder op <b>Geluid in Windows openen</b>.",
+                        f"Zet <b>Audioverbeteringen</b> op Uit. Die {hoe}.<br><small>Zie je alleen het scherm Geluid? Klik dan eerst bij Invoer op "
+                        f"{kaart}.</small>", opnieuw]
             u.stappen = tuple(stappen)
             return soort, u
         if win["invoer"] is None:
-            stappen.append(f"Kijk in Windows bij Geluid, Invoer, {kaart}: <b>Geluidsverbetering</b> moet uit staan.")
+            stappen.append(f"Kijk in Windows bij Geluid, Invoer, {kaart}: <b>Audioverbeteringen</b> moeten uit staan.")
     if soort == "fout":
         stappen.append("Staat de set aan" + ("?" if _op_hf() else " en de squelch open?"))
     stappen.append(_stap_set(r, omhoog))
@@ -860,9 +861,9 @@ def luistertest(r=None, seconden=5):
             dienst("restart", DW)
             r = instellingen()
         uitslag = luistertest_direwolf(r=r)
-        if uitslag[0] == "ok" and r.get("kaart_was"):      # ook met Geluidsverbetering aan kan het niveau goed zijn
+        if uitslag[0] == "ok" and r.get("kaart_was"):      # ook met Audioverbeteringen aan kan het niveau goed zijn
             tekst = Uitslag(f"{uitslag[1]} Let op: Windows noemt deze geluidskaart nu {r['geluidskaart']} (eerst "
-                            f"{r.pop('kaart_was')}). Kijk of Geluidsverbetering daar weer uit staat.")
+                            f"{r.pop('kaart_was')}). Kijk of Audioverbeteringen daar weer uit staan.")
             tekst.__dict__.update(getattr(uitslag[1], "__dict__", {}))
             uitslag = ("ok", tekst) + tuple(uitslag[2:])
             schrijf(RADIO_FILE, r)
@@ -1987,33 +1988,35 @@ def html_set_live(r=None):
 
 
 def knop_windows(welk="geluid", tekst="Geluid in Windows openen"):
-    """Knop die een scherm van Windows Instellingen opent op de PC waar AX25Chat draait (PAGINA_JS doet het verzoek)."""
+    """Knop die een scherm van Windows Instellingen opent op de PC waar AX25Chat draait (PAGINA_JS doet het verzoek).
+    invoer en uitvoer: meteen het scherm van de geluidskaart van de set, daar staan Audioverbeteringen en het volume."""
     return f"<button type='button' class='licht' data-windows='{welk}'>{tekst}</button>"
 
 
 def html_geluidsverbetering(kaart="", win=None):
-    """Alleen op Windows: Geluidsverbetering (audio enhancements) op de geluidskaart van de set filtert het packetgeluid
+    """Alleen op Windows: Audioverbeteringen (audio enhancements) op de geluidskaart van de set filtert het packetgeluid
     weg. Dan slaat de meter in Windows wel uit, maar hoort Direwolf (bijna) niets. Gevonden door PA7HS en PD3F (FT-991A).
     kaart: de ingestelde geluidskaart. Met twee sets heten ze bijna gelijk (USB Audio CODEC en 4- USB Audio CODEC).
     win: wat wingeluid.lees las. Staat hij bij de invoer uit, dan is één regel met de stand genoeg."""
     if not usb.WINDOWS:
         return ""
     if win and win["invoer"] == "uit":
-        delen = ["Geluidsverbetering uit ✓" if win["uitvoer"] in ("uit", None) else
-                 "Geluidsverbetering bij Invoer uit ✓, bij <b>Uitvoer</b> nog niet: zet die ook uit"]
+        delen = ["Audioverbeteringen uit ✓" if win["uitvoer"] in ("uit", None) else
+                 "Audioverbeteringen bij Invoer uit ✓, bij <b>Uitvoer</b> nog niet: zet die ook uit"]
         if win["volume"] is not None:
             delen.append(f"invoervolume {win['volume']}")
         if win["microfoon"] is not None:
             delen.append("microfoon toegestaan ✓" if win["microfoon"] else "<b>microfoon niet toegestaan</b> voor bureaublad-apps")
-        return f"<p class='uitleg' id='geluidsverbetering'>Windows: {' · '.join(delen)}</p>"
-    stand = {"aan": " Die staat nu aan.", "standaard": " Die staat nu op de standaard van Windows, en dat is meestal aan."}
-    return ("<div class='melding let' id='geluidsverbetering'><b>Windows: zet Geluidsverbetering uit.</b>"
+        knop = "" if win["uitvoer"] in ("uit", None) else f"<p>{knop_windows('uitvoer', 'Uitvoer in Windows openen')}</p>"
+        return f"<p class='uitleg' id='geluidsverbetering'>Windows: {' · '.join(delen)}</p>{knop}"
+    stand = {"aan": " Die staan nu aan.", "standaard": " Die staan nu op de standaard van Windows, en dat is meestal aan."}
+    return ("<div class='melding let' id='geluidsverbetering'><b>Windows: zet Audioverbeteringen uit.</b>"
             f"{stand.get((win or {}).get('invoer'), '')}<details><summary>Hoe en waarom</summary>"
-            "Ga naar Instellingen, Systeem, Geluid. Kies bij <i>Invoer</i> de geluidskaart van de set "
-            f"({f'nu <i>{e(kaart)}</i>' if kaart else 'in de naam staat vaak <i>USB Audio CODEC</i>'}) en zet <b>Geluidsverbetering</b> "
-            "(Audio enhancements, bijvoorbeeld Voice Clarity) uit. Doe dat ook bij <i>Uitvoer</i>. Staat die aan, dan filtert Windows "
+            "Ga naar Instellingen, Systeem, Geluid. Klik bij <i>Invoer</i> op de geluidskaart van de set "
+            f"({f'nu <i>{e(kaart)}</i>' if kaart else 'in de naam staat vaak <i>USB Audio CODEC</i>'}) en zet <b>Audioverbeteringen</b> "
+            "(Audio enhancements, bijvoorbeeld Voice Clarity) op Uit. Doe dat ook bij <i>Uitvoer</i>. Staan ze aan, dan filtert Windows "
             "het packetgeluid weg en hoort AX25Chat niets. Steek je de set in een andere USB-poort, dan zet Windows "
-            f"Geluidsverbetering weer aan.</details><div style='margin-top:8px'>{knop_windows()}</div></div>")
+            f"Audioverbeteringen weer aan.</details><div style='margin-top:8px'>{knop_windows('invoer' if kaart else 'geluid')}</div></div>")
 
 
 # Tijdens het zoeken blijft de oude pagina staan tot het antwoord er is: laat zien dat er iets gebeurt, en wat
@@ -2357,15 +2360,15 @@ def html_luister(verborgen, uitslag=None, r=None):
             knop = ""
             if usb.WINDOWS and soort != "ok":
                 mic = any("microfoon" in x for x in stappen)
-                knop = (f"<div class='balk'>{knop_windows()}"
+                knop = (f"<div class='balk'>{knop_windows('invoer')}"
                         f"{knop_windows('microfoon', 'Microfoonprivacy openen') if mic else ''}</div>")
             lang = (f"<b class='kop'>{e(kop)}</b> ({e(tekst.bereik)}){doen}{knop}"
                     f"<details><summary>Meer uitleg</summary>{lang}</details>")
         meting = f"<div class='melding {soort} uitslag'>{lang}</div>"
     r = r or {}
     win = wingeluid.lees(r.get("geluidskaart")) if usb.WINDOWS else None
-    # Vraagt de uitslag er al om, dan niet nog een blok over Geluidsverbetering
-    verbetering = "" if "Geluidsverbetering</b>" in meting else html_geluidsverbetering(r.get("geluidskaart"), win)
+    # Vraagt de uitslag er al om, dan niet nog een blok over Audioverbeteringen
+    verbetering = "" if "Audioverbeteringen</b>" in meting else html_geluidsverbetering(r.get("geluidskaart"), win)
     m = mixer(r.get("geluidskaart"))
     # De schuif staat ook hier: de luistertest slaat hem eerst op en meet dan met die stand
     schuif = (niveau_balk(m, r, "ontvang", "Ontvangstniveau", "wordt opgeslagen bij de luistertest") +
