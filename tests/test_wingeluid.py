@@ -17,7 +17,10 @@ KAART = "4- USB Audio CODEC"
 IN, UIT = wg.MMDEVICES + r"\Capture", wg.MMDEVICES + r"\Render"
 
 
-def register(verbetering=None, **meer):
+CLARITY = {"{9e6136e0-57ab-4949-b57a-3627be142855},100": r"SWD\DRIVERENUM\{96bedf2c-18cb-4a15-b821-5e95ed0fea61}#VocaEffectPack&1&8e13a12&0"}
+
+
+def register(verbetering=None, filters=CLARITY, **meer):
     """Nagemaakt register: een oude en een actieve kaart met dezelfde naam."""
     d = {}
     for pad, sleutel, staat in ((IN, "{oud}", 4), (IN, "{nu}", 1), (UIT, "{uit}", 1)):
@@ -27,6 +30,8 @@ def register(verbetering=None, **meer):
     if verbetering is not None:
         d["HKLM", IN + r"\{nu}\FxProperties", wg.SYSFX_UIT] = verbetering
     d["HKCU", wg.PRIVACY, "Value"] = d["HKCU", wg.PRIVACY + r"\NonPackaged", "Value"] = "Allow"
+    for naam, waarde in filters.items():
+        d["HKLM", IN + r"\{nu}\FxProperties", naam] = d["HKLM", UIT + r"\{uit}\FxProperties", naam] = waarde
     d.update(meer.get("extra", {}))
     return d
 
@@ -36,6 +41,7 @@ class TestLezen(unittest.TestCase):
         def onder(w, pad):
             return sorted({p[len(pad) + 1:].split("\\")[0] for x, p, _ in d if x == w and p.startswith(pad + "\\")}, reverse=True)
         with mock.patch.object(wg, "_waarde", lambda *a: d.get(a)), mock.patch.object(wg, "_ondersleutels", onder), \
+                mock.patch.object(wg, "_waarden", lambda w, pad: {n: x for (v, p, n), x in d.items() if (v, p) == (w, pad)}), \
                 mock.patch.object(wg.sys, "platform", "win32"), mock.patch.object(wg, "volume", lambda *a: 70):
             return wg.lees(kaart)
 
@@ -43,6 +49,14 @@ class TestLezen(unittest.TestCase):
         for waarde, stand in ((1, "uit"), (0, "aan"), (None, "standaard")):
             x = self.lees(register(waarde))
             self.assertEqual((x["invoer"], x["uitvoer"], x["volume"], x["microfoon"]), (stand, "standaard", 70, True))
+
+    def test_geen_filter(self):
+        """Gert, 30-12: de microfoon van de IC-7300 op 23H2 heeft de keuze niet; afwezig is daar dus niet 'standaard'."""
+        fx = "{d04e05a6-594b-4fb6-a80d-01af5eed7d1d},"
+        for filters in ({}, {fx + "0": "{x}", fx + "3": "{x}"}, {fx + "5": ""}):
+            self.assertEqual(self.lees(register(filters=filters))["invoer"], "geen", filters)
+        self.assertEqual(self.lees(register(filters={fx + "5": "{C9453E73-8C5C-4463-9984-AF8BAB2F5447}"}))["invoer"], "standaard")
+        self.assertEqual(self.lees(register(1, filters={}))["invoer"], "uit")
 
     def test_andere_kaart(self):
         x = self.lees(register(1), "USB Audio CODEC")          # lijkt erop, maar is van de andere set
@@ -80,6 +94,7 @@ class TestLezen(unittest.TestCase):
         with mock.patch.object(wg, "MMDEVICES", basis), mock.patch.object(wg, "_wortel", lambda n: winreg.HKEY_CURRENT_USER):
             self.assertEqual(wg.apparaat(KAART, "invoer"), "{nu}")
             self.assertEqual(wg.verbetering("{nu}", "invoer"), "uit")
+            self.assertEqual(wg.verbetering("{weg}", "invoer"), "geen")
         self.assertIsNone(wg.volume("{00000000-0000-0000-0000-000000000000}", "invoer"))      # COM zelf werkt, kaart bestaat niet
         self.assertEqual(set(wg.lees("bestaat niet")), {"invoer", "uitvoer", "volume", "microfoon"})
 
@@ -122,13 +137,22 @@ class TestUitslag(unittest.TestCase):
         self.assertIn("microfoon", t.stappen[0])
         self.assertNotIn("invoervolume", " ".join(t.stappen))              # staat al op 100
 
+    def test_geen_filter_geen_melding(self):
+        soort, t, h = self.html(62, invoer="geen", uitvoer="geen")
+        self.assertEqual(soort, "ok")
+        self.assertNotIn("zet Audioverbeteringen uit", h)
+        _, t, h = self.html(170, invoer="geen", uitvoer="geen")
+        self.assertEqual(t.kop, "Te hard: 170")
+        self.assertRegex(" ".join(t.stappen), "invoervolume in Windows lager.*Zie je in Windows")
+        self.assertNotIn("melding let' id='geluidsverbetering'", h)
+
     def test_niet_te_lezen(self):
         _, t, _ = self.html(170, invoer=None, uitvoer=None, volume=None, microfoon=None)
         self.assertIn("moeten uit staan", t.stappen[0])
         self.assertNotIn("Dat staat nu op", " ".join(t.stappen))
 
     def test_uitvoer_nog_aan(self):
-        self.assertIn("bij <b>Uitvoer</b> nog niet", self.html(62, uitvoer="aan")[2])
+        self.assertIn("bij <b>Uitvoer</b> staan Audioverbeteringen nog niet uit", self.html(62, uitvoer="aan")[2])
 
     def test_linux(self):
         with mock.patch.object(radio.usb, "WINDOWS", False), \
