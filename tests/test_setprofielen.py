@@ -19,6 +19,7 @@ TMP = tempfile.mkdtemp(prefix="ax25chat-sp-")
 os.environ.setdefault("AX25CHAT_MAP", os.path.join(TMP, "map"))
 os.environ.setdefault("AX25CHAT_SETPROFIELEN_URL", "http://127.0.0.1:9/alle")
 os.makedirs(os.environ["AX25CHAT_MAP"], exist_ok=True)
+os.environ.setdefault("AX25CHAT_TAAL", "nl")
 sys.path.insert(0, os.path.join(HIER, "..", "gemeenschappelijk"))
 
 import ax25chat_rig as rig                  # noqa: E402

@@ -8,6 +8,7 @@ import sys
 import unittest
 
 HIER = os.path.dirname(os.path.abspath(__file__))
+os.environ.setdefault("AX25CHAT_TAAL", "nl")
 sys.path.insert(0, os.path.join(HIER, "..", "gemeenschappelijk"))
 
 import ax25chat_setcontrole as sc  # noqa: E402

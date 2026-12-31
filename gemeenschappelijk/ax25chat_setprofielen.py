@@ -31,6 +31,7 @@ import urllib.error
 import urllib.request
 
 import ax25chat_systeem as systeem
+from ax25chat_taal import M, T
 
 URL = os.environ.get("AX25CHAT_SETPROFIELEN_URL") or "https://ied.nl/wp-json/setprofielen/v1/alle"
 AGENT = "AX25Chat-setprofielen (+https://github.com/ieddev/AX25Chat)"
@@ -147,7 +148,7 @@ def koppen():
 def bijwerken(timeout=4):
     """De lijst ophalen van ied.nl (met If-None-Match: niets veranderd = niets downloaden). Geeft (gelukt, tekst)."""
     if not aan():
-        return False, "Setprofielen staan uit."
+        return False, T("Setprofielen staan uit.")
     cache = _lees_json(CACHE)
     kop = {"User-Agent": AGENT, "Accept": "application/json", **koppen()}
     if cache and cache.get("_etag"):
@@ -158,26 +159,26 @@ def bijwerken(timeout=4):
             data = json.loads(r.read().decode("utf-8"))
             etag = r.headers.get("ETag", "")
         if not (isinstance(data, dict) and data.get("formaat") == 1 and isinstance(data.get("sets"), list)):
-            raise ValueError("onverwacht antwoord")
+            raise ValueError(T("onverwacht antwoord"))
         data["_etag"], data["_opgehaald"] = etag, time.time()
         tmp = CACHE + ".tmp"
         os.makedirs(os.path.dirname(CACHE), exist_ok=True)
         with open(tmp, "w", encoding="utf-8") as f:
             json.dump(data, f, ensure_ascii=False)
         os.replace(tmp, CACHE)
-        tekst = f"Setprofielen opgehaald: versie {data.get('versie')}, {len(data['sets'])} sets."
+        tekst = T("Setprofielen opgehaald: versie {0}, {1} sets.", data.get('versie'), len(data['sets']))
         gelukt = True
     except urllib.error.HTTPError as fout:
         if fout.code == 304 and cache:
             cache["_opgehaald"] = time.time()
             with open(CACHE, "w", encoding="utf-8") as f:
                 json.dump(cache, f, ensure_ascii=False)
-            tekst, gelukt = f"Setprofielen zijn bij (versie {cache.get('versie')}).", True
+            tekst, gelukt = T("Setprofielen zijn bij (versie {0}).", cache.get('versie')), True
         else:
-            tekst, gelukt = f"Setprofielen ophalen lukte niet (HTTP {fout.code}); de bewaarde lijst wordt gebruikt.", False
+            tekst, gelukt = T("Setprofielen ophalen lukte niet (HTTP {0}); de bewaarde lijst wordt gebruikt.", fout.code), False
     except (OSError, ValueError) as fout:
         reden = getattr(fout, "reason", fout)
-        tekst, gelukt = f"Setprofielen ophalen lukte niet (geen internet? {reden}); de bewaarde lijst wordt gebruikt.", False
+        tekst, gelukt = T("Setprofielen ophalen lukte niet (geen internet? {0}); de bewaarde lijst wordt gebruikt.", reden), False
     LAATSTE.update(tekst=tekst, gelukt=gelukt, tijd=time.time())
     return gelukt, tekst
 
@@ -293,7 +294,7 @@ def vul_rig(rig, data=None):
 # Sets zonder CAT (DigiRig, losse geluidskaart): AX25Chat weet niet welke set eraan hangt, de gebruiker zegt het
 # ---------------------------------------------------------------------------
 
-AANSLUITINGEN = {"digirig": "DigiRig", "geluidskaart": "USB-geluidskaart (VOX)", "anders": "PTT-kabel (RTS/DTR)"}
+AANSLUITINGEN = {"digirig": M("DigiRig"), "geluidskaart": M("USB-geluidskaart (VOX)"), "anders": M("PTT-kabel (RTS/DTR)")}
 
 
 def setnaam(s):
@@ -341,11 +342,11 @@ def omschrijving():
     if not aan():
         return "uit"
     if not bron:
-        return "geen lijst"
+        return T("geen lijst")
     aantal = sum(len(s.get("profielen", [])) for s in data.get("sets", []))
     datum = (data.get("bijgewerkt") or "")[:10]
-    return (f"{'opgehaald van ied.nl' if bron == 'opgehaald' else 'meegeleverd met deze versie'}"
-            f"{', bijgewerkt ' + datum if datum else ''}: {len(data.get('sets', []))} sets, {aantal} profielen")
+    return (f"{T('opgehaald van ied.nl') if bron == 'opgehaald' else T('meegeleverd met deze versie')}"
+            f"{T(', bijgewerkt ') + datum if datum else ''}: {len(data.get('sets', []))} sets, {aantal} profielen")
 
 
 # ---------------------------------------------------------------------------
@@ -367,14 +368,14 @@ def melding(r, usb_kenmerk="", ptt_letter="", hamlib="", aansluiting=""):
     if aansluiting in AANSLUITINGEN and r.get("ptt_methode") in ("RTS", "DTR", "AIOC", "VOX"):
         return _melding_zonder_cat(r, usb_kenmerk, hamlib, aansluiting)
     if not (r.get("ptt_methode") == "CAT" and r.get("cat_model") and r.get("cat_poort")):
-        return None, "Delen kan alleen bij een set met CAT (Hamlib-model en CAT-poort), of met een DigiRig of geluidskaart."
+        return None, T("Delen kan alleen bij een set met CAT (Hamlib-model en CAT-poort), of met een DigiRig of geluidskaart.")
     try:
         model, baud = int(r.get("cat_model") or 0), int(r.get("cat_baud") or 0)
         tx = max(0, min(2000, int(r.get("txdelay_ms") or 300)))
     except (TypeError, ValueError):
-        return None, "De CAT-instellingen zijn onvolledig."
+        return None, T("De CAT-instellingen zijn onvolledig.")
     if baud not in BAUD:
-        return None, f"CAT-snelheid {baud} kan niet gedeeld worden."
+        return None, T("CAT-snelheid {0} kan niet gedeeld worden.", baud)
     ptt = "RTS" if ptt_letter else "CAT"
     mode = (r.get("cat_mode") or "").upper()
     modem = r.get("modem") or ""
@@ -460,11 +461,11 @@ def stuur(m, uitkomst, timeout=8, call=""):
     """De melding versturen (alleen na de klik van de gebruiker). Geeft (gelukt, tekst). call: de roepnaam voor de
     deelnemerslijst, als de gebruiker die invulde; alleen bij 'werkt'."""
     if not delen():
-        return False, "Delen staat uit (Set → Zoek mijn set → Setprofielen)."
+        return False, T("Delen staat uit (Set → Zoek mijn set → Setprofielen).")
     if uitkomst not in ("werkt", "mislukt"):
-        return False, "Ongeldige keuze."
+        return False, T("Ongeldige keuze.")
     if m.get("profiel", {}).get("cat_model") == 0 and not m.get("set_naam"):
-        return False, "Zeg eerst welke set er aan de DigiRig of geluidskaart hangt."
+        return False, T("Zeg eerst welke set er aan de DigiRig of geluidskaart hangt.")
     body = dict(m, uitkomst=uitkomst)
     if call and uitkomst == "werkt":
         body["roepnaam"] = call
@@ -472,10 +473,10 @@ def stuur(m, uitkomst, timeout=8, call=""):
         soort, tekst = _verstuur(body, timeout)
         if soort == "later":
             if not _schrijf_json(WACHT_FILE, dict(_lees_json_los(WACHT_FILE), **{_sleutel(m): body})):
-                return False, f"Delen lukte niet ({tekst}). Probeer het later nog eens."
-            return True, (f"Er is nu geen internet. Je antwoord '{uitkomst}' is bewaard"
-                          + (f", met je roepnaam {body['roepnaam']}," if "roepnaam" in body else "")
-                          + " en AX25Chat verstuurt het vanzelf zodra er internet is.")
+                return False, T("Delen lukte niet ({0}). Probeer het later nog eens.", tekst)
+            return True, (T("Er is nu geen internet. Je antwoord '{0}' is bewaard", uitkomst)
+                          + (T(", met je roepnaam {0},", body['roepnaam']) if "roepnaam" in body else "")
+                          + T(" en AX25Chat verstuurt het vanzelf zodra er internet is."))
         _haal_weg(WACHT_FILE, _sleutel(m))       # dit antwoord vervangt een bewaard antwoord
         _haal_weg(VERSTUURD_FILE, _sleutel(m))
     return soort == "ok", tekst
@@ -509,16 +510,16 @@ def _verstuur(body, timeout):
             reden = json.loads(fout.read().decode("utf-8")).get("fout") or ""
         except (OSError, ValueError, AttributeError):
             reden = ""
-        return "storing" if fout.code >= 500 or fout.code == 429 else "fout", f"Delen lukte niet (HTTP {fout.code}{': ' + reden if reden else ''})."
+        return "storing" if fout.code >= 500 or fout.code == 429 else "fout", T("Delen lukte niet (HTTP {0}{1}).", fout.code, ': ' + reden if reden else '')
     except (OSError, ValueError) as fout:                  # ValueError: een inlogpagina van een wifi-netwerk
-        return "later", f"geen internet? {getattr(fout, 'reason', fout)}"
+        return "later", T("geen internet? {0}", getattr(fout, 'reason', fout))
     if not isinstance(antw, dict) or not antw.get("ok"):
-        return "fout", "Delen lukte niet: " + str((antw.get("fout") if isinstance(antw, dict) else "") or "onverwacht antwoord")
+        return "fout", T("Delen lukte niet: ") + str((antw.get("fout") if isinstance(antw, dict) else "") or T("onverwacht antwoord"))
     _schrijf_json(GEDEELD_FILE, dict(_lees_json_los(GEDEELD_FILE), **{
         _sleutel(body): {"uitkomst": body["uitkomst"], "tijd": time.time(), "status": antw.get("status") or ""}}))
-    lijst_ = {"nieuw": " {} komt op de deelnemerslijst op ied.nl zodra hij is nagekeken.",
-              "goedgekeurd": " {} staat met deze set al op de deelnemerslijst op ied.nl."}.get(antw.get("deelnemer"), "")
-    return "ok", (antw.get("uitleg") or "Dank je, je melding is ontvangen.") + lijst_.format(body.get("roepnaam", ""))
+    lijst_ = {"nieuw": T(" {} komt op de deelnemerslijst op ied.nl zodra hij is nagekeken."),
+              "goedgekeurd": T(" {} staat met deze set al op de deelnemerslijst op ied.nl.")}.get(antw.get("deelnemer"), "")
+    return "ok", (antw.get("uitleg") or T("Dank je, je melding is ontvangen.")) + lijst_.format(body.get("roepnaam", ""))
 
 
 def _haal_weg(pad, sleutel):

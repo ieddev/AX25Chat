@@ -18,6 +18,7 @@ import subprocess
 import time
 
 import ax25chat_radio as radio
+from ax25chat_taal import M, T
 
 e = html.escape
 REPO_GIT = "https://github.com/ieddev/AX25Chat"
@@ -25,7 +26,7 @@ DIENST = "ax25chat-bijwerken"
 LOG = os.environ.get("AX25CHAT_BIJWERK_LOG", "/var/log/ax25chat-bijwerken.log")           # door root geschreven
 THUISWIFI_STAND = os.environ.get("AX25CHAT_THUISWIFI_STAND", "/run/ax25chat-thuiswifi")   # bestaat = hotspot tijdelijk uit
 THUISWIFI_ADRES = "/var/lib/ax25chat/thuiswifi-adres"     # adres van de Pi op de thuis-wifi, vorige keer
-EENMALIG = ("Werk deze Pi één keer bij via ssh met: ax25chat-bijwerken (zie de procedure). "
+EENMALIG = M("Werk deze Pi één keer bij via ssh met: ax25chat-bijwerken (zie de procedure). "
             "Daarna werkt deze knop.")
 _GESTART = [0.0]
 
@@ -100,23 +101,23 @@ def _sudo_start(eenheid):
     except (OSError, subprocess.SubprocessError) as ex:
         return str(ex)
     if r.returncode != 0:
-        return "Dat lukte niet. " + EENMALIG + " (" + (r.stderr.strip() or r.stdout.strip())[:200] + ")"
+        return T("Dat lukte niet. ") + T(EENMALIG) + " (" + (r.stderr.strip() or r.stdout.strip())[:200] + ")"
     return None
 
 
 def wifi_actie(actie):
     """'thuiswifi' of 'hotspot'. Geeft None of een fouttekst."""
     if actie not in ("thuiswifi", "hotspot"):
-        return "Onbekende actie."
+        return T("Onbekende actie.")
     return _sudo_start(f"ax25chat-wifi@{actie}")
 
 
 def _adres_tekst():
     """Waar de webpagina op de thuis-wifi te vinden is (voor vóór het omschakelen)."""
-    tekst = f"<b>http://{e(socket.gethostname())}.local</b>"
+    tekst = T("<b>http://{0}.local</b>", e(socket.gethostname()))
     vorig = vorig_thuisadres()
     if vorig:
-        tekst += f" of <b>http://{e(vorig)}</b> (het adres van de vorige keer)"
+        tekst += T(" of <b>http://{0}</b> (het adres van de vorige keer)", e(vorig))
     return tekst
 
 
@@ -150,11 +151,11 @@ def nieuwste_versie(timeout=10):
         r = _run(["git", "ls-remote", REPO_GIT, "refs/heads/main"], timeout=timeout,
                  env=dict(os.environ, GIT_TERMINAL_PROMPT="0"))
     except subprocess.TimeoutExpired:
-        return None, "GitHub antwoordt niet (geen internet?)."
+        return None, T("GitHub antwoordt niet (geen internet?).")
     except OSError:
-        return None, "git ontbreekt op deze Pi."
+        return None, T("git ontbreekt op deze Pi.")
     if r.returncode != 0 or not r.stdout.strip():
-        return None, "Geen verbinding met GitHub: deze Pi heeft geen internet."
+        return None, T("Geen verbinding met GitHub: deze Pi heeft geen internet.")
     return r.stdout.split()[0], None
 
 
@@ -183,7 +184,7 @@ def als_json():
     oud = _oud_verslag()
     b = bezig() or oud
     if oud:
-        regels = ["Bijwerken wordt gestart…"]
+        regels = [T("Bijwerken wordt gestart…")]
     return json.dumps({"bezig": b, "einde": None if b else einde, "log": "\n".join(regels[-60:]),
                        "versie": versie(), "herstart": os.path.exists("/var/run/reboot-required"),
                        "thuiswifi": bool(thuiswifi_actief())}, ensure_ascii=False)
@@ -199,45 +200,46 @@ def _knop(verborgen, stap, tekst, licht=False, extra=""):
 
 def html_sectie(verborgen):
     """Het blok 'AX25Chat bijwerken' op het tabblad Status."""
-    v = versie() or "onbekend"
+    v = versie() or T("onbekend")
     regels, einde = log()
     laatst = ""
     if bezig():
-        laatst = '<p class="melding let">Bijwerken is bezig. <a href="/bijwerken">Voortgang bekijken</a></p>'
+        laatst = T('<p class="melding let">Bijwerken is bezig. <a href="/bijwerken">Voortgang bekijken</a></p>')
     elif einde not in (None, 0):
-        laatst = '<p class="melding fout">Het laatste bijwerken is mislukt. <a href="/bijwerken">Bekijk het verslag</a></p>'
-    controleer = _knop(verborgen, "controleer", "Controleren op nieuwe versie")
+        laatst = T('<p class="melding fout">Het laatste bijwerken is mislukt. <a href="/bijwerken">Bekijk het verslag</a></p>')
+    controleer = _knop(verborgen, "controleer", T("Controleren op nieuwe versie"))
     tw = thuiswifi_actief()
     if tw:
         adres = wlan_adres()
-        wifi = (f'<p class="melding ok"><b>Thuis-wifi actief: {e(tw)}.</b> De hotspot staat tijdelijk uit. '
-                f'{("Deze Pi: <b>http://" + e(adres) + "</b>. ") if adres else ""}Controleer nu op een nieuwe versie '
-                f'en werk bij. Na het bijwerken gaat de hotspot na 1 minuut vanzelf weer aan (en anders uiterlijk na '
-                f'een uur).</p>{controleer}' + _knop(verborgen, "hotspot_aan", "Hotspot nu weer aanzetten", licht=True))
+        wifi = (T('<p class="melding ok"><b>Thuis-wifi actief: {0}.</b> De hotspot staat tijdelijk uit. '
+                '{1}Controleer nu op een nieuwe versie '
+                'en werk bij. Na het bijwerken gaat de hotspot na 1 minuut vanzelf weer aan (en anders uiterlijk na '
+                'een uur).</p>{2}',
+            e(tw), (T("Deze Pi: <b>http://") + e(adres) + "</b>. ") if adres else "", controleer) + _knop(verborgen, "hotspot_aan", T("Hotspot nu weer aanzetten"), licht=True))
     else:
         naam = thuiswifi_naam()
-        thuis = (f'<p class="uitleg" style="margin-top:12px">Alleen wifi (Pi Zero)? Zet de hotspot tijdelijk uit; '
-                 f'de Pi gebruikt dan je thuis-wifi <b>{e(naam)}</b>.</p>'
-                 + _knop(verborgen, "hotspot_uit_vraag", "Hotspot tijdelijk uitschakelen", licht=True)
+        thuis = (T('<p class="uitleg" style="margin-top:12px">Alleen wifi (Pi Zero)? Zet de hotspot tijdelijk uit; '
+                 'de Pi gebruikt dan je thuis-wifi <b>{0}</b>.</p>', e(naam))
+                 + _knop(verborgen, "hotspot_uit_vraag", T("Hotspot tijdelijk uitschakelen"), licht=True)
                  if naam else
-                 '<p class="uitleg" style="margin-top:12px">Deze Pi kent geen thuis-wifi. Voeg die toe via ssh met '
-                 '<span class="mono">sudo nmtui</span>, of gebruik een netwerkkabel.</p>')
-        wifi = ('<p class="uitleg">Bijwerken heeft internet nodig: je thuis-wifi of een netwerkkabel.</p>'
+                 T('<p class="uitleg" style="margin-top:12px">Deze Pi kent geen thuis-wifi. Voeg die toe via ssh met '
+                 '<span class="mono">sudo nmtui</span>, of gebruik een netwerkkabel.</p>'))
+        wifi = (T('<p class="uitleg">Bijwerken heeft internet nodig: je thuis-wifi of een netwerkkabel.</p>')
                 + controleer + thuis)
-    return (f'<section id="bijwerken"><h2>AX25Chat bijwerken</h2><p class="uitleg">Geïnstalleerd: <b>versie {e(v)}</b>. '
-            f'Instellingen, sets en berichten blijven bewaard.</p>{laatst}{wifi}</section>')
+    return (T('<section id="bijwerken"><h2>AX25Chat bijwerken</h2><p class="uitleg">Geïnstalleerd: <b>versie {0}</b>. '
+            'Instellingen, sets en berichten blijven bewaard.</p>{1}{2}</section>', e(v), laatst, wifi))
 
 
 def html_hotspot_uit_vraag(verborgen):
     naam = thuiswifi_naam()
     if not naam:
-        return ('<section><h2>Hotspot tijdelijk uitschakelen</h2><p class="melding fout">Deze Pi kent geen thuis-wifi.</p>'
-                '<p><a href="/status">Terug naar Status</a></p></section>')
-    return f"""<section><h2>Hotspot tijdelijk uitschakelen</h2>
+        return (T('<section><h2>Hotspot tijdelijk uitschakelen</h2><p class="melding fout">Deze Pi kent geen thuis-wifi.</p>'
+                '<p><a href="/status">Terug naar Status</a></p></section>'))
+    return T("""<section><h2>Hotspot tijdelijk uitschakelen</h2>
 <ol>
-<li>De hotspot gaat uit en de Pi verbindt met je thuis-wifi <b>{e(naam)}</b>.
+<li>De hotspot gaat uit en de Pi verbindt met je thuis-wifi <b>{0}</b>.
 Je telefoon verliest de verbinding met deze pagina.</li>
-<li>Verbind je telefoon ook met <b>{e(naam)}</b> en open over een halve minuut {_adres_tekst()}.
+<li>Verbind je telefoon ook met <b>{0}</b> en open over een halve minuut {1}.
 Lukt dat niet: zoek de Pi in de lijst met apparaten van je router.</li>
 <li>Op het tabblad Status zie je dan <i>Thuis-wifi actief</i>. Kies <b>Controleren op nieuwe versie</b> en daarna
 <b>Nu bijwerken</b>.</li>
@@ -245,18 +247,20 @@ Lukt dat niet: zoek de Pi in de lijst met apparaten van je router.</li>
 </ol>
 <p class="uitleg">Vangnet: lukt de thuis-wifi niet, dan is de hotspot binnen 2 minuten terug. Na een uur, en na een
 herstart, staat de hotspot altijd weer aan. Zonder hotspot kun je niet chatten via de Pi.</p>
-<form method="post" action="/bijwerken" class="balk">{verborgen}<input type="hidden" name="stap" value="hotspot_uit">
+<form method="post" action="/bijwerken" class="balk">{2}<input type="hidden" name="stap" value="hotspot_uit">
 <button type="submit">Hotspot uit, thuis-wifi aan</button>
-<a href="/status" style="align-self:center">Annuleren</a></form></section>"""
+<a href="/status" style="align-self:center">Annuleren</a></form></section>""",
+        e(naam), _adres_tekst(), verborgen)
 
 
 def html_hotspot_gaat_uit():
-    naam = thuiswifi_naam() or "je thuis-wifi"
-    return f"""<section><h2>Hotspot gaat uit</h2><p class="melding let"><b>De Pi schakelt nu over naar {e(naam)}.</b>
+    naam = thuiswifi_naam() or T("je thuis-wifi")
+    return T("""<section><h2>Hotspot gaat uit</h2><p class="melding let"><b>De Pi schakelt nu over naar {0}.</b>
 Deze pagina verliest zo de verbinding.</p>
-<p>Verbind je telefoon met <b>{e(naam)}</b> en open {_adres_tekst()}.</p>
+<p>Verbind je telefoon met <b>{0}</b> en open {1}.</p>
 <p class="uitleg">Zie je de Pi na een minuut niet op je thuis-wifi? Verbind dan weer met de wifi van de Pi en open
-http://10.42.0.1: is de thuis-wifi mislukt, dan staat de hotspot binnen 2 minuten weer aan.</p></section>"""
+http://10.42.0.1: is de thuis-wifi mislukt, dan staat de hotspot binnen 2 minuten weer aan.</p></section>""",
+        e(naam), _adres_tekst())
 
 
 def html_controle(verborgen):
@@ -265,35 +269,37 @@ def html_controle(verborgen):
     nieuw, fout = nieuwste_versie()
     tw = thuiswifi_actief()
     if fout:
-        hulp = ("Wacht een halve minuut en probeer het opnieuw; de thuis-wifi heeft misschien nog geen verbinding."
-                if tw else "Zet op het tabblad Status de hotspot tijdelijk uit om je thuis-wifi te gebruiken, "
-                           "of sluit een netwerkkabel aan.")
-        return (f'<section><h2>AX25Chat bijwerken</h2><p class="melding fout">{e(fout)}</p>'
-                f'<p class="uitleg">{hulp}</p><p><a href="/status">Terug naar Status</a></p></section>')
+        hulp = (T("Wacht een halve minuut en probeer het opnieuw; de thuis-wifi heeft misschien nog geen verbinding.")
+                if tw else T("Zet op het tabblad Status de hotspot tijdelijk uit om je thuis-wifi te gebruiken, "
+                           "of sluit een netwerkkabel aan."))
+        return (T('<section><h2>AX25Chat bijwerken</h2><p class="melding fout">{0}</p>'
+                '<p class="uitleg">{1}</p><p><a href="/status">Terug naar Status</a></p></section>',
+            e(fout), hulp))
     zelfde = bool(nu) and nieuw.startswith(nu)
     if zelfde:
-        kop = '<p class="melding ok">Je hebt al de nieuwste versie van AX25Chat.</p>'
-        knop = "Toch bijwerken (ook Raspberry Pi OS)"
+        kop = T('<p class="melding ok">Je hebt al de nieuwste versie van AX25Chat.</p>')
+        knop = T("Toch bijwerken (ook Raspberry Pi OS)")
     else:
-        kop = (f'<p class="melding let">Er is een nieuwe versie: <b>{e(nieuw[:7])}</b> '
-               f'(geïnstalleerd: {e(nu or "onbekend")}).</p>')
-        knop = "Nu bijwerken"
-    na = " Na afloop gaat de hotspot na 1 minuut weer aan." if tw else ""
-    terug = _knop(verborgen, "hotspot_aan", "Niet bijwerken, hotspot weer aanzetten", licht=True) if tw else ""
-    return f"""<section><h2>AX25Chat bijwerken</h2>{kop}
+        kop = (T('<p class="melding let">Er is een nieuwe versie: <b>{0}</b> '
+               '(geïnstalleerd: {1}).</p>', e(nieuw[:7]), e(nu or T("onbekend"))))
+        knop = T("Nu bijwerken")
+    na = T(" Na afloop gaat de hotspot na 1 minuut weer aan.") if tw else ""
+    terug = _knop(verborgen, "hotspot_aan", T("Niet bijwerken, hotspot weer aanzetten"), licht=True) if tw else ""
+    return T("""<section><h2>AX25Chat bijwerken</h2>{0}
 <p class="uitleg">Bijwerken duurt meestal 5–15 minuten op een Pi Zero (langer als Raspberry Pi OS veel updates heeft).
 Tijdens het bijwerken herstarten de diensten: chatten werkt dan even niet, en deze pagina kan een halve minuut
-wegvallen. Laat de pagina open; de voortgang komt vanzelf terug.{na}</p>
-<form method="post" action="/bijwerken" class="balk">{verborgen}<input type="hidden" name="stap" value="start">
-<button type="submit" onclick="return confirm('AX25Chat nu bijwerken? De diensten herstarten.')">{knop}</button>
-<a href="/status" style="align-self:center">Annuleren</a></form>{terug}</section>"""
+wegvallen. Laat de pagina open; de voortgang komt vanzelf terug.{1}</p>
+<form method="post" action="/bijwerken" class="balk">{2}<input type="hidden" name="stap" value="start">
+<button type="submit" onclick="return confirm('AX25Chat nu bijwerken? De diensten herstarten.')">{3}</button>
+<a href="/status" style="align-self:center">Annuleren</a></form>{4}</section>""",
+        kop, na, verborgen, knop, terug)
 
 
 def html_voortgang():
     regels, _ = log()
-    return f"""<section><h2>AX25Chat bijwerken</h2><p id="bw_stand" class="melding let">Bezig met bijwerken…</p>
+    return T("""<section><h2>AX25Chat bijwerken</h2><p id="bw_stand" class="melding let">Bezig met bijwerken…</p>
 <p class="uitleg">Laat deze pagina open. Valt de verbinding even weg, dan probeert de pagina het vanzelf opnieuw.</p>
-<pre id="bw_log">{e(chr(10).join(regels[-60:]))}</pre>
+<pre id="bw_log">{0}</pre>
 <p><a href="/status">Naar Status</a></p></section>
 <script>
 (function(){{
@@ -315,7 +321,7 @@ def html_voortgang():
   }}
   setTimeout(kijk,2000);
 }})();
-</script>"""
+</script>""", e(chr(10).join(regels[-60:])))
 
 
 def verwerk(f, verborgen):
@@ -323,15 +329,15 @@ def verwerk(f, verborgen):
     stap = f.get("stap", "controleer")
     if stap == "start":
         fout = start()
-        return ("naar", "/status", "fout:" + fout) if fout else ("naar", "/bijwerken", "")
+        return ("naar", "/status", T("fout:") + fout) if fout else ("naar", "/bijwerken", "")
     if stap == "hotspot_uit_vraag":
         return ("html", html_hotspot_uit_vraag(verborgen))
     if stap == "hotspot_uit":
         fout = wifi_actie("thuiswifi")
-        return ("naar", "/status", "fout:" + fout) if fout else ("html", html_hotspot_gaat_uit())
+        return ("naar", "/status", T("fout:") + fout) if fout else ("html", html_hotspot_gaat_uit())
     if stap == "hotspot_aan":
         fout = wifi_actie("hotspot")
-        return ("naar", "/status", "fout:" + fout) if fout else (
-            "html", '<section><h2>Hotspot gaat weer aan</h2><p class="melding ok">De hotspot gaat binnen een halve '
-                    'minuut weer aan. Verbind je telefoon met de wifi van de Pi en open http://10.42.0.1.</p></section>')
+        return ("naar", "/status", T("fout:") + fout) if fout else (
+            "html", T('<section><h2>Hotspot gaat weer aan</h2><p class="melding ok">De hotspot gaat binnen een halve '
+                    'minuut weer aan. Verbind je telefoon met de wifi van de Pi en open http://10.42.0.1.</p></section>'))
     return ("html", html_controle(verborgen))

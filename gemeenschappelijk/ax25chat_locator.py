@@ -16,6 +16,8 @@ Alleen standaard-Python.
 
 import re
 
+from ax25chat_taal import T
+
 _LOC = re.compile(r"^[A-R]{2}[0-9]{2}(?:[A-X]{2}(?:[0-9]{2})?)?$")
 _LANG = re.compile(r"(?<![A-Za-z0-9])([A-Ra-r]{2}[0-9]{2}[A-Xa-x]{2}(?:[0-9]{2})?)(?![A-Za-z0-9])")
 _KORT = re.compile(r"(?<![A-Za-z0-9])(?:LOC(?:ATOR)?|QTH|QRA)\s*[:=]?\s*([A-R]{2}[0-9]{2})(?![A-Za-z0-9])", re.I)
@@ -92,14 +94,14 @@ def zet_handmatig(station, call, loc):
     call = str(call or "").strip().upper().replace(" ", "")
     call = call[:-2] if call.endswith("-0") else call
     if not _CALL.match(call):
-        return "Roepnaam: bijv. PD4R-12."
+        return T("Roepnaam: bijv. PD4R-12.")
     lijst = handmatig(station)
     if str(loc or "").strip():
         loc = schoon(loc)
         if not loc:
-            return "Locator: 4, 6 of 8 tekens, bijv. JO32CD (twee letters A-R, twee cijfers, twee letters A-X)."
+            return T("Locator: 4, 6 of 8 tekens, bijv. JO32CD (twee letters A-R, twee cijfers, twee letters A-X).")
         if call not in lijst and len(lijst) >= MAX_HANDMATIG:
-            return f"Hoogstens {MAX_HANDMATIG} stations; haal er eerst een weg."
+            return T("Hoogstens {0} stations; haal er eerst een weg.", MAX_HANDMATIG)
         lijst[call] = loc
     else:
         lijst.pop(call, None)

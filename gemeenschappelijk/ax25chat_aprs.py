@@ -12,6 +12,8 @@ Objecten (;) en items ()) slaan we voorlopig over. Alleen standaard-Python.
 
 import re
 
+from ax25chat_taal import T
+
 KNOOP_KMH = 1.852
 _ONGECOMP = re.compile(r"^(\d{2})([\d ]{2})\.([\d ]{2})([NS])(.)(\d{3})([\d ]{2})\.([\d ]{2})([EW])(.)")
 _TABEL = re.compile(r"[/\\A-Za-j0-9]")
@@ -181,14 +183,14 @@ def digipeater(pad):
     if not gedaan:
         return ""
     namen = [p for p in gedaan if not re.match(r"^(WIDE|TRACE|RELAY|TEMP)\d*(-\d+)?$", p)]
-    return namen[-1] if namen else "een digipeater"
+    return namen[-1] if namen else T("een digipeater")
 
 
 def route(pad, igate=""):
     """Hoe een frame binnenkwam, voor bij een bericht: '' (rechtstreeks), 'via PI1APA', of
     'via internet (iGate PD0XYZ)'."""
     if igate:
-        return f"via internet (iGate {igate})" if any(p.rstrip("*").upper() == "TCPIP" for p in pad) \
+        return T("via internet (iGate {0})", igate) if any(p.rstrip("*").upper() == "TCPIP" for p in pad) \
             else f"via {igate}"
     wie = digipeater(pad)
     return f"via {wie}" if wie else ""

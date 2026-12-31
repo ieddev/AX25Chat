@@ -14,6 +14,7 @@ import unittest
 from unittest import mock
 
 HIER = os.path.dirname(os.path.abspath(__file__))
+os.environ.setdefault("AX25CHAT_TAAL", "nl")
 sys.path.insert(0, os.path.join(HIER, "..", "gemeenschappelijk"))
 
 R = "PCIROOT(0)#PCI(1400)#USBROOT(0)"

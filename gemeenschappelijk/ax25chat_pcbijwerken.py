@@ -28,6 +28,7 @@ import urllib.request
 
 import ax25chat_systeem as systeem
 import rig_https
+from ax25chat_taal import T
 
 e = html.escape
 REPO = os.path.dirname(systeem.CODE)               # ~/AX25Chat (gemeenschappelijk/ staat daarin)
@@ -82,9 +83,9 @@ def _uitleg(fout):
     """De fout in gewone taal, als het aan het certificaat ligt; anders de fout zelf."""
     if not rig_https.is_certificate(fout):
         return str(fout)
-    return ("een veilige verbinding met GitHub lukt niet, want deze computer kreeg een certificaat dat niet klopt of verlopen is. "
+    return (T("een veilige verbinding met GitHub lukt niet, want deze computer kreeg een certificaat dat niet klopt of verlopen is. "
             "Kijk of de datum van de computer goed staat. Een virusscanner die beveiligde verbindingen controleert, kan dit ook "
-            f"geven. Je kunt de nieuwe versie ook met je browser ophalen: {RELEASEPAGINA} ({fout})")
+            "geven. Je kunt de nieuwe versie ook met je browser ophalen: {0} ({1})", RELEASEPAGINA, fout))
 
 
 def controleer(stil=False):
@@ -93,11 +94,11 @@ def controleer(stil=False):
     s = soort()
     try:
         uit = _controleer_git() if s == "git" else _controleer_windows() if s == "windows" else \
-            {"nieuw": False, "tekst": "Deze installatie kan niet vanzelf bijwerken. Zie de procedure."}
+            {"nieuw": False, "tekst": T("Deze installatie kan niet vanzelf bijwerken. Zie de procedure.")}
     except Exception as fout:
         if stil:
             return {"nieuw": False, "fout": True, "tekst": str(fout)}
-        uit = {"nieuw": False, "fout": True, "tekst": f"Controleren lukte niet: {_uitleg(fout)}"}
+        uit = {"nieuw": False, "fout": True, "tekst": T("Controleren lukte niet: {0}", _uitleg(fout))}
     uit["tijd"] = time.time()
     was = nieuw()
     _LAATST.clear()
@@ -151,7 +152,7 @@ def html_balk():
     """Melding bovenin de pagina als er een nieuwe versie is (blijft staan, ook na 'Later' in de popup)."""
     if not nieuw():
         return ""
-    return '<a class="nieuwversie" href="/status#bijwerken">Nieuwe versie beschikbaar · Bijwerken</a>'
+    return T('<a class="nieuwversie" href="/status#bijwerken">Nieuwe versie beschikbaar · Bijwerken</a>')
 
 
 def html_popup():
@@ -159,24 +160,26 @@ def html_popup():
     per sessie zien; na Later niet opnieuw, tot er weer een nieuwere versie is (data-kenmerk)."""
     if not nieuw():
         return ""
-    tekst = _LAATST.get("tekst") or "Er staat een nieuwe versie van AX25Chat klaar."
-    return (f'<dialog id="nieuwversie" aria-labelledby="nieuwversie_titel" data-kenmerk="{e(tekst)}"><form method="dialog">'
+    tekst = _LAATST.get("tekst") or T("Er staat een nieuwe versie van AX25Chat klaar.")
+    return (T('<dialog id="nieuwversie" aria-labelledby="nieuwversie_titel" data-kenmerk="{0}"><form method="dialog">'
             '<h2 id="nieuwversie_titel" style="margin:0 0 6px">Nieuwe versie beschikbaar</h2>'
-            f'<p style="margin:0 0 6px">{e(tekst)}</p>'
+            '<p style="margin:0 0 6px">{0}</p>'
             '<p class="uitleg" style="margin:0">Bijwerken brengt je naar Status → Bijwerken, waar je ziet wat er nieuw is. '
             'Je instellingen en berichten blijven bewaard.</p>'
             '<div class="balk" style="margin-top:14px"><a class="knop" href="/status#bijwerken" data-bijwerken>Bijwerken</a>'
-            '<button type="submit" class="licht" value="later">Later</button></div></form></dialog>')
+            '<button type="submit" class="licht" value="later">Later</button></div></form></dialog>',
+        e(tekst)))
 
 
 def _controleer_git():
     r = _git("fetch", "-q", "origin", "main")
     if r.returncode != 0:
-        raise RuntimeError((r.stderr or r.stdout).strip()[:200] or "git fetch mislukt (internet?)")
+        raise RuntimeError((r.stderr or r.stdout).strip()[:200] or T("git fetch mislukt (internet?)"))
     nieuw = _git("log", "--format=%h %cd  %s", "--date=format:%d-%m", "HEAD..origin/main", timeout=10).stdout.splitlines()
     if not nieuw:
-        return {"nieuw": False, "tekst": "Je hebt de nieuwste versie."}
-    return {"nieuw": True, "tekst": f"Er is een nieuwe versie ({len(nieuw)} wijziging{'en' if len(nieuw) > 1 else ''}).",
+        return {"nieuw": False, "tekst": T("Je hebt de nieuwste versie.")}
+    return {"nieuw": True, "tekst": T("Er is een nieuwe versie ({0} wijzigingen).", len(nieuw)) if len(nieuw) > 1 else
+            T("Er is een nieuwe versie (1 wijziging)."),
             "wijzigingen": nieuw[:15]}
 
 
@@ -189,16 +192,16 @@ def _releases():
 def _controleer_windows():
     rel = [x for x in _releases() if str(x.get("tag_name", "")).startswith("win-v") and not x.get("draft")]
     if not rel:
-        return {"nieuw": False, "tekst": "Er staat nog geen Windows-versie op GitHub."}
+        return {"nieuw": False, "tekst": T("Er staat nog geen Windows-versie op GitHub.")}
     rel.sort(key=lambda x: _nummer(x["tag_name"]), reverse=True)
     nieuwste = rel[0]
     exe = next((a for a in nieuwste.get("assets", []) if a.get("name", "").lower().endswith(".exe")), None)
     huidig = _nummer(versie())
     if huidig and _nummer(nieuwste["tag_name"]) <= huidig and "-test" not in versie():
-        return {"nieuw": False, "tekst": f"Je hebt de nieuwste versie ({nieuwste['tag_name'][5:]})."}
+        return {"nieuw": False, "tekst": T("Je hebt de nieuwste versie ({0}).", nieuwste['tag_name'][5:])}
     if not exe:
-        return {"nieuw": False, "tekst": f"Versie {nieuwste['tag_name'][5:]} staat klaar, maar zonder installer."}
-    return {"nieuw": True, "tekst": f"Versie {nieuwste['tag_name'][5:]} staat klaar.", "url": exe["browser_download_url"],
+        return {"nieuw": False, "tekst": T("Versie {0} staat klaar, maar zonder installer.", nieuwste['tag_name'][5:])}
+    return {"nieuw": True, "tekst": T("Versie {0} staat klaar.", nieuwste['tag_name'][5:]), "url": exe["browser_download_url"],
             "naam": exe["name"], "mb": round(exe.get("size", 0) / 1e6, 1)}
 
 
@@ -224,17 +227,17 @@ def bijwerken():
         if s == "windows":
             return _bijwerken_windows()
     except Exception as fout:
-        return False, f"Bijwerken lukte niet: {_uitleg(fout)}"
-    return False, "Deze installatie kan niet vanzelf bijwerken. Zie de procedure."
+        return False, T("Bijwerken lukte niet: {0}", _uitleg(fout))
+    return False, T("Deze installatie kan niet vanzelf bijwerken. Zie de procedure.")
 
 
 def _bijwerken_git():
     r = _git("fetch", "-q", "origin", "main")
     if r.returncode != 0:
-        return False, "Ophalen lukte niet: " + ((r.stderr or r.stdout).strip()[:200] or "internet?")
+        return False, T("Ophalen lukte niet: ") + ((r.stderr or r.stdout).strip()[:200] or "internet?")
     r = _git("reset", "-q", "--hard", "origin/main", timeout=30)
     if r.returncode != 0:
-        return False, "Bijwerken lukte niet: " + (r.stderr or r.stdout).strip()[:200]
+        return False, T("Bijwerken lukte niet: ") + (r.stderr or r.stdout).strip()[:200]
     try:
         with open(os.path.join(systeem.MAP, "versie.txt"), "w", encoding="utf-8") as f:
             f.write(versie().replace("  ", " ")[:40] + "\n")
@@ -242,7 +245,7 @@ def _bijwerken_git():
         pass
     _LAATST.clear()
     herstart_later()
-    return True, "Bijgewerkt naar " + versie() + ". AX25Chat start nu opnieuw; over een paar seconden is hij terug."
+    return True, T("Bijgewerkt naar ") + versie() + T(". AX25Chat start nu opnieuw; over een paar seconden is hij terug.")
 
 
 def _bijwerken_windows():
@@ -265,8 +268,8 @@ def _bijwerken_windows():
         os.startfile(doel)                         # de installer; die start AX25Chat na afloop weer
         os._exit(0)                                # programma dicht, zodat de installer de bestanden kan vervangen
     threading.Thread(target=start_en_sluit, daemon=True).start()
-    return True, ("De installer is gedownload en start zo. AX25Chat sluit nu; volg de installer. Daarna start "
-                  "AX25Chat vanzelf weer.")
+    return True, (T("De installer is gedownload en start zo. AX25Chat sluit nu; volg de installer. Daarna start "
+                  "AX25Chat vanzelf weer."))
 
 
 # ---------------------------------------------------------------------------
@@ -281,10 +284,10 @@ def _knop(verborgen, stap, tekst, licht=False):
 
 def html_sectie(verborgen):
     s = soort()
-    v = versie() or "onbekend"
-    uitleg = {"git": "AX25Chat haalt de nieuwste versie van GitHub en start daarna opnieuw (ook Direwolf).",
-              "windows": "AX25Chat zoekt de nieuwste Windows-versie op GitHub, downloadt de installer en start die.",
-              }.get(s, "Deze installatie kan niet vanzelf bijwerken. Draai het installatiescript opnieuw (zie de procedure).")
+    v = versie() or T("onbekend")
+    uitleg = {"git": T("AX25Chat haalt de nieuwste versie van GitHub en start daarna opnieuw (ook Direwolf)."),
+              "windows": T("AX25Chat zoekt de nieuwste Windows-versie op GitHub, downloadt de installer en start die."),
+              }.get(s, T("Deze installatie kan niet vanzelf bijwerken. Draai het installatiescript opnieuw (zie de procedure)."))
     l = _LAATST
     uitslag = ""
     if l and (l.get("nieuw") or time.time() - l.get("tijd", 0) < 3600):
@@ -295,12 +298,13 @@ def html_sectie(verborgen):
                    f'{"<ul style=margin:6px 0 0>" + lijst + "</ul>" if lijst else ""}</div>')
     knoppen = ""
     if s:
-        knoppen = _knop(verborgen, "controleer", "Controleren op nieuwe versie", licht=bool(l.get("nieuw")))
+        knoppen = _knop(verborgen, "controleer", T("Controleren op nieuwe versie"), licht=bool(l.get("nieuw")))
         if l.get("nieuw"):
-            knoppen += _knop(verborgen, "bijwerken", "Nu bijwerken")
-    return f"""<section id="bijwerken"><h2>Bijwerken</h2>
-<p class="uitleg">Versie: <b>{e(v)}</b>. {e(uitleg)} Je instellingen staan apart in
-<span class="mono">{e(systeem.MAP)}</span> en blijven bewaard.</p>{uitslag}{knoppen}</section>"""
+            knoppen += _knop(verborgen, "bijwerken", T("Nu bijwerken"))
+    return T("""<section id="bijwerken"><h2>Bijwerken</h2>
+<p class="uitleg">Versie: <b>{0}</b>. {1} Je instellingen staan apart in
+<span class="mono">{2}</span> en blijven bewaard.</p>{3}{4}</section>""",
+        e(v), e(uitleg), e(systeem.MAP), uitslag, knoppen)
 
 
 def verwerk(f):
@@ -312,4 +316,4 @@ def verwerk(f):
     if stap == "bijwerken":
         ok, tekst = bijwerken()
         return ("ok" if ok else "fout"), tekst
-    return "fout", "Onbekende opdracht."
+    return "fout", T("Onbekende opdracht.")

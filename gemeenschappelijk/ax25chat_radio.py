@@ -31,6 +31,7 @@ import ax25chat_setprofielen as setprofielen
 import ax25chat_systeem as systeem
 import ax25chat_usb as usb
 import ax25chat_wingeluid as wingeluid
+from ax25chat_taal import M, T
 
 e = html.escape
 
@@ -58,16 +59,16 @@ SYSTEMCTL = systeem.SYSTEMCTL
 
 DW = "ax25chat-direwolf"
 RIGD = "ax25chat-rigctld"
-DIENSTEN = [(RIGD, "CAT-besturing van de set (rigctld)"), (DW, "Direwolf (modem)"), ("ax25chat-web", "Webserver")]
+DIENSTEN = [(RIGD, M("CAT-besturing van de set (rigctld)")), (DW, M("Direwolf (modem)")), ("ax25chat-web", M("Webserver"))]
 
 STANDAARD = {"set_naam": "", "geluidskaart": "", "ptt_methode": "VOX", "ptt_poort": "",
              "cat_model": 0, "cat_poort": "", "cat_baud": 0, "cat_watt": None, "cat_mode": "PKTFM",
              "cat_handshake": "", "modem": "auto", "txdelay_ms": 300,
              "aansluiting": "", "set_type": "",     # set zonder CAT: welke set hangt aan DigiRig/geluidskaart
              "kaart_bij_poort": False}              # Windows: kaart en poort zaten samen in één set, zie herstel_kaart()
-METHODES = [("CAT", "CAT: AX25Chat bestuurt de set (Icom, Yaesu)"), ("RTS", "RTS: alleen PTT (DigiRig, SCU-17 poort B)"),
-            ("DTR", "DTR: alleen PTT"), ("AIOC", "AIOC: alleen PTT (DTR aan, RTS uit)"),
-            ("VOX", "VOX van de set (geen PTT-aansluiting)")]
+METHODES = [("CAT", M("CAT: AX25Chat bestuurt de set (Icom, Yaesu)")), ("RTS", M("RTS: alleen PTT (DigiRig, SCU-17 poort B)")),
+            ("DTR", M("DTR: alleen PTT")), ("AIOC", M("AIOC: alleen PTT (DTR aan, RTS uit)")),
+            ("VOX", M("VOX van de set (geen PTT-aansluiting)"))]
 PTT_LIJN = {"RTS": "RTS", "DTR": "DTR", "AIOC": "DTR -RTS"}      # hoe Direwolf het noemt. Een AIOC zendt alleen als RTS uit is
 ROEPNAAM_RE = re.compile(r"^[A-Z0-9]{3,6}(-([0-9]|1[0-5]))?$")
 
@@ -125,7 +126,7 @@ def _uit(cmd, timeout=5):
 def dienst(actie, naam):
     """restart/stop/start van een eigen dienst (op de Pi: sudo systemctl, zie installeer.sh). Geeft (ok, fout)."""
     if naam not in [d for d, _ in DIENSTEN] or actie not in ("restart", "stop", "start"):
-        return False, "onbekende dienst"
+        return False, T("onbekende dienst")
     return systeem.dienst(actie, naam)
 
 
@@ -261,7 +262,7 @@ def pas_toe(r, roepnaam=None, met_rig=True):
     for d in ((RIGD, DW) if met_rig else (DW,)):
         ok, fout = dienst("restart", d)
         if not ok:
-            mis.append(f"{d} herstarten lukte niet: {fout}")
+            mis.append(T("{0} herstarten lukte niet: {1}", d, fout))
     return mis
 
 
@@ -327,7 +328,7 @@ def herstel_kaart():
         if samen:
             return "goed"
         maak_direwolf(station()["roepnaam"], r)
-    rig.log(f"Windows noemt de geluidskaart van {r['set_naam'] or 'de set'} nu {nieuw} (eerst {oud}); aangepast")
+    rig.log(T("Windows noemt de geluidskaart van {0} nu {1} (eerst {2}); aangepast", r['set_naam'] or T('de set'), nieuw, oud))
     return "hersteld"
 
 
@@ -364,9 +365,9 @@ def html_kaart_was(r):
     """Na een nieuwe naam: Windows ziet een nieuw apparaat, dus volume en Audioverbeteringen staan weer op standaard."""
     if not usb.WINDOWS or not r.get("kaart_was"):
         return ""
-    return (f"<div class='melding let'><b>Windows noemt de geluidskaart van deze set nu {e(r['geluidskaart'])}</b> (eerst "
-            f"{e(r['kaart_was'])}). AX25Chat heeft dat aangepast. Windows zet dan ook Audioverbeteringen weer aan: zet die "
-            "uit, kijk het volume na en doe de luistertest.</div>")
+    return (T("<div class='melding let'><b>Windows noemt de geluidskaart van deze set nu {0}</b> (eerst "
+            "{1}). AX25Chat heeft dat aangepast. Windows zet dan ook Audioverbeteringen weer aan: zet die "
+            "uit, kijk het volume na en doe de luistertest.</div>", e(r['geluidskaart']), e(r['kaart_was'])))
 
 
 # ---------------------------------------------------------------------------
@@ -395,7 +396,7 @@ def profielen():
 def bewaar_profiel(naam, r):
     naam = re.sub(r"\s+", " ", str(naam or "")).strip()[:40]
     if not naam:
-        return "Geef het profiel een naam."
+        return T("Geef het profiel een naam.")
     p = profielen()
     p[naam] = {k: r.get(k) for k in STANDAARD}
     p[naam]["set_naam"] = naam
@@ -417,7 +418,7 @@ def gebruik_profiel(naam):
     """Zet een bewaard profiel actief. Geeft (fouten, waarschuwingen)."""
     p = profielen().get(naam)
     if not p:
-        return ["Dit profiel bestaat niet (meer)."], []
+        return [T("Dit profiel bestaat niet (meer).")], []
     r = dict(STANDAARD)
     r.update(p)
     let = []
@@ -433,11 +434,12 @@ def gebruik_profiel(naam):
         kaarten = [k for _, k, _ in usb.geluidskaarten(vers=True)]   # Windows: niet op een oude uitkomst afgaan
         poorten = usb.seriele_poorten(vers=True)
     if r.get("geluidskaart") and r["geluidskaart"] not in kaarten:
-        let.append(f"Geluidskaart {r['geluidskaart']} is nu niet aangesloten. Zit de set aan de {systeem.TOESTEL} en staat hij aan?")
+        let.append(T("Geluidskaart {0} is nu niet aangesloten. Zit de set aan de {1} en staat hij aan?",
+            r['geluidskaart'], systeem.TOESTEL))
     for sleutel in ("cat_poort", "ptt_poort"):
         if r.get(sleutel) and r["ptt_methode"] != "VOX" and r[sleutel] not in poorten and \
                 (sleutel == "ptt_poort" or rig.cat_actief(r)):
-            let.append(f"Poort {usb.korte_naam(r[sleutel])} is nu niet aangesloten.")
+            let.append(T("Poort {0} is nu niet aangesloten.", usb.korte_naam(r[sleutel])))
     return pas_toe(r), let
 
 
@@ -494,7 +496,7 @@ def zet_niveaus(r=None):
         try:
             systeem.mixer_zet(kaart, m[sleutel][0], waarde, extra)
         except Exception as fout:
-            fouten.append(f"Niveau {sleutel} zetten lukte niet: {getattr(fout, 'stderr', '') or fout}")
+            fouten.append(T("Niveau {0} zetten lukte niet: {1}", sleutel, getattr(fout, 'stderr', '') or fout))
     return fouten
 
 
@@ -532,9 +534,9 @@ def gehoorde_stations(uren=24, log=None):
 
 def advies_kort(niveau):
     if niveau < 15:
-        return "te zacht"
+        return T("te zacht")
     if niveau > 100:
-        return "te hard"
+        return T("te hard")
     return "goed" if 30 <= niveau <= 70 else "bruikbaar"
 
 
@@ -570,85 +572,87 @@ def set_zonder_cat(r):
 def win_kaart(r):
     """De geluidskaart zoals hij in Windows heet. Met twee sets lijken de namen op elkaar: altijd de echte noemen."""
     kaart = (r or {}).get("geluidskaart")
-    return f"de geluidskaart van de set, nu {kaart}" if kaart else "de geluidskaart van de set"
+    return T("de geluidskaart van de set, nu {0}", kaart) if kaart else T("de geluidskaart van de set")
 
 
 def tip_niveau(r, omhoog):
     """Waar je het ontvangstniveau regelt, per soort set en per systeem."""
     r = r or {}
-    richting = "hoger" if omhoog else "lager"
-    pc = (f"het opnameniveau in Windows (Instellingen, Systeem, Geluid, Invoer: {win_kaart(r)}; zet daar "
-          "ook Audioverbeteringen uit)") \
-        if usb.WINDOWS else "de schuif Ontvangstniveau hieronder (in alsamixer: Capture; daarna Alleen opslaan)"
+    richting = T("hoger") if omhoog else T("lager")
+    pc = (T("het opnameniveau in Windows (Instellingen, Systeem, Geluid, Invoer: {0}; zet daar "
+          "ook Audioverbeteringen uit)", win_kaart(r))) \
+        if usb.WINDOWS else T("de schuif Ontvangstniveau hieronder (in alsamixer: Capture; daarna Alleen opslaan)")
     # set_naam is de naam van het profiel (bijv. 'DigiRig' of 'UV-5R onderweg'); set_type is wat er bij 'Welke set
     # hangt eraan?' gekozen is (bijv. 'Yaesu FTM-200D')
     naam = f"{r.get('set_naam') or ''} {r.get('set_type') or ''}".lower()
     if set_zonder_cat(r):
         if re.search(r"\bftm-?\d", naam):
             if not omhoog:
-                return (f"Yaesu FTM via de DATA-aansluiting: het niveau is vast en de volumeknop doet niets. Zet {pc} "
-                        "lager.")
-            return ("Yaesu FTM via de DATA-aansluiting: het niveau is vast en de volumeknop doet niets. Meet met een "
+                return (T("Yaesu FTM via de DATA-aansluiting: het niveau is vast en de volumeknop doet niets. Zet {0} "
+                        "lager.", pc))
+            return (T("Yaesu FTM via de DATA-aansluiting: het niveau is vast en de volumeknop doet niets. Meet met een "
                     "echt signaal (bijv. op 144,800) of met de squelch open: het geluid kan achter de squelch zitten. "
-                    f"Zet {pc} hoger. Staat menu DATA BAND (regel DATA) op de band waar je op luistert? (standaard "
+                    "Zet {0} hoger. Staat menu DATA BAND (regel DATA) op de band waar je op luistert? (standaard "
                     "B-BAND FIX). Blijft het te zacht: pin 4 (RX 9600) geeft meer niveau dan pin 5 (RX 1200), en "
-                    "Direwolf haalt er ook 1200 baud uit.")
+                    "Direwolf haalt er ook 1200 baud uit.", pc))
         if "motorola" in naam or re.search(r"\b(gm|dm|cm)-?\d", naam):
             if not omhoog:
-                return (f"Motorola via de achteraansluiting: het niveau is vast, zet {pc} lager. Via de "
-                        "luidsprekeruitgang: draai de volumeknop iets terug.")
-            return ("Motorola (GM-340 e.d.): druk tijdens de luistertest op de Monitor-knop (squelch open), anders "
+                return (T("Motorola via de achteraansluiting: het niveau is vast, zet {0} lager. Via de "
+                        "luidsprekeruitgang: draai de volumeknop iets terug.", pc))
+            return (T("Motorola (GM-340 e.d.): druk tijdens de luistertest op de Monitor-knop (squelch open), anders "
                     "komt er (bijna) niets door. Via de achteraansluiting is het niveau vast en doet de volumeknop "
-                    f"niets: zet {pc} hoger. Blijft het ook op 100% te zacht, kijk dan in de programmering (CPS) "
+                    "niets: zet {0} hoger. Blijft het ook op 100% te zacht, kijk dan in de programmering (CPS) "
                     "welk geluid op de achteraansluiting staat en of dat op de pin zit die naar de DigiRig gaat. "
-                    "Via de luidsprekeruitgang: draai de volumeknop iets open.")
+                    "Via de luidsprekeruitgang: draai de volumeknop iets open.", pc))
         if "baofeng" in naam or re.search(r"\buv-?\d", naam):
-            knop = ("Draai de volumeknop van de set iets open; die is bij een Baofeng heel steil, dus in kleine stapjes."
-                    if omhoog else "Draai de volumeknop van de set iets terug; die is bij een Baofeng heel steil.")
+            knop = (T("Draai de volumeknop van de set iets open; die is bij een Baofeng heel steil, dus in kleine stapjes.")
+                    if omhoog else T("Draai de volumeknop van de set iets terug; die is bij een Baofeng heel steil."))
         else:
-            knop = ("Draai de volumeknop van de set iets open, in kleine stapjes." if omhoog
-                    else "Draai de volumeknop van de set iets terug.")
-            return (f"Via de luidspreker- of oortelefoonuitgang: {knop[0].lower()}{knop[1:]} Via een data-aansluiting "
-                    f"achter (vast niveau) doet de volumeknop niets: zet dan {pc} {richting}"
-                    + (", en meet met een echt signaal of met de squelch open." if omhoog else "."))
-        return f"{knop} Of zet {pc} {richting}."
+            knop = (T("Draai de volumeknop van de set iets open, in kleine stapjes.") if omhoog
+                    else T("Draai de volumeknop van de set iets terug."))
+            return (T("Via de luidspreker- of oortelefoonuitgang: {0}{1} Via een data-aansluiting "
+                    "achter (vast niveau) doet de volumeknop niets: zet dan {2} {3}",
+                knop[0].lower(), knop[1:], pc, richting)
+                    + (T(", en meet met een echt signaal of met de squelch open.") if omhoog else "."))
+        return T("{0} Of zet {1} {2}.", knop, pc, richting)
     if "icom" in naam or re.search(r"\bic-?\d", naam):
-        set_tip = "op de set het niveau van de USB-uitgang (Icom: AF Output Level / USB AF Output Level in het Connectors-menu)"
+        set_tip = T("op de set het niveau van de USB-uitgang (Icom: AF Output Level / USB AF Output Level in het Connectors-menu)")
     elif int(r.get("cat_model") or 0) in rig.MET_PKT:      # FT-817/818/857/897: geen menu voor het ontvangstniveau
         if not omhoog:                                     # Gert, 28-12: FT-818 + SCU-17, Audioverbeteringen aan 69, uit 169
-            uit = f"Zet eerst in Windows Audioverbeteringen uit bij {win_kaart(r)}. " if usb.WINDOWS else ""
-            return (f"{uit}Draai dan bij een SCU-17 de knop RX een stukje terug en doe de luistertest opnieuw, tot het goed is. "
-                    f"Zonder SCU-17: zet {pc} lager. De volumeknop van de set doet hier niets.")
-        return ("De FT-817, 818, 857 en 897 geven via de DATA-aansluiting een vast niveau: de volumeknop doet niets, en er is "
-                f"geen menu voor. Zet {pc} {richting}, of draai bij een SCU-17 de knop RX {richting}.")
+            uit = T("Zet eerst in Windows Audioverbeteringen uit bij {0}. ", win_kaart(r)) if usb.WINDOWS else ""
+            return (T("{0}Draai dan bij een SCU-17 de knop RX een stukje terug en doe de luistertest opnieuw, tot het goed is. "
+                    "Zonder SCU-17: zet {1} lager. De volumeknop van de set doet hier niets.", uit, pc))
+        return (T("De FT-817, 818, 857 en 897 geven via de DATA-aansluiting een vast niveau: de volumeknop doet niets, en er is "
+                "geen menu voor. Zet {0} {1}, of draai bij een SCU-17 de knop RX {1}.", pc, richting))
     elif "yaesu" in naam or re.search(r"\bft", naam):
-        set_tip = ("op de set het niveau van de data-uitgang. Yaesu in FM (packet op 2 m/70 cm): FM OUT LEVEL, en "
+        set_tip = (T("op de set het niveau van de data-uitgang. Yaesu in FM (packet op 2 m/70 cm): FM OUT LEVEL, en "
                    "FM PKT PORT SELECT moet op USB staan. Op HF (DATA-USB): DATA OUT LEVEL, die mag gerust tot 100. "
-                   "Andere Yaesu's: RX DATA LEVEL")
+                   "Andere Yaesu's: RX DATA LEVEL"))
     else:
-        set_tip = "op de set het niveau van de data- of USB-uitgang (in het menu)"
+        set_tip = T("op de set het niveau van de data- of USB-uitgang (in het menu)")
     if usb.WINDOWS:
-        return (f"Begin op de set en zet daar {set_tip.removeprefix('op de set ')} {richting}. Daarna eventueel "
-                f"{pc} {richting}. Die Windows-schuif loopt "
-                "niet gelijkmatig: de laatste stappen naar 100 geven een veel grotere sprong dan de eerste.")
-    return f"Zet {pc} {richting}, of {set_tip}."
+        return (T("Begin op de set en zet daar {0} {1}. Daarna eventueel "
+                "{2} {1}. Die Windows-schuif loopt "
+                "niet gelijkmatig: de laatste stappen naar 100 geven een veel grotere sprong dan de eerste.",
+            set_tip.removeprefix(T('op de set ')), richting, pc))
+    return T("Zet {0} {1}, of {2}.", pc, richting, set_tip)
 
 
 def advies_luister(piek, dbfs, r=None):
     """Drie standen: te zacht, goed, overstuurd (plus: niets en aan de harde kant)."""
     if piek < 0.5:
-        return "fout", ("Er komt (bijna) geen geluid binnen. Staat de ruisonderdrukking (squelch) even open, het volume "
-                        "van de set omhoog, en klopt de geluidskaart? " + tip_niveau(r, True))
+        return "fout", (T("Er komt (bijna) geen geluid binnen. Staat de ruisonderdrukking (squelch) even open, het volume "
+                        "van de set omhoog, en klopt de geluidskaart? ") + tip_niveau(r, True))
     if piek >= 99:
-        return "let", "Het geluid is overstuurd (de piek raakt het maximum). " + tip_niveau(r, False)
+        return "let", T("Het geluid is overstuurd (de piek raakt het maximum). ") + tip_niveau(r, False)
     if piek < PIEK_ZACHT:
-        return "let", (f"Er komt geluid binnen, maar te zacht: Direwolf kan zo weinig decoderen. Goed is een piek van "
-                       f"ongeveer 30 tot 70%. " + tip_niveau(r, True))
+        return "let", (T("Er komt geluid binnen, maar te zacht: Direwolf kan zo weinig decoderen. Goed is een piek van "
+                       "ongeveer 30 tot 70%. ") + tip_niveau(r, True))
     if piek > PIEK_HARD:
-        return "let", (f"Er komt geluid binnen, maar aan de harde kant. Goed is een piek van ongeveer 30 tot 70%. "
+        return "let", (T("Er komt geluid binnen, maar aan de harde kant. Goed is een piek van ongeveer 30 tot 70%. ")
                        + tip_niveau(r, False))
-    return "ok", ("Het ontvangstniveau is goed (piek tussen 20 en 80%, ideaal rond 50%). Zet de ruisonderdrukking "
-                  "(squelch) daarna weer terug.")
+    return "ok", (T("Het ontvangstniveau is goed (piek tussen 20 en 80%, ideaal rond 50%). Zet de ruisonderdrukking "
+                  "(squelch) daarna weer terug."))
 
 
 def niveaus_uit_log(tekst):
@@ -687,40 +691,41 @@ def _op_hf():
 def advies_niveau(niveau, r=None, metingen=None, seconden=20):
     """Advies bij het ontvangstniveau dat Direwolf zelf meet (ruis met de squelch open: 30-150 is goed)."""
     if niveau is None:
-        return "fout", (f"Direwolf gaf binnen {seconden} seconden geen geluidsniveau door. Probeer het nog een keer; lukt "
+        return "fout", (T("Direwolf gaf binnen {0} seconden geen geluidsniveau door. Probeer het nog een keer; lukt "
                         "het weer niet, kijk dan bij Status → Log van Direwolf of Direwolf draait en de geluidskaart kan "
-                        "openen.")
+                        "openen.", seconden))
     wat = f"Ontvangstniveau {niveau}"
     if metingen and len(metingen) > 1:
-        wat += f" (het midden van {len(metingen)} metingen: {', '.join(str(x) for x in metingen)})"
+        wat += T(" (het midden van {0} metingen: {1})", len(metingen), ', '.join(str(x) for x in metingen))
     if _op_hf():
         if niveau < HF_NIVEAU_NIETS:
-            return "fout", (f"{wat}: er komt (bijna) geen geluid binnen. Klopt de geluidskaart en staat de set aan? "
+            return "fout", (T("{0}: er komt (bijna) geen geluid binnen. Klopt de geluidskaart en staat de set aan? ", wat)
                             + tip_niveau(r, True))
         if niveau < HF_NIVEAU_ZACHT:
-            return "let", f"{wat}: zelfs voor HF erg zacht. " + tip_niveau(r, True)
+            return "let", T("{0}: zelfs voor HF erg zacht. ", wat) + tip_niveau(r, True)
         if niveau >= NIVEAU_VOL:
-            return "let", f"{wat}: overstuurd (het maximum is ongeveer 200). " + tip_niveau(r, False)
-        return "ok", (f"{wat}: goed voor HF. Op HF is er geen squelch: de luistertest meet de bandruis, en die is veel "
+            return "let", T("{0}: overstuurd (het maximum is ongeveer 200). ", wat) + tip_niveau(r, False)
+        return "ok", (T("{0}: goed voor HF. Op HF is er geen squelch: de luistertest meet de bandruis, en die is veel "
                       "zachter dan een station, dat de set met zijn AGC naar een vast niveau tilt. Een laag getal is "
                       "hier dus normaal; laat je standen zoals ze voor je andere software goed zijn. Bij Gehoorde "
-                      "stations zie je welke pakketten echt binnenkomen.")
+                      "stations zie je welke pakketten echt binnenkomen.", wat))
     if niveau < 5:
-        windows = (f"Kijk eerst in Windows bij Instellingen, Systeem, Geluid, Invoer, {win_kaart(r)}: staat het volume "
+        windows = (T("Kijk eerst in Windows bij Instellingen, Systeem, Geluid, Invoer, {0}: staat het volume "
                    "hoog genoeg en staan Audioverbeteringen uit? Kijk ook of bureaublad-apps de microfoon mogen "
-                   "gebruiken (Privacy en beveiliging, Microfoon). ") if usb.WINDOWS else ""
-        return "fout", (f"{wat}: er komt (bijna) geen geluid binnen. {windows}Klopt de geluidskaart, staat de "
-                        "set aan en is de ruisonderdrukking (squelch) even open? " + tip_niveau(r, True))
+                   "gebruiken (Privacy en beveiliging, Microfoon). ", win_kaart(r))) if usb.WINDOWS else ""
+        return "fout", (T("{0}: er komt (bijna) geen geluid binnen. {1}Klopt de geluidskaart, staat de "
+                        "set aan en is de ruisonderdrukking (squelch) even open? ", wat, windows) + tip_niveau(r, True))
     if niveau < NIVEAU_ZACHT:
-        return "let", (f"{wat}: te zacht. Met de squelch open is {NIVEAU_ZACHT} tot {NIVEAU_HARD} goed. "
+        return "let", (T("{0}: te zacht. Met de squelch open is {1} tot {2} goed. ", wat, NIVEAU_ZACHT, NIVEAU_HARD)
                        + tip_niveau(r, True))
     if niveau >= NIVEAU_VOL:
-        return "let", f"{wat}: overstuurd (het maximum is ongeveer 200). " + tip_niveau(r, False)
+        return "let", T("{0}: overstuurd (het maximum is ongeveer 200). ", wat) + tip_niveau(r, False)
     if niveau > NIVEAU_HARD:
-        return "let", f"{wat}: aan de harde kant; {NIVEAU_ZACHT} tot {NIVEAU_HARD} is goed. " + tip_niveau(r, False)
-    return "ok", (f"{wat}: goed (met de squelch open is {NIVEAU_ZACHT} tot {NIVEAU_HARD} goed; Direwolf regelt zelf bij, "
+        return "let", T("{0}: aan de harde kant; {1} tot {2} is goed. ", wat, NIVEAU_ZACHT, NIVEAU_HARD) + tip_niveau(r, False)
+    return "ok", (T("{0}: goed (met de squelch open is {1} tot {2} goed; Direwolf regelt zelf bij, "
                   "dus werkt een stand voor je andere software, laat hem dan zo). Zet de ruisonderdrukking (squelch) "
-                  "daarna weer terug. Bij Gehoorde stations zie je straks welke pakketten echt binnenkomen.")
+                  "daarna weer terug. Bij Gehoorde stations zie je straks welke pakketten echt binnenkomen.",
+        wat, NIVEAU_ZACHT, NIVEAU_HARD))
 
 
 def midden(getallen):
@@ -738,21 +743,22 @@ class Uitslag(str):
 def _stap_set(r, omhoog):
     """Wat je op de set zelf doet, in één regel; '' als er op de set niets te regelen is. De uitleg staat in tip_niveau."""
     naam = f"{r.get('set_naam') or ''} {r.get('set_type') or ''}".lower()
-    richting = "hoger" if omhoog else "lager"
+    richting = T("hoger") if omhoog else T("lager")
     if set_zonder_cat(r):
         if re.search(r"\bftm-?\d", naam):
-            return "Meet met de squelch open of met een echt signaal." if omhoog else ""
+            return T("Meet met de squelch open of met een echt signaal.") if omhoog else ""
         if omhoog and ("motorola" in naam or re.search(r"\b(gm|dm|cm)-?\d", naam)):
-            return "Druk tijdens de luistertest op de Monitor-knop van de set."
-        return (f"Draai de volumeknop van de set iets {'open' if omhoog else 'terug'} "
-                "<small>(bij een data-aansluiting achterop doet die niets)</small>.")
+            return T("Druk tijdens de luistertest op de Monitor-knop van de set.")
+        return (T("Draai de volumeknop van de set iets {0} "
+                "<small>(bij een data-aansluiting achterop doet die niets)</small>.",
+            T('open') if omhoog else T('terug')))
     if int(r.get("cat_model") or 0) in rig.MET_PKT:
-        return f"Draai bij een SCU-17 de knop RX iets {richting}."
+        return T("Draai bij een SCU-17 de knop RX iets {0}.", richting)
     if "icom" in naam or re.search(r"\bic-?\d", naam):
-        return f"Zet op de set <b>AF Output Level</b> van de USB-uitgang {richting}."
+        return T("Zet op de set <b>AF Output Level</b> van de USB-uitgang {0}.", richting)
     if "yaesu" in naam or re.search(r"\bft", naam):
-        return f"Zet op de set <b>{'DATA' if _op_hf() else 'FM'} OUT LEVEL</b> {richting}."
-    return f"Zet op de set het niveau van de USB-uitgang {richting}."
+        return T("Zet op de set <b>{0} OUT LEVEL</b> {1}.", 'DATA' if _op_hf() else 'FM', richting)
+    return T("Zet op de set het niveau van de USB-uitgang {0}.", richting)
 
 
 def vat_samen(soort, tekst, r, waarde, laag, hoog, vol, win=None):
@@ -763,42 +769,42 @@ def vat_samen(soort, tekst, r, waarde, laag, hoog, vol, win=None):
     if waarde is None:
         return soort, u                                      # er is niets gemeten: de tekst zegt wat er mis is
     eenheid = "" if win is not None else "%"
-    u.bereik = f"goed is {laag} tot {hoog}{eenheid}" if hoog else f"goed is {laag} of meer"
+    u.bereik = T("goed is {0} tot {1}{2}", laag, hoog, eenheid) if hoog else T("goed is {0} of meer", laag)
     if soort == "ok":
-        u.kop = f"Goed: {waarde:g}{eenheid}"
-        u.stappen = () if _op_hf() else ("Zet de squelch weer terug.",)
+        u.kop = T("Goed: ") + f"{waarde:g}{eenheid}"
+        u.stappen = () if _op_hf() else (T("Zet de squelch weer terug."),)
         return soort, u
     omhoog = waarde < laag
-    u.kop = f"{'Bijna geen geluid' if soort == 'fout' else 'Te zacht' if omhoog else 'Overstuurd' if waarde >= vol else 'Te hard'}: {waarde:g}{eenheid}"
-    opnieuw = "Doe de luistertest opnieuw."
-    kaart = e(r.get("geluidskaart") or "de geluidskaart van de set")
+    u.kop = f"{T('Bijna geen geluid') if soort == 'fout' else T('Te zacht') if omhoog else T('Overstuurd') if waarde >= vol else T('Te hard')}: {waarde:g}{eenheid}"
+    opnieuw = T("Doe de luistertest opnieuw.")
+    kaart = e(r.get("geluidskaart") or T("de geluidskaart van de set"))
     stappen = []
     if win is not None:
         if win["microfoon"] is False:
-            stappen.append("Sta in Windows toe dat <b>bureaublad-apps de microfoon</b> gebruiken.")
+            stappen.append(T("Sta in Windows toe dat <b>bureaublad-apps de microfoon</b> gebruiken."))
         if win["invoer"] in ("aan", "standaard"):
-            u.kop = f"Zet eerst Audioverbeteringen uit (niveau {waarde:g})"
-            u.bereik = "zolang die aanstaan, zegt het niveau niets"
-            hoe = "staan nu <b>aan</b>" if win["invoer"] == "aan" else "staan op de standaard van Windows, en dat is meestal aan"
-            stappen += ["Klik hieronder op <b>Geluid in Windows openen</b>.",
-                        f"Zet <b>Audioverbeteringen</b> op Uit. Die {hoe}.<br><small>Zie je alleen het scherm Geluid? Klik dan eerst bij Invoer op "
-                        f"{kaart}.</small>", opnieuw]
+            u.kop = T("Zet eerst Audioverbeteringen uit (niveau {0:g})", waarde)
+            u.bereik = T("zolang die aanstaan, zegt het niveau niets")
+            hoe = T("staan nu <b>aan</b>") if win["invoer"] == "aan" else T("staan op de standaard van Windows, en dat is meestal aan")
+            stappen += [T("Klik hieronder op <b>Geluid in Windows openen</b>."),
+                        T("Zet <b>Audioverbeteringen</b> op Uit. Die {0}.<br><small>Zie je alleen het scherm Geluid? Klik dan eerst bij Invoer op "
+                        "{1}.</small>", hoe, kaart), opnieuw]
             u.stappen = tuple(stappen)
             return soort, u
         if win["invoer"] is None:
-            stappen.append(f"Kijk in Windows bij Geluid, Invoer, {kaart}: <b>Audioverbeteringen</b> moeten uit staan.")
+            stappen.append(T("Kijk in Windows bij Geluid, Invoer, {0}: <b>Audioverbeteringen</b> moeten uit staan.", kaart))
     if soort == "fout":
-        stappen.append("Staat de set aan" + ("?" if _op_hf() else " en de squelch open?"))
+        stappen.append(T("Staat de set aan") + ("?" if _op_hf() else T(" en de squelch open?")))
     stappen.append(_stap_set(r, omhoog))
-    richting = "hoger" if omhoog else "lager"
+    richting = T("hoger") if omhoog else T("lager")
     if win is not None:
-        nu = f" Dat staat nu op <b>{win['volume']}</b>." if win["volume"] is not None else ""
+        nu = T(" Dat staat nu op <b>{0}</b>.", win['volume']) if win["volume"] is not None else ""
         if not (omhoog and win["volume"] == 100):
-            stappen.append(f"Zet het invoervolume in Windows {richting}.{nu}")
+            stappen.append(T("Zet het invoervolume in Windows {0}.{1}", richting, nu))
     elif "ontvang" in mixer(r.get("geluidskaart")):
-        stappen.append(f"Zet de schuif Ontvangstniveau hieronder {richting}.")
+        stappen.append(T("Zet de schuif Ontvangstniveau hieronder {0}.", richting))
     if win is not None and win["invoer"] == "geen":          # niets gevonden: geen waarschuwing, wel een tip achteraan
-        stappen.append("Zie je in Windows bij deze microfoon <i>Audioverbeteringen</i> staan? Zet ze dan uit.")
+        stappen.append(T("Zie je in Windows bij deze microfoon <i>Audioverbeteringen</i> staan? Zet ze dan uit."))
     u.stappen = tuple(x for x in stappen if x) + (opnieuw,)
     return soort, u
 
@@ -827,7 +833,7 @@ def luistertest_direwolf(seconden=20, r=None, aantal=3):
     while dienst_status(DW) == "activating" and time.time() < eind:      # net een andere set gekozen
         time.sleep(0.5)
     if dienst_status(DW) != "active":
-        return "fout", "Direwolf draait niet. Kies de geluidskaart en sla op.", None, None
+        return "fout", T("Direwolf draait niet. Kies de geluidskaart en sla op."), None, None
     begin = time.strftime("%Y-%m-%d %H:%M:%S")
     eind = time.time() + seconden
     metingen = []
@@ -837,13 +843,14 @@ def luistertest_direwolf(seconden=20, r=None, aantal=3):
     log = systeem.logboek(DW, regels=2000)
     weg = kaart_niet_gevonden(log)
     if weg:
-        return "fout", (f"Direwolf kan de geluidskaart {weg} niet vinden en luistert nu naar het standaardapparaat van "
-                        "Windows. Zit de USB-kabel erin en staat de set aan? Doe daarna Zoek mijn set opnieuw."), None, None
+        return "fout", (T("Direwolf kan de geluidskaart {0} niet vinden en luistert nu naar het standaardapparaat van "
+                        "Windows. Zit de USB-kabel erin en staat de set aan? Doe daarna Zoek mijn set opnieuw.",
+            weg)), None, None
     niveau = midden(metingen) if metingen else None
     soort, tekst = advies_niveau(niveau, r, metingen, seconden)
     kaart = kaart_in_gebruik(log)
     if soort == "fout" and kaart:             # dan is meteen te zien of het aan de keuze van de kaart ligt
-        tekst += f" Direwolf luistert naar: {kaart}."
+        tekst += T(" Direwolf luistert naar: {0}.", kaart)
     laag, hoog = (HF_NIVEAU_ZACHT, None) if _op_hf() else (NIVEAU_ZACHT, NIVEAU_HARD)
     soort, tekst = vat_samen(soort, tekst, r, niveau, laag, hoog, NIVEAU_VOL, wingeluid.lees((r or {}).get("geluidskaart")))
     return soort, tekst, None, None
@@ -856,7 +863,7 @@ def luistertest(r=None, seconden=5):
     r = r or instellingen()
     kaart = r.get("geluidskaart")
     if not kaart:
-        return "fout", "Kies eerst de geluidskaart van de set.", None, None
+        return "fout", T("Kies eerst de geluidskaart van de set."), None, None
     if usb.WINDOWS:
         stand = herstel_kaart()
         if stand == "hersteld" or stand == "goed" and kaart_niet_gevonden(systeem.logboek(DW, regels=2000)):
@@ -864,8 +871,9 @@ def luistertest(r=None, seconden=5):
             r = instellingen()
         uitslag = luistertest_direwolf(r=r)
         if uitslag[0] == "ok" and r.get("kaart_was"):      # ook met Audioverbeteringen aan kan het niveau goed zijn
-            tekst = Uitslag(f"{uitslag[1]} Let op: Windows noemt deze geluidskaart nu {r['geluidskaart']} (eerst "
-                            f"{r.pop('kaart_was')}). Kijk of Audioverbeteringen daar weer uit staan.")
+            tekst = Uitslag(T("{0} Let op: Windows noemt deze geluidskaart nu {1} (eerst "
+                            "{2}). Kijk of Audioverbeteringen daar weer uit staan.",
+                uitslag[1], r['geluidskaart'], r.pop('kaart_was')))
             tekst.__dict__.update(getattr(uitslag[1], "__dict__", {}))
             uitslag = ("ok", tekst) + tuple(uitslag[2:])
             schrijf(RADIO_FILE, r)
@@ -876,7 +884,7 @@ def luistertest(r=None, seconden=5):
     finally:
         dienst("start", DW)
     if not data:
-        return "fout", f"Opnemen lukte niet ({fout[:200] or 'geen geluid'}). Klopt de geluidskaart?", None, None
+        return "fout", T("Opnemen lukte niet ({0}). Klopt de geluidskaart?", fout[:200] or T('geen geluid')), None, None
     piek, dbfs = meet_geluid(data)
     soort, tekst = vat_samen(*advies_luister(piek, dbfs, r), r, piek, PIEK_ZACHT, PIEK_HARD, 99)
     return soort, tekst, piek, dbfs
@@ -891,12 +899,12 @@ def testuitzending(roepnaam, lang=False, wacht=None):
     import socket
     import ax25chat_ax25 as ax25
     if not roepnaam or roepnaam.upper().startswith("N0CALL"):
-        return False, ["Stel eerst je eigen roepnaam in (onderdeel Station)."]
+        return False, [T("Stel eerst je eigen roepnaam in (onderdeel Station).")]
     if rig.zend_verbod():
         return False, [rig.zend_verbod()]
     if dienst_status(DW) != "active":
-        return False, ["Direwolf draait niet. Kies de geluidskaart en sla op."]
-    tekst = f"AX25Chat test {roepnaam.upper()}"
+        return False, [T("Direwolf draait niet. Kies de geluidskaart en sla op.")]
+    tekst = T("AX25Chat test {0}", roepnaam.upper())
     frames = [tekst] if not lang else [f"{tekst} ({i}/4) " + "-" * 150 for i in range(1, 5)]
     begin = time.time()
     try:
@@ -905,7 +913,7 @@ def testuitzending(roepnaam, lang=False, wacht=None):
                 s.sendall(ax25.kiss_encode(ax25.ax25_ui(roepnaam, "TEST", t)))
             time.sleep(0.5)
     except (OSError, ValueError) as fout:
-        return False, [f"Geen verbinding met Direwolf (poort 8001): {fout}"]
+        return False, [T("Geen verbinding met Direwolf (poort 8001): {0}", fout)]
     time.sleep(wacht if wacht is not None else (7 if lang else 3))
     log = systeem.logboek(DW, sinds=time.strftime("%Y-%m-%d %H:%M:%S", time.localtime(begin - 1)))
     regels = [x.strip() for x in log.splitlines() if ">TEST" in x or "PTT" in x or "rror" in x]
@@ -949,27 +957,27 @@ def ptt_test(roepnaam, soort, akkoord):
     """Laat de set PTT_SECONDEN[soort] zenden: 'ptt' zonder geluid, 'toon' met de packettonen. Geeft (gelukt, tekst)."""
     r = instellingen()
     if soort not in PTT_SECONDEN:
-        return False, "Onbekende test."
+        return False, T("Onbekende test.")
     if not akkoord:
-        return False, "Niet gezonden: zet eerst het vinkje."
+        return False, T("Niet gezonden: zet eerst het vinkje.")
     if not roepnaam or roepnaam.upper().startswith("N0CALL"):
-        return False, "Stel eerst je eigen roepnaam in (tabblad Radio, onderdeel Station)."
+        return False, T("Stel eerst je eigen roepnaam in (tabblad Radio, onderdeel Station).")
     if rig.zend_verbod():
         return False, rig.zend_verbod()
     if not r.get("geluidskaart"):
-        return False, "Kies eerst de geluidskaart van de set en sla op."
+        return False, T("Kies eerst de geluidskaart van de set en sla op.")
     if r.get("ptt_methode") == "VOX" and soort == "ptt":
-        return False, "Met VOX zendt de set alleen als er geluid is. Gebruik PTT met toon."
+        return False, T("Met VOX zendt de set alleen als er geluid is. Gebruik PTT met toon.")
     if r.get("ptt_methode") in PTT_LIJN and not r.get("ptt_poort"):
-        return False, "Kies eerst de PTT-poort en sla op."
+        return False, T("Kies eerst de PTT-poort en sla op.")
     if rig.cat_actief(r) and dienst_status(RIGD) != "active":
-        return False, "De CAT-besturing (rigctld) draait niet. Staat de set aan?"
+        return False, T("De CAT-besturing (rigctld) draait niet. Staat de set aan?")
     # De tonen bestaan niet bij 9600 baud; daar test 1200 dezelfde PTT en geluidskaart
     conf = direwolf_tekst(roepnaam, dict(r, modem="300" if modem(r) == 300 else "1200"))
     regels, zendt, p = [], threading.Event(), None
     _uit_ok, fout = dienst("stop", DW)
     if not _uit_ok:
-        return False, f"Direwolf stoppen lukte niet: {fout}"
+        return False, T("Direwolf stoppen lukte niet: {0}", fout)
     try:
         with open(PTT_CONF, "w", encoding="utf-8") as f:
             f.write(conf)
@@ -990,7 +998,7 @@ def ptt_test(roepnaam, soort, akkoord):
             time.sleep(0.05)
         vroeg = p.poll() is not None
     except OSError as f:
-        return False, f"Direwolf starten lukte niet: {f}"
+        return False, T("Direwolf starten lukte niet: {0}", f)
     finally:
         if p:
             _ptt_stop(p)
@@ -1006,29 +1014,31 @@ def ptt_test(roepnaam, soort, akkoord):
     if vroeg:
         reden = " · ".join([x for x in regels if x and re.search(r"error|can't|could not|invalid|cannot", x, re.I)][:3] or
                            [x for x in regels if x][-2:])
-        return False, f"Direwolf stopte voor de tijd, dus de test is niet goed gegaan: {reden or 'geen uitleg'}"
+        return False, T("Direwolf stopte voor de tijd, dus de test is niet goed gegaan: {0}", reden or T('geen uitleg'))
     eind = time.time() + DW_OPSTART
     while dienst_status(DW) == "activating" and time.time() < eind:
         time.sleep(0.2)
-    let = "" if dienst_status(DW) == "active" else " Let op: Direwolf is niet opnieuw gestart, kijk op het tabblad Status."
-    wat = "2 seconden PTT zonder toon" if soort == "ptt" else "5 seconden PTT met toon"
-    return True, (f"AX25Chat gaf {wat} en heeft de PTT weer uitgezet. Ging de set zenden, en is hij gestopt? "
-                  f"Zendt hij nog, zet hem dan uit.{let}")
+    let = "" if dienst_status(DW) == "active" else T(" Let op: Direwolf is niet opnieuw gestart, kijk op het tabblad Status.")
+    wat = T("2 seconden PTT zonder toon") if soort == "ptt" else T("5 seconden PTT met toon")
+    return True, (T("AX25Chat gaf {0} en heeft de PTT weer uitgezet. Ging de set zenden, en is hij gestopt? "
+                  "Zendt hij nog, zet hem dan uit.{1}", wat, let))
 
 
 def html_ptt(verborgen, r, uitslag=None):
     """Blok onder Handmatig instellen: PTT en PTT met toon. Na een gelukte test blijft het vinkje staan voor de volgende."""
     meld = f'<div class="melding {"ok" if uitslag[0] else "fout"}">{e(uitslag[1])}</div>' if uitslag else ""
     vox = r.get("ptt_methode") == "VOX"
-    return f"""<section id="ptt" style="margin-top:10px"><h3 style="margin-top:0">PTT testen</h3>{meld}
+    return T("""<section id="ptt" style="margin-top:10px"><h3 style="margin-top:0">PTT testen</h3>{0}
 <p class="uitleg">Zo zie je of het aan de PTT of aan het geluid ligt. Dit gaat met de opgeslagen instellingen, dus sla wijzigingen
 hierboven eerst op. De set stopt vanzelf. AX25Chat zendt hierbij geen roepnaam; dat doet wel de testuitzending in stap 4.</p>
-<form method="post" action="/ptttest" data-bezig="De set zendt zo even">{verborgen}
-<label style="font-weight:400"><input type="checkbox" name="akkoord" value="1" required{" checked" if uitslag and uitslag[0] else ""}> De set staat op een vrije amateurfrequentie
+<form method="post" action="/ptttest" data-bezig="De set zendt zo even">{1}
+<label style="font-weight:400"><input type="checkbox" name="akkoord" value="1" required{2}> De set staat op een vrije amateurfrequentie
 (niet op 144,800, daar zit APRS), op laag vermogen en met een antenne of dummyload</label>
-<div class="balk"><button type="submit" name="soort" value="ptt" class="licht"{" disabled" if vox else ""}>PTT (2 s)</button>
+<div class="balk"><button type="submit" name="soort" value="ptt" class="licht"{3}>PTT (2 s)</button>
 <button type="submit" name="soort" value="toon" class="licht">PTT met toon (5 s)</button></div>
-{"<p class='uitleg'>Met VOX zendt de set alleen als er geluid is, dus hier werkt alleen PTT met toon.</p>" if vox else ""}</form></section>"""
+{4}</form></section>""",
+        meld, verborgen, " checked" if uitslag and uitslag[0] else "", " disabled" if vox else "",
+        T("<p class='uitleg'>Met VOX zendt de set alleen als er geluid is, dus hier werkt alleen PTT met toon.</p>") if vox else "")
 
 
 # ---------------------------------------------------------------------------
@@ -1051,47 +1061,48 @@ def voorstellen(groepen, gevonden, meld=()):
             v = dict(basis, set_naam=rig.MODEL_NAAM.get(model, g["naam"]), ptt_methode="CAT", cat_model=model,
                      cat_poort=pad, cat_baud=baud, cat_mode="PKTUSB" if hf else "PKTFM", modem="300" if hf else "1200",
                      cat_handshake=handshake,
-                     _uitleg=f"CAT gevonden op {baud} baud, de set staat op {rig.mhz(hz)}."
-                     + (" Dat lukte alleen zonder handshake (RTS aan); zo wordt hij ook gebruikt." if handshake else ""))
+                     _uitleg=T("CAT gevonden op {0} baud, de set staat op {1}.", baud, rig.mhz(hz))
+                     + (T(" Dat lukte alleen zonder handshake (RTS aan); zo wordt hij ook gebruikt.") if handshake else ""))
             _pas_setprofiel_toe(v, g, pad, model, baud, handshake)
             if systeem.ZOEK_NIEUW and model in rig.MET_PKT:
                 v["_familie"] = True                      # FT-817, 818, 857 en 897 antwoorden gelijk: vragen welke het is
             if model in rig.ALLEEN_HF:
-                v["_uitleg"] += (f" De {rig.MODEL_NAAM[model]} heeft geen 2 m: gebruik hem op HF (300 baud), "
-                                 f"en voor APRS het baken op HF (30 m).")
+                v["_uitleg"] += (T(" De {0} heeft geen 2 m: gebruik hem op HF (300 baud), "
+                                 "en voor APRS het baken op HF (30 m).", rig.MODEL_NAAM[model]))
             if usb.WINDOWS and not dw_heeft_hamlib():     # oude Direwolf voor Windows: geen PTT via CAT
                 ander = next((p for p, _ in g["poorten"] if p != pad), "")
                 v["ptt_poort"] = ander
-                v["_uitleg"] += (f" Op Windows gaat zenden via RTS op {ander}: zet in het menu van de set USB SEND op "
-                                 f"de tweede USB-poort (RTS)." if ander else
-                                 " Op Windows kan zenden via CAT nog niet: zet de set op VOX (DATA VOX).")
+                v["_uitleg"] += (T(" Op Windows gaat zenden via RTS op {0}: zet in het menu van de set USB SEND op "
+                                 "de tweede USB-poort (RTS).", ander) if ander else
+                                 T(" Op Windows kan zenden via CAT nog niet: zet de set op VOX (DATA VOX)."))
         elif g["soort"] == "digirig":
             v = dict(basis, set_naam="DigiRig", ptt_methode="RTS", ptt_poort=usb.ptt_poort(g), modem="1200",
                      aansluiting="digirig",
-                     _uitleg="DigiRig: PTT via RTS, geen CAT. Stel de frequentie (het kanaal) op de set zelf in.")
+                     _uitleg=T("DigiRig: PTT via RTS, geen CAT. Stel de frequentie (het kanaal) op de set zelf in."))
         elif g["soort"] == "aioc":
             v = dict(basis, set_naam="AIOC", ptt_methode="AIOC", ptt_poort=usb.ptt_poort(g), modem="1200", aansluiting="anders",
-                     _uitleg="AIOC (All-In-One-Cable): geluid en PTT voor een portofoon, geen CAT. Stel de frequentie (het "
-                             "kanaal) op de set zelf in. Begin met weinig vermogen.")
+                     _uitleg=T("AIOC (All-In-One-Cable): geluid en PTT voor een portofoon, geen CAT. Stel de frequentie (het "
+                             "kanaal) op de set zelf in. Begin met weinig vermogen."))
         elif g["soort"] in ("icom", "yaesu"):
             v = dict(basis, set_naam=g["naam"], ptt_methode="RTS", ptt_poort=usb.ptt_poort(g), modem="auto",
                      _tips=_tips_groep(g),
-                     _uitleg=(" ".join(bezet) + " Voorstel tot dan: alleen PTT via RTS, zonder CAT (de set springt "
-                              "dan niet vanzelf naar een andere frequentie). Zoek daarna opnieuw.") if bezet else
-                     "De set is herkend, maar antwoordt niet op CAT. Staat hij aan? Voorstel: PTT via RTS. "
-                     "Zoek later nog eens om CAT te gebruiken." + (
-                         " Yaesu: kijk ook naar de CAT-snelheid (FT-991A menu 031, FTDX3000 menu 038) en bij de "
-                         "FTDX3000 menu 037 CAT SELECT = USB." if g["soort"] == "yaesu" else ""))
+                     _uitleg=(" ".join(bezet) + T(" Voorstel tot dan: alleen PTT via RTS, zonder CAT (de set springt "
+                              "dan niet vanzelf naar een andere frequentie). Zoek daarna opnieuw.")) if bezet else
+                     T("De set is herkend, maar antwoordt niet op CAT. Staat hij aan? Voorstel: PTT via RTS. "
+                     "Zoek later nog eens om CAT te gebruiken.") + (
+                         T(" Yaesu: kijk ook naar de CAT-snelheid (FT-991A menu 031, FTDX3000 menu 038) en bij de "
+                         "FTDX3000 menu 037 CAT SELECT = USB.") if g["soort"] == "yaesu" else ""))
         elif g["soort"] == "geluid":
             v = dict(basis, set_naam=g["naam"], ptt_methode="VOX", modem="1200", aansluiting="geluidskaart",
-                     _uitleg="Alleen een USB-geluidskaart, geen PTT-aansluiting: zet VOX aan op de set.")
+                     _uitleg=T("Alleen een USB-geluidskaart, geen PTT-aansluiting: zet VOX aan op de set."))
         else:
             continue
         if not v["geluidskaart"]:
-            v["_uitleg"] += " Let op: geen geluidskaart bij deze poort gevonden; kies die hieronder bij Handmatig."
+            v["_uitleg"] += T(" Let op: geen geluidskaart bij deze poort gevonden; kies die hieronder bij Handmatig.")
         elif g.get("gegokt"):
-            v["_uitleg"] += (f" De geluidskaart ({g['kaart']}) is erbij gekozen omdat het de enige USB-geluidskaart is; "
-                             f"Windows vertelde niet aan welk USB-hubje de poorten hangen. Klopt het niet, kies hem bij Handmatig.")
+            v["_uitleg"] += (T(" De geluidskaart ({0}) is erbij gekozen omdat het de enige USB-geluidskaart is; "
+                             "Windows vertelde niet aan welk USB-hubje de poorten hangen. Klopt het niet, kies hem bij Handmatig.",
+                g['kaart']))
         uit.append(v)
     # Beste eerst: met CAT gevonden, dan DigiRig, dan een herkende set zonder CAT, dan een losse geluidskaart (VOX)
     rang = {"CAT": 0, "RTS": 2, "DTR": 2, "AIOC": 1, "VOX": 3}
@@ -1119,7 +1130,7 @@ def _pas_setprofiel_toe(v, g, pad, model, baud, handshake):
         poort = next((x for x, _ in g["poorten"] if letter and usb.poortletter(usb.naam(x)) == letter), "")
         if poort:
             v.update(ptt_methode=p["ptt_methode"], ptt_poort=poort)
-    v["_uitleg"] += (f" Instellingen uit een setprofiel ({p.get('status')}"
+    v["_uitleg"] += (T(" Instellingen uit een setprofiel ({0}", p.get('status'))
                      + (f", {p['werkt']}× bevestigd" if p.get("werkt") else "") + ").")
     v["_setprofiel"] = p.get("id")
 
@@ -1202,13 +1213,14 @@ def html_setstrook(r=None):
     if not let:
         return ""
     kenmerk = ";".join(f"{x.get('opdracht')}={x.get('ruw')}" for x in let)
-    tekst = ("1 menu-instelling van je set staat niet goed" if len(let) == 1 else
-             f"{len(let)} menu-instellingen van je set staan niet goed")
+    tekst = (T("1 menu-instelling van je set staat niet goed") if len(let) == 1 else
+             T("{0} menu-instellingen van je set staan niet goed", len(let)))
     namen = ", ".join(x.get("naam", "") for x in let[:3]) + (" …" if len(let) > 3 else "")
-    return (f"<div class='melding let' data-kenmerk='{e(kenmerk)}'>{tekst} ({e(namen)}) · "
-            f"<a href='/set#set'><b>Bekijk</b></a> "
-            f"<button type='button' class='licht' style='margin-left:6px' onclick=\"localStorage.setItem('ax-setstrook-weg', "
-            f"this.parentNode.getAttribute('data-kenmerk')); this.parentNode.remove()\">Verbergen</button></div>")
+    return (T("<div class='melding let' data-kenmerk='{0}'>{1} ({2}) · "
+            "<a href='/set#set'><b>Bekijk</b></a> "
+            "<button type='button' class='licht' style='margin-left:6px' onclick=\"localStorage.setItem('ax-setstrook-weg', "
+            "this.parentNode.getAttribute('data-kenmerk')); this.parentNode.remove()\">Verbergen</button></div>",
+        e(kenmerk), tekst, e(namen)))
 
 
 # Wanneer AX25Chat vanzelf opnieuw kijkt: meteen na het starten en na andere instellingen; daarna zolang iemand de
@@ -1253,14 +1265,14 @@ def html_controle(uit):
     for x in uit["uitslagen"]:
         uitleg = ""
         if x["status"] in ("let", "onbekend", "info") and x["uitleg"]:
-            uitleg = f"<br><small>{e(x['uitleg'])}</small>"
+            uitleg = f"<br><small>{e(T(x['uitleg']))}</small>"
         aangeraden = f" <small>(aangeraden: {e(x['goed'])})</small>" if x["goed"] and x["status"] == "let" else ""
         rijen += (f"<tr><td>{teken.get(x['status'], '')}</td><td><b>{e(x['naam'])}</b>{uitleg}</td>"
-                  f"<td class='mono'>{e(x['waarde'] or 'geen antwoord')}{aangeraden}</td></tr>")
+                  f"<td class='mono'>{e(x['waarde'] or T('geen antwoord'))}{aangeraden}</td></tr>")
     fout = f"<p class='uitleg'>{e(uit['fout'])}</p>" if uit.get("fout") else ""
-    return (f"<div class='melding {soort}'><b>Menu van de set:</b> {e(setcontrole.samenvatting(uit))} "
-            f"<small>AX25Chat leest alleen; verander het zelf in het menu van de set.</small></div>{fout}"
-            f"<table class='controle'>{rijen}</table>")
+    return (T("<div class='melding {0}'><b>Menu van de set:</b> {1} "
+            "<small>AX25Chat leest alleen; verander het zelf in het menu van de set.</small></div>{2}"
+            "<table class='controle'>{3}</table>", soort, e(setcontrole.samenvatting(uit)), fout, rijen))
 
 
 ZOEKLOG = os.path.join(systeem.LOGMAP, "zoeklog.txt")
@@ -1273,18 +1285,18 @@ def zoek_mijn_set(roepnaam, versie=""):
     _ZOEKT.set()
     proeven, gevonden, meld, groepen, vs = [], [], [], [], []
     try:
-        rig.zoekstand("Kijken wat er via USB aan hangt")
+        rig.zoekstand(T("Kijken wat er via USB aan hangt"))
         groepen = usb.inventaris()
         if not groepen:
-            meld = ["Geen USB-geluidskaart of USB-serieel apparaat gevonden. Is de set (of DigiRig) aangesloten en aan?"]
+            meld = [T("Geen USB-geluidskaart of USB-serieel apparaat gevonden. Is de set (of DigiRig) aangesloten en aan?")]
             return [], meld
         poorten = [x for g in groepen for x in usb.cat_poorten(g)]
         if setprofielen.aan():                       # ook zonder CAT: daar komen de sets voor een DigiRig uit de lijst
-            rig.zoekstand("Werkende instellingen van anderen ophalen")
+            rig.zoekstand(T("Werkende instellingen van anderen ophalen"))
             setprofielen.bijwerken(timeout=4)          # geen internet: binnen een paar seconden door met de bewaarde lijst
         if poorten:
             r = instellingen()
-            rig.zoekstand("Direwolf even stoppen")
+            rig.zoekstand(T("Direwolf even stoppen"))
             # poorten vrijmaken: rigctld laten wachten en Direwolf zonder PTT starten
             if os.path.exists(rig.ENV_FILE):
                 os.replace(rig.ENV_FILE, rig.ENV_FILE + ".zoek")
@@ -1298,7 +1310,7 @@ def zoek_mijn_set(roepnaam, versie=""):
                 gevonden, meld = rig.zoek(poorten, proeven=proeven, los=los,
                                           samen=[[p for p, _ in g["poorten"]] for g in groepen])
                 vs = voorstellen(groepen, gevonden, meld)
-                rig.zoekstand("Menu-instellingen van de set nakijken", [rig.MODEL_NAAM.get(x[1], str(x[1])) for x in gevonden])
+                rig.zoekstand(T("Menu-instellingen van de set nakijken"), [rig.MODEL_NAAM.get(x[1], str(x[1])) for x in gevonden])
                 controleer_voorstellen(vs)          # nu de poort nog vrij is (rigctld wacht)
             finally:
                 if os.path.exists(rig.ENV_FILE + ".zoek"):
@@ -1312,7 +1324,7 @@ def zoek_mijn_set(roepnaam, versie=""):
         return vs, meld
     finally:
         _ZOEKT.clear()
-        rig.zoekstand("Bijna klaar", rig.ZOEKSTAND["gevonden"])
+        rig.zoekstand(T("Bijna klaar"), rig.ZOEKSTAND["gevonden"])
         try:
             schrijf_zoeklog(zoeklog_tekst(groepen, proeven, gevonden, meld, vs, versie, time.time() - begin))
         except Exception as fout:                 # het zoeklog mag Zoek mijn set nooit laten mislukken
@@ -1414,18 +1426,18 @@ def lees_zoeklog():
 def zoeklog_uitkomst(tekst):
     """(onderwerp, eerste zin) voor de mail, uit de uitkomst in het zoeklog: gevonden of niet, of de poort bezet was."""
     gevonden = re.findall(r"^CAT gevonden: (.+?) op (\S+?),", tekst, re.M)
-    bezet = re.search(r"^(\S+) is bezet door", tekst, re.M)
+    bezet = re.search(r"^(\S+) (?:is bezet door|is in use by|ist belegt durch)", tekst, re.M)
     if gevonden:
         wat = ", ".join(f"{naam} op {poort}" for naam, poort in gevonden)
-        return (f"AX25Chat: zoeklog, set gevonden ({gevonden[0][0]})",
-                f"Zoek mijn set heeft mijn set gevonden via CAT: {wat}.")
+        return (T("AX25Chat: zoeklog, set gevonden ({0})", gevonden[0][0]),
+                T("Zoek mijn set heeft mijn set gevonden via CAT: {0}.", wat))
     if bezet:
-        return ("AX25Chat: Zoek mijn set, CAT-poort bezet",
-                f"Zoek mijn set vond geen set via CAT: {bezet.group(1)} was bezet door een ander programma.")
+        return (T("AX25Chat: Zoek mijn set, CAT-poort bezet"),
+                T("Zoek mijn set vond geen set via CAT: {0} was bezet door een ander programma.", bezet.group(1)))
     if "Voorstel: " in tekst:
-        return ("AX25Chat: zoeklog, set gevonden zonder CAT",
-                "Zoek mijn set vond mijn set, maar niet via CAT (de set antwoordde niet).")
-    return "AX25Chat: Zoek mijn set vindt mijn set niet", "Zoek mijn set vindt mijn set niet."
+        return (T("AX25Chat: zoeklog, set gevonden zonder CAT"),
+                T("Zoek mijn set vond mijn set, maar niet via CAT (de set antwoordde niet)."))
+    return T("AX25Chat: Zoek mijn set vindt mijn set niet"), T("Zoek mijn set vindt mijn set niet.")
 
 
 def zoeklog_mailto(tekst):
@@ -1433,13 +1445,13 @@ def zoeklog_mailto(tekst):
     is het log langer, dan staat er alleen een verzoek om het (gekopieerde of opgeslagen) log erbij te doen."""
     from urllib.parse import quote
     onderwerp, uitkomst = zoeklog_uitkomst(tekst)
-    inleiding = (f"Hallo Gert,\n\n{uitkomst}\nMijn set (merk, type): \nAangesloten via: \n"
-                 f"Wat gaat er (nog) mis: \n\n")
+    inleiding = (T("Hallo Gert,\n\n{0}\nMijn set (merk, type): \nAangesloten via: \n"
+                 "Wat gaat er (nog) mis: \n\n", uitkomst))
     if len(quote(tekst)) < 1500:
-        body = inleiding + "Het zoeklog:\n\n" + tekst
+        body = inleiding + T("Het zoeklog:\n\n") + tekst
     else:
-        body = inleiding + ("Het zoeklog is te lang voor deze mail: plak het hieronder (knop Kopiëren in AX25Chat) "
-                            "of voeg het bestand zoeklog.txt toe (knop Opslaan).\n\n")
+        body = inleiding + (T("Het zoeklog is te lang voor deze mail: plak het hieronder (knop Kopiëren in AX25Chat) "
+                            "of voeg het bestand zoeklog.txt toe (knop Opslaan).\n\n"))
     return f"mailto:{MAKER_EMAIL}?subject={quote(onderwerp)}&body={quote(body)}"
 
 
@@ -1452,21 +1464,23 @@ def html_zoeklog(open_=False, verborgen=""):
     if not tekst:
         return ""
     _, uitkomst = zoeklog_uitkomst(tekst)
-    voorzet = f"{uitkomst}\nMijn set (merk, type): \nAangesloten via: \nWat gaat er (nog) mis: "
-    return f"""<details class="zoeklog"{' open' if open_ else ''}><summary>Zoeklog van de laatste keer zoeken</summary>
-<p class="uitleg">Wordt je set niet (goed) gevonden? Stuur dit log naar de maker van AX25Chat ({e(MAKER_EMAIL)}): vul
+    voorzet = T("{0}\nMijn set (merk, type): \nAangesloten via: \nWat gaat er (nog) mis: ", uitkomst)
+    return T("""<details class="zoeklog"{0}><summary>Zoeklog van de laatste keer zoeken</summary>
+<p class="uitleg">Wordt je set niet (goed) gevonden? Stuur dit log naar de maker van AX25Chat ({1}): vul
 hieronder je set in en tik op <b>Versturen naar de maker</b>. Het zoeklog en de logboeken gaan vanzelf mee, net als bij
 Status → Probleem melden. Je hebt geen mailprogramma nodig. Er staan geen wachtwoorden in.</p>
-<textarea id="zoeklog" class="mono" readonly rows="14" style="width:100%;white-space:pre;font-size:12px">{e(tekst)}</textarea>
-<form method="post" action="/probleem" id="zoeklog-stuur" style="margin-top:10px">{verborgen}
+<textarea id="zoeklog" class="mono" readonly rows="14" style="width:100%;white-space:pre;font-size:12px">{2}</textarea>
+<form method="post" action="/probleem" id="zoeklog-stuur" style="margin-top:10px">{3}
 <input type="hidden" name="terug" value="set"><input type="hidden" name="logboek" value="1">
 <label for="zoeklog-tekst">Je set en wat er misgaat</label>
-<textarea id="zoeklog-tekst" class="veld" name="omschrijving" rows="5" maxlength="{probleem.MAX_OMSCHRIJVING}"
- style="font-family:inherit">{e(voorzet)}</textarea>
+<textarea id="zoeklog-tekst" class="veld" name="omschrijving" rows="5" maxlength="{4}"
+ style="font-family:inherit">{5}</textarea>
 <label for="zoeklog-contact">Je e-mailadres (mag leeg, dan kan de maker je niet antwoorden)</label>
-<input id="zoeklog-contact" name="contact" type="email" maxlength="{probleem.MAX_CONTACT}" value="{e(probleem.contact())}" autocomplete="email">
+<input id="zoeklog-contact" name="contact" type="email" maxlength="{6}" value="{7}" autocomplete="email">
 <div class="balk"><button type="submit">Versturen naar de maker</button></div></form>
-</details>"""
+</details>""",
+        ' open' if open_ else '', e(MAKER_EMAIL), e(tekst), verborgen, probleem.MAX_OMSCHRIJVING,
+        e(voorzet), probleem.MAX_CONTACT, e(probleem.contact()))
 
 
 VOORSTEL_VELDEN = ("set_naam", "geluidskaart", "ptt_methode", "ptt_poort", "cat_model", "cat_poort", "cat_baud",
@@ -1475,37 +1489,42 @@ VOORSTEL_VELDEN = ("set_naam", "geluidskaart", "ptt_methode", "ptt_poort", "cat_
 
 def html_voorstellen(vs, meld, verborgen):
     if not vs:
-        return ("<div class='melding fout'>Geen set gevonden. Staat de set aan en zit de USB-kabel erin? Bij een Icom: "
+        return (T("<div class='melding fout'>Geen set gevonden. Staat de set aan en zit de USB-kabel erin? Bij een Icom: "
                 "<i>CI-V USB Port</i> op 'Unlink from [REMOTE]' en het CI-V-adres op standaard. Lukt het niet? Stuur het "
-                "<a href='#zoek'>zoeklog</a> (onder Zoek mijn set) naar de maker.</div>" +
+                "<a href='#zoek'>zoeklog</a> (onder Zoek mijn set) naar de maker.</div>") +
                 "".join(f"<div class='melding let'>{e(m)}</div>" for m in meld))
     rijen = ""
     for v in vs:
         vraag = html_welke_familie(v)
         velden = "".join(f"<input type='hidden' name='{k}' value='{e(str(v.get(k) or ''))}'>" for k in VOORSTEL_VELDEN
                          if not (vraag and k == "cat_model"))
-        details = [f"geluidskaart {v['geluidskaart'] or '?'}"]
+        details = [T("geluidskaart {0}", v['geluidskaart'] or '?')]
         if v["ptt_methode"] == "CAT":
             details.append(f"CAT {usb.korte_naam(v['cat_poort'])}")
         elif v["ptt_methode"] in PTT_LIJN:
-            details.append(f"PTT {PTT_LIJN[v['ptt_methode']]} op {usb.korte_naam(v['ptt_poort'])}")
+            details.append(T("PTT {0} op {1}", PTT_LIJN[v['ptt_methode']], usb.korte_naam(v['ptt_poort'])))
         else:
-            details.append("PTT via VOX")
-        details.append("modem " + ("automatisch" if v["modem"] == "auto" else v["modem"] + " baud"))
-        leeg = " placeholder='leeg = de naam van je set'"
-        tips = "".join(f"<li>{e(x.strip())}</li>" for x in (v.get("_tips") or "").splitlines() if x.strip())
+            details.append(T("PTT via VOX"))
+        details.append(T("modem automatisch") if v["modem"] == "auto" else T("modem {0} baud", v["modem"]))
+        leeg = T(" placeholder='leeg = de naam van je set'")
+        tips = "".join(f"<li>{e(T(x.strip()))}</li>" for x in (v.get("_tips") or "").splitlines() if x.strip())
         if tips:
-            tips = f"<p class='uitleg' style='margin-bottom:0'><b>Instellingen op de set</b></p><ul class='uitleg'>{tips}</ul>"
-        rijen += (f"<div class='voorstel'><h3>{e(rig.FAMILIE_817 if vraag else v['set_naam'])}</h3><p class='uitleg'>{e(v['_uitleg'])}</p>"
-                  f"{html_controle(v.get('_controle'))}{tips}"
-                  f"<p class='mono'>{e(' · '.join(details))}</p>"
-                  f"<form method='post' action='/set_kies' data-bezig='AX25Chat stelt de set in' style='margin:0'>{verborgen}{velden}"
-                  f"{html_welke_set(v.get('aansluiting'))}{vraag}"
-                  f"<label>Naam voor dit profiel <small>bijv. 'UV-5R onderweg'</small></label>"
-                  f"<input type='text' name='profiel' value='{e('' if vraag else v['set_naam'])}' maxlength='40'"
-                  f"{leeg if vraag else ''}>"
-                  f"<div class='balk'><button type='submit'>2 Gebruiken en bewaren</button></div></form></div>")
-    return ("<div class='melding ok'>Gevonden. Kies de set die je wilt gebruiken; hij wordt ook bewaard als profiel.</div>"
+            tips = T("<p class='uitleg' style='margin-bottom:0'><b>Instellingen op de set</b></p><ul class='uitleg'>{0}</ul>",
+                tips)
+        rijen += (T("<div class='voorstel'><h3>{0}</h3><p class='uitleg'>{1}</p>"
+                  "{2}{3}"
+                  "<p class='mono'>{4}</p>"
+                  "<form method='post' action='/set_kies' data-bezig='AX25Chat stelt de set in' style='margin:0'>{5}{6}"
+                  "{7}{8}"
+                  "<label>Naam voor dit profiel <small>bijv. 'UV-5R onderweg'</small></label>"
+                  "<input type='text' name='profiel' value='{9}' maxlength='40'"
+                  "{10}>"
+                  "<div class='balk'><button type='submit'>2 Gebruiken en bewaren</button></div></form></div>",
+            e(T(rig.FAMILIE_817) if vraag else v['set_naam']), e(v['_uitleg']),
+            html_controle(v.get('_controle')), tips, e(' · '.join(details)), verborgen, velden,
+            html_welke_set(v.get('aansluiting')), vraag, e('' if vraag else v['set_naam']),
+            leeg if vraag else ''))
+    return (T("<div class='melding ok'>Gevonden. Kies de set die je wilt gebruiken; hij wordt ook bewaard als profiel.</div>")
             + "".join(f"<div class='melding let'>{e(m)}</div>" for m in meld) + rijen)
 
 
@@ -1514,9 +1533,9 @@ def html_welke_familie(v):
     if not v.get("_familie"):
         return ""
     opties = [(m, f"{merk} {naam}") for m, merk, naam, _ in rig.MODELLEN if m in rig.MET_PKT]
-    return ("<label>Welke set is het? <small>De FT-817, 818, 857 en 897 geven via CAT hetzelfde antwoord, dus AX25Chat "
-            f"kan ze niet uit elkaar houden.</small></label><select name='cat_model' required>"
-            f"{_opties(opties, '', '- kies je set -')}</select>")
+    return (T("<label>Welke set is het? <small>De FT-817, 818, 857 en 897 geven via CAT hetzelfde antwoord, dus AX25Chat "
+            "kan ze niet uit elkaar houden.</small></label><select name='cat_model' required>"
+            "{0}</select>", _opties(opties, '', T('- kies je set -'))))
 
 
 def html_welke_set(aansluiting, set_type="", bekend=True):
@@ -1532,7 +1551,7 @@ def html_welke_set(aansluiting, set_type="", bekend=True):
     met = sorted({setprofielen.setnaam(s) for _, s in prof}, key=str.lower)
     gekozen = (set_type or "").lower()
     optie = lambda n: f"<option value='{e(n)}'{' selected' if n.lower() == gekozen else ''}>{e(n)}</option>"
-    opties = "<option value=''>weet ik niet / staat er niet bij</option>"
+    opties = T("<option value=''>weet ik niet / staat er niet bij</option>")
     if met:
         opties += ("<optgroup label='Met werkende instellingen'>" + "".join(optie(n) for n in met) +
                    "</optgroup><optgroup label='Andere sets'>" + "".join(optie(n) for n in sets if n not in met) +
@@ -1544,17 +1563,21 @@ def html_welke_set(aansluiting, set_type="", bekend=True):
     if bekend and prof:
         rijen = ""
         for p, s in prof:
-            tips = "".join(f"<li>{e(x.strip())}</li>" for x in (s.get("tips") or "").splitlines() if x.strip())
-            rijen += (f"<li><b>{e(setprofielen.setnaam(s))}</b>: PTT {e(p.get('ptt_methode', ''))}, TXDELAY "
-                      f"{int(p.get('txdelay_ms') or 300)} ms, modem {e(p.get('modem') or 'automatisch')}"
-                      f"{f'<ul>{tips}</ul>' if tips else ''}</li>")
-        uitleg = (f"<details><summary>Sets met een {e(setprofielen.AANSLUITINGEN[aansluiting])} die bij anderen werken "
-                  f"({len(prof)})</summary><ul class='uitleg'>{rijen}</ul></details>")
-    return (f"<label>Welke set hangt eraan? <small>AX25Chat ziet alleen de {e(setprofielen.AANSLUITINGEN[aansluiting])}, "
-            f"niet de set. Kies je set, dan neemt AX25Chat werkende instellingen van anderen over (als die er zijn).</small></label>"
-            f"<select name='set_kies'>{opties}</select>"
-            f"<label>Of typ de naam <small>als hij er niet bij staat, bijv. 'Baofeng UV-82'</small></label>"
-            f"<input type='text' name='set_type' value='{e(getypt)}' maxlength='60'>{uitleg}")
+            tips = "".join(f"<li>{e(T(x.strip()))}</li>" for x in (s.get("tips") or "").splitlines() if x.strip())
+            rijen += (T("<li><b>{0}</b>: PTT {1}, TXDELAY "
+                      "{2} ms, modem {3}"
+                      "{4}</li>",
+                e(setprofielen.setnaam(s)), e(p.get('ptt_methode', '')), int(p.get('txdelay_ms') or 300),
+                e(p.get('modem') or 'automatisch'), f'<ul>{tips}</ul>' if tips else ''))
+        uitleg = (T("<details><summary>Sets met een {0} die bij anderen werken "
+                  "({1})</summary><ul class='uitleg'>{2}</ul></details>",
+            e(T(setprofielen.AANSLUITINGEN[aansluiting])), len(prof), rijen))
+    return (T("<label>Welke set hangt eraan? <small>AX25Chat ziet alleen de {0}, "
+            "niet de set. Kies je set, dan neemt AX25Chat werkende instellingen van anderen over (als die er zijn).</small></label>"
+            "<select name='set_kies'>{1}</select>"
+            "<label>Of typ de naam <small>als hij er niet bij staat, bijv. 'Baofeng UV-82'</small></label>"
+            "<input type='text' name='set_type' value='{2}' maxlength='60'>{3}",
+        e(T(setprofielen.AANSLUITINGEN[aansluiting])), opties, e(getypt), uitleg))
 
 
 def lees_welke_set(f, r):
@@ -1600,11 +1623,11 @@ def kies_voorstel(f):
     try:
         r["cat_model"], r["cat_baud"] = int(r["cat_model"] or 0), int(r["cat_baud"] or 0)
     except ValueError:
-        return ["Ongeldige keuze; zoek opnieuw."], []
+        return [T("Ongeldige keuze; zoek opnieuw.")], []
     if r["ptt_methode"] not in dict(METHODES):
-        return ["Ongeldige keuze; zoek opnieuw."], []
+        return [T("Ongeldige keuze; zoek opnieuw.")], []
     if r["cat_poort"] and not r["cat_model"]:
-        return ["Kies eerst welke set het is; zoek opnieuw."], []
+        return [T("Kies eerst welke set het is; zoek opnieuw.")], []
     if r["ptt_methode"] == "CAT" and r["cat_model"] in rig.MET_PKT and r["set_naam"] in rig.MODEL_NAAM.values():
         r["set_naam"] = rig.MODEL_NAAM[r["cat_model"]]
     if r["modem"] not in ("auto", "1200", "300", "9600"):
@@ -1612,9 +1635,9 @@ def kies_voorstel(f):
     poorten = usb.seriele_poorten(vers=True)
     if r["ptt_methode"] == "CAT" and r["cat_poort"] not in poorten or \
             r["ptt_methode"] in PTT_LIJN and r["ptt_poort"] not in poorten:
-        return ["Deze poort is niet (meer) gevonden; zoek opnieuw."], []
+        return [T("Deze poort is niet (meer) gevonden; zoek opnieuw.")], []
     if r["geluidskaart"] and r["geluidskaart"] not in [k for _, k, _ in usb.geluidskaarten()]:
-        return ["Deze geluidskaart is niet (meer) gevonden; zoek opnieuw."], []
+        return [T("Deze geluidskaart is niet (meer) gevonden; zoek opnieuw.")], []
     if r["cat_handshake"] not in ("", "geen"):
         r["cat_handshake"] = ""
     if r["ptt_methode"] != "CAT":
@@ -1656,11 +1679,11 @@ def verwerk_handmatig(f):
     try:
         r["txdelay_ms"] = max(50, min(1000, int(f.get("txdelay_ms") or 300)))
     except ValueError:
-        fouten.append("TXDELAY: vul een getal in milliseconden in (bijv. 300).")
+        fouten.append(T("TXDELAY: vul een getal in milliseconden in (bijv. 300)."))
     if not r["geluidskaart"]:
-        fouten.append("Kies de geluidskaart van de set.")
+        fouten.append(T("Kies de geluidskaart van de set."))
     if r["ptt_methode"] in PTT_LIJN and not r["ptt_poort"]:
-        fouten.append("Kies de PTT-poort, of kies VOX.")
+        fouten.append(T("Kies de PTT-poort, of kies VOX."))
     if r["ptt_methode"] == "CAT":
         try:
             r["cat_model"] = int(f.get("cat_model") or 0)
@@ -1668,13 +1691,13 @@ def verwerk_handmatig(f):
             v = (f.get("cat_watt") or "").strip().replace(",", ".").lower().replace("w", "").strip()
             r["cat_watt"] = float(v) if v else None
         except ValueError:
-            fouten.append("CAT: kies een set, en vul het vermogen in als getal (watt).")
+            fouten.append(T("CAT: kies een set, en vul het vermogen in als getal (watt)."))
         r["cat_poort"] = (f.get("cat_poort") or "").strip()
         r["cat_handshake"] = "geen" if f.get("cat_handshake") == "geen" else ""
         if not r.get("cat_model") or not r["cat_poort"]:
-            fouten.append("CAT: kies je set en de CAT-poort (of gebruik Zoek mijn set).")
+            fouten.append(T("CAT: kies je set en de CAT-poort (of gebruik Zoek mijn set)."))
         if r.get("cat_watt") is not None and not 0.1 <= r["cat_watt"] <= 200:
-            fouten.append("CAT: vul het zendvermogen in watt in (bijv. 25), of laat het leeg.")
+            fouten.append(T("CAT: vul het zendvermogen in watt in (bijv. 25), of laat het leeg."))
         if not r.get("cat_baud"):
             r["cat_baud"] = next((b[0] for m, _, _, b in rig.MODELLEN if m == r.get("cat_model")), 19200)
         hf = int(r.get("cat_model") or 0) in rig.ALLEEN_HF or rig.is_hf(rig.doelfrequentie())
@@ -1688,20 +1711,20 @@ def verwerk_station(f):
     fouten = []
     rn = schoon_call(f.get("roepnaam"))
     if not ROEPNAAM_RE.match(rn) or rn.startswith("N0CALL"):
-        fouten.append("Roepnaam: gebruik je eigen roepnaam, eventueel met SSID (bijv. PD3PAM-7).")
+        fouten.append(T("Roepnaam: gebruik je eigen roepnaam, eventueel met SSID (bijv. PD3PAM-7)."))
     try:
         hz = int(f.get("frequentie") or 0)
     except ValueError:
         hz = -1
     if hz and hz not in rig.frequentie_keuzes():
-        fouten.append("Kies een frequentie uit de lijst.")
+        fouten.append(T("Kies een frequentie uit de lijst."))
     # Uitgeschakelde keuzelijst (eigen frequentie met een mode) wordt niet meegestuurd: vorige keuze bewaren
     mode = (f.get("mode") if "mode" in f else s.get("mode") or "").strip().upper()
     if mode not in dict(rig.MODES):
-        fouten.append("Kies een mode uit de lijst.")
+        fouten.append(T("Kies een mode uit de lijst."))
     pad = [x for x in re.split(r"[ ,]+", (f.get("pad") or "").strip().upper()) if x]
     if len(pad) > 2 or not all(ROEPNAAM_RE.match(x) for x in pad):
-        fouten.append("Digipeaterpad: leeg laten, of bijv. WIDE1-1 (hoogstens twee, gescheiden door een komma).")
+        fouten.append(T("Digipeaterpad: leeg laten, of bijv. WIDE1-1 (hoogstens twee, gescheiden door een komma)."))
     if fouten:
         return fouten, s
     s.update(roepnaam=rn, frequentie=hz, mode=mode, pad=",".join(pad))
@@ -1713,12 +1736,16 @@ def verwerk_station(f):
 # HTML van het tabblad Radio
 # ---------------------------------------------------------------------------
 
+def vertaald(lijst):
+    return [(k, T(t)) for k, t in lijst]
+
+
 def _opties(lijst, gekozen, leeg=None):
     uit = f'<option value="">{e(leeg)}</option>' if leeg else ""
     for waarde, tekst in lijst:
         uit += f'<option value="{e(str(waarde))}" {"selected" if str(waarde) == str(gekozen) else ""}>{e(tekst)}</option>'
     if gekozen and str(gekozen) not in [str(w) for w, _ in lijst]:
-        uit += f'<option value="{e(str(gekozen))}" selected>{e(str(gekozen))} (niet gevonden!)</option>'
+        uit += T('<option value="{0}" selected>{0} (niet gevonden!)</option>', e(str(gekozen)))
     return uit
 
 
@@ -1738,44 +1765,44 @@ def verwerk_eigen(f):
             hz = 0
         s["eigen"] = [x for x in lijst if x["hz"] != hz]
         schrijf(STATION_FILE, s)
-        return [], "Frequentie weggehaald."
+        return [], T("Frequentie weggehaald.")
     hz = rig.lees_mhz(f.get("mhz"))
     if not hz:
-        return ["Frequentie: vul MHz in, bijv. 144,775 of 7,0449."], None
+        return [T("Frequentie: vul MHz in, bijv. 144,775 of 7,0449.")], None
     if not rig.mag_in_lijst(hz):
-        return [f"{rig.mhz(hz)} ligt niet in een amateurband (160 m t/m 70 cm) of de CB-band (27 MHz)."], None
+        return [T("{0} ligt niet in een amateurband (160 m t/m 70 cm) of de CB-band (27 MHz).", rig.mhz(hz))], None
     mode = (f.get("mode") or "").upper()
     baud = f.get("baud") or "auto"
     if mode not in dict(rig.MODES) or baud not in dict(rig.SNELHEDEN):
-        return ["Kies een mode en snelheid uit de lijst."], None
+        return [T("Kies een mode en snelheid uit de lijst.")], None
     naam = re.sub(r"[^\w \-./]", "", (f.get("naam") or "").strip())[:30]
     lijst = [x for x in lijst if x["hz"] != hz]
     if len(lijst) >= MAX_EIGEN:
-        return [f"Hoogstens {MAX_EIGEN} eigen frequenties; haal er eerst een weg."], None
+        return [T("Hoogstens {0} eigen frequenties; haal er eerst een weg.", MAX_EIGEN)], None
     lijst.append({"hz": hz, "mode": mode, "baud": baud, "naam": naam})
     s["eigen"] = sorted(lijst, key=lambda x: x["hz"])
     schrijf(STATION_FILE, s)
     if rig.is_cb(hz):
-        return [], f"{rig.mhz(hz)} toegevoegd. Dit is CB: daar luistert AX25Chat alleen, zenden gaat niet."
-    return [], f"{rig.mhz(hz)} toegevoegd. Kies hem bij Station en sla op."
+        return [], T("{0} toegevoegd. Dit is CB: daar luistert AX25Chat alleen, zenden gaat niet.", rig.mhz(hz))
+    return [], T("{0} toegevoegd. Kies hem bij Station en sla op.", rig.mhz(hz))
 
 
 def verwerk_voorkeuze(f):
     """Voorkeuzelijst (voorkeuze.json) opslaan vanuit de webpagina, of terug naar de standaard."""
     if f.get("actie") == "voorkeuze_standaard":
         rig.schrijf_voorkeuze(rig.STANDAARD_VOORKEUZE)
-        return [], "De standaard-voorkeuzelijst staat er weer."
+        return [], T("De standaard-voorkeuzelijst staat er weer.")
     try:
         data = json.loads(f.get("tekst") or "")
     except ValueError as fout:
-        return [f"Niet opgeslagen: geen geldige JSON ({fout}). Let op komma's, aanhalingstekens en haakjes."], None
+        return [T("Niet opgeslagen: geen geldige JSON ({0}). Let op komma's, aanhalingstekens en haakjes.", fout)], None
     groepen, fouten = rig.lees_voorkeuze(data)
     if not groepen:
-        return ["Niet opgeslagen: er staat geen enkele goede frequentie in."] + fouten, None
+        return [T("Niet opgeslagen: er staat geen enkele goede frequentie in.")] + fouten, None
     rig.schrijf_voorkeuze(data)
     if fouten:
-        return ["Opgeslagen, maar deze regels worden overgeslagen: " + " ".join(fouten)], None
-    return [], f"Voorkeuzelijst opgeslagen ({sum(len(x) for _, x in groepen)} frequenties)."
+        return [T("Opgeslagen, maar deze regels worden overgeslagen: ") + " ".join(fouten)], None
+    return [], T("Voorkeuzelijst opgeslagen ({0} frequenties).", sum(len(x) for _, x in groepen))
 
 
 def html_voorkeuze(verborgen):
@@ -1785,43 +1812,51 @@ def html_voorkeuze(verborgen):
             tekst = f.read()
     except OSError:
         tekst = json.dumps(rig.STANDAARD_VOORKEUZE, ensure_ascii=False, indent=2)
+    uitleg = rig.STANDAARD_VOORKEUZE["uitleg"]
+    tekst = tekst.replace(json.dumps(uitleg, ensure_ascii=False), json.dumps(T(uitleg), ensure_ascii=False), 1)
     fout = f'<p class="melding fout">{e(rig.VOORKEUZE_FOUT)}</p>' if rig.VOORKEUZE_FOUT else ""
     regels = "".join(f"<li>{e(g)}: {e(', '.join(rig.eigen_tekst(dict(x, naam='')).replace(' MHz', '') for x in lijst))}</li>"
                      for g, lijst in groepen)
-    return f"""<details><summary>Voorkeuzelijst (bekende packetfrequenties)</summary>{fout}
+    return T("""<details><summary>Voorkeuzelijst (bekende packetfrequenties)</summary>{0}
 <p class="uitleg">Deze frequenties staan altijd in de lijst bij Station, met hun mode en snelheid. Ze komen uit het bestand
-<code>{e(rig.VOORKEUZE_FILE)}</code>; dat mag je hier of met een teksteditor aanpassen. Op HF is de dial een richtwaarde:
+<code>{1}</code>; dat mag je hier of met een teksteditor aanpassen. Op HF is de dial een richtwaarde:
 stem de eerste keer af tot de tonen rond 1600/1800 Hz staan, en zet de goede waarde bij Mijn frequenties.</p>
-<ul class="uitleg">{regels}</ul>
-<form method="post" action="/frequentie">{verborgen}
-<textarea name="tekst" wrap="off" rows="{min(30, tekst.count(chr(10)) + 2)}" spellcheck="false" style="width:100%;font-family:monospace;font-size:13px">{e(tekst)}</textarea>
+<ul class="uitleg">{2}</ul>
+<form method="post" action="/frequentie">{3}
+<textarea name="tekst" wrap="off" rows="{4}" spellcheck="false" style="width:100%;font-family:monospace;font-size:13px">{5}</textarea>
 <div class="balk"><button type="submit" name="actie" value="voorkeuze">Opslaan</button>
 <button class="licht" type="submit" name="actie" value="voorkeuze_standaard"
  onclick="return confirm('Je eigen wijzigingen in de voorkeuzelijst gaan verloren. Doorgaan?')">Terug naar standaard</button></div>
-</form></details>"""
+</form></details>""",
+        fout, e(rig.VOORKEUZE_FILE), regels, verborgen, min(30, tekst.count(chr(10)) + 2), e(tekst))
 
 
 def html_eigen(verborgen):
     lijst = rig.eigen_frequenties()
     rijen = "".join(
-        f"<tr><td style='white-space:nowrap'>{e(rig.mhz(x['hz']).replace(' MHz', ''))}</td>"
-        f"<td style='white-space:nowrap'>{e(rig.MODE_NAAM.get(x['mode']) or 'auto (' + rig.MODE_NAAM['PKTUSB' if rig.is_hf(x['hz']) else 'PKTFM'] + ')')}</td>"
-        f"<td>{e(x['baud'])}</td><td>{e(x['naam'])}</td>"
-        f"<td style='text-align:right'><form method='post' action='/frequentie' style='margin:0'>{verborgen}"
-        f"<input type='hidden' name='actie' value='weg'><input type='hidden' name='hz' value='{x['hz']}'>"
-        f"<button class='licht' type='submit'>Verwijderen</button></form></td></tr>" for x in lijst)
-    tabel = (f"<table><tr><th>MHz</th><th>Mode</th><th>Baud</th><th>Naam</th><th></th></tr>{rijen}</table>"
+        T("<tr><td style='white-space:nowrap'>{0}</td>"
+        "<td style='white-space:nowrap'>{1}</td>"
+        "<td>{2}</td><td>{3}</td>"
+        "<td style='text-align:right'><form method='post' action='/frequentie' style='margin:0'>{4}"
+        "<input type='hidden' name='actie' value='weg'><input type='hidden' name='hz' value='{5}'>"
+        "<button class='licht' type='submit'>Verwijderen</button></form></td></tr>",
+            e(rig.mhz(x['hz']).replace(' MHz', '')),
+            e(rig.MODE_NAAM.get(x['mode']) or 'auto (' + rig.MODE_NAAM['PKTUSB' if rig.is_hf(x['hz']) else 'PKTFM'] + ')'),
+            e(x['baud']), e(x['naam']), verborgen, x['hz']) for x in lijst)
+    tabel = (T("<table><tr><th>MHz</th><th>Mode</th><th>Baud</th><th>Naam</th><th></th></tr>{0}</table>", rijen)
              if lijst else "")
-    return f"""<section id="frequenties"><h2>Mijn frequenties</h2><p class="uitleg">Frequenties van stations, bakens en BBS'en bij jou
-in de buurt, elk met de mode en snelheid die daar gebruikt worden. Ze komen in de lijst bij Station.</p>{tabel}
-<details{'' if lijst else ' open'}><summary>Frequentie toevoegen</summary>
-<form method="post" action="/frequentie">{verborgen}<input type="hidden" name="actie" value="toe">
+    return T("""<section id="frequenties"><h2>Mijn frequenties</h2><p class="uitleg">Frequenties van stations, bakens en BBS'en bij jou
+in de buurt, elk met de mode en snelheid die daar gebruikt worden. Ze komen in de lijst bij Station.</p>{0}
+<details{1}><summary>Frequentie toevoegen</summary>
+<form method="post" action="/frequentie">{2}<input type="hidden" name="actie" value="toe">
 <div class="rij"><div><label>Frequentie <small>MHz, bijv. 144,775</small></label>
 <input type="text" name="mhz" inputmode="decimal" placeholder="144,775" required></div>
 <div><label>Naam <small>optioneel</small></label><input type="text" name="naam" maxlength="30" placeholder="bijv. PD4R BBS"></div></div>
-<div class="rij"><div><label>Mode</label><select name="mode">{_opties(rig.MODES, '')}</select></div>
-<div><label>Snelheid</label><select name="baud">{_opties(rig.SNELHEDEN, 'auto')}</select></div></div>
-<div class="balk"><button type="submit">Toevoegen</button></div></form></details>{html_voorkeuze(verborgen)}</section>"""
+<div class="rij"><div><label>Mode</label><select name="mode">{3}</select></div>
+<div><label>Snelheid</label><select name="baud">{4}</select></div></div>
+<div class="balk"><button type="submit">Toevoegen</button></div></form></details>{5}</section>""",
+        tabel, '' if lijst else ' open', verborgen, _opties(vertaald(rig.MODES), ''),
+        _opties(vertaald(rig.SNELHEDEN), 'auto'), html_voorkeuze(verborgen))
 
 
 def roepnamen_op_de_lucht(s=None):
@@ -1842,29 +1877,29 @@ def html_roepnamen(s=None):
     if call.startswith("N0CALL"):
         return ""
     if call == aprs:
-        return f"<p class='uitleg' style='margin:4px 0 0'>Op de lucht ben je overal <b>{e(call)}</b>.</p>"
-    tekst = (f"Op de lucht: BBS, node en tekstbaken als <b>{e(call)}</b>; chat, APRS-berichten en baken als "
-             f"<b>{e(aprs)}</b>.")
+        return T("<p class='uitleg' style='margin:4px 0 0'>Op de lucht ben je overal <b>{0}</b>.</p>", e(call))
+    tekst = (T("Op de lucht: BBS, node en tekstbaken als <b>{0}</b>; chat, APRS-berichten en baken als "
+             "<b>{1}</b>.", e(call), e(aprs)))
     if "-" in call:
-        return (f"<div class='melding let'><b>Let op:</b> je chat en APRS gaan uit als <b>{e(aprs)}</b>, BBS, node "
-                f"en tekstbaken als <b>{e(call)}</b>. Wil je overal {e(call)} zijn? Zet dan bij het APRS-baken de "
+        return (T("<div class='melding let'><b>Let op:</b> je chat en APRS gaan uit als <b>{0}</b>, BBS, node "
+                "en tekstbaken als <b>{1}</b>. Wil je overal {1} zijn? Zet dan bij het APRS-baken de "
                 "APRS-SSID op <i>zelfde als roepnaam</i>.<br>Twee stations (bijv. twee PC's) hebben elk een eigen "
-                "SSID nodig, anders zien ze elkaars berichten niet.</div>")
+                "SSID nodig, anders zien ze elkaars berichten niet.</div>", e(aprs), e(call)))
     return f"<p class='uitleg' style='margin:4px 0 0'>{tekst}</p>"
 
 
 def html_station(verborgen, s=None):
     s = s or station()
     rn = "" if str(s.get("roepnaam", "")).startswith("N0CALL") else s.get("roepnaam", "")
-    return f"""<section id="station"><h2>Station</h2><p class="uitleg">Je roepnaam (met SSID, bijv. PD3PAM-7) en de frequentie.
+    return T("""<section id="station"><h2>Station</h2><p class="uitleg">Je roepnaam (met SSID, bijv. PD3PAM-7) en de frequentie.
 Met CAT zet AX25Chat de set zelf op deze frequentie; zonder CAT zet je de set (het kanaal) zelf goed.</p>
-<form method="post" action="/station">{verborgen}
-<div class="rij"><div><label>Roepnaam</label><input type="text" name="roepnaam" value="{e(rn)}" placeholder="PD3PAM-7"
+<form method="post" action="/station">{0}
+<div class="rij"><div><label>Roepnaam</label><input type="text" name="roepnaam" value="{1}" placeholder="PD3PAM-7"
 autocapitalize="characters" required></div>
-<div><label>Frequentie <small>uit de voorkeuzelijst of Mijn frequenties</small></label>{rig.html_frequentie_keuze(s.get('frequentie'))}</div></div>
-{html_roepnamen(s)}
+<div><label>Frequentie <small>uit de voorkeuzelijst of Mijn frequenties</small></label>{2}</div></div>
+{3}
 <label>Mode <small>alleen met CAT; heeft de frequentie een eigen mode, dan geldt die</small></label>
-<select name="mode" id="st_mode">{_opties(rig.MODES, s.get('mode') or '')}</select>
+<select name="mode" id="st_mode">{4}</select>
 <p class="uitleg" id="st_mode_uitleg" style="margin:4px 0 0"></p>
 <script>
 (function () {{                     // eigen frequentie met een mode: die mode geldt, de keuzelijst doet dan niet mee
@@ -1879,8 +1914,10 @@ autocapitalize="characters" required></div>
 }})();
 </script>
 <label>Digipeaterpad <small>leeg = alleen rechtstreeks; bijv. WIDE1-1 om via een digipeater verder te komen</small></label>
-<input type="text" name="pad" value="{e(s.get('pad') or '')}" placeholder="leeg" autocapitalize="characters">
-<div class="balk"><button type="submit">Opslaan</button></div></form></section>"""
+<input type="text" name="pad" value="{5}" placeholder="leeg" autocapitalize="characters">
+<div class="balk"><button type="submit">Opslaan</button></div></form></section>""",
+        verborgen, e(rn), rig.html_frequentie_keuze(s.get('frequentie')), html_roepnamen(s),
+        _opties(vertaald(rig.MODES), s.get('mode') or ''), e(s.get('pad') or ''))
 
 
 def html_knop_controle(verborgen, r, controle=None):
@@ -1891,11 +1928,13 @@ def html_knop_controle(verborgen, r, controle=None):
     if controle is None:                      # geen nieuwe uitslag: de laatste bewaarde laten zien (strook op Chat)
         controle = laatste_controle(r)
         if controle and controle.get("_tijd"):
-            oud = (f"<p class='uitleg'>Laatst uitgelezen: {time.strftime('%d-%m %H:%M', time.localtime(controle['_tijd']))}. "
-                   f"Veranderd in het menu? Klik opnieuw op Set controleren.</p>")
-    return (f"<form method='post' action='/set_controle' class='balk'>{verborgen}"
-            f"<button type='submit' class='licht'>Set controleren</button>"
-            f"<small class='uitleg'>leest de packet-instellingen uit het menu van de set (verandert niets)</small></form>"
+            oud = (T("<p class='uitleg'>Laatst uitgelezen: {0}. "
+                   "Veranderd in het menu? Klik opnieuw op Set controleren.</p>",
+                time.strftime('%d-%m %H:%M', time.localtime(controle['_tijd']))))
+    return (T("<form method='post' action='/set_controle' class='balk'>{0}"
+            "<button type='submit' class='licht'>Set controleren</button>"
+            "<small class='uitleg'>leest de packet-instellingen uit het menu van de set (verandert niets)</small></form>",
+        verborgen)
             + html_controle(controle) + oud)
 
 
@@ -1903,29 +1942,34 @@ def html_set(verborgen, r, live=False, controle=None):
     """Live gegevens van de set (CAT) of een duidelijke opdracht zonder CAT.
     De CAT-uitlezing kost op een Pi Zero tijd: zonder live=True komt er een plekhouder die de pagina zelf vult."""
     doel = rig.doelfrequentie()
-    naam = r.get("set_naam") or "Set"
+    naam = r.get("set_naam") or T("Set")
     if not rig.cat_actief(r):
-        wat = ("Zet je set zelf op een frequentie waar packetstations actief zijn, in FM (datamode als je set dat "
-               "heeft; op HF USB-D).")
+        wat = (T("Zet je set zelf op een frequentie waar packetstations actief zijn, in FM (datamode als je set dat "
+               "heeft; op HF USB-D)."))
         if doel:
-            wat += (f"<br><small>Kies dezelfde frequentie bij Radio → Station (nu <b>{rig.mhz(doel)}</b>): zonder CAT "
+            wat += (T("<br><small>Kies dezelfde frequentie bij Radio → Station (nu <b>{0}</b>): zonder CAT "
                     "weet AX25Chat anders niet waar de set staat, en die frequentie staat bij Onlangs gehoord en in de "
-                    "rapportage.</small>")
-        return (f"<section id='set'><h2>{e(naam)}</h2><div class='melding let' style='font-size:18px'>{wat}</div>"
-                f"<p class='uitleg'>Deze set heeft geen CAT-besturing via AX25Chat; PTT: "
-                f"{e(dict(METHODES).get(r.get('ptt_methode'), '-'))}. Modem {modem(r)} baud.</p>"
-                f"{html_knop_controle(verborgen, r, controle)}</section>")
-    live = html_set_live(r) if live else LADEN.format(deel="set", tekst="De set wordt uitgelezen…", hoog=190)
+                    "rapportage.</small>", rig.mhz(doel)))
+        return (T("<section id='set'><h2>{0}</h2><div class='melding let' style='font-size:18px'>{1}</div>"
+                "<p class='uitleg'>Deze set heeft geen CAT-besturing via AX25Chat; PTT: "
+                "{2}. Modem {3} baud.</p>"
+                "{4}</section>",
+            e(naam), wat, e(T(dict(METHODES).get(r.get('ptt_methode'), '-'))), modem(r),
+            html_knop_controle(verborgen, r, controle)))
+    live = html_set_live(r) if live else LADEN.format(deel="set", tekst=T("De set wordt uitgelezen…"), hoog=190)
     log = "".join(f"<tr><td class='mono'>{e(t)}</td><td>{e(x)}</td></tr>" for t, x in rig.logregels())
-    return f"""<section id="set"><h2>{e(naam)} (CAT)</h2><p class="uitleg">{e(rig.MODEL_NAAM.get(int(r.get('cat_model') or 0), ''))}
-· ingesteld: <b>{rig.mhz(doel)}</b> · modem {modem(r)} baud. Draait iemand aan de set, dan zet AX25Chat hem terug.</p>{live}
-<form method="post" action="/set_nu" class="balk">{verborgen}<button type="submit">Set nu instellen</button></form>
-{html_knop_controle(verborgen, r, controle)}
-{('<details style="margin-top:10px"><summary>Laatste acties</summary><table>' + log + '</table></details>') if log else ''}</section>"""
+    return T("""<section id="set"><h2>{0} (CAT)</h2><p class="uitleg">{1}
+· ingesteld: <b>{2}</b> · modem {3} baud. Draait iemand aan de set, dan zet AX25Chat hem terug.</p>{4}
+<form method="post" action="/set_nu" class="balk">{5}<button type="submit">Set nu instellen</button></form>
+{6}
+{7}</section>""",
+        e(naam), e(rig.MODEL_NAAM.get(int(r.get('cat_model') or 0), '')), rig.mhz(doel), modem(r), live,
+        verborgen, html_knop_controle(verborgen, r, controle),
+        (T('<details style="margin-top:10px"><summary>Laatste acties</summary><table>') + log + '</table></details>') if log else '')
 
 
-_RIGD_STAND = {"active": "draait", "activating": "start op", "inactive": "staat uit", "failed": "gestopt met een fout",
-               "niet nodig": "start niet (geen CAT ingesteld)"}
+_RIGD_STAND = {"active": M("draait"), "activating": M("start op"), "inactive": M("staat uit"), "failed": M("gestopt met een fout"),
+               "niet nodig": M("start niet (geen CAT ingesteld)")}
 
 
 RIGCTLD_OPSTART = 20      # zo lang na het starten mag rigctld de set nog aan het openen zijn
@@ -1951,18 +1995,19 @@ def rigctld_uitleg(rlog=None):
     if rlog is None:
         rlog = systeem.logboek(RIGD, regels=15) or ""
     regels = [x for x in rlog.splitlines() if x.strip()][-8:]
-    tekst = f"rigctld {_RIGD_STAND.get(stand, stand)}."
+    tekst = f"rigctld {T(_RIGD_STAND.get(stand, stand))}."
     if stand == "active":
-        tekst += " Net (opnieuw) gestart? Dan opent hij eerst de set; probeer het over een paar seconden nog eens."
+        tekst += T(" Net (opnieuw) gestart? Dan opent hij eerst de set; probeer het over een paar seconden nog eens.")
     elif stand in ("failed", "activating"):
-        tekst += (" Hij start om de paar seconden opnieuw. Meestal antwoordt de set niet op die poort of snelheid; "
-                  "kijk naar de regels hieronder.")
+        tekst += (T(" Hij start om de paar seconden opnieuw. Meestal antwoordt de set niet op die poort of snelheid; "
+                  "kijk naar de regels hieronder."))
     elif stand == "inactive":
-        tekst += " Start hem op Status → Diensten (Herstart)."
+        tekst += T(" Start hem op Status → Diensten (Herstart).")
     pre = ("<pre style='white-space:pre-wrap;font-size:12px;margin:6px 0 0'>" + e("\n".join(regels)) + "</pre>"
-           if regels else " (Nog niets in het logboek van rigctld.)")
-    return (f"<details style='margin-top:6px'><summary>rigctld: {e(_RIGD_STAND.get(stand, stand))}</summary>"
-            f"<p style='margin:6px 0 0'>{e(tekst)}</p>{pre}</details>")
+           if regels else T(" (Nog niets in het logboek van rigctld.)"))
+    return (T("<details style='margin-top:6px'><summary>rigctld: {0}</summary>"
+            "<p style='margin:6px 0 0'>{1}</p>{2}</details>",
+        e(T(_RIGD_STAND.get(stand, stand))), e(tekst), pre))
 
 
 def html_set_live(r=None):
@@ -1973,19 +2018,25 @@ def html_set_live(r=None):
     if "fout" in st:
         rlog = systeem.logboek(RIGD, regels=15) or ""
         bezet = rig.bezet_uitleg(r, rlog)
-        live = (f"<div class='melding fout'>Geen verbinding met de set via CAT: {e(bezet)}</div>" if bezet else
-                f"<div class='melding fout'>Geen verbinding met de set via CAT: {e(st['fout'])}. Staat de set aan en klopt de CAT-poort?</div>")
+        live = (T("<div class='melding fout'>Geen verbinding met de set via CAT: {0}</div>", e(bezet)) if bezet else
+                T("<div class='melding fout'>Geen verbinding met de set via CAT: {0}. Staat de set aan en klopt de CAT-poort?</div>",
+                    e(st['fout'])))
         live += rigctld_uitleg(rlog)
     else:
         freq_goed = not doel or abs(st["frequentie"] - doel) <= 100
         mode_goed = rig.mode_goed(r, st.get("mode"))
-        live = (f"<table><tr><td>Frequentie</td><td><b>{rig.mhz(st['frequentie'])}</b> "
-                f"{'✓' if freq_goed else '<span style=color:var(--rood)>≠ ingesteld ' + rig.mhz(doel) + '</span>'}</td></tr>"
-                f"<tr><td>Mode</td><td>{e(st.get('mode') or '?')} "
-                f"{'✓' if mode_goed else '<span style=color:var(--rood)>verwacht: ' + rig.MODE_NAAM.get(rig.doelmode(r), '?') + '</span>'}</td></tr>"
-                f"<tr><td>S-meter</td><td>{rig.s_meter(st.get('s'))}</td></tr>"
-                f"<tr><td>Vermogen</td><td>{rig.watt_tekst(st)}</td></tr>"
-                f"<tr><td>Zenden</td><td>{'ja' if st.get('ptt') else 'nee'}</td></tr></table>")
+        live = (T("<table><tr><td>Frequentie</td><td><b>{0}</b> "
+                "{1}</td></tr>"
+                "<tr><td>Mode</td><td>{2} "
+                "{3}</td></tr>"
+                "<tr><td>S-meter</td><td>{4}</td></tr>"
+                "<tr><td>Vermogen</td><td>{5}</td></tr>"
+                "<tr><td>Zenden</td><td>{6}</td></tr></table>",
+            rig.mhz(st['frequentie']),
+            '✓' if freq_goed else T('<span style=color:var(--rood)>≠ ingesteld ') + rig.mhz(doel) + '</span>',
+            e(st.get('mode') or '?'),
+            '✓' if mode_goed else T('<span style=color:var(--rood)>verwacht: ') + rig.MODE_NAAM.get(rig.doelmode(r), '?') + '</span>',
+            rig.s_meter(st.get('s')), rig.watt_tekst(st), T('ja') if st.get('ptt') else T('nee')))
     return live
 
 
@@ -2004,24 +2055,27 @@ def html_geluidsverbetering(kaart="", win=None):
         return ""
     if win and win["invoer"] in ("uit", "geen"):
         uitvoer_aan = win["uitvoer"] in ("aan", "standaard")
-        delen = ["geen Audioverbeteringen bij deze microfoon ✓" if win["invoer"] == "geen" else
-                 "Audioverbeteringen bij Invoer uit ✓" if uitvoer_aan else "Audioverbeteringen uit ✓"]
+        delen = [T("geen Audioverbeteringen bij deze microfoon ✓") if win["invoer"] == "geen" else
+                 T("Audioverbeteringen bij Invoer uit ✓") if uitvoer_aan else T("Audioverbeteringen uit ✓")]
         if uitvoer_aan:
-            delen.append("bij <b>Uitvoer</b> staan Audioverbeteringen nog niet uit: zet die ook uit")
+            delen.append(T("bij <b>Uitvoer</b> staan Audioverbeteringen nog niet uit: zet die ook uit"))
         if win["volume"] is not None:
-            delen.append(f"invoervolume {win['volume']}")
+            delen.append(T("invoervolume {0}", win['volume']))
         if win["microfoon"] is not None:
-            delen.append("microfoon toegestaan ✓" if win["microfoon"] else "<b>microfoon niet toegestaan</b> voor bureaublad-apps")
-        knop = f"<p>{knop_windows('uitvoer', 'Uitvoer in Windows openen')}</p>" if uitvoer_aan else ""
-        return f"<p class='uitleg' id='geluidsverbetering'>Windows: {' · '.join(delen)}</p>{knop}"
-    stand = {"aan": " Die staan nu aan.", "standaard": " Die staan nu op de standaard van Windows, en dat is meestal aan."}
-    return ("<div class='melding let' id='geluidsverbetering'><b>Windows: zet Audioverbeteringen uit.</b>"
-            f"{stand.get((win or {}).get('invoer'), '')}<details><summary>Hoe en waarom</summary>"
+            delen.append(T("microfoon toegestaan ✓") if win["microfoon"] else T("<b>microfoon niet toegestaan</b> voor bureaublad-apps"))
+        knop = f"<p>{knop_windows('uitvoer', T('Uitvoer in Windows openen'))}</p>" if uitvoer_aan else ""
+        return T("<p class='uitleg' id='geluidsverbetering'>Windows: {0}</p>{1}", ' · '.join(delen), knop)
+    stand = {"aan": T(" Die staan nu aan."), "standaard": T(" Die staan nu op de standaard van Windows, en dat is meestal aan.")}
+    return (T("<div class='melding let' id='geluidsverbetering'><b>Windows: zet Audioverbeteringen uit.</b>"
+            "{0}<details><summary>Hoe en waarom</summary>"
             "Ga naar Instellingen, Systeem, Geluid. Klik bij <i>Invoer</i> op de geluidskaart van de set "
-            f"({f'nu <i>{e(kaart)}</i>' if kaart else 'in de naam staat vaak <i>USB Audio CODEC</i>'}) en zet <b>Audioverbeteringen</b> "
+            "({1}) en zet <b>Audioverbeteringen</b> "
             "(Audio enhancements, bijvoorbeeld Voice Clarity) op Uit. Doe dat ook bij <i>Uitvoer</i>. Staan ze aan, dan filtert Windows "
             "het packetgeluid weg en hoort AX25Chat niets. Steek je de set in een andere USB-poort, dan zet Windows "
-            f"Audioverbeteringen weer aan.</details><div style='margin-top:8px'>{knop_windows('invoer' if kaart else 'geluid')}</div></div>")
+            "Audioverbeteringen weer aan.</details><div style='margin-top:8px'>{2}</div></div>",
+        stand.get((win or {}).get('invoer'), ''),
+        f'nu <i>{e(kaart)}</i>' if kaart else T('in de naam staat vaak <i>USB Audio CODEC</i>'),
+        knop_windows('invoer' if kaart else 'geluid')))
 
 
 # Tijdens het zoeken blijft de oude pagina staan tot het antwoord er is: laat zien dat er iets gebeurt, en wat
@@ -2072,37 +2126,43 @@ BEZIG_SCRIPT = """<script>(function () {
 
 def html_zoek(verborgen, zoeklog_open=False, voorstellen=""):
     """Zoek mijn set; na het zoeken staan de voorstellen in dit blok, onder de knop."""
-    return f"""<section id="zoek"><h2>1 Zoek mijn set</h2><form method="post" action="/set_zoek" style="margin:0">{verborgen}
+    return T("""<section id="zoek"><h2>1 Zoek mijn set</h2><form method="post" action="/set_zoek" style="margin:0">{0}
 <p class="uitleg">AX25Chat kijkt welke sets er via USB aan hangen: Icom en Yaesu (CAT), DigiRig en losse USB-geluidskaarten.
 Bij CAT-sets probeert hij de bekende modellen en snelheden. Zet de set aan. Dit duurt tot anderhalve minuut,
 en met meer sets aan de computer langer dan met één. Direwolf is zolang even uit.</p>
 <div class="melding let">Zorg voor een goede antenne of dummyload: sommige sets gaan kort zenden als AX25Chat een poort
 opent (als PTT via RTS/DTR in het menu van de set aan staat). Welke menu-instellingen jouw set nodig heeft, zie je na het
-zoeken bij het voorstel.</div>{html_geluidsverbetering()}
+zoeken bij het voorstel.</div>{1}
 <button type="submit">Zoek mijn set</button>
 <div class="zoekt" role="status" hidden><span class="rondje"></span><div><b>AX25Chat zoekt je set</b> <span class="tijd"></span>
-<br><span class="nu"></span><span class="al"></span></div></div></form>{ZOEK_SCRIPT}{f'<div class="voorstellen" style="margin-top:14px">{voorstellen}</div>' if voorstellen else ''}
-{html_zoeklog(zoeklog_open, verborgen)}</section>{html_setprofielen(verborgen)}"""
+<br><span class="nu"></span><span class="al"></span></div></div></form>{2}{3}
+{4}</section>{5}""",
+        verborgen, html_geluidsverbetering(), ZOEK_SCRIPT,
+        f'<div class="voorstellen" style="margin-top:14px">{voorstellen}</div>' if voorstellen else '',
+        html_zoeklog(zoeklog_open, verborgen), html_setprofielen(verborgen))
 
 
 def html_setprofielen(verborgen):
     """Blok onder Zoek mijn set: setprofielen aan/uit en de lijst nu bijwerken."""
     aan = setprofielen.aan()
     laatste = setprofielen.LAATSTE.get("tekst") or ""
-    return f"""<details id="setprofielen"><summary>Setprofielen (gedeelde instellingen per set)</summary>
-<form method="post" action="/setprofielen">{verborgen}<section style="margin-top:10px">
+    return T("""<details id="setprofielen"><summary>Setprofielen (gedeelde instellingen per set)</summary>
+<form method="post" action="/setprofielen">{0}<section style="margin-top:10px">
 <p class="uitleg">Werkende instellingen van andere gebruikers, per set (van ied.nl). Zoek mijn set probeert die als eerste en
 laat de menu-instellingen voor jouw set zien. Zonder internet gebruikt hij de bewaarde lijst. Bij het ophalen gaan alleen de
 versie van AX25Chat en een willekeurig nummer mee, zodat de maker kan tellen hoeveel stations de lijst gebruiken; niets
 over jou of je set.</p>
-<p class="mono">Lijst: {e(setprofielen.omschrijving())}</p>{f"<p class='uitleg'>{e(laatste)}</p>" if laatste else ""}
-<label><input type="checkbox" name="aan" value="1"{" checked" if aan else ""}> Setprofielen gebruiken</label>
-<label><input type="checkbox" name="delen" value="1"{" checked" if setprofielen.delen() else ""}> Vragen of ik werkende instellingen wil delen
+<p class="mono">Lijst: {1}</p>{2}
+<label><input type="checkbox" name="aan" value="1"{3}> Setprofielen gebruiken</label>
+<label><input type="checkbox" name="delen" value="1"{4}> Vragen of ik werkende instellingen wil delen
 <small>staat standaard aan. AX25Chat vraagt op Set (<i>Werkt je set?</i>) en op Chat of je wilt delen en laat zien wat er
 meegaat. Pas na jouw klik gaat het naar ied.nl, met je roepnaam alleen als je die zelf invult; vanzelf gaat er nooit iets. Uit: AX25Chat vraagt het niet meer.</small></label>
 <div class="balk"><button type="submit" name="actie" value="opslaan" class="licht">Opslaan</button>
-<button type="submit" name="actie" value="bijwerken" class="licht"{"" if aan else " disabled"}>Lijst nu bijwerken</button></div>
-</section></form></details>"""
+<button type="submit" name="actie" value="bijwerken" class="licht"{5}>Lijst nu bijwerken</button></div>
+</section></form></details>""",
+        verborgen, e(setprofielen.omschrijving()),
+        f"<p class='uitleg'>{e(laatste)}</p>" if laatste else "", " checked" if aan else "",
+        " checked" if setprofielen.delen() else "", "" if aan else " disabled")
 
 
 def verwerk_setprofielen(f):
@@ -2110,9 +2170,9 @@ def verwerk_setprofielen(f):
     if f.get("actie") == "bijwerken":
         return setprofielen.bijwerken(timeout=10)
     setprofielen.zet_aan(f.get("aan") == "1", f.get("delen") == "1")
-    return True, ("Setprofielen staan " + ("aan." if setprofielen.aan() else "uit. Zoek mijn set gebruikt alleen wat AX25Chat zelf kent.")
-                  + (" AX25Chat vraagt of je werkende instellingen wilt delen (alleen na jouw klik)." if setprofielen.delen()
-                     else " AX25Chat vraagt niet meer om te delen."))
+    return True, (T("Setprofielen staan ") + (T("aan.") if setprofielen.aan() else T("uit. Zoek mijn set gebruikt alleen wat AX25Chat zelf kent."))
+                  + (T(" AX25Chat vraagt of je werkende instellingen wilt delen (alleen na jouw klik).") if setprofielen.delen()
+                     else T(" AX25Chat vraagt niet meer om te delen.")))
 
 
 DELEN_PLEK = "<!--setprofielen-delen-->"
@@ -2133,20 +2193,21 @@ def melding_nu(r=None):
 
 
 WERKTE_NIET = [
-    "Ging de set <b>niet op zenden</b>? <a href='#ptt'>Test de PTT</a> en kijk bij <a href='#handmatig'>Handmatig instellen</a> naar de besturing (PTT). "
-    "Met CAT: staat rigctld aan (bovenaan bij de set) en bij een Icom USB SEND op OFF? Zonder CAT: VOX aan op de set?",
-    "Ging hij wel op zenden, maar klinkt het vervormd of hoor je bijna niets? Zet het <b>zendniveau</b> lager of hoger "
-    "en probeer opnieuw. Met <b>Lang (6 s)</b> kun je het vermogen en de SWR aflezen.",
-    "Hoor je zelf niets van anderen? Doe de <a href='#luister'>luistertest</a>.",
+    M("Ging de set <b>niet op zenden</b>? <a href='#ptt'>Test de PTT</a> en kijk bij <a href='#handmatig'>Handmatig instellen</a> naar de besturing (PTT). "
+    "Met CAT: staat rigctld aan (bovenaan bij de set) en bij een Icom USB SEND op OFF? Zonder CAT: VOX aan op de set?"),
+    M("Ging hij wel op zenden, maar klinkt het vervormd of hoor je bijna niets? Zet het <b>zendniveau</b> lager of hoger "
+    "en probeer opnieuw. Met <b>Lang (6 s)</b> kun je het vermogen en de SWR aflezen."),
+    M("Hoor je zelf niets van anderen? Doe de <a href='#luister'>luistertest</a>."),
 ]
 
 
 def html_werkte(verborgen, r):
     """Stap 5 na een testuitzending: 'Werkte het?', met tips als het niet werkte en (met toestemming) delen."""
-    tips = "".join(f"<li>{x}</li>" for x in WERKTE_NIET)
-    return (f'<div id="werkte" class="werkte"><h3>5 Werkte het?</h3><p class="uitleg">Ging de set op <b>zenden</b> '
-            f'(zendlampje) en hoorde je op een tweede ontvanger schoon packet-geluid? Dan is de set klaar.</p>'
-            f'{html_delen(verborgen, r)}<details><summary>Werkte het niet?</summary><ul class="uitleg">{tips}</ul></details></div>')
+    tips = "".join(f"<li>{T(x)}</li>" for x in WERKTE_NIET)
+    return (T('<div id="werkte" class="werkte"><h3>5 Werkte het?</h3><p class="uitleg">Ging de set op <b>zenden</b> '
+            '(zendlampje) en hoorde je op een tweede ontvanger schoon packet-geluid? Dan is de set klaar.</p>'
+            '{0}<details><summary>Werkte het niet?</summary><ul class="uitleg">{1}</ul></details></div>',
+        html_delen(verborgen, r), tips))
 
 
 ROEPNAAM_PATROON = r"\s*(?=.*[A-Za-z])(?=.*[0-9])[A-Za-z0-9]{3,10}(-[0-9]{1,2}|/[A-Za-z]{1,3})?\s*"      # grof; setprofielen.roepnaam beslist
@@ -2159,39 +2220,42 @@ def html_delen(verborgen, r, plek="test"):
     if not m:
         return ""
     if not setprofielen.delen():
-        return ("<p class='uitleg'>Werkte het? Dan kun je andere gebruikers met dezelfde set helpen door deze instellingen "
+        return (T("<p class='uitleg'>Werkte het? Dan kun je andere gebruikers met dezelfde set helpen door deze instellingen "
                 "te delen. Je hebt dat vragen uitgezet (Zoek mijn set → <a href='#setprofielen'>Setprofielen</a>); "
-                "zet het vinkje weer aan als je wilt delen.</p>")
+                "zet het vinkje weer aan als je wilt delen.</p>"))
     wacht = setprofielen.wacht(m)
     if wacht:
         call = setprofielen.wacht_roepnaam(m)
-        call = f", met je roepnaam <b>{e(call)}</b> voor de deelnemerslijst" if call else ""
-        return f"""<form method="post" action="/setprofiel_delen" style="margin:10px 0 0">{verborgen}
-<input type="hidden" name="plek" value="{e(plek)}">
-<p class="uitleg">Je antwoord <b>{e(wacht)}</b> is bewaard{call}. AX25Chat verstuurt het vanzelf zodra er internet is.</p>
-<button type="submit" name="uitkomst" value="vergeet" class="licht">Toch niet versturen</button></form>"""
+        call = T(", met je roepnaam <b>{0}</b> voor de deelnemerslijst", e(call)) if call else ""
+        return T("""<form method="post" action="/setprofiel_delen" style="margin:10px 0 0">{0}
+<input type="hidden" name="plek" value="{1}">
+<p class="uitleg">Je antwoord <b>{2}</b> is bewaard{3}. AX25Chat verstuurt het vanzelf zodra er internet is.</p>
+<button type="submit" name="uitkomst" value="vergeet" class="licht">Toch niet versturen</button></form>""",
+            verborgen, e(plek), e(wacht), call)
     eerder = setprofielen.gedeeld(m)
-    al = (f"<p class='uitleg'>Al gedeeld op {time.strftime('%d-%m-%Y', time.localtime(eerder.get('tijd') or 0))} "
-          f"als '{e(eerder.get('uitkomst', ''))}'. Nog eens delen vervangt die melding.</p>") if eerder else ""
+    al = (T("<p class='uitleg'>Al gedeeld op {0} "
+          "als '{1}'. Nog eens delen vervangt die melding.</p>",
+        time.strftime('%d-%m-%Y', time.localtime(eerder.get('tijd') or 0)), e(eerder.get('uitkomst', '')))) if eerder else ""
     toon = json.dumps(m, ensure_ascii=False, indent=1)
     welke = html_welke_set(m["profiel"].get("aansluiting"), r.get("set_type"), bekend=False)
     if welke:
         welke = f"<div style='margin-bottom:8px'>{welke}</div>"
-        toon += "\n(set_naam: de set die je hierboven kiest of intypt)"
-    toon += "\n(roepnaam: alleen als je die hieronder invult)"
-    return f"""<form method="post" action="/setprofiel_delen" style="margin:10px 0 0">{verborgen}{welke}
-<input type="hidden" name="plek" value="{e(plek)}">
+        toon += T("\n(set_naam: de set die je hierboven kiest of intypt)")
+    toon += T("\n(roepnaam: alleen als je die hieronder invult)")
+    return T("""<form method="post" action="/setprofiel_delen" style="margin:10px 0 0">{0}{1}
+<input type="hidden" name="plek" value="{2}">
 <p class="uitleg">Deel je antwoord met de setprofielen op ied.nl, zodat Zoek mijn set deze set bij anderen meteen goed
 instelt. Je naam, computernaam en serienummers gaan niet mee, je <b>roepnaam alleen als je die hieronder invult</b>. Er gaat
-alleen mee wat je onder <i>Wat er verstuurd wordt</i> ziet, en pas als je op een knop tikt.</p>{al}
-<details><summary>Wat er verstuurd wordt</summary><pre class="mono">{e(toon)}</pre></details>
+alleen mee wat je onder <i>Wat er verstuurd wordt</i> ziet, en pas als je op een knop tikt.</p>{3}
+<details><summary>Wat er verstuurd wordt</summary><pre class="mono">{4}</pre></details>
 <label>Op de deelnemerslijst? Vul je roepnaam in (mag leeg)
 <input type="text" name="call" maxlength="14" autocomplete="off" autocapitalize="characters" spellcheck="false" style="max-width:16em;text-transform:uppercase"
-pattern="{ROEPNAAM_PATROON}" title="Een roepnaam, bijvoorbeeld PD0ABC, of leeg"></label>
+pattern="{5}" title="Een roepnaam, bijvoorbeeld PD0ABC, of leeg"></label>
 <p class="uitleg"><small>Je roepnaam komt dan met je set op ied.nl te staan, voor iedereen te lezen, nadat hij is nagekeken. Eraf kan altijd,
 via het contactformulier daar.</small></p>
 <div class="balk"><button type="submit" name="uitkomst" value="werkt">Ja, het werkt: delen</button>
-<button type="submit" name="uitkomst" value="mislukt" class="licht" formnovalidate>Nee, het werkt niet: delen</button></div></form>"""
+<button type="submit" name="uitkomst" value="mislukt" class="licht" formnovalidate>Nee, het werkt niet: delen</button></div></form>""",
+        verborgen, welke, e(plek), al, e(toon), ROEPNAAM_PATROON)
 
 
 DEELVRAAG_NA = 10 * 60          # de strook op Chat pas als de set al zo lang (seconden) zo ingesteld is
@@ -2214,17 +2278,17 @@ def html_deelvraag(verborgen, r):
     set, zien dat chatten werkt en doen nooit een testuitzending). Weg als het gedeeld is (na een poosje)."""
     m, eerder = _deelbaar(r)
     if m and setprofielen.wacht(m):
-        return (f"<section id='deelvraag' class='werkte'><h2>Delen wacht op internet</h2>"
-                f"{html_delen(verborgen, r, plek='deelvraag')}</section>")
+        return (T("<section id='deelvraag' class='werkte'><h2>Delen wacht op internet</h2>"
+                "{0}</section>", html_delen(verborgen, r, plek='deelvraag')))
     if not m or eerder and time.time() - (eerder.get("tijd") or 0) > GEDEELD_TONEN:
         return ""
-    return (f"<section id='deelvraag' class='werkte'><h2>Werkt je set? Help anderen: deel het</h2>"
-            f"<p class='uitleg'>Lukt chatten, of ging de testuitzending goed? Deel dan deze instellingen. Wie dezelfde "
-            f"set heeft, krijgt ze bij Zoek mijn set meteen goed. Werkt het niet, dan helpt <i>Nee</i> ook.</p>"
-            f"{html_delen(verborgen, r, plek='deelvraag')}"
-            f"<p class='uitleg' style='margin-bottom:0'><small>Liever niet? Zet onder <a href='#setprofielen'>Setprofielen"
-            f"</a> het vinkje <i>Vragen of ik werkende instellingen wil delen</i> uit; dan vraagt AX25Chat het niet meer."
-            f"</small></p></section>")
+    return (T("<section id='deelvraag' class='werkte'><h2>Werkt je set? Help anderen: deel het</h2>"
+            "<p class='uitleg'>Lukt chatten, of ging de testuitzending goed? Deel dan deze instellingen. Wie dezelfde "
+            "set heeft, krijgt ze bij Zoek mijn set meteen goed. Werkt het niet, dan helpt <i>Nee</i> ook.</p>"
+            "{0}"
+            "<p class='uitleg' style='margin-bottom:0'><small>Liever niet? Zet onder <a href='#setprofielen'>Setprofielen"
+            "</a> het vinkje <i>Vragen of ik werkende instellingen wil delen</i> uit; dan vraagt AX25Chat het niet meer."
+            "</small></p></section>", html_delen(verborgen, r, plek='deelvraag')))
 
 
 def html_later_verstuurd(verborgen):
@@ -2232,13 +2296,16 @@ def html_later_verstuurd(verborgen):
     uit = ""
     for x in setprofielen.later_verstuurd():
         naam = x.get("set_naam") or rig.MODEL_NAAM.get(x.get("cat_model"), "je set")
-        wat = f"Je bewaarde antwoord <b>{e(x.get('uitkomst', ''))}</b> over de <b>{e(naam)}</b>"
+        wat = T("Je bewaarde antwoord <b>{0}</b> over de <b>{1}</b>", e(x.get('uitkomst', '')), e(naam))
         wanneer = time.strftime("%d-%m om %H:%M", time.localtime(x.get("tijd") or 0))
-        uit += (f"<div class='melding ok'>{wat} is op {wanneer} naar ied.nl verstuurd. {e(x.get('tekst', ''))}</div>" if x.get("gelukt")
-                else f"<div class='melding fout'>{wat} is op {wanneer} niet aangenomen door ied.nl. {e(x.get('tekst', ''))}</div>")
-    return uit and (f"<section id='verstuurd'>{uit}<form method='post' action='/setprofiel_delen' style='margin:0'>{verborgen}"
+        uit += (T("<div class='melding ok'>{0} is op {1} naar ied.nl verstuurd. {2}</div>",
+            wat, wanneer, e(x.get('tekst', ''))) if x.get("gelukt")
+                else T("<div class='melding fout'>{0} is op {1} niet aangenomen door ied.nl. {2}</div>",
+                    wat, wanneer, e(x.get('tekst', ''))))
+    return uit and (T("<section id='verstuurd'>{0}<form method='post' action='/setprofiel_delen' style='margin:0'>{1}"
                     "<input type='hidden' name='plek' value='deelvraag'>"
-                    "<button type='submit' name='uitkomst' value='gezien' class='licht'>Gezien</button></form></section>")
+                    "<button type='submit' name='uitkomst' value='gezien' class='licht'>Gezien</button></form></section>",
+        uit, verborgen))
 
 
 def html_deelstrook():
@@ -2252,27 +2319,27 @@ def html_deelstrook():
     m, eerder = _deelbaar(r) if oud else (None, None)
     if not m or eerder or setprofielen.wacht(m):
         return ""
-    return ("<div class='melding let'>Werkt je set goed? Help anderen met dezelfde set: "
+    return (T("<div class='melding let'>Werkt je set goed? Help anderen met dezelfde set: "
             "<a href='/set#deelvraag'><b>deel je instellingen</b></a> (je kiest zelf wat er meegaat). "
             "<button type='button' class='licht' style='margin-left:6px' onclick=\"localStorage.setItem('ax-deel-later', "
-            "Date.now() + 7 * 864e5); this.parentNode.remove()\">Later</button></div>")
+            "Date.now() + 7 * 864e5); this.parentNode.remove()\">Later</button></div>"))
 
 
 def verwerk_delen(f):
     """Knop Ja/Nee na de testuitzending. Geeft (gelukt, tekst)."""
     if f.get("uitkomst") == "gezien":
         setprofielen.verstuurd_gezien()
-        return True, "Melding weggehaald."
+        return True, T("Melding weggehaald.")
     r = instellingen()
     if f.get("uitkomst") == "vergeet":
         m, _ = melding_nu(r)
         if m:
             setprofielen.vergeet_wachtend(m)
-        return True, "Je antwoord wordt niet verstuurd."
+        return True, T("Je antwoord wordt niet verstuurd.")
     if aansluiting(r):                      # set zonder CAT: welke set het is, onthouden voor de volgende keer
         lees_welke_set(f, r)
         if not r["set_type"]:
-            return False, "Kies eerst welke set er aan de DigiRig of geluidskaart hangt (of typ de naam)."
+            return False, T("Kies eerst welke set er aan de DigiRig of geluidskaart hangt (of typ de naam).")
         schrijf(RADIO_FILE, r)
     m, reden = melding_nu(r)
     if not m:
@@ -2280,7 +2347,8 @@ def verwerk_delen(f):
     getypt = (f.get("call") or "").strip()
     call = setprofielen.roepnaam(getypt)
     if getypt and not call and f.get("uitkomst") == "werkt":
-        return False, f"'{getypt[:14]}' lijkt geen roepnaam. Vul hem opnieuw in of laat het veld leeg. Er is nog niets gedeeld."
+        return False, T("'{0}' lijkt geen roepnaam. Vul hem opnieuw in of laat het veld leeg. Er is nog niets gedeeld.",
+            getypt[:14])
     return setprofielen.stuur(m, f.get("uitkomst", ""), call=call)
 
 
@@ -2290,57 +2358,72 @@ def html_profielen(verborgen, r):
     for naam, x in sorted(p.items()):
         actief = naam == r.get("set_naam")
         ptt = "CAT" if x.get("ptt_methode") == "CAT" else x.get("ptt_methode", "")
-        rijen += (f"<tr><td><b>{e(naam)}</b>{' <small>(in gebruik)</small>' if actief else ''}"
-                  f"<br><small class='mono'>{e(str(x.get('geluidskaart') or '-'))} · {e(ptt)}</small></td>"
-                  f"<td style='text-align:right;white-space:nowrap'><form method='post' action='/profiel' data-bezig='AX25Chat stelt de set in' style='margin:0;display:inline'>"
-                  f"{verborgen}<input type='hidden' name='naam' value='{e(naam)}'>"
-                  f"<button type='submit' name='actie' value='gebruik'{' class=licht' if actief else ''}>Gebruiken</button> "
-                  f"<button type='submit' name='actie' value='weg' class='licht' "
-                  f"onclick=\"return confirm('Profiel verwijderen?')\">Verwijderen</button></form></td></tr>")
+        rijen += (T("<tr><td><b>{0}</b>{1}"
+                  "<br><small class='mono'>{2} · {3}</small></td>"
+                  "<td style='text-align:right;white-space:nowrap'><form method='post' action='/profiel' data-bezig='AX25Chat stelt de set in' style='margin:0;display:inline'>"
+                  "{4}<input type='hidden' name='naam' value='{0}'>"
+                  "<button type='submit' name='actie' value='gebruik'{5}>Gebruiken</button> "
+                  "<button type='submit' name='actie' value='weg' class='licht' "
+                  "onclick=\"return confirm('Profiel verwijderen?')\">Verwijderen</button></form></td></tr>",
+            e(naam), T(' <small>(in gebruik)</small>') if actief else '',
+            e(str(x.get('geluidskaart') or '-')), e(ptt), verborgen, ' class=licht' if actief else ''))
     lijst = (f"<table>{rijen}</table>" if rijen else
-             "<p class='uitleg'>Nog geen profielen. Gebruik <b>Zoek mijn set</b>: elke gekozen set wordt een profiel.</p>")
-    return f"""<section id="sets"><h2>2 Gebruiken</h2><p class="uitleg"><b>Mijn sets</b>: elke set die je met <b>Gebruiken en bewaren</b> koos. Wissel van set met één tik. Sluit de set eerst aan.</p>{lijst}
-<form method="post" action="/profiel" class="balk" style="align-items:end">{verborgen}<input type="hidden" name="actie" value="bewaar">
+             T("<p class='uitleg'>Nog geen profielen. Gebruik <b>Zoek mijn set</b>: elke gekozen set wordt een profiel.</p>"))
+    return T("""<section id="sets"><h2>2 Gebruiken</h2><p class="uitleg"><b>Mijn sets</b>: elke set die je met <b>Gebruiken en bewaren</b> koos. Wissel van set met één tik. Sluit de set eerst aan.</p>{0}
+<form method="post" action="/profiel" class="balk" style="align-items:end">{1}<input type="hidden" name="actie" value="bewaar">
 <div style="flex:1;min-width:200px"><label style="margin-top:0">Huidige instellingen bewaren als</label>
-<input type="text" name="naam" value="{e(r.get('set_naam') or '')}" maxlength="40" placeholder="bijv. IC-9700 shack"></div>
-<button type="submit" class="licht">Bewaren</button></form></section>"""
+<input type="text" name="naam" value="{2}" maxlength="40" placeholder="bijv. IC-9700 shack"></div>
+<button type="submit" class="licht">Bewaren</button></form></section>""",
+        lijst, verborgen, e(r.get('set_naam') or ''))
 
 
 def html_handmatig(verborgen, r, ptt=None):
     kaarten = [(k, f"{k} - {t}") for _, k, t in usb.geluidskaarten()]
     poorten = [(p, usb.korte_naam(p)) for p in usb.seriele_poorten()]
     verm = "" if r.get("cat_watt") in (None, "") else f"{float(r['cat_watt']):g}"
-    return f"""<details id="handmatig"{" open" if ptt else ""}><summary>Handmatig instellen</summary><form method="post" action="/radio">{verborgen}
+    return T("""<details id="handmatig"{0}><summary>Handmatig instellen</summary><form method="post" action="/radio">{1}
 <section style="margin-top:10px"><p class="uitleg">Meestal niet nodig: Zoek mijn set vult dit in. Na opslaan worden Direwolf
 en rigctld opnieuw gestart.</p>
-<label>Geluidskaart van de set</label><select name="geluidskaart">{_opties(kaarten, r.get('geluidskaart'), '- kies -')}</select>
-<label>Besturing</label><select name="ptt_methode" id="ptt_methode" onchange="toonCat()">{_opties(METHODES, r.get('ptt_methode'))}</select>
+<label>Geluidskaart van de set</label><select name="geluidskaart">{2}</select>
+<label>Besturing</label><select name="ptt_methode" id="ptt_methode" onchange="toonCat()">{3}</select>
 <div id="cat_deel">
-<label>Set</label><select name="cat_model">{_opties([(m, f"{merk} {naam}") for m, merk, naam, _ in rig.MODELLEN], r.get('cat_model') or '', '- kies je set -')}</select>
-<div class="rij"><div><label>CAT-poort</label><select name="cat_poort">{_opties(poorten, r.get('cat_poort') or '', '- kies -')}</select></div>
-<div><label>Snelheid</label><select name="cat_baud">{_opties([(b, f"{b} baud") for b in rig.CAT_SNELHEDEN], r.get('cat_baud') or '', 'standaard van het model')}</select></div></div>
+<label>Set</label><select name="cat_model">{4}</select>
+<div class="rij"><div><label>CAT-poort</label><select name="cat_poort">{5}</select></div>
+<div><label>Snelheid</label><select name="cat_baud">{6}</select></div></div>
 <label>Handshake <small>alleen veranderen als de set (bijv. Yaesu FT-991A) niet antwoordt</small></label>
-<select name="cat_handshake">{_opties([("", "Standaard van het model"), ("geen", "Geen handshake, RTS aan")], r.get('cat_handshake') or '')}</select>
+<select name="cat_handshake">{7}</select>
 <label>Zendvermogen <small>in watt; leeg = niet aanpassen. Blijf binnen je vergunning.</small></label>
-<input type="text" name="cat_watt" value="{e(verm)}" inputmode="decimal" placeholder="leeg = zoals de set staat"></div>
-<div id="rts_deel"><label>PTT-poort</label><select name="ptt_poort">{_opties(poorten, r.get('ptt_poort') or '', '- kies -')}</select>
+<input type="text" name="cat_watt" value="{8}" inputmode="decimal" placeholder="leeg = zoals de set staat"></div>
+<div id="rts_deel"><label>PTT-poort</label><select name="ptt_poort">{9}</select>
 <p class="uitleg" style="margin-top:8px">DigiRig: de CP2102N-poort met RTS. FT-818 met SCU-17: poort B met RTS. AIOC: kies ook bij Besturing AIOC.</p></div>
-<div class="rij"><div><label>Modem</label><select name="modem">{_opties([("auto", "Automatisch (zoals bij de frequentie; HF 300, anders 1200)"), ("1200", "1200 baud (VHF/UHF)"), ("300", "300 baud (HF)"), ("9600", "9600 baud (alleen sets met een 9k6-aansluiting)")], r.get('modem') or 'auto')}</select></div>
-<div><label>TXDELAY <small>ms; Baofeng: 300-400</small></label><input type="number" name="txdelay_ms" min="50" max="1000" step="10" value="{e(str(r.get('txdelay_ms') or 300))}"></div></div>
-<div class="balk"><button type="submit">Opslaan en herstarten</button></div></section></form>{html_ptt(verborgen, r, ptt)}</details>
+<div class="rij"><div><label>Modem</label><select name="modem">{10}</select></div>
+<div><label>TXDELAY <small>ms; Baofeng: 300-400</small></label><input type="number" name="txdelay_ms" min="50" max="1000" step="10" value="{11}"></div></div>
+<div class="balk"><button type="submit">Opslaan en herstarten</button></div></section></form>{12}</details>
 <script>function toonCat(){{var m=document.getElementById('ptt_methode').value;
 document.getElementById('cat_deel').style.display=m==='CAT'?'':'none';
-document.getElementById('rts_deel').style.display=(m==='RTS'||m==='DTR'||m==='AIOC')?'':'none';}}toonCat();</script>"""
+document.getElementById('rts_deel').style.display=(m==='RTS'||m==='DTR'||m==='AIOC')?'':'none';}}toonCat();</script>""",
+        " open" if ptt else "", verborgen, _opties(kaarten, r.get('geluidskaart'), T('- kies -')),
+        _opties(vertaald(METHODES), r.get('ptt_methode')),
+        _opties([(m, f"{merk} {naam}") for m, merk, naam, _ in rig.MODELLEN], r.get('cat_model') or '', T('- kies je set -')),
+        _opties(poorten, r.get('cat_poort') or '', T('- kies -')),
+        _opties([(b, f"{b} baud") for b in rig.CAT_SNELHEDEN], r.get('cat_baud') or '', T('standaard van het model')),
+        _opties([("", T("Standaard van het model")), ("geen", T("Geen handshake, RTS aan"))], r.get('cat_handshake') or ''),
+        e(verm), _opties(poorten, r.get('ptt_poort') or '', T('- kies -')),
+        _opties([("auto", T("Automatisch (zoals bij de frequentie; HF 300, anders 1200)")), ("1200", T("1200 baud (VHF/UHF)")), ("300", T("300 baud (HF)")), ("9600", T("9600 baud (alleen sets met een 9k6-aansluiting)"))], r.get('modem') or 'auto'),
+        e(str(r.get('txdelay_ms') or 300)), html_ptt(verborgen, r, ptt))
 
 
 def niveau_balk(m, r, sleutel, titel, uitleg):
     """Schuif voor het zend- of ontvangstniveau (of uitleg als de geluidskaart er geen regelaar voor heeft)."""
     if sleutel not in m and usb.WINDOWS:
-        return (f"<label>{titel}</label><p class='uitleg'>Op Windows stel je dit in bij Instellingen, Systeem, Geluid: "
-                f"kies de geluidskaart van de set ({'Uitvoer' if sleutel == 'zend' else 'Invoer'}) en zet het volume. "
-                f"{'Begin rond 50% en kijk naar de zwaai.' if sleutel == 'zend' else 'De luistertest zegt of het goed staat.'}</p>")
+        return (T("<label>{0}</label><p class='uitleg'>Op Windows stel je dit in bij Instellingen, Systeem, Geluid: "
+                "kies de geluidskaart van de set ({1}) en zet het volume. "
+                "{2}</p>",
+            titel, T('Uitvoer') if sleutel == 'zend' else T('Invoer'),
+            T('Begin rond 50% en kijk naar de zwaai.') if sleutel == 'zend' else T('De luistertest zegt of het goed staat.')))
     if sleutel not in m:
-        return f"<label>{titel}</label><p class='uitleg'>Deze geluidskaart heeft geen regelaar hiervoor; stel het in op de set.</p>"
+        return T("<label>{0}</label><p class='uitleg'>Deze geluidskaart heeft geen regelaar hiervoor; stel het in op de set.</p>",
+            titel)
     naam, huidig = m[sleutel]
     waarde = r.get(f"niveau_{sleutel}", huidig)
     return (f'<label>{titel} <small>{e(uitleg)} (regelaar {e(naam)})</small></label>'
@@ -2353,10 +2436,10 @@ def html_luister(verborgen, uitslag=None, r=None):
     meting = ""
     if uitslag:
         soort, tekst, piek, dbfs = uitslag
-        cijfers = f" (piek {piek:g}%, gemiddeld {dbfs:g} dBFS)" if piek is not None else ""
-        met = ", ".join(x for x in ((r or {}).get("set_naam"), f"geluidskaart {r['geluidskaart']}"
+        cijfers = T(" (piek {0:g}%, gemiddeld {1:g} dBFS)", piek, dbfs) if piek is not None else ""
+        met = ", ".join(x for x in ((r or {}).get("set_naam"), T("geluidskaart {0}", r['geluidskaart'])
                                     if (r or {}).get("geluidskaart") else "") if x)
-        gemeten = f"<b>Gemeten met {e(met)}.</b> " if met else ""
+        gemeten = T("<b>Gemeten met {0}.</b> ", e(met)) if met else ""
         kop, stappen = getattr(tekst, "kop", ""), getattr(tekst, "stappen", ())
         lang = f"{gemeten}{e(tekst)}{e(cijfers)}"
         if kop:
@@ -2366,9 +2449,10 @@ def html_luister(verborgen, uitslag=None, r=None):
             if usb.WINDOWS and soort != "ok":
                 mic = any("microfoon" in x for x in stappen)
                 knop = (f"<div class='balk'>{knop_windows('invoer')}"
-                        f"{knop_windows('microfoon', 'Microfoonprivacy openen') if mic else ''}</div>")
-            lang = (f"<b class='kop'>{e(kop)}</b> ({e(tekst.bereik)}){doen}{knop}"
-                    f"<details><summary>Meer uitleg</summary>{lang}</details>")
+                        f"{knop_windows('microfoon', T('Microfoonprivacy openen')) if mic else ''}</div>")
+            lang = (T("<b class='kop'>{0}</b> ({1}){2}{3}"
+                    "<details><summary>Meer uitleg</summary>{4}</details>",
+                e(kop), e(tekst.bereik), doen, knop, lang))
         meting = f"<div class='melding {soort} uitslag'>{lang}</div>"
     r = r or {}
     win = wingeluid.lees(r.get("geluidskaart")) if usb.WINDOWS else None
@@ -2376,36 +2460,41 @@ def html_luister(verborgen, uitslag=None, r=None):
     verbetering = "" if "Audioverbeteringen</b>" in meting else html_geluidsverbetering(r.get("geluidskaart"), win)
     m = mixer(r.get("geluidskaart"))
     # De schuif staat ook hier: de luistertest slaat hem eerst op en meet dan met die stand
-    schuif = (niveau_balk(m, r, "ontvang", "Ontvangstniveau", "wordt opgeslagen bij de luistertest") +
+    schuif = (niveau_balk(m, r, "ontvang", T("Ontvangstniveau"), T("wordt opgeslagen bij de luistertest")) +
               "<div style='height:8px'></div>") if "ontvang" in m else ""
-    return f"""<section id="luister"><h2>3 Luistertest</h2><p class="uitleg">Komt er geluid van de set binnen? Open de
-squelch (ruisonderdrukking) van de set, zodat je ruis hoort, en tik op de knop.</p>{meting}{html_kaart_was(r)}{verbetering}
-<form method="post" action="/luistertest" data-bezig="AX25Chat luistert">{verborgen}{schuif}<button type="submit" class="licht">Luistertest</button></form></section>"""
+    return T("""<section id="luister"><h2>3 Luistertest</h2><p class="uitleg">Komt er geluid van de set binnen? Open de
+squelch (ruisonderdrukking) van de set, zodat je ruis hoort, en tik op de knop.</p>{0}{1}{2}
+<form method="post" action="/luistertest" data-bezig="AX25Chat luistert">{3}{4}<button type="submit" class="licht">Luistertest</button></form></section>""",
+        meting, html_kaart_was(r), verbetering, verborgen, schuif)
 
 
 def html_test(verborgen, r, uitslag=""):
     m = mixer(r.get("geluidskaart"))
-    ptt = "Geen PTT-aansluiting gekozen: de set moet op VOX staan." if r.get("ptt_methode") == "VOX" else ""
+    ptt = T("Geen PTT-aansluiting gekozen: de set moet op VOX staan.") if r.get("ptt_methode") == "VOX" else ""
 
     def balk(sleutel, titel, uitleg):
         return niveau_balk(m, r, sleutel, titel, uitleg)
 
     if DELEN_PLEK in uitslag:
         uitslag = uitslag.replace(DELEN_PLEK, html_werkte(verborgen, r))
-    return f"""<section id="test"><h2>4 Geluidsniveau en testuitzending</h2>{uitslag}
-<form method="post" action="/radiotest">{verborgen}
-{balk("zend", "Zendniveau", "AX25Chat naar de set: bepaalt de zwaai")}
-{balk("ontvang", "Ontvangstniveau", "set naar AX25Chat")}
+    return T("""<section id="test"><h2>4 Geluidsniveau en testuitzending</h2>{0}
+<form method="post" action="/radiotest">{1}
+{2}
+{3}
 <p class="uitleg" style="margin-top:8px">De testknoppen slaan eerst de niveaus op. Daarna zendt AX25Chat een kort testbericht
 met jouw roepnaam. Gaat de set op <b>zenden</b> (zendlampje)? Luister op een tweede ontvanger: schoon packet-geluid,
 niet vervormd. <b>Lang</b> houdt de zender ongeveer 6 seconden aan (vermogen en SWR aflezen).</p>
-{f'<div class="melding let">{e(ptt)}</div>' if ptt else ''}
+{4}
 <div class="balk"><button type="submit" name="duur" value="kort">Opslaan + testuitzending</button>
 <button type="submit" name="duur" value="lang" class="licht">Lang (6 s)</button>
 <button type="submit" name="duur" value="opslaan" class="licht">Alleen opslaan</button></div></form>
 <p class="uitleg" id="naar-ptt" style="margin-top:10px">Zendt je set niet, of hoor je geen geluid? <a href="#ptt"><b>Test dan de PTT</b></a>, met en zonder toon.</p>
 <h3 style="margin-top:16px">Gehoorde stations (laatste 24 uur)</h3>
-{LADEN.format(deel="gehoord", tekst="Het log van Direwolf wordt doorzocht…", hoog=60)}</section>"""
+{5}</section>""",
+        uitslag, verborgen, balk("zend", T("Zendniveau"), T("AX25Chat naar de set: bepaalt de zwaai")),
+        balk("ontvang", T("Ontvangstniveau"), T("set naar AX25Chat")),
+        f'<div class="melding let">{e(ptt)}</div>' if ptt else '',
+        LADEN.format(deel="gehoord", tekst=T("Het log van Direwolf wordt doorzocht…"), hoog=60))
 
 
 def html_gehoord():
@@ -2415,9 +2504,9 @@ def html_gehoord():
         wanneer = time.strftime("%d-%m %H:%M", time.localtime(x["laatst"])) if x["laatst"] else "?"
         rijen += (f"<tr><td class='mono'><b>{e(x['call'])}</b></td><td class='mono'>{wanneer}</td>"
                   f"<td><b>{x['niveau']}</b></td><td>{e(advies_kort(x['niveau']))}</td><td>{x['aantal']}</td></tr>")
-    return ("<table><tr><th>Station</th><th>Laatst</th><th>Niveau</th><th>Advies</th><th>Aantal</th></tr>" + rijen +
-            "</table><p class='uitleg'>Niveau zoals Direwolf het meet; ideaal rond 50 (30-70).</p>") if rijen else \
-        "<p class='uitleg'>De laatste 24 uur nog niemand gehoord.</p>"
+    return (T("<table><tr><th>Station</th><th>Laatst</th><th>Niveau</th><th>Advies</th><th>Aantal</th></tr>") + rijen +
+            T("</table><p class='uitleg'>Niveau zoals Direwolf het meet; ideaal rond 50 (30-70).</p>")) if rijen else \
+        T("<p class='uitleg'>De laatste 24 uur nog niemand gehoord.</p>")
 
 
 @een_tegelijk
@@ -2445,12 +2534,12 @@ def verwerk_test(roepnaam, f):
         if not gelukt:
             uit += "".join(f'<div class="melding fout">{e(x)}</div>' for x in regels)
         else:
-            uit += '<div class="melding ok">Testbericht naar Direwolf gestuurd.</div>'
+            uit += T('<div class="melding ok">Testbericht naar Direwolf gestuurd.</div>')
             if regels:
                 uit += '<pre class="mono">' + e("\n".join(regels)) + "</pre>"
             uit += DELEN_PLEK          # html_test zet hier stap 5 'Werkte het?' (met setprofielen delen)
     elif not fouten:
-        uit += '<div class="melding ok">Niveaus opgeslagen en ingesteld.</div>'
+        uit += T('<div class="melding ok">Niveaus opgeslagen en ingesteld.</div>')
     return uit
 
 
@@ -2466,8 +2555,8 @@ def html_radio(verborgen, bovenaan=""):
     return bovenaan + html_station(verborgen) + html_eigen(verborgen) + "".join(f(verborgen) for f in NA_EIGEN)
 
 
-STAPPEN = [("zoek", "Zoek mijn set"), ("gebruik", "Gebruiken"), ("luister", "Luistertest"), ("test", "Testuitzending"),
-           ("werkte", "Werkte het?")]
+STAPPEN = [("zoek", M("Zoek mijn set")), ("gebruik", M("Gebruiken")), ("luister", M("Luistertest")), ("test", M("Testuitzending")),
+           ("werkte", M("Werkte het?"))]
 
 
 def html_stappen(stap=""):
@@ -2475,13 +2564,14 @@ def html_stappen(stap=""):
     doel = {"zoek": "#zoek", "gebruik": "#zoek", "luister": "#luister", "test": "#test", "werkte": "#test"}
     nr = [k for k, _ in STAPPEN].index(stap) if stap in doel else -1
     uit = ""
-    for i, (k, naam) in enumerate(STAPPEN):
+    for i, (k, naam) in enumerate(vertaald(STAPPEN)):
         kl = "nu" if i == nr else ("klaar" if i < nr else "")
         uit += (f'<a href="{doel[k]}" class="stap {kl}"><b>{i + 1}</b> {e(naam)}'
-                f'{" <small>(als je wilt)</small>" if k == "luister" else ""}</a>')
-    return (f'<section id="stappen" class="stappen"><h2>Set instellen in 5 stappen</h2><div class="stapbalk">{uit}</div>'
+                f'{T(" <small>(als je wilt)</small>") if k == "luister" else ""}</a>')
+    return (T('<section id="stappen" class="stappen"><h2>Set instellen in 5 stappen</h2><div class="stapbalk">{0}</div>'
             '<p class="uitleg">Zoek de set, kies het voorstel (<b>Gebruiken en bewaren</b>) en doe een testuitzending. '
-            'Daarna vraagt AX25Chat of het werkte. Ontvang je niets, doe dan ook de luistertest.</p></section>')
+            'Daarna vraagt AX25Chat of het werkte. Ontvang je niets, doe dan ook de luistertest.</p></section>',
+        uit))
 
 
 def html_setpagina(verborgen, bovenaan="", luister=None, test="", zoeklog_open=False, stap="", voorstellen="",
@@ -2504,8 +2594,8 @@ def stand(r=None):
     mode = rig.MODE_NAAM.get(rig.doelmode(r, hz)) if hz or d.get("mode") in rig.MODE_NAAM else ""
     baud = modem(r, hz)
     luisteren = rig.is_cb(hz)
-    kort = " · ".join(x for x in (rig.mhz(hz).replace(" MHz", "") if hz else "freq. op de set", mode, f"{baud} Bd",
-                                  "luisteren" if luisteren else "") if x)
+    kort = " · ".join(x for x in (rig.mhz(hz).replace(" MHz", "") if hz else T("freq. op de set"), mode, f"{baud} Bd",
+                                  T("luisteren") if luisteren else "") if x)
     return {"hz": hz, "mhz": rig.mhz(hz) if hz else "", "mode": mode or "", "baud": baud, "kort": kort,
             "cat": bool(rig.cat_actief(r)), "luisteren": luisteren}
 
@@ -2514,9 +2604,9 @@ def html_stand(st=None):
     """De balk-tekst als HTML; op een smal scherm vallen 'MHz' en 'baud' weg (CSS: .breed)."""
     st = st or stand()
     delen = ([f"<b>{e(st['mhz'].replace(' MHz', ''))}</b><span class=breed> MHz</span>"] if st["hz"]
-             else ["freq. op de set"]) + ([e(st["mode"])] if st["mode"] else []) + \
-        [f"{st['baud']}<span class=breed> baud</span><span class=smal> Bd</span>"] + \
-        (["<b title='CB 27 MHz: alleen luisteren, AX25Chat zendt hier niet'>luisteren</b>"] if st.get("luisteren") else [])
+             else [T("freq. op de set")]) + ([e(st["mode"])] if st["mode"] else []) + \
+        [T("{0}<span class=breed> baud</span><span class=smal> Bd</span>", st['baud'])] + \
+        ([T("<b title='CB 27 MHz: alleen luisteren, AX25Chat zendt hier niet'>luisteren</b>")] if st.get("luisteren") else [])
     return " · ".join(delen)
 
 
@@ -2524,15 +2614,16 @@ def html_set_kort(r=None):
     """Eén regel voor het tabblad Status."""
     r = r or instellingen()
     doel = rig.doelfrequentie()
-    naam = e(r.get("set_naam") or "Set")
+    naam = e(r.get("set_naam") or T("Set"))
     if not rig.cat_actief(r):
-        return f"<tr><td>{naam}</td><td>{'Zet de set op <b>' + rig.mhz(doel) + '</b>' if doel else 'frequentie zelf ingesteld'} (geen CAT)</td></tr>"
+        return T("<tr><td>{0}</td><td>{1} (geen CAT)</td></tr>",
+            naam, T('Zet de set op <b>') + rig.mhz(doel) + '</b>' if doel else T('frequentie zelf ingesteld'))
     st = set_status()
     if "fout" in st:
-        return f"<tr><td>{naam} (CAT)</td><td style='color:var(--rood)'>geen verbinding - tabblad Set</td></tr>"
+        return T("<tr><td>{0} (CAT)</td><td style='color:var(--rood)'>geen verbinding - tabblad Set</td></tr>", naam)
     goed = not doel or abs(st["frequentie"] - doel) <= 100
     return (f"<tr><td>{naam} (CAT)</td><td><b>{rig.mhz(st['frequentie'])}</b> {e(st.get('mode') or '')} "
-            f"{'✓' if goed else '<span style=color:var(--rood)>wordt teruggezet naar ' + rig.mhz(doel) + '</span>'}</td></tr>")
+            f"{'✓' if goed else T('<span style=color:var(--rood)>wordt teruggezet naar ') + rig.mhz(doel) + '</span>'}</td></tr>")
 
 
 def hotspot_status():

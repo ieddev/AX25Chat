@@ -15,6 +15,8 @@ De Android-app gebruikt dezelfde /api/stations en /tegels.
 import html
 import json
 
+from ax25chat_taal import JS as M_JS, T, js
+
 e = html.escape
 
 CSS = """
@@ -50,7 +52,7 @@ CSS = """
 .leaflet-popup-content{font:14px/1.4 system-ui,sans-serif}.leaflet-popup-content .mono{font-size:12px}
 """
 
-JS = r"""
+JS = M_JS(r"""
 (function(){
 var D = window.KAART, mij = document.body.dataset.mij;
 // Een paar veelvoorkomende APRS-symbolen als teken (werkt zonder internet, geen plaatjes nodig)
@@ -82,7 +84,7 @@ var laag = L.layerGroup().addTo(map), stations = {}, locs = {}, zonder = [], eig
 function esc(t) { var d = document.createElement('div'); d.textContent = t == null ? '' : t; return d.innerHTML; }
 function geleden(t) {
   var s = Math.max(0, Date.now() / 1000 - t);
-  if (s < 90) return 'net';
+  if (s < 90) return /*T*/'net';
   if (s < 3600) return Math.round(s / 60) + ' min geleden';
   if (s < 86400) return Math.round(s / 3600) + ' uur geleden';
   return Math.round(s / 86400) + ' dag(en) geleden';
@@ -131,7 +133,7 @@ function teken() {
     punten.push([l.lat, l.lon]);
   });
   if (eigen) {
-    L.marker([eigen.lat, eigen.lon], {icon: icoon({call: mij || 'ik', symbool: eigen.symbool}, 'mij'), zIndexOffset: 1000})
+    L.marker([eigen.lat, eigen.lon], {icon: icoon({call: mij || /*T*/'ik', symbool: eigen.symbool}, 'mij'), zIndexOffset: 1000})
       .addTo(laag).bindPopup('<b>' + esc(mij) + '</b> (jij)<br><span class="mono">' + eigen.lat.toFixed(5) + ', ' +
         eigen.lon.toFixed(5) + '</span>');
     punten.push([eigen.lat, eigen.lon]);
@@ -154,14 +156,15 @@ function laad() {
   }).catch(function () {});
 }
 // -- lijst 'Onlangs gehoord': iedereen die de Pi hoorde, ook zonder positie --
-function mhz(f) { if (!f) return ''; var t = (f / 1e6).toFixed(4); if (t.slice(-1) === '0') t = t.slice(0, -1); return t.replace('.', ','); }
-function km(k) { return k < 10 ? String(k).replace('.', ',') : String(Math.round(k)); }
+function komma(t) { return document.documentElement.lang === 'en' ? t : t.replace('.', ','); }
+function mhz(f) { if (!f) return ''; var t = (f / 1e6).toFixed(4); if (t.slice(-1) === '0') t = t.slice(0, -1); return komma(t); }
+function km(k) { return k < 10 ? komma(String(k)) : String(Math.round(k)); }
 function gehoord() {
   fetch('/api/gehoord?uren=' + uren()).then(function (r) { return r.json(); }).then(function (d) {
     var g = d.gehoord || [], ul = document.getElementById('gh_lijst');
     document.getElementById('gh_aantal').textContent = g.length === 1 ? '1 station' : g.length + ' stations';
     ul.innerHTML = g.length ? g.map(function (s) {
-      var hoe = [s.direct ? 'rechtstreeks' : '<span class="via">via ' + esc(s.via || 'digipeater') + '</span>'];
+      var hoe = [s.direct ? /*T*/'rechtstreeks' : '<span class="via">via ' + esc(s.via || 'digipeater') + '</span>'];
       if (s.frequentie) hoe.push(mhz(s.frequentie) + ' MHz');
       if (s.km != null) hoe.push((s.precies ? '' : 'ca. ') + km(s.km) + ' km' + (s.precies ? '' : ' (locator)'));
       hoe.push(s.aantal + (s.aantal === 1 ? ' pakket' : ' pakketten'));
@@ -232,15 +235,15 @@ if (window.EventSource) {
   bron.addEventListener('locator', laad);
 }
 })();
-"""
+""")
 
 
 def html_pagina(kaart_info):
     leeg = "" if kaart_info.get("kaart") or kaart_info.get("kaartbron") != "offline" else (
-        "<div class='melding let'>Nog geen offline kaart: download hem eenmalig op het tabblad <a href='/radio'>Radio</a> "
-        "(met internet). De stations staan er wel al op, maar zonder ondergrond.</div>")
+        T("<div class='melding let'>Nog geen offline kaart: download hem eenmalig op het tabblad <a href='/radio'>Radio</a> "
+        "(met internet). De stations staan er wel al op, maar zonder ondergrond.</div>"))
     info = json.dumps(kaart_info, ensure_ascii=False).replace("</", "<\\/")   # buiten de f-string: Python 3.11
-    return f"""<style>{CSS}</style><link rel="stylesheet" href="/leaflet/leaflet.css">{leeg}
+    return T("""<style>{0}</style><link rel="stylesheet" href="/leaflet/leaflet.css">{1}
 <div class="kaartbalk"><b id="kaart_aantal">0 stations</b>
 <label for="kaart_uren" style="margin:0;font-weight:400">Toon stations van de</label>
 <select id="kaart_uren"><option value="1">laatste uur</option>
@@ -267,5 +270,5 @@ getekende letters (ASCII-art) of helemaal niet in, vul hem dan hier zelf in. Een
 <p id="loc_melding" class="uitleg"></p>
 <ul class="loclijst" id="loc_lijst"></ul></section>
 <script src="/leaflet/leaflet.js"></script>
-<script>window.KAART = {info};</script>
-<script>{JS}</script>"""
+<script>window.KAART = {2};</script>
+<script>{3}</script>""", CSS, leeg, info, js(JS))

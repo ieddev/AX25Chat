@@ -65,6 +65,15 @@ def meld(tekst):
     print(f"{time.strftime('%Y-%m-%d %H:%M:%S')} {tekst}", flush=True)
 
 
+def T(tekst):
+    """Vertalen; pas hier laden, want bij het starten staat de map met de modules nog niet in het zoekpad."""
+    try:
+        import ax25chat_taal
+        return ax25chat_taal.T(tekst)
+    except Exception:                                # ook als het laden zelf misgaat moet er een melding komen
+        return tekst
+
+
 def beheerder():
     try:
         import ctypes
@@ -77,7 +86,7 @@ def toon_fout(tekst):
     """Melding in beeld als AX25Chat niet kan starten (op Windows is er geen console waar het anders staat)."""
     meld("FOUT: " + tekst)
     if LOGBOEK:
-        tekst += f"\n\nMeer staat in het logboek:\n{LOGBOEK}"
+        tekst += f"\n\n{T('Meer staat in het logboek:')}\n{LOGBOEK}"
     try:
         import ctypes
         ctypes.windll.user32.MessageBoxW(None, tekst, TITEL, 0x10)
@@ -171,7 +180,7 @@ def zelftest(args, adres):
     web.KLAAR = lambda _: klaar.set()
     threading.Thread(target=web.main, args=(args,), daemon=True).start()
     klaar.wait(60)
-    for pad, moet in (("status.json", "roepnaam"), ("radio", "Zoek mijn set"), ("leaflet/leaflet.js", "Leaflet"),
+    for pad, moet in (("status.json", "roepnaam"), ("radio", T("Zoek mijn set")), ("leaflet/leaflet.js", "Leaflet"),
                       ("kaart", "kaart")):
         try:
             with urllib.request.urlopen(adres + pad, timeout=20) as r:
@@ -309,7 +318,7 @@ def main():
         if not klaar.wait(60):
             meld("Let op: de webserver is na 60 seconden nog niet klaar; het venster opent toch.")
         if fout:
-            toon_fout("AX25Chat starten lukte niet: " + " ".join(fout))
+            toon_fout(T("AX25Chat starten lukte niet: ") + " ".join(fout))
             return 1
         meld(f"Webserver klaar op {adres}")
     try:

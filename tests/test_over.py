@@ -12,6 +12,7 @@ import unittest
 os.environ.setdefault("AX25CHAT_MAP", tempfile.mkdtemp(prefix="ax25chat-over-"))
 HIER = os.path.dirname(os.path.abspath(__file__))
 for deel in ("chat", "gemeenschappelijk"):
+    os.environ.setdefault("AX25CHAT_TAAL", "nl")
     sys.path.insert(0, os.path.join(HIER, "..", deel))
 import ax25chat_kaart as kaart  # noqa: E402
 import ax25chat_kaartpagina as kaartpagina  # noqa: E402

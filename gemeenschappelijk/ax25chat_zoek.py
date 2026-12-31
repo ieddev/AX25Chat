@@ -17,6 +17,7 @@ import ax25chat_usb as usb
 import rig_cat as cat
 import rig_system
 import rig_usb
+from ax25chat_taal import T
 
 SOORT = {"icom": "icom", "yaesu": "yaesu", "ptt": "ptt", "digirig": "digirig", "aioc": "aioc", "other": "overig", "serial": "serieel",
          "sound": "geluid"}
@@ -87,7 +88,7 @@ def inventaris():
         soort = SOORT[g["kind"]]
         groep = {"hub": g["hub"], "kaart": g["card"], "kaart_tekst": g["card_text"], "soort": soort,
                  "poorten": [(p, SOORT[k]) for p, k in g["ports"]],
-                 "naam": (g["name"] if soort != "overig" else "") or usb.GROEPNAAM[soort]}
+                 "naam": (g["name"] if soort != "overig" else "") or T(usb.GROEPNAAM[soort])}
         uit.append(dict(groep, gegokt=True) if g["guessed"] else groep)
     return uit
 
@@ -148,12 +149,12 @@ def _melding(m):
     return {
         "port_busy": lambda: systeem.bezet_tekst(pad, m.get("programs") or []),
         "port_stuck": lambda: rig.hangt_tekst(pad),
-        "time_up": lambda: "Zoeken gestopt na anderhalve minuut; kies de set eventueel zelf in de lijst.",
-        "no_hamlib": lambda: "Hamlib (rigctl) is niet gevonden, dus zoeken via CAT kan niet. "
-                             + ("Installeer AX25Chat opnieuw." if usb.WINDOWS else "Draai het installatiescript opnieuw."),
-        "no_permission": lambda: f"{pad} mag niet geopend worden. "
-                                 + ("Start de Pi één keer opnieuw" if systeem.IS_PI else "Log één keer uit en weer in") + "; helpt dat niet, draai dan het "
-                                 "installatiescript opnieuw (je gebruiker moet in de groep dialout zitten).",
+        "time_up": lambda: T("Zoeken gestopt na anderhalve minuut; kies de set eventueel zelf in de lijst."),
+        "no_hamlib": lambda: T("Hamlib (rigctl) is niet gevonden, dus zoeken via CAT kan niet. ")
+                             + (T("Installeer AX25Chat opnieuw.") if usb.WINDOWS else T("Draai het installatiescript opnieuw.")),
+        "no_permission": lambda: T("{0} mag niet geopend worden. ", pad)
+                                 + (T("Start de Pi één keer opnieuw") if systeem.IS_PI else T("Log één keer uit en weer in")) + T("; helpt dat niet, draai dan het "
+                                 "installatiescript opnieuw (je gebruiker moet in de groep dialout zitten)."),
     }[m["code"]]()
 
 
@@ -191,19 +192,20 @@ def zoek(poorten, max_seconden=90, proeven=None, los=(), samen=()):
         uitleg = _uitleg(x, eerder)
         gezocht = cat.YAESU_SEARCH if x["model"] in cat.YAESU_NEWCAT else x["model"]
         if x["model"] and (gezocht, x["baud"], x.get("handshake", "")) in uit_profiel:
-            uitleg += " (uit setprofiel)"
+            uitleg += T(" (uit setprofiel)")
         proeven.append({"pad": x["port"], "model": x["model"], "baud": x["baud"], "hz": x["hz"], "uitleg": uitleg,
                         "seconden": x["seconds"]})
     uit, meld = [], [_melding(m) for m in gebeurd]
     for f in gevonden:
         model = f["model"]
         if model == cat.G90:
-            meld.append(f"{usb.korte_naam(f['port'])}: een Xiegu G90 gevonden. AX25Chat kan die nog niet gebruiken.")
+            meld.append(T("{0}: een Xiegu G90 gevonden. AX25Chat kan die nog niet gebruiken.", usb.korte_naam(f['port'])))
             continue
         if f.get("unidentified"):
             if f["detail"]:                               # een ID die we niet kennen: niet als een andere set openen
-                meld.append(f"{usb.korte_naam(f['port'])}: een Yaesu gevonden die AX25Chat nog niet kent ({f['detail']}). "
-                            "Stuur het zoeklog naar de maker, dan kan hij erbij.")
+                meld.append(T("{0}: een Yaesu gevonden die AX25Chat nog niet kent ({1}). "
+                            "Stuur het zoeklog naar de maker, dan kan hij erbij.",
+                    usb.korte_naam(f['port']), f['detail']))
                 continue
             model = 1035                                  # geen ID gekregen: als FT-991, zoals altijd
         uit.append((f["port"], model, f["baud"], f["hz"]) + (("geen",) if f["handshake"] else ()))

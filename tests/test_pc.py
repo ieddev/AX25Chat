@@ -234,6 +234,7 @@ class TestFirewall(unittest.TestCase):
     """Windows: de netsh-opdracht voor de firewallregel (zonder hem uit te voeren)."""
 
     def test_opdracht(self):
+        os.environ.setdefault("AX25CHAT_TAAL", "nl")
         sys.path.insert(0, os.path.join(HIER, "..", "gemeenschappelijk"))
         import ax25chat_telefoon as tel
         o = tel.firewall_opdracht(8080)

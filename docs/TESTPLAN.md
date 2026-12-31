@@ -363,3 +363,15 @@ Eerst de setprofielen-plugin v0.12.0 op ied.nl zetten en bij Setprofielen → In
 | M7 | Opslaan | Na M6: **Opslaan als bestand** (browser, Linux-venster, Windows-venster) | `ax25chat-probleem.txt` met dezelfde inhoud als bij M2; in het venster op de PC kies je zelf waar | ☐ |
 | M8 | Zelf mailen | Na M6: **Zelf mailen** | Mailprogramma opent met ieddev@gmail.com, onderwerp *AX25Chat: probleem* en je tekst | ☐ |
 | M9 | Oude plugin | Vóór de update van de plugin: Versturen | *Versturen lukte niet (de server kent deze melding nog niet)* met de raad om op te slaan | ☐ |
+
+## N. Taal: Nederlands, Engels, Duits (testversie)
+
+| # | Test | Hoe | Verwacht | ✓ |
+|---|---|---|---|---|
+| N1 | Wisselen | Rechts in de balk **NL** → *English*, daarna *Deutsch*, daarna *Nederlands* | Pagina staat meteen in die taal; je blijft op hetzelfde tabblad | ☐ |
+| N2 | Alle tabbladen | In EN en DE langs Chat, BBS, Kaart, Radio, Set, Rapportage, Status en Over… | Geen Nederlandse zinnen, geen rare afbrekingen of knoppen die buiten beeld vallen | ☐ |
+| N3 | Bewaard | *Deutsch* kiezen, AX25Chat afsluiten en opnieuw starten | Pagina en venster zijn Duits | ☐ |
+| N4 | Zoek mijn set | In EN of DE: set zoeken, gebruiken, luistertest, testuitzending | Werkt als in het Nederlands; voortgang en uitslag in de gekozen taal | ☐ |
+| N5 | Chat en BBS | In EN of DE: verbinden met een node of BBS, bericht lezen en schrijven, verbinding verbreken | Knoppen en lijst met berichten werken als in het Nederlands; de tekst van de node verandert niet | ☐ |
+| N6 | Baken | In EN of DE: baken en tekstbaken zenden | Over de lucht gaat precies wat je zelf hebt ingevuld | ☐ |
+| N7 | Meldingen | In EN of DE: USB-kabel van de set los, foute roepnaam opslaan, bericht zonder ack | Foutmeldingen in de gekozen taal | ☐ |

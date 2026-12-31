@@ -34,6 +34,7 @@ import urllib.request
 from concurrent.futures import ThreadPoolExecutor
 
 import ax25chat_systeem as systeem
+from ax25chat_taal import M, T
 
 MAP = systeem.MAP
 KAART_DIR = os.path.join(MAP, "kaart")
@@ -44,17 +45,17 @@ VOORTGANG_FILE = os.path.join(KAART_DIR, "voortgang.json")
 BRON_FILE = os.path.join(MAP, "kaartbron.txt")
 
 # Waar de ondergrond van de kaart vandaan komt (keuze op Radio, Kaart)
-KAARTBRONNEN = {"auto": "Automatisch (offline en online)", "offline": "Alleen offline", "online": "Alleen online"}
+KAARTBRONNEN = {"auto": M("Automatisch (offline en online)"), "offline": M("Alleen offline"), "online": M("Alleen online")}
 
 TEGEL_URL = "https://service.pdok.nl/brt/achtergrondkaart/wmts/v2_0/standaard/EPSG:3857/{z}/{x}/{y}.png"
 ZOEK_URL = ("https://api.pdok.nl/bzk/locatieserver/search/v3_1/free?rows=1&fl=weergavenaam,centroide_ll,type"
             "&fq=type:(gemeente%20OR%20woonplaats)&q=")
 AGENT = "AX25Chat/1.0 (+https://github.com/ieddev/AX25Chat)"
-BRON = "Kaart: Kadaster / PDOK, BRT-Achtergrondkaart (CC BY 4.0)"
+BRON = M("Kaart: Kadaster / PDOK, BRT-Achtergrondkaart (CC BY 4.0)")
 # Online kaart (alleen in de browser, nooit gedownload): OpenStreetMap dekt heel Europa en de rest van de wereld.
 # Tegelbeleid OSM: https://operations.osmfoundation.org/policies/tiles/ (zichtbare bronvermelding, niet bulk downloaden).
 ONLINE_URL = "https://tile.openstreetmap.org/{z}/{x}/{y}.png"
-ONLINE_BRON = ('© <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener" data-extern>'
+ONLINE_BRON = M('© <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener" data-extern>'
                'OpenStreetMap</a>-bijdragers')
 
 # Grof overzicht van de regio rond het gebied (voor het uitzoomen): 3x de straal, min. 150 km
@@ -64,7 +65,7 @@ REGIO_ZOOM = (7, 9)
 MIN_ZOOM_GEBIED = 10
 STRALEN = (25, 50, 75, 100)            # km
 STANDAARD_STRAAL, STANDAARD_ZOOM = 50, 14
-ZOOMS = {12: "plaatsen en hoofdwegen", 13: "wegen", 14: "wegen en straatnamen (aanbevolen)"}
+ZOOMS = {12: M("plaatsen en hoofdwegen"), 13: M("wegen"), 14: M("wegen en straatnamen (aanbevolen)")}
 # Rond het midden (je eigen plek) altijd meer detail: straten, voor als je in de buurt rijdt
 DETAIL_KM, DETAIL_ZOOM = 10, 15
 GEM_KB = 14                            # gemiddelde grootte van een tegel, om te schatten
@@ -131,13 +132,13 @@ def zoek_plaats(naam, timeout=15):
         data = json.load(r)
     docs = (data.get("response") or {}).get("docs") or []
     if not docs:
-        raise ValueError(f"Plaats '{naam}' niet gevonden. Probeer de naam van de gemeente of woonplaats.")
+        raise ValueError(T("Plaats '{0}' niet gevonden. Probeer de naam van de gemeente of woonplaats.", naam))
     d = docs[0]
     punt = d.get("centroide_ll", "")            # "POINT(6.16 52.25)"
     try:
         lon, lat = (float(v) for v in punt[punt.index("(") + 1:punt.index(")")].split())
     except (ValueError, IndexError):
-        raise ValueError(f"Geen coördinaten gevonden voor '{naam}'.")
+        raise ValueError(T("Geen coördinaten gevonden voor '{0}'.", naam))
     return d.get("weergavenaam") or naam, lat, lon
 
 
@@ -248,10 +249,10 @@ def download(plaats, lat, lon, straal_km, max_zoom):
     staat["bijgewerkt"] = time.time()
     # Veel mislukt (geen internet?): de oude kaart houden
     if staat["klaar"] < totaal * 0.9:
-        staat["fout"] = ("Geen verbinding met de kaartserver (PDOK). Is er internet (thuis-wifi of netwerkkabel)? "
-                         "De vorige kaart blijft staan." if gestopt.is_set() else
-                         f"{staat['mislukt']} van {totaal} tegels konden niet gedownload worden. "
-                         "Is er internet? De vorige kaart blijft staan.")
+        staat["fout"] = (T("Geen verbinding met de kaartserver (PDOK). Is er internet (thuis-wifi of netwerkkabel)? "
+                         "De vorige kaart blijft staan.") if gestopt.is_set() else
+                         T("{0} van {1} tegels konden niet gedownload worden. "
+                         "Is er internet? De vorige kaart blijft staan.", staat['mislukt'], totaal))
         _schrijf(VOORTGANG_FILE, staat)
         return False                           # tegels.nieuw blijft staan: de volgende keer gaat hij verder
     oud = os.path.join(KAART_DIR, "tegels.oud")
@@ -326,27 +327,27 @@ def kaartbron():
 def zet_kaartbron(v):
     """Bewaar de keuze. Geeft een foutmelding of ''."""
     if v not in KAARTBRONNEN:
-        return "Kies waar de kaart vandaan komt."
+        return T("Kies waar de kaart vandaan komt.")
     try:
         os.makedirs(MAP, exist_ok=True)
         with open(BRON_FILE, "w", encoding="utf-8") as f:
             f.write(v + "\n")
     except OSError as fout:
-        return f"Opslaan lukte niet: {fout}"
+        return T("Opslaan lukte niet: {0}", fout)
     return ""
 
 
 def voor_kaart():
     """Wat de kaartpagina en de app nodig hebben: {'kaart': bool (offline kaart aanwezig), midden, zoom's, gebieden,
     bron, kaartbron (auto/offline/online), online_url}."""
-    basis = {"kaart": False, "kaartbron": kaartbron(), "online_url": ONLINE_URL, "online_bron": ONLINE_BRON,
-             "bron": BRON}
+    basis = {"kaart": False, "kaartbron": kaartbron(), "online_url": ONLINE_URL, "online_bron": T(ONLINE_BRON),
+             "bron": T(BRON)}
     k = info()
     if not k or not os.path.isdir(TEGELS):
         return basis
     return dict(basis, kaart=True, midden=[k.get("lat"), k.get("lon")], plaats=k.get("plaats", ""),
                 max_zoom=k.get("detail_zoom", k.get("max_zoom", 14)), detail_zoom=k.get("max_zoom", DETAIL_ZOOM),
-                gebied=k.get("gebied"), detail_gebied=k.get("detail_gebied"), bron=k.get("bron", BRON),
+                gebied=k.get("gebied"), detail_gebied=k.get("detail_gebied"), bron=T(k.get("bron", BRON)),
                 datum=k.get("datum", ""))
 
 
@@ -360,14 +361,14 @@ def start_download(plaats, straal, zoom, positie=None):
     except (TypeError, ValueError):
         straal = zoom = 0
     if straal not in STRALEN or zoom not in ZOOMS:
-        return "Kies straal en detail."
+        return T("Kies straal en detail.")
     if not plaats and not positie:
-        return "Vul een plaats in (of vul bij het APRS-baken je vaste positie in)."
+        return T("Vul een plaats in (of vul bij het APRS-baken je vaste positie in).")
     v = voortgang()
     if v and v.get("bezig"):
-        return "Er loopt al een download."
+        return T("Er loopt al een download.")
     os.makedirs(KAART_DIR, exist_ok=True)
-    _schrijf(VOORTGANG_FILE, {"bezig": True, "plaats": plaats or "mijn positie", "klaar": 0, "mislukt": 0, "totaal": 0,
+    _schrijf(VOORTGANG_FILE, {"bezig": True, "plaats": plaats or T("mijn positie"), "klaar": 0, "mislukt": 0, "totaal": 0,
                               "bijgewerkt": time.time(), "fout": ""})
     waar = ["--plaats", plaats] if plaats else ["--midden", f"{positie[0]:.5f},{positie[1]:.5f}"]
     if getattr(sys, "frozen", False):         # Windows-programma (één .exe): downloaden in een draad, niet als los proces
@@ -396,7 +397,7 @@ def _in_draad(argv):
     except BaseException as fout:                 # ook SystemExit van argparse
         import traceback
         traceback.print_exc()
-        _schrijf(VOORTGANG_FILE, {"bezig": False, "fout": f"Downloaden lukte niet: {fout}", "bijgewerkt": time.time()})
+        _schrijf(VOORTGANG_FILE, {"bezig": False, "fout": T("Downloaden lukte niet: {0}", fout), "bijgewerkt": time.time()})
 
 
 def html_beheer(verborgen, positie=None):
@@ -405,25 +406,27 @@ def html_beheer(verborgen, positie=None):
     v = voortgang()
     bezig = bool(v and v.get("bezig"))
     if k:
-        huidig = (f"<p>Offline kaart van <b>{_e(k.get('plaats', ''))}</b>, straal {_e(k.get('straal_km', ''))} km, "
-                  f"{k.get('aantal', 0)} tegels ({map_mb()} MB), gedownload {_e(k.get('datum', ''))}.</p>")
+        huidig = (T("<p>Offline kaart van <b>{0}</b>, straal {1} km, "
+                  "{2} tegels ({3} MB), gedownload {4}.</p>",
+            _e(k.get('plaats', '')), _e(k.get('straal_km', '')), k.get('aantal', 0), map_mb(),
+            _e(k.get('datum', ''))))
     else:
-        huidig = ("<p><b>Nog geen offline kaart.</b> Gehoorde stations staan wel op het tabblad Kaart, "
-                  + ("maar zonder ondergrond.</p>" if kaartbron() == "offline" else
-                     "met de kaart van internet als die er is.</p>"))
+        huidig = (T("<p><b>Nog geen offline kaart.</b> Gehoorde stations staan wel op het tabblad Kaart, ")
+                  + (T("maar zonder ondergrond.</p>") if kaartbron() == "offline" else
+                     T("met de kaart van internet als die er is.</p>")))
     melding = ""
     online = kaartbron() == "online"
     recent = v and time.time() - v.get("bijgewerkt", 0) < 600
     if v and bezig:
-        melding = ("<div class='melding let' id='kaart_stand'>" + _e(v.get("stap") or "Bezig met downloaden...") +
+        melding = ("<div class='melding let' id='kaart_stand'>" + _e(v.get("stap") or T("Bezig met downloaden...")) +
                    "</div>")
     elif v and v.get("onderbroken") and not online:  # alleen van belang als je de offline kaart gebruikt
-        melding = ("<div class='melding let'>Een eerdere download van de offline kaart is niet afgemaakt. "
-                   "Start hem opnieuw als je de offline kaart wilt gebruiken.</div>")
+        melding = (T("<div class='melding let'>Een eerdere download van de offline kaart is niet afgemaakt. "
+                   "Start hem opnieuw als je de offline kaart wilt gebruiken.</div>"))
     elif v and v.get("fout") and (recent or not online):
         melding = f"<div class='melding fout'>{_e(v['fout'])}</div>"
     elif recent and not v.get("onderbroken") and not v.get("fout"):
-        melding = f"<div class='melding ok'>Kaart gedownload: {v.get('klaar', 0)} tegels.</div>"
+        melding = T("<div class='melding ok'>Kaart gedownload: {0} tegels.</div>", v.get('klaar', 0))
     plaats = (k or {}).get("plaats", "")
     if plaats[:1].isdigit() or plaats.startswith("-"):
         plaats = ""                                  # was rond een positie
@@ -431,29 +434,29 @@ def html_beheer(verborgen, positie=None):
     straal = (k or {}).get("straal_km", STANDAARD_STRAAL)
     zoom = (k or {}).get("detail_zoom", STANDAARD_ZOOM)
     o_straal = "".join(f'<option value="{s}" {"selected" if s == straal else ""}>{s} km</option>' for s in STRALEN)
-    o_zoom = "".join(f'<option value="{z}" {"selected" if z == zoom else ""}>{_e(t)}</option>' for z, t in ZOOMS.items())
+    o_zoom = "".join(f'<option value="{z}" {"selected" if z == zoom else ""}>{_e(T(t))}</option>' for z, t in ZOOMS.items())
     n, mb = schatting(52.2, 5.5, STANDAARD_STRAAL, STANDAARD_ZOOM)
-    pos = (f"Laat je leeg, dan neemt AX25Chat je vaste positie van het APRS-baken "
-           f"({positie[0]:.4f}, {positie[1]:.4f})." if positie else
-           "Laat je leeg, dan neemt AX25Chat de vaste positie van het APRS-baken (nu nog niet ingevuld).")
-    knop = "<button type='submit' disabled>Bezig...</button>" if bezig else "<button type='submit'>Kaart downloaden</button>"
-    ververs = """<script>(function(){var el=document.getElementById('kaart_stand');if(!el)return;
+    pos = (T("Laat je leeg, dan neemt AX25Chat je vaste positie van het APRS-baken "
+           "({0:.4f}, {1:.4f}).", positie[0], positie[1]) if positie else
+           T("Laat je leeg, dan neemt AX25Chat de vaste positie van het APRS-baken (nu nog niet ingevuld)."))
+    knop = T("<button type='submit' disabled>Bezig...</button>") if bezig else T("<button type='submit'>Kaart downloaden</button>")
+    ververs = T("""<script>(function(){var el=document.getElementById('kaart_stand');if(!el)return;
 function kijk(){fetch('/api/kaart').then(function(r){return r.json()}).then(function(d){var s=d.download||{};
 if(!s.bezig){location.reload();return}
 el.textContent=(!s.totaal&&s.stap)?s.stap:'Bezig met downloaden voor '+s.plaats+': '+s.klaar+' van '+(s.totaal||'?')+' tegels'+
 (s.totaal?' ('+Math.floor(100*s.klaar/s.totaal)+'%)':'')+'.';setTimeout(kijk,3000)}).catch(function(){setTimeout(kijk,5000)})}
-kijk()})()</script>""" if bezig else ""
-    uitleg_na = ("""<p class="uitleg">De vorige kaart blijft werken tot de nieuwe helemaal binnen is. Heeft de Pi geen internet (een Pi
+kijk()})()</script>""") if bezig else ""
+    uitleg_na = (T("""<p class="uitleg">De vorige kaart blijft werken tot de nieuwe helemaal binnen is. Heeft de Pi geen internet (een Pi
 Zero op zijn eigen hotspot), dan gaat hij zelf even naar je bekende thuis-wifi en zet daarna de hotspot weer aan, net
 als bij het bijwerken. Deze pagina is dan een paar minuten weg; verbind daarna opnieuw met de hotspot. Via ssh kan
-het ook: <span class="mono">ax25chat-kaart</span> (zie de procedure).</p>""" if systeem.kan("hotspot") else
-                 '<p class="uitleg">De vorige kaart blijft werken tot de nieuwe helemaal binnen is. De kaart wordt '
-                 'opgeslagen in de map van AX25Chat en werkt daarna ook zonder internet.</p>')
+het ook: <span class="mono">ax25chat-kaart</span> (zie de procedure).</p>""") if systeem.kan("hotspot") else
+                 T('<p class="uitleg">De vorige kaart blijft werken tot de nieuwe helemaal binnen is. De kaart wordt '
+                 'opgeslagen in de map van AX25Chat en werkt daarna ook zonder internet.</p>'))
     bron = kaartbron()
     o_bron = "".join(f'<option value="{w}" {"selected" if w == bron else ""}>{_e(t)}</option>'
                      for w, t in KAARTBRONNEN.items())
-    keuze = f"""<form method="post" action="/kaartbron" class="rij" style="align-items:flex-end;margin:6px 0 14px">{verborgen}
-<div style="flex:3 1 260px"><label>Kaart op het tabblad Kaart</label><select name="kaartbron">{o_bron}</select></div>
+    keuze = T("""<form method="post" action="/kaartbron" class="rij" style="align-items:flex-end;margin:6px 0 14px">{0}
+<div style="flex:3 1 260px"><label>Kaart op het tabblad Kaart</label><select name="kaartbron">{1}</select></div>
 <div style="flex:0 0 auto"><button type="submit" class="licht">Opslaan</button></div></form>
 <p class="uitleg" style="margin-top:-6px"><b>Automatisch:</b> de offline kaart waar je die hebt gedownload,
 daaromheen en bij verder inzoomen de kaart van internet. <b>Alleen offline:</b> nooit internet.
@@ -461,22 +464,24 @@ daaromheen en bij verder inzoomen de kaart van internet. <b>Alleen offline:</b> 
 laat heel Europa zien, dus ook Belgische en Duitse stations op een echte ondergrond. De browser haalt die kaart zelf
 van internet; dat werkt alleen als het
 apparaat waarop je kijkt internet heeft. Op de hotspot van de Pi is dat meestal niet zo: daar helpt alleen de offline
-kaart. De app gebruikt altijd de offline kaart.</p>"""
-    return f"""<section id="kaarten"><h2>Kaart</h2>{keuze}<h3 style="margin:10px 0 4px">Offline kaart</h3>
+kaart. De app gebruikt altijd de offline kaart.</p>""", verborgen, o_bron)
+    return T("""<section id="kaarten"><h2>Kaart</h2>{0}<h3 style="margin:10px 0 4px">Offline kaart</h3>
 <p class="uitleg">Voor het tabblad <b>Kaart</b> en de app: de stations die je hoort, op een kaart die zonder internet
 werkt. Download hem <b>eenmalig met internet</b> (thuis-wifi of netwerkkabel). Kaart: BRT-Achtergrondkaart van het
 Kadaster via PDOK (open data, CC BY 4.0). Die dekt alleen Nederland: stations over de grens staan er wel op, maar
-zonder ondergrond. Met de standaardkeuze (50 km, aanbevolen detail) zijn het ongeveer {f'{round(n, -3):,}'.replace(',', '.')} tegels en {round(mb, -1)} MB, een
-paar minuten downloaden. Rond het midden komt meer detail (straten, {DETAIL_KM} km), daaromheen een grof overzicht.</p>
-{melding}{huidig}
-<form method="post" action="/kaart">{verborgen}
+zonder ondergrond. Met de standaardkeuze (50 km, aanbevolen detail) zijn het ongeveer {1} tegels en {2} MB, een
+paar minuten downloaden. Rond het midden komt meer detail (straten, {3} km), daaromheen een grof overzicht.</p>
+{4}{5}
+<form method="post" action="/kaart">{6}
 <label>Midden van de kaart <small>gemeente of woonplaats</small></label>
-<input type="text" name="plaats" value="{_e(plaats)}" maxlength="60" placeholder="bijv. Deventer">
-<p class="uitleg" style="margin:4px 0 0">{_e(pos)}</p>
-<div class="rij"><div><label>Straal rondom het midden</label><select name="straal">{o_straal}</select></div>
-<div><label>Detail</label><select name="zoom">{o_zoom}</select></div></div>
-<div class="balk" style="margin-top:10px">{knop}</div></form>
-{uitleg_na}{ververs}</section>"""
+<input type="text" name="plaats" value="{7}" maxlength="60" placeholder="bijv. Deventer">
+<p class="uitleg" style="margin:4px 0 0">{8}</p>
+<div class="rij"><div><label>Straal rondom het midden</label><select name="straal">{9}</select></div>
+<div><label>Detail</label><select name="zoom">{10}</select></div></div>
+<div class="balk" style="margin-top:10px">{11}</div></form>
+{12}{13}</section>""",
+        keuze, f'{round(n, -3):,}'.replace(',', '.'), round(mb, -1), DETAIL_KM, melding, huidig,
+        verborgen, _e(plaats), _e(pos), o_straal, o_zoom, knop, uitleg_na, ververs)
 
 
 # ---------------------------------------------------------------------------
@@ -558,10 +563,11 @@ def main(argv=None):
     if not a.schat and not internet():
         naam, hotspot = thuiswifi()
         if a.niet_wisselen or not naam or not hotspot:
-            fout = (("Geen internet. " + ("Er is geen thuis-wifi bekend op deze Pi (Raspberry Pi Imager of nmtui). "
-                                         if not naam else "")
-                     + "Sluit een netwerkkabel aan, of zet op het tabblad Status de thuis-wifi aan.")
-                    if systeem.kan("hotspot") else "Geen internet: de kaartserver (PDOK) is niet te bereiken vanaf deze PC.")
+            fout = ((T("Geen internet. ") + (T("Er is geen thuis-wifi bekend op deze Pi (Raspberry Pi Imager of nmtui). ")
+                                            if not naam else "")
+                     + T("Sluit een netwerkkabel aan, of zet op het tabblad Status de thuis-wifi aan."))
+                    if systeem.kan("hotspot") else
+                    T("Geen internet: de kaartserver (PDOK) is niet te bereiken vanaf deze PC."))
             _schrijf(VOORTGANG_FILE, {"bezig": False, "fout": fout, "bijgewerkt": time.time()})
             print(fout); return 1
         return start_met_thuiswifi(naam)
@@ -578,7 +584,7 @@ def downloaden(a):
     except ValueError as ex:
         fout = str(ex)
     except OSError:
-        fout = "Geen verbinding met PDOK. Is er internet? (netwerkkabel, of tijdelijk de thuis-wifi)"
+        fout = T("Geen verbinding met PDOK. Is er internet? (netwerkkabel, of tijdelijk de thuis-wifi)")
     else:
         fout = ""
     if fout:
@@ -589,7 +595,7 @@ def downloaden(a):
     if a.schat:
         return 0
     if n > MAX_TEGELS:
-        fout = f"Te groot: {n} tegels (max. {MAX_TEGELS}). Kies een kleinere straal of minder detail."
+        fout = T("Te groot: {0} tegels (max. {1}). Kies een kleinere straal of minder detail.", n, MAX_TEGELS)
         _schrijf(VOORTGANG_FILE, {"bezig": False, "fout": fout, "bijgewerkt": time.time()})
         print(fout); return 1
     ok = download(plaats, lat, lon, a.straal, a.zoom)
@@ -607,7 +613,7 @@ def start_met_thuiswifi(naam):
     os.makedirs(KAART_DIR, exist_ok=True)
     _schrijf(VOORTGANG_FILE, {"bezig": True, "plaats": "", "klaar": 0, "mislukt": 0, "totaal": 0,
                               "bijgewerkt": time.time(), "fout": "",
-                              "stap": f"Geen internet: de Pi gaat even naar de thuis-wifi '{naam}'."})
+                              "stap": T("Geen internet: de Pi gaat even naar de thuis-wifi '{0}'.", naam)})
     with open(os.path.join(KAART_DIR, "download.log"), "w") as logf:
         subprocess.Popen([sys.executable, os.path.abspath(__file__), *sys.argv[1:], "--wissel"], stdout=logf,
                          stderr=subprocess.STDOUT, stdin=subprocess.DEVNULL, start_new_session=True, cwd=MAP)
@@ -625,7 +631,7 @@ def met_thuiswifi(a):
     print(time.strftime("%H:%M:%S"), "thuis-wifi aan", flush=True)
     time.sleep(3)                               # ssh-gebruiker kan de uitleg nog lezen
     if not _wifi("thuiswifi"):
-        fout = "Thuis-wifi aanzetten lukte niet (sudo). Werk de Pi eerst bij: ax25chat-bijwerken."
+        fout = T("Thuis-wifi aanzetten lukte niet (sudo). Werk de Pi eerst bij: ax25chat-bijwerken.")
         _schrijf(VOORTGANG_FILE, {"bezig": False, "fout": fout, "bijgewerkt": time.time()})
         print(fout); return 1
     ok = False
@@ -633,13 +639,13 @@ def met_thuiswifi(a):
         for _ in range(30):                     # tot 2,5 minuut wachten op internet
             time.sleep(5)
             v = voortgang() or {}
-            v.update(bezig=True, bijgewerkt=time.time(), stap="Verbinden met de thuis-wifi…")
+            v.update(bezig=True, bijgewerkt=time.time(), stap=T("Verbinden met de thuis-wifi…"))
             _schrijf(VOORTGANG_FILE, v)
             if internet():
                 ok = True
                 break
         if not ok:
-            fout = "Via de thuis-wifi was er geen internet. Klopt het wachtwoord, en is de thuis-wifi in de buurt?"
+            fout = T("Via de thuis-wifi was er geen internet. Klopt het wachtwoord, en is de thuis-wifi in de buurt?")
             _schrijf(VOORTGANG_FILE, {"bezig": False, "fout": fout, "bijgewerkt": time.time()})
             print(fout)
             return 1

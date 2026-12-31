@@ -15,6 +15,7 @@ import threading
 import time
 
 import ax25chat_systeem as systeem
+from ax25chat_taal import T
 
 GRENS_S = 30                        # kleinere afwijking laten we zo (netwerkvertraging, telefoonklok niet exact)
 VROEGST = 1767225600                # 1-1-2026: een oudere telefoontijd is zeker fout
@@ -44,9 +45,9 @@ def van_telefoon(ms, bron="telefoon"):
     try:
         t = float(ms) / 1000
     except (TypeError, ValueError):
-        return {"gezet": False, "reden": "ongeldig", "fout": "ms ontbreekt of is geen getal"}
+        return {"gezet": False, "reden": "ongeldig", "fout": T("ms ontbreekt of is geen getal")}
     if not VROEGST <= t < LAATST:
-        return {"gezet": False, "reden": "ongeldig", "fout": "de tijd van de telefoon lijkt niet te kloppen"}
+        return {"gezet": False, "reden": "ongeldig", "fout": T("de tijd van de telefoon lijkt niet te kloppen")}
     verschil = round(t - time.time(), 1)
     if abs(verschil) < GRENS_S:
         return {"gezet": False, "reden": "klopt", "verschil": verschil}
@@ -79,12 +80,13 @@ def beschrijving():
     """Eén regel voor de Status-pagina."""
     nu = time.strftime("%d-%m-%Y %H:%M:%S")
     if not systeem.IS_PI:
-        return nu, "klok van de PC"
+        return nu, T("klok van de PC")
     if ntp_gesynchroniseerd():
-        return nu, "gelijk met internettijd"
+        return nu, T("gelijk met internettijd")
     if STAND["gezet"]:
-        return nu, (f"gelijkgezet met de {STAND['bron']} om {time.strftime('%H:%M', time.localtime(STAND['gezet']))} "
-                    f"({STAND['verschil']:+.0f} s)")
+        return nu, (T("gelijkgezet met de {0} om {1} "
+                    "({2:+.0f} s)",
+            STAND['bron'], time.strftime('%H:%M', time.localtime(STAND['gezet'])), STAND['verschil']))
     if STAND["fout"]:
-        return nu, "gelijkzetten mislukt: " + STAND["fout"]
-    return nu, "geen internettijd; wordt gelijkgezet zodra de app of deze pagina verbinding heeft"
+        return nu, T("gelijkzetten mislukt: ") + STAND["fout"]
+    return nu, T("geen internettijd; wordt gelijkgezet zodra de app of deze pagina verbinding heeft")

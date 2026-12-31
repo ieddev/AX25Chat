@@ -240,6 +240,24 @@ Haal je een frequentie weg die nu bij Station gekozen is, dan meldt Station dat 
   bijna een seconde per pagina. Wijzig je het wachtwoord (`ax25chat_web.py --wachtwoord`), dan moet iedereen opnieuw
   inloggen; na een herstart van de webserver ook.
 
+### Taal kiezen (Nederlands, Engels of Duits)
+
+> Nog in de testfase: deze keuze zit nu alleen in de testversie, niet in de gewone versie.
+
+Rechts in de balk staat **NL**, **EN** of **DE**. Klik erop en kies *Nederlands*, *English* of *Deutsch*; de pagina
+wordt meteen in die taal opgehaald.
+
+- De keuze geldt voor het **hele programma**: ook voor een tweede browser en voor je telefoon op dezelfde AX25Chat.
+  Hij staat in `taal.json` bij je instellingen en blijft na een herstart en na bijwerken bewaard.
+- Heb je nog niets gekozen, dan blijft een bestaande installatie en een Raspberry Pi in het Nederlands. Een nieuwe
+  installatie op een PC neemt de taal van je systeem: Nederlands, Duits, en in alle andere gevallen Engels.
+- **Blijft in het Nederlands**: de logboeken, het zoeklog en de inhoud van een probleemmelding (die lezen wij om je te
+  helpen), het installatiescript, de Android-app en deze handleiding.
+- **Wordt nooit vertaald**: wat er over de lucht gaat (berichten, baken, tekstbaken) en de commando's voor nodes en
+  BBS'en. Ook wat een node of BBS terugstuurt, zie je zoals het binnenkomt.
+- In het Engels staan frequenties met een punt (144.800), in het Nederlands en Duits met een komma. Invullen mag altijd
+  met een punt of een komma.
+
 ## Kabels
 
 De aansluiting op de set verschilt per set, en de Pi Zero 2W heeft een andere aansluiting dan de
