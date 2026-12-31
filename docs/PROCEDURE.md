@@ -1693,12 +1693,12 @@ kaart werkt **zonder internet**: de kaarttegels en het kaartprogramma (Leaflet) 
 
 | Keuze | Uitleg |
 |---|---|
-| **Automatisch** (standaard) | De offline kaart waar je die hebt gedownload; daaromheen, en bij verder inzoomen, de kaart van internet (OpenStreetMap, heel Europa) als het apparaat waarop je kijkt internet heeft. Zonder internet zie je gewoon alleen de offline kaart. |
+| **Automatisch** (standaard) | De offline kaart waar je die hebt gedownload; daaromheen, en bij verder inzoomen, de kaart van internet (OpenStreetMap, de hele wereld) als het apparaat waarop je kijkt internet heeft. Zonder internet zie je gewoon alleen de offline kaart. |
 | **Alleen offline** | Nooit internet gebruiken, alleen de gedownloade kaart. |
-| **Alleen online** | Altijd de kaart van internet (OpenStreetMap), ook zonder gedownloade kaart. Laat heel Europa zien, dus ook stations in België en Duitsland op een echte ondergrond. Handig op een PC met internet. Werkt niet op de hotspot van de Pi (daar is geen internet). |
+| **Alleen online** | Altijd de kaart van internet (OpenStreetMap), ook zonder gedownloade kaart. Laat de hele wereld zien, dus ook stations in het buitenland op een echte ondergrond. Handig op een PC met internet. Werkt niet op de hotspot van de Pi (daar is geen internet). |
 
 Online haalt de browser (of het venster op de PC) de kaart zelf bij OpenStreetMap, niet de Pi. De offline kaart
-blijft de kaart van PDOK (alleen Nederland): heel Europa downloaden zou een enorm bestand worden. Bij *Automatisch*
+blijft de kaart van PDOK (alleen Nederland): de hele wereld downloaden zou een enorm bestand worden. Bij *Automatisch*
 ligt de offline kaart over de online kaart heen; buiten je gedownloade gebied zie je OpenStreetMap. Langs de grens
 kan de offline PDOK-kaart een stukje grijs buitenland laten zien; kies dan *Alleen online*. De online kaart van
 OpenStreetMap is gratis voor gewoon gebruik; AX25Chat downloadt die kaart nooit in bulk (dat mag niet volgens de

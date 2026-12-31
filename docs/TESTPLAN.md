@@ -377,3 +377,4 @@ Eerst de setprofielen-plugin v0.12.0 op ied.nl zetten en bij Setprofielen → In
 | N7 | Meldingen | In EN of DE: USB-kabel van de set los, foute roepnaam opslaan, bericht zonder ack | Foutmeldingen in de gekozen taal | ☐ |
 | N8 | Kaart buiten Nederland | Vaste positie van het baken op 48,14 / 11,58 (München), Midden leeg laten, **Kaart downloaden** | Melding dat de plek buiten Nederland ligt; een eerder gedownloade kaart blijft staan. Bij *Automatisch* zie je daar met internet gewoon OpenStreetMap | ☐ |
 | N9 | Alleen online | Radio → Kaart: *Alleen online* kiezen, Opslaan, daarna terug naar *Automatisch* | Het blok *Offline kaart* verdwijnt meteen en blijft na Opslaan weg; bij *Automatisch* is het terug, met je gedownloade kaart | ☐ |
+| N10 | Kaart elders in de wereld | *Alleen online*, taal EN, vaste positie van het baken op 12,15 / -68,27 (Bonaire); tabblad Kaart | Kaart opent rond die positie; je kunt uitzoomen tot de hele wereld | ☐ |

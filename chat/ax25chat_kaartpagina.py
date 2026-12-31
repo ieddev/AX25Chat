@@ -59,11 +59,15 @@ var D = window.KAART, mij = document.body.dataset.mij;
 var TEKEN = {'>':'🚗','<':'🏍','b':'🚲','[':'🚶','-':'🏠','k':'🚚','v':'🚐','j':'🚙','u':'🚚','s':'🚤','Y':'⛵',
   'U':'🚌','O':'🎈','\'':'✈','^':'✈','X':'🚁','_':'🌤','W':'🌤','#':'📡','&':'📡','r':'📡','y':'🏠','B':'✉',
   ';':'⛺','a':'🚑','f':'🚒','!':'🚓','P':'🚓','=':'🚆','R':'🚐','`':'📡','I':'📡','n':'📡'};
-var center = D.midden || [52.2, 5.5];
-var map = L.map('kaart', {minZoom: 6, maxZoom: 17}).setView(center, D.kaart ? 10 : 8);
+var bron = D.kaartbron || 'auto', wereld = bron !== 'offline' && D.online_url;      // online: de hele wereld, dus verder uitzoomen
+var nl = document.documentElement.lang === 'nl';
+var map = L.map('kaart', {minZoom: wereld ? 2 : 6, maxZoom: 17, worldCopyJump: true});
+// Beginpositie; zodra je eigen positie of een gehoord station bekend is, springt de kaart daarheen (zie teken)
+if (D.midden) map.setView(D.midden, 10);
+else if (wereld && !nl) map.setView([50, 10], 4);
+else map.setView([52.2, 5.5], 8);
 map.attributionControl.setPrefix('Leaflet');
-var bron = D.kaartbron || 'auto';
-if (bron !== 'offline' && D.online_url) {                       // online (OpenStreetMap, heel Europa), onder de offline kaart
+if (wereld) {                                                   // online (OpenStreetMap), onder de offline kaart
   L.tileLayer(D.online_url, {maxZoom: 17, attribution: D.online_bron || ''}).addTo(map);
 }
 if (D.kaart && bron !== 'online') {

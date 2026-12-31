@@ -53,7 +53,7 @@ ZOEK_URL = ("https://api.pdok.nl/bzk/locatieserver/search/v3_1/free?rows=1&fl=we
             "&fq=type:(gemeente%20OR%20woonplaats)&q=")
 AGENT = "AX25Chat/1.0 (+https://github.com/ieddev/AX25Chat)"
 BRON = M("Kaart: Kadaster / PDOK, BRT-Achtergrondkaart (CC BY 4.0)")
-# Online kaart (alleen in de browser, nooit gedownload): OpenStreetMap dekt heel Europa en de rest van de wereld.
+# Online kaart (alleen in de browser, nooit gedownload): OpenStreetMap dekt de hele wereld.
 # Tegelbeleid OSM: https://operations.osmfoundation.org/policies/tiles/ (zichtbare bronvermelding, niet bulk downloaden).
 ONLINE_URL = "https://tile.openstreetmap.org/{z}/{x}/{y}.png"
 ONLINE_BRON = M('© <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener" data-extern>'
@@ -475,13 +475,12 @@ het ook: <span class="mono">ax25chat-kaart</span> (zie de procedure).</p>""") if
     keuze = T("""<form method="post" action="/kaartbron" class="rij" style="align-items:flex-end;margin:6px 0 14px">{0}
 <div style="flex:3 1 260px"><label>Kaart op het tabblad Kaart</label><select name="kaartbron">{1}</select></div>
 <div style="flex:0 0 auto"><button type="submit" class="licht">Opslaan</button></div></form>
-<p class="uitleg" style="margin-top:-6px"><b>Automatisch:</b> de offline kaart waar je die hebt gedownload,
-daaromheen en bij verder inzoomen de kaart van internet. <b>Alleen offline:</b> nooit internet.
-<b>Alleen online:</b> altijd van internet, ook zonder gedownloade kaart. De online kaart is OpenStreetMap en
-laat heel Europa zien, dus ook Belgische en Duitse stations op een echte ondergrond. De browser haalt die kaart zelf
-van internet; dat werkt alleen als het
-apparaat waarop je kijkt internet heeft. Op de hotspot van de Pi is dat meestal niet zo: daar helpt alleen de offline
-kaart. De app volgt dezelfde keuze.</p>""", verborgen, o_bron)
+<ul class="uitleg" style="margin-top:-6px">
+<li><b>Automatisch:</b> de offline kaart van Nederland als je die hebt gedownload, daarbuiten de kaart van internet.</li>
+<li><b>Alleen offline:</b> alleen Nederland, zonder internet. Eerst een keer downloaden.</li>
+<li><b>Alleen online:</b> de hele wereld (OpenStreetMap), internet nodig.</li></ul>
+<p class="uitleg">Met internet bedoelen we: op het apparaat waarop je nu kijkt. Op de hotspot van de Pi is dat er meestal niet.
+De app volgt dezelfde keuze.</p>""", verborgen, o_bron)
     return T("""<section id="kaarten"><h2>Kaart</h2>{0}<div id="kaart_offline"{15}><h3 style="margin:10px 0 4px">Offline kaart (alleen Nederland)</h3>
 {14}
 <p class="uitleg">Voor het tabblad <b>Kaart</b> en de app: de stations die je hoort, op een kaart die zonder internet
