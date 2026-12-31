@@ -1393,5 +1393,10 @@
 "De logboeken zijn te groot (meer dan 300 kB).": "The logs are too large (more than 300 kB).",
 "Te veel meldingen vandaag vanaf dit adres. Probeer het morgen opnieuw, of mail zelf.": "Too many reports from this address today. Try again tomorrow, or send an email yourself.",
 "De server neemt vandaag geen meldingen meer aan. Mail zelf, of probeer het morgen.": "The server is not accepting any more reports today. Send an email yourself, or try again tomorrow.",
-"De server kon de mail niet versturen. Sla de melding op als bestand en mail zelf.": "The server could not send the email. Save the report as a file and email it yourself."
+"De server kon de mail niet versturen. Sla de melding op als bestand en mail zelf.": "The server could not send the email. Save the report as a file and email it yourself.",
+"Wachtwoord voor de tabbladen Set, Radio en Status van AX25Chat (gebruiker: beheer)": "Password for the Transceiver, Radio and Status tabs of AX25Chat (user: beheer)",
+"Nieuw wachtwoord:": "New password:",
+"Nog een keer:": "Once more:",
+"Opgeslagen in {0}": "Saved in {0}",
+"Niets gewijzigd.": "Nothing changed."
 }

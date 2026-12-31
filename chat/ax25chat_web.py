@@ -524,13 +524,13 @@ def zet_wachtwoord(w1, w2):
 
 
 def stel_wachtwoord_in():
-    print("Wachtwoord voor de tabbladen Radio en Status van AX25Chat (gebruiker: beheer)")
-    w1 = getpass.getpass("Nieuw wachtwoord: ")
-    w2 = getpass.getpass("Nog een keer: ")
+    print(T("Wachtwoord voor de tabbladen Set, Radio en Status van AX25Chat (gebruiker: beheer)"))
+    w1 = getpass.getpass(T("Nieuw wachtwoord: "))
+    w2 = getpass.getpass(T("Nog een keer: "))
     fout = zet_wachtwoord(w1, w2)
     if fout:
-        sys.exit(fout + " Niets gewijzigd.")
-    print("Opgeslagen in", WW_FILE)
+        sys.exit(fout + T(" Niets gewijzigd."))
+    print(T("Opgeslagen in {0}", WW_FILE))
 
 
 # ---------------------------------------------------------------------------

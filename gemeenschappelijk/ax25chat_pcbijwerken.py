@@ -27,6 +27,7 @@ import time
 import urllib.request
 
 import ax25chat_systeem as systeem
+import ax25chat_taal as taal
 import rig_https
 from ax25chat_taal import T
 
@@ -265,7 +266,7 @@ def _bijwerken_windows():
     def start_en_sluit():
         time.sleep(1.5)
         systeem.stop_diensten()
-        os.startfile(doel)                         # de installer; die start AX25Chat na afloop weer
+        os.startfile(doel, arguments=f"/LANG={taal.NU}")      # de installer; die start AX25Chat na afloop weer
         os._exit(0)                                # programma dicht, zodat de installer de bestanden kan vervangen
     threading.Thread(target=start_en_sluit, daemon=True).start()
     return True, (T("De installer is gedownload en start zo. AX25Chat sluit nu; volg de installer. Daarna start "

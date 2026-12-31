@@ -251,6 +251,8 @@ wordt meteen in die taal opgehaald.
   Hij staat in `taal.json` bij je instellingen en blijft na een herstart en na bijwerken bewaard.
 - Heb je nog niets gekozen, dan blijft een bestaande installatie en een Raspberry Pi in het Nederlands. Een nieuwe
   installatie op een PC neemt de taal van je systeem: Nederlands, Duits, en in alle andere gevallen Engels.
+- **Installeren** gaat ook in die taal. Op Windows en Linux volgt het installatieprogramma je systeem (Windows vraagt het
+  als je systeem een andere taal heeft); op de Pi is het de eerste vraag, en de webpagina krijgt meteen diezelfde taal.
 - **Blijft in het Nederlands**: de logboeken, het zoeklog en de inhoud van een probleemmelding (die lezen wij om je te
   helpen), het installatiescript, de Android-app en deze handleiding.
 - **Wordt nooit vertaald**: wat er over de lucht gaat (berichten, baken, tekstbaken) en de commando's voor nodes en
