@@ -474,7 +474,7 @@ def stuur(m, uitkomst, timeout=8, call=""):
         if soort == "later":
             if not _schrijf_json(WACHT_FILE, dict(_lees_json_los(WACHT_FILE), **{_sleutel(m): body})):
                 return False, T("Delen lukte niet ({0}). Probeer het later nog eens.", tekst)
-            return True, (T("Er is nu geen internet. Je antwoord '{0}' is bewaard", uitkomst)
+            return True, (T("Er is nu geen internet. Je antwoord '{0}' is bewaard", T(uitkomst))
                           + (T(", met je roepnaam {0},", body['roepnaam']) if "roepnaam" in body else "")
                           + T(" en AX25Chat verstuurt het vanzelf zodra er internet is."))
         _haal_weg(WACHT_FILE, _sleutel(m))       # dit antwoord vervangt een bewaard antwoord
@@ -497,6 +497,38 @@ def _schrijf_json(pad, d):
         return False
 
 
+# Wat de server (ieddev/setprofielen: api.php en probleem.php) antwoordt. Hij kent alleen Nederlands; de vertaling staat
+# hier. Een zin die hier niet bij staat, blijft zoals de server hem gaf.
+UITKOMSTEN = (M("werkt"), M("mislukt"))
+SERVERTEKSTEN = (
+    M("Dank je. Je melding telt mee."),
+    M("Dank je. Het profiel wordt gedeeld zodra nog een station het bevestigt of de beheerder het goedkeurt."),
+    M("Dank je. Dit profiel stond nog niet in de lijst."),
+    M("Te veel meldingen vandaag vanaf dit adres. Probeer het morgen opnieuw."),
+    M("Kies de set (set_id uit /sets) of vul de naam in (set_naam)."),
+    M("roepnaam klopt niet: 3 tot 10 letters en cijfers."),
+    M("Opslaan lukte niet."),
+    M("Stuur JSON."),
+    M("installatie ontbreekt of is ongeldig."),
+    M("Schrijf kort wat er misging (5 tot 4000 tekens)."),
+    M("Dat e-mailadres klopt niet."),
+    M("De logboeken zijn te groot (meer dan 300 kB)."),
+    M("Te veel meldingen vandaag vanaf dit adres. Probeer het morgen opnieuw, of mail zelf."),
+    M("De server neemt vandaag geen meldingen meer aan. Mail zelf, of probeer het morgen."),
+    M("De server kon de mail niet versturen. Sla de melding op als bestand en mail zelf."),
+)
+_ANTWOORD_OP = " Je krijgt antwoord op "
+
+
+def van_server(tekst):
+    """Een antwoord van ied.nl in de gekozen taal."""
+    tekst = str(tekst or "")
+    zin, op, adres = tekst.partition(_ANTWOORD_OP)
+    if op and adres.endswith("."):
+        return T(zin) + T(" Je krijgt antwoord op {0}.", adres[:-1])
+    return T(tekst)
+
+
 def _verstuur(body, timeout):
     """Geeft ('ok', uitleg), ('later', reden) zonder internet, ('storing', reden) als de
     server het nu niet kan, of ('fout', reden) als hij de melding niet wil."""
@@ -507,19 +539,19 @@ def _verstuur(body, timeout):
             antw = json.loads(r.read().decode("utf-8") or "{}")
     except urllib.error.HTTPError as fout:
         try:
-            reden = json.loads(fout.read().decode("utf-8")).get("fout") or ""
+            reden = van_server(json.loads(fout.read().decode("utf-8")).get("fout"))
         except (OSError, ValueError, AttributeError):
             reden = ""
         return "storing" if fout.code >= 500 or fout.code == 429 else "fout", T("Delen lukte niet (HTTP {0}{1}).", fout.code, ': ' + reden if reden else '')
     except (OSError, ValueError) as fout:                  # ValueError: een inlogpagina van een wifi-netwerk
         return "later", T("geen internet? {0}", getattr(fout, 'reason', fout))
     if not isinstance(antw, dict) or not antw.get("ok"):
-        return "fout", T("Delen lukte niet: ") + str((antw.get("fout") if isinstance(antw, dict) else "") or T("onverwacht antwoord"))
+        return "fout", T("Delen lukte niet: ") + (van_server(antw.get("fout") if isinstance(antw, dict) else "") or T("onverwacht antwoord"))
     _schrijf_json(GEDEELD_FILE, dict(_lees_json_los(GEDEELD_FILE), **{
         _sleutel(body): {"uitkomst": body["uitkomst"], "tijd": time.time(), "status": antw.get("status") or ""}}))
     lijst_ = {"nieuw": T(" {} komt op de deelnemerslijst op ied.nl zodra hij is nagekeken."),
               "goedgekeurd": T(" {} staat met deze set al op de deelnemerslijst op ied.nl.")}.get(antw.get("deelnemer"), "")
-    return "ok", (antw.get("uitleg") or T("Dank je, je melding is ontvangen.")) + lijst_.format(body.get("roepnaam", ""))
+    return "ok", (van_server(antw.get("uitleg")) or T("Dank je, je melding is ontvangen.")) + lijst_.format(body.get("roepnaam", ""))
 
 
 def _haal_weg(pad, sleutel):

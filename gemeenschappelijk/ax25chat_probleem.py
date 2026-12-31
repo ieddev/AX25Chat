@@ -157,7 +157,7 @@ def stuur(omschrijving, contact_="", met_logboek=True, timeout=20):
             antw = json.loads(r.read().decode("utf-8") or "{}")
     except urllib.error.HTTPError as f:
         try:
-            reden = (json.loads(f.read().decode("utf-8")).get("fout") or "").rstrip(".")
+            reden = setprofielen.van_server(json.loads(f.read().decode("utf-8")).get("fout")).rstrip(".")
         except (OSError, ValueError, AttributeError):
             reden = ""
         if f.code == 404:
@@ -169,8 +169,8 @@ def stuur(omschrijving, contact_="", met_logboek=True, timeout=20):
                        "bestand en mail die naar {1}, of probeer het later nog eens.",
             getattr(f, 'reason', f), EMAIL))
     if not isinstance(antw, dict) or not antw.get("ok"):
-        return False, T("Versturen lukte niet: ") + str((antw or {}).get("fout") or T("onverwacht antwoord"))
-    return True, antw.get("uitleg") or (T("Dank je, je melding is verstuurd naar de maker.") +
+        return False, T("Versturen lukte niet: ") + (setprofielen.van_server((antw or {}).get("fout")) or T("onverwacht antwoord"))
+    return True, setprofielen.van_server(antw.get("uitleg")) or (T("Dank je, je melding is verstuurd naar de maker.") +
                                         (T(" Je krijgt antwoord op {0}.", contact_) if contact_ else ""))
 
 

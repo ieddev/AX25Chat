@@ -171,6 +171,38 @@ class TestTaal(unittest.TestCase):
         self.assertEqual(taal.stukjes("fout: Niet opgeslagen"), ["Niet opgeslagen"])
         self.assertEqual(taal.stukjes("var a = 'uit', b = 'Nog niets', c = /*T*/'net'; // 'Niet dit'", True), ["Nog niets", "net"])
 
+    def test_antwoorden_van_ied_nl(self):
+        """De server kent alleen Nederlands: elk antwoord moet hier vertaald in beeld komen (31-12-2026)."""
+        import io
+        import urllib.error
+        import ax25chat_radio as radio
+        import ax25chat_setprofielen as sp
+        nl = sp.SERVERTEKSTEN
+        body = {"uitkomst": "werkt", "profiel": {}}
+        for t in ANDERE:
+            with self.subTest(taal=t), in_taal(t), mock.patch.object(sp, "_schrijf_json"), \
+                    mock.patch.object(sp, "koppen", return_value={}):
+                for zin in sp.SERVERTEKSTEN:
+                    self.assertNotEqual(sp.van_server(zin), zin)
+                    with mock.patch("urllib.request.urlopen", return_value=io.BytesIO(json.dumps({"ok": True, "uitleg": zin}).encode())):
+                        self.assertEqual(sp._verstuur(body, 1), ("ok", taal.TEKSTEN[t][zin]))
+                    fout = urllib.error.HTTPError("", 400, "", {}, io.BytesIO(json.dumps({"fout": zin}).encode()))
+                    with mock.patch("urllib.request.urlopen", side_effect=fout):
+                        self.assertIn(taal.TEKSTEN[t][zin], sp._verstuur(body, 1)[1])
+                mail = "Dank je, je melding is verstuurd naar de maker. Je krijgt antwoord op a.b@example.org."
+                self.assertNotIn("Je krijgt", sp.van_server(mail))
+                self.assertTrue(sp.van_server(mail).endswith("a.b@example.org."), sp.van_server(mail))
+                self.assertEqual(sp.van_server("Iets nieuws {x}"), "Iets nieuws {x}")
+                self.assertEqual(sp.van_server(None), "")
+                for niveau, zin in ((5, "te zacht"), (20, "bruikbaar"), (50, "goed"), (80, "bruikbaar"), (150, "te hard")):
+                    self.assertEqual(radio.advies_kort(niveau), taal.TEKSTEN[t][zin])
+                later = [{"gelukt": True, "tekst": nl[0], "tijd": 1, "uitkomst": "werkt", "set_naam": "X"},
+                         {"gelukt": False, "tekst": nl[3], "tijd": 1, "uitkomst": "mislukt", "set_naam": "X"}]
+                with mock.patch.object(sp, "later_verstuurd", return_value=later):
+                    html = radio.html_later_verstuurd("")
+                for zin in (nl[0], nl[3], "<b>werkt", "<b>mislukt"):
+                    self.assertNotIn(zin, html)
+
     def test_getal(self):
         self.assertEqual(taal.getal("144,800"), "144,800")
         with in_taal("en"):

@@ -538,7 +538,7 @@ def advies_kort(niveau):
         return T("te zacht")
     if niveau > 100:
         return T("te hard")
-    return "goed" if 30 <= niveau <= 70 else "bruikbaar"
+    return T("goed") if 30 <= niveau <= 70 else T("bruikbaar")
 
 
 # ---------------------------------------------------------------------------
@@ -1268,7 +1268,7 @@ def html_controle(uit):
         uitleg = ""
         if x["status"] in ("let", "onbekend", "info") and x["uitleg"]:
             uitleg = f"<br><small>{e(T(x['uitleg']))}</small>"
-        aangeraden = f" <small>(aangeraden: {e(x['goed'])})</small>" if x["goed"] and x["status"] == "let" else ""
+        aangeraden = T(" <small>(aangeraden: {0})</small>", e(x["goed"])) if x["goed"] and x["status"] == "let" else ""
         rijen += (f"<tr><td>{teken.get(x['status'], '')}</td><td><b>{e(x['naam'])}</b>{uitleg}</td>"
                   f"<td class='mono'>{e(x['waarde'] or T('geen antwoord'))}{aangeraden}</td></tr>")
     fout = f"<p class='uitleg'>{e(uit['fout'])}</p>" if uit.get("fout") else ""
@@ -1570,7 +1570,7 @@ def html_welke_set(aansluiting, set_type="", bekend=True):
                       "{2} ms, modem {3}"
                       "{4}</li>",
                 e(setprofielen.setnaam(s)), e(p.get('ptt_methode', '')), int(p.get('txdelay_ms') or 300),
-                e(p.get('modem') or 'automatisch'), f'<ul>{tips}</ul>' if tips else ''))
+                e(p.get('modem') or T('automatisch')), f'<ul>{tips}</ul>' if tips else ''))
         uitleg = (T("<details><summary>Sets met een {0} die bij anderen werken "
                   "({1})</summary><ul class='uitleg'>{2}</ul></details>",
             e(T(setprofielen.AANSLUITINGEN[aansluiting])), len(prof), rijen))
@@ -2257,11 +2257,11 @@ def html_delen(verborgen, r, plek="test"):
 <input type="hidden" name="plek" value="{1}">
 <p class="uitleg">Je antwoord <b>{2}</b> is bewaard{3}. AX25Chat verstuurt het vanzelf zodra er internet is.</p>
 <button type="submit" name="uitkomst" value="vergeet" class="licht">Toch niet versturen</button></form>""",
-            verborgen, e(plek), e(wacht), call)
+            verborgen, e(plek), e(T(wacht)), call)
     eerder = setprofielen.gedeeld(m)
     al = (T("<p class='uitleg'>Al gedeeld op {0} "
           "als '{1}'. Nog eens delen vervangt die melding.</p>",
-        time.strftime('%d-%m-%Y', time.localtime(eerder.get('tijd') or 0)), e(eerder.get('uitkomst', '')))) if eerder else ""
+        time.strftime('%d-%m-%Y', time.localtime(eerder.get('tijd') or 0)), e(T(eerder.get('uitkomst', ''))))) if eerder else ""
     toon = json.dumps(m, ensure_ascii=False, indent=1)
     welke = html_welke_set(m["profiel"].get("aansluiting"), r.get("set_type"), bekend=False)
     if welke:
@@ -2322,12 +2322,12 @@ def html_later_verstuurd(verborgen):
     uit = ""
     for x in setprofielen.later_verstuurd():
         naam = x.get("set_naam") or rig.MODEL_NAAM.get(x.get("cat_model"), T("je set"))
-        wat = T("Je bewaarde antwoord <b>{0}</b> over de <b>{1}</b>", e(x.get('uitkomst', '')), e(naam))
+        wat = T("Je bewaarde antwoord <b>{0}</b> over de <b>{1}</b>", e(T(x.get('uitkomst', ''))), e(naam))
         wanneer = time.strftime("%d-%m %H:%M", time.localtime(x.get("tijd") or 0))
         uit += (T("<div class='melding ok'>{0} is op {1} naar ied.nl verstuurd. {2}</div>",
-            wat, wanneer, e(x.get('tekst', ''))) if x.get("gelukt")
+            wat, wanneer, e(setprofielen.van_server(x.get('tekst', '')))) if x.get("gelukt")
                 else T("<div class='melding fout'>{0} is op {1} niet aangenomen door ied.nl. {2}</div>",
-                    wat, wanneer, e(x.get('tekst', ''))))
+                    wat, wanneer, e(setprofielen.van_server(x.get('tekst', '')))))
     return uit and (T("<section id='verstuurd'>{0}<form method='post' action='/setprofiel_delen' style='margin:0'>{1}"
                     "<input type='hidden' name='plek' value='deelvraag'>"
                     "<button type='submit' name='uitkomst' value='gezien' class='licht'>Gezien</button></form></section>",
@@ -2452,7 +2452,7 @@ def niveau_balk(m, r, sleutel, titel, uitleg):
             titel)
     naam, huidig = m[sleutel]
     waarde = r.get(f"niveau_{sleutel}", huidig)
-    return (f'<label>{titel} <small>{e(uitleg)} (regelaar {e(naam)})</small></label>'
+    return (f'<label>{titel} <small>{e(uitleg)} ({T("regelaar {0}", e(naam))})</small></label>'
             f'<div style="display:flex;gap:12px;align-items:center"><input type="range" name="niveau_{sleutel}" min="0" max="100" '
             f'value="{int(waarde)}" style="flex:1" oninput="this.nextElementSibling.textContent=this.value+\'%\'">'
             f'<b style="min-width:3em">{int(waarde)}%</b></div>')
