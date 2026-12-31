@@ -24,7 +24,6 @@ import java.net.SocketTimeoutException
 import java.net.UnknownHostException
 import java.text.SimpleDateFormat
 import java.util.Date
-import java.util.Locale
 
 /**
  * Houdt de verbinding met AX25Chat (Pi of PC) open (/api/live), ook als de app op de achtergrond staat of het scherm uit is.
@@ -54,16 +53,17 @@ class LiveService : Service() {
     override fun onBind(intent: Intent?): IBinder? = null
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
+        Taal.laad(this)
         if (intent?.action == STOP) {
             // Met de hand gestopt: alles weg, ook de meldingen van berichten (die staan nog in de app en op de Pi of PC)
             helemaalStoppen()
             getSystemService(NotificationManager::class.java).cancelAll()
-            Chat.zetFout("Gestopt met luisteren. Open de app om weer te verbinden.")
+            Chat.zetFout(T("Gestopt met luisteren. Open de app om weer te verbinden."))
             appDicht()
             return START_NOT_STICKY
         }
         kanalen(this)
-        val vast = vasteMelding("Verbinden met " + Pi.naam(this) + "…")
+        val vast = vasteMelding(T("Verbinden met {0}…", Pi.naam(this)))
         var gps = gpsMag(this)
         if (Build.VERSION.SDK_INT >= 34) {
             try {
@@ -73,7 +73,7 @@ class LiveService : Service() {
                 // Locatie mag niet vanaf de achtergrond starten (bijv. na een herstart): zonder GPS verder
                 gps = false
                 startForeground(VAST_ID, vast, ServiceInfo.FOREGROUND_SERVICE_TYPE_REMOTE_MESSAGING)
-                Chat.gpsStand = "GPS start weer als je de app opent"
+                Chat.gpsStand = T("GPS start weer als je de app opent")
             }
         } else {
             startForeground(VAST_ID, vast)
@@ -109,7 +109,7 @@ class LiveService : Service() {
      */
     private fun stopZonderVerbinding(minuten: Int) {
         helemaalStoppen()
-        Chat.zetFout("Gestopt: " + minuten + " minuten geen verbinding. Open de app om opnieuw te verbinden.")
+        Chat.zetFout(T("Gestopt: {0} minuten geen verbinding. Open de app om opnieuw te verbinden.", minuten))
         appDicht()
     }
 
@@ -157,9 +157,9 @@ class LiveService : Service() {
                 weg = 0L
                 Chat.zetFout("")
                 Chat.zetVerbonden(true)
-                werkVastBij("Verbonden met " + Pi.naam(this) + " (" + Pi.adres(this) + ")")
+                werkVastBij(T("Verbonden met {0} ({1})", Pi.naam(this), Pi.adres(this)))
                 Pi.luister(this, { !actief(gen) }, { verbinding = it }) { soort, data -> if (actief(gen)) gebeurtenis(soort, data) }
-                reden = Pi.naamHoofd(this) + " heeft de verbinding verbroken (herstart AX25Chat?)"
+                reden = T("{0} heeft de verbinding verbroken (herstart AX25Chat?)", Pi.naamHoofd(this))
             } catch (e: Exception) {
                 reden = reden(e)
             }
@@ -178,9 +178,9 @@ class LiveService : Service() {
                 nu - weg < 120_000L -> 10
                 else -> 30
             }
-            Chat.zetFout(reden + ". Opnieuw proberen om " + SimpleDateFormat("HH:mm:ss", Locale("nl", "NL"))
-                .format(Date(System.currentTimeMillis() + wacht * 1000L)) + ".")
-            werkVastBij("Geen verbinding met " + Pi.adres(this) + ": " + reden)
+            Chat.zetFout(T("{0}. Opnieuw proberen om {1}.", reden, SimpleDateFormat("HH:mm:ss", Taal.locale)
+                .format(Date(System.currentTimeMillis() + wacht * 1000L))))
+            werkVastBij(T("Geen verbinding met {0}: {1}", Pi.adres(this), reden))
             wekker.slaap(wacht * 1000L)
         }
         if (Pi.bijWifi === wek) Pi.bijWifi = null
@@ -200,13 +200,14 @@ class LiveService : Service() {
 
     /** Een foutmelding van Java in gewone woorden. */
     private fun reden(e: Exception): String = when (e) {
-        is SocketTimeoutException -> Pi.naamHoofd(this) + " reageert niet op tijd"
-        is ConnectException -> if (Pi.wifi == null) "Geen wifi. Ben je verbonden met de wifi van de Pi, of thuis met je eigen wifi?"
-            else Pi.naamHoofd(this) + " weigert de verbinding op " + Pi.adres(this) + " (draait AX25Chat, klopt het adres? PC: staat 'Bereikbaar vanaf telefoon' aan?)"
+        is SocketTimeoutException -> T("{0} reageert niet op tijd", Pi.naamHoofd(this))
+        is ConnectException -> if (Pi.wifi == null) T("Geen wifi. Ben je verbonden met de wifi van de Pi, of thuis met je eigen wifi?")
+            else T("{0} weigert de verbinding op {1} (draait AX25Chat, klopt het adres? PC: staat 'Bereikbaar vanaf telefoon' aan?)",
+                Pi.naamHoofd(this), Pi.adres(this))
         is NoRouteToHostException, is UnknownHostException ->
-            "Niets gevonden op " + Pi.adres(this) + ". Ben je verbonden met de wifi van de Pi, of zitten telefoon en PC op dezelfde wifi?"
-        is org.json.JSONException -> "Onverwacht antwoord van " + Pi.adres(this) + " (is dit AX25Chat?)"
-        else -> "Verbinding mislukt (" + (e.message ?: e.javaClass.simpleName) + ")"
+            T("Niets gevonden op {0}. Ben je verbonden met de wifi van de Pi, of zitten telefoon en PC op dezelfde wifi?", Pi.adres(this))
+        is org.json.JSONException -> T("Onverwacht antwoord van {0} (is dit AX25Chat?)", Pi.adres(this))
+        else -> T("Verbinding mislukt ({0})", e.message ?: e.javaClass.simpleName)
     }
 
     /** Wachten tot de volgende poging, of eerder als de wifi terugkomt. */
@@ -243,20 +244,20 @@ class LiveService : Service() {
         val lm = getSystemService(LocationManager::class.java)
         val l = object : LocationListener {
             override fun onLocationChanged(loc: Location) = nieuwePositie(loc)
-            override fun onProviderDisabled(provider: String) { Chat.gpsStand = "Locatie staat uit in Android" }
-            override fun onProviderEnabled(provider: String) { Chat.gpsStand = "Wacht op een GPS-positie…" }
+            override fun onProviderDisabled(provider: String) { Chat.gpsStand = T("Locatie staat uit in Android") }
+            override fun onProviderEnabled(provider: String) { Chat.gpsStand = T("Wacht op een GPS-positie…") }
             @Deprecated("Deprecated in Java")
             override fun onStatusChanged(provider: String?, status: Int, extras: Bundle?) {}
         }
         try {
             lm.requestLocationUpdates(LocationManager.GPS_PROVIDER, 5000L, 0f, l, Looper.getMainLooper())
             gpsLuisteraar = l
-            Chat.gpsStand = if (lm.isProviderEnabled(LocationManager.GPS_PROVIDER)) "Wacht op een GPS-positie…"
-                else "Locatie staat uit in Android"
+            Chat.gpsStand = if (lm.isProviderEnabled(LocationManager.GPS_PROVIDER)) T("Wacht op een GPS-positie…")
+                else T("Locatie staat uit in Android")
         } catch (e: SecurityException) {
-            Chat.gpsStand = "Geen toestemming voor de locatie"
+            Chat.gpsStand = T("Geen toestemming voor de locatie")
         } catch (e: IllegalArgumentException) {
-            Chat.gpsStand = "Deze telefoon heeft geen GPS"
+            Chat.gpsStand = T("Deze telefoon heeft geen GPS")
         }
     }
 
@@ -277,11 +278,11 @@ class LiveService : Service() {
         Thread {
             Chat.gpsStand = try {
                 val a = Pi.stuur(this, "/api/positie", d)
-                if (a.has("fout")) Pi.naamHoofd(this) + " weigert de positie: " + a.optString("fout")
-                else "Positie naar " + Pi.naam(this) + " gestuurd (" + String.format("%.5f, %.5f", loc.latitude, loc.longitude) + ")" +
-                    if (a.optString("bron") != "telefoon") ". Let op: kies in AX25Chat bij het baken 'GPS van de telefoon'." else ""
+                if (a.has("fout")) T("{0} weigert de positie: {1}", Pi.naamHoofd(this), a.optString("fout"))
+                else T("Positie naar {0} gestuurd ({1})", Pi.naam(this), String.format(java.util.Locale.ROOT, "%.5f, %.5f", loc.latitude, loc.longitude)) +
+                    if (a.optString("bron") != "telefoon") T(". Let op: kies in AX25Chat bij het baken 'GPS van de telefoon'.") else ""
             } catch (_: Exception) {
-                "GPS werkt, maar geen verbinding met " + Pi.naam(this)
+                T("GPS werkt, maar geen verbinding met {0}", Pi.naam(this))
             }
         }.start()
     }
@@ -296,7 +297,7 @@ class LiveService : Service() {
     private fun vasteMelding(tekst: String): Notification =
         Notification.Builder(this, KANAAL_VAST)
             .setSmallIcon(R.drawable.ic_melding)
-            .setContentTitle("AX25Chat luistert")
+            .setContentTitle(T("AX25Chat luistert"))
             .setContentText(tekst)
             .setOngoing(true)
             .setContentIntent(open(null))
@@ -308,7 +309,7 @@ class LiveService : Service() {
     }
 
     private fun meldBericht(b: Bericht) {
-        val titel = if (b.aan == "CQ") "CQ van ${b.van}" else b.van
+        val titel = if (b.aan == "CQ") T("CQ van {0}", b.van) else b.van
         val n = Notification.Builder(this, KANAAL_BERICHT)
             .setSmallIcon(R.drawable.ic_melding)
             .setContentTitle(titel)
@@ -330,10 +331,10 @@ class LiveService : Service() {
 
         fun kanalen(ctx: Context) {
             val nm = ctx.getSystemService(NotificationManager::class.java)
-            nm.createNotificationChannel(NotificationChannel(KANAAL_VAST, "Verbinding met AX25Chat",
-                NotificationManager.IMPORTANCE_MIN).apply { description = "Vaste melding zolang AX25Chat luistert" })
-            nm.createNotificationChannel(NotificationChannel(KANAAL_BERICHT, "Berichten",
-                NotificationManager.IMPORTANCE_HIGH).apply { description = "Nieuwe berichten aan jou en aan CQ" })
+            nm.createNotificationChannel(NotificationChannel(KANAAL_VAST, T("Verbinding met AX25Chat"),
+                NotificationManager.IMPORTANCE_MIN).apply { description = T("Vaste melding zolang AX25Chat luistert") })
+            nm.createNotificationChannel(NotificationChannel(KANAAL_BERICHT, T("Berichten"),
+                NotificationManager.IMPORTANCE_HIGH).apply { description = T("Nieuwe berichten aan jou en aan CQ") })
             nm.deleteNotificationChannel("gestopt")      // melding 'AX25Chat is gestopt' van app 0.12, bestaat niet meer
         }
 

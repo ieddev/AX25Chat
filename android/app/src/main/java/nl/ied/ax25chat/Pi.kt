@@ -52,13 +52,25 @@ object Pi {
 
     /** Voor in een zin: "de Pi", "de PC", of "AX25Chat" zolang de app nog niet weet waar hij mee praat. */
     fun naam(ctx: Context): String = when (toestel(ctx)) {
-        "Pi" -> "de Pi"
-        "PC" -> "de PC"
+        "Pi" -> T("de Pi")
+        "PC" -> T("de PC")
         else -> "AX25Chat"
     }
 
-    /** Hetzelfde, met een hoofdletter aan het begin van een zin. */
-    fun naamHoofd(ctx: Context): String = naam(ctx).replaceFirstChar { it.uppercase() }
+    /** Hetzelfde aan het begin van een zin, als onderwerp (in het Duits is dat een andere naamval: 'Der Pi', 'mit dem Pi'). */
+    fun naamHoofd(ctx: Context): String = when (toestel(ctx)) {
+        "Pi" -> T("De Pi")
+        "PC" -> T("De PC")
+        else -> "AX25Chat"
+    }
+
+    /** De taal van de app: "systeem" (standaard, volgt de telefoon), "nl", "en" of "de". Zie Taal.kt. */
+    fun taal(ctx: Context): String =
+        ctx.getSharedPreferences(PREFS, Context.MODE_PRIVATE).getString("taal", "systeem") ?: "systeem"
+
+    fun zetTaal(ctx: Context, t: String) {
+        ctx.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit().putString("taal", t).apply()
+    }
 
     fun meldingenAan(ctx: Context): Boolean =
         ctx.getSharedPreferences(PREFS, Context.MODE_PRIVATE).getBoolean("meldingen", true)

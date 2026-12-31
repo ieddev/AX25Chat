@@ -254,7 +254,9 @@ wordt meteen in die taal opgehaald.
 - **Installeren** gaat ook in die taal. Op Windows en Linux volgt het installatieprogramma je systeem (Windows vraagt het
   als je systeem een andere taal heeft); op de Pi is het de eerste vraag, en de webpagina krijgt meteen diezelfde taal.
 - **Blijft in het Nederlands**: de logboeken, het zoeklog en de inhoud van een probleemmelding (die lezen wij om je te
-  helpen), het installatiescript, de Android-app en deze handleiding.
+  helpen) en deze handleiding.
+- **De Android-app** heeft een eigen keuze: *Instellingen → Taal* (zie [Android-app](#android-app)). De tabbladen Kaart
+  en BBS in de app zijn pagina's van AX25Chat en volgen de keuze in de balk.
 - **Wordt nooit vertaald**: wat er over de lucht gaat (berichten, baken, tekstbaken) en de commando's voor nodes en
   BBS'en. Ook wat een node of BBS terugstuurt, zie je zoals het binnenkomt.
 - In het Engels staan frequenties met een punt (144.800), in het Nederlands en Duits met een komma. Invullen mag altijd
@@ -1876,8 +1878,9 @@ Alles over de app staat ook in een eigen handleiding om te printen: [AX25Chat-Ap
 | **Kaart** | De kaart van AX25Chat (zie Kaart hierboven). *Bericht sturen* bij een station opent de chat in de app. |
 | **BBS** | Het tabblad BBS van AX25Chat: keuzelijst, terminal en snelknoppen. |
 | **Frequentie** (knop bovenaan) | Kies een frequentie uit Mijn frequenties (★) of de voorkeuzelijst (2 m, 70 cm, HF); de Pi of PC zet de set erop (met CAT) en Direwolf op de goede snelheid, net als bij Station op de webpagina. Zonder CAT zet je de set zelf goed. Bovenaan, onder je roepnaam, staan de huidige frequentie, mode en snelheid (bijv. *144,925 · FM-D · 1200 Bd*); die wisselen vanzelf mee, ook als je de frequentie op de webpagina verandert. Met een Pi of PC van vóór deze versie staat er alleen de frequentie. |
-| **Instellingen** | Adres van AX25Chat (Pi of PC), meldingen aan of uit, *Weergave* (licht/donker en kleur), *GPS van de telefoon*, de webpagina van AX25Chat openen, *Over AX25Chat…*, stoppen. |
+| **Instellingen** | Adres van AX25Chat (Pi of PC), meldingen aan of uit, *Weergave* (licht/donker en kleur), *Taal*, *GPS van de telefoon*, de webpagina van AX25Chat openen, *Over AX25Chat…*, stoppen. |
 | **Weergave** | Bij Instellingen: **Systeem volgen** (standaard: licht of donker zoals Android is ingesteld), **Licht** of **Donker**, en daaronder de **Kleur**: Blauw (standaard), Groen, Oranje, Paars of Antraciet (balk bovenaan, het gekozen gesprek en de naam boven je berichten). De app wisselt meteen van kleur en blijft op Instellingen staan. De tabbladen Kaart en BBS in de app volgen dezelfde keuze; de kaarttegels zelf blijven licht. Los daarvan kies je op de webpagina in de browser met het rondje rechts in de balk (zie *De webpagina gebruiken*). |
+| **Taal** | Bij Instellingen: **Systeem volgen** (standaard: Nederlands of Duits als je telefoon zo staat, anders Engels), **Nederlands**, **English** of **Deutsch**. De app wisselt meteen, ook de vaste melding. Kaart en BBS volgen de taal die je op de webpagina of de PC kiest, rechts in de balk. |
 | **Over AX25Chat** | Knop *Over AX25Chat…* bij Instellingen, of tik bovenin op de naam **AX25Chat**. Je ziet de versie van de app, waarmee hij verbonden is (Pi of PC), de makers, het e-mailadres voor vragen, de link naar GitHub, de licentie (EUPL-1.2) en de onderdelen van anderen (Direwolf, Hamlib, Leaflet, PDOK, OpenStreetMap). Links openen in je mail-app of browser. |
 
 **Gesprekken in de app:** heb je veel stations gewerkt, dan worden het geen rij vol knoppen meer. Bovenaan staan

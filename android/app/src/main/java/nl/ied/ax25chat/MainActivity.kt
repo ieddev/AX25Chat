@@ -40,7 +40,6 @@ import android.widget.Toast
 import org.json.JSONObject
 import java.text.SimpleDateFormat
 import java.util.Date
-import java.util.Locale
 import kotlin.concurrent.thread
 
 /**
@@ -63,8 +62,8 @@ class MainActivity : Activity() {
         private var GROEN: Int = 0xFF1E7A3A.toInt()
 
         // Accentkleur (Instellingen → Weergave), zoals op de webpagina: kop, accent en accent zacht, licht en donker
-        private val KLEUREN = listOf("blauw" to "Blauw", "groen" to "Groen", "oranje" to "Oranje", "paars" to "Paars",
-            "antraciet" to "Antraciet")
+        private val KLEUREN = listOf("blauw" to M("Blauw"), "groen" to M("Groen"), "oranje" to M("Oranje"), "paars" to M("Paars"),
+            "antraciet" to M("Antraciet"))
         private val KLEUR_LICHT = mapOf(
             "blauw" to longArrayOf(0xFF1D4F91, 0xFF1D4F91, 0xFFE8EEF8), "groen" to longArrayOf(0xFF1E6B45, 0xFF1E6B45, 0xFFE4F2EA),
             "oranje" to longArrayOf(0xFFA34E0C, 0xFFA34E0C, 0xFFFCEDE1), "paars" to longArrayOf(0xFF5B3EA6, 0xFF5B3EA6, 0xFFEFEBF8),
@@ -88,9 +87,9 @@ class MainActivity : Activity() {
             GROEN = if (donker) 0xFF81C995.toInt() else 0xFF1E7A3A.toInt()
         }
         private val STAND = mapOf(
-            "wacht" to "wacht op zenden", "verzonden" to "verzonden, wacht op bevestiging",
-            "bevestigd" to "bevestigd ✓✓", "mislukt" to "niet bevestigd", "gestopt" to "gestopt, niet bevestigd",
-            "geweigerd" to "geweigerd", "cq" to "verzonden",
+            "wacht" to M("wacht op zenden"), "verzonden" to M("verzonden, wacht op bevestiging"),
+            "bevestigd" to M("bevestigd ✓✓"), "mislukt" to M("niet bevestigd"), "gestopt" to M("gestopt, niet bevestigd"),
+            "geweigerd" to M("geweigerd"), "cq" to M("verzonden"),
         )
     }
 
@@ -131,6 +130,7 @@ class MainActivity : Activity() {
         zetKleuren(donker, Pi.kleur(this))
         setTheme(if (donker) android.R.style.Theme_Material_NoActionBar else android.R.style.Theme_Material_Light_NoActionBar)
         super.onCreate(savedInstanceState)
+        Taal.laad(this)
         Pi.volgWifi(this)
         window.statusBarColor = KOP
         window.navigationBarColor = VLAK
@@ -149,7 +149,7 @@ class MainActivity : Activity() {
         kopStand = TextView(this).apply { setTextColor(0xD9FFFFFF.toInt()); textSize = 14f; setPadding(dp(10), 0, 0, 0) }
         kop.addView(kopStand, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
         kop.addView(Button(this).apply {                                       // frequentie wisselen
-            text = "Frequentie"; isAllCaps = false; textSize = 13f; setTextColor(Color.WHITE)
+            text = T("Frequentie"); isAllCaps = false; textSize = 13f; setTextColor(Color.WHITE)
             background = rond(0x33FFFFFF, 0x66FFFFFF, 8); minHeight = 0; minimumHeight = 0
             setPadding(dp(10), dp(4), dp(10), dp(4))
             setOnClickListener { kiesFrequentie() }
@@ -160,7 +160,7 @@ class MainActivity : Activity() {
         wortel.addView(inhoud, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f))
 
         tabs = LinearLayout(this).apply { setBackgroundColor(VLAK); setPadding(dp(4), dp(4), dp(4), dp(4)) }
-        for ((k, t) in listOf("chat" to "Chat", "kaart" to "Kaart", "bbs" to "BBS", "instellingen" to "Instellingen")) {
+        for ((k, t) in listOf("chat" to "Chat", "kaart" to T("Kaart"), "bbs" to "BBS", "instellingen" to T("Instellingen"))) {
             tabs.addView(Button(this).apply {
                 text = t; tag = k; isAllCaps = false; textSize = 14f
                 setOnClickListener { kiesTab(k) }
@@ -189,7 +189,7 @@ class MainActivity : Activity() {
             if (uitslag.isNotEmpty() && uitslag[0] == PackageManager.PERMISSION_GRANTED) LiveService.start(this)
             else {
                 Pi.zetGps(this, false)
-                Toast.makeText(this, "Zonder toestemming voor de locatie kan de app je positie niet sturen", Toast.LENGTH_LONG).show()
+                Toast.makeText(this, T("Zonder toestemming voor de locatie kan de app je positie niet sturen"), Toast.LENGTH_LONG).show()
                 if (tab == "instellingen") kiesTab("instellingen")
             }
         }
@@ -288,36 +288,36 @@ class MainActivity : Activity() {
         fun label(t: String) = TextView(this).apply { text = t; typeface = Typeface.DEFAULT_BOLD; setPadding(0, dp(14), 0, dp(4)) }
         fun uitleg(t: String) = TextView(this).apply { text = t; setTextColor(GRIJS); textSize = 13f }
 
-        s.addView(label("Adres van AX25Chat (Pi of PC)"))
+        s.addView(label(T("Adres van AX25Chat (Pi of PC)")))
         val adres = EditText(this).apply {
             setText(Pi.adres(this@MainActivity)); inputType = InputType.TYPE_TEXT_VARIATION_URI; setSingleLine()
         }
         s.addView(adres)
         verbindingStand = uitleg("").also { s.addView(it) }
         tekenChat()
-        s.addView(uitleg("Pi onderweg, via de hotspot van de Pi: 10.42.0.1. Pi thuis op je eigen wifi: het adres dat je router " +
+        s.addView(uitleg(T("Pi onderweg, via de hotspot van de Pi: 10.42.0.1. Pi thuis op je eigen wifi: het adres dat je router " +
             "de Pi geeft (bijv. 192.168.1.50). PC (Linux of Windows): het adres met poort dat op de PC staat onder " +
-            "Status → Telefoon en app (bijv. 192.168.1.20:8080)."))
+            "Status → Telefoon en app (bijv. 192.168.1.20:8080).")))
         s.addView(Button(this).apply {
-            text = "Opslaan en opnieuw verbinden"; isAllCaps = false
+            text = T("Opslaan en opnieuw verbinden"); isAllCaps = false
             setOnClickListener {
                 Pi.zetAdres(this@MainActivity, adres.text.toString())
                 LiveService.stop(this@MainActivity)
                 postDelayed({ LiveService.start(this@MainActivity) }, 500)
-                Toast.makeText(this@MainActivity, "Opgeslagen", Toast.LENGTH_SHORT).show()
+                Toast.makeText(this@MainActivity, T("Opgeslagen"), Toast.LENGTH_SHORT).show()
             }
         })
 
-        s.addView(label("Meldingen"))
+        s.addView(label(T("Meldingen")))
         s.addView(Switch(this).apply {
-            text = "Melding bij een nieuw bericht"; isChecked = Pi.meldingenAan(this@MainActivity)
+            text = T("Melding bij een nieuw bericht"); isChecked = Pi.meldingenAan(this@MainActivity)
             setOnCheckedChangeListener { _, aan -> Pi.zetMeldingen(this@MainActivity, aan) }
         })
-        s.addView(uitleg("De app blijft op de achtergrond verbonden met AX25Chat. Android toont daarvoor een vaste melding " +
-            "'AX25Chat luistert'; die kun je bij de meldingsinstellingen van Android verbergen."))
+        s.addView(uitleg(T("De app blijft op de achtergrond verbonden met AX25Chat. Android toont daarvoor een vaste melding " +
+            "'AX25Chat luistert'; die kun je bij de meldingsinstellingen van Android verbergen.")))
 
-        s.addView(label("Weergave"))
-        val keuzes = listOf("systeem" to "Systeem volgen", "licht" to "Licht", "donker" to "Donker")
+        s.addView(label(T("Weergave")))
+        val keuzes = listOf("systeem" to T("Systeem volgen"), "licht" to T("Licht"), "donker" to T("Donker"))
         s.addView(RadioGroup(this).apply {
             orientation = RadioGroup.HORIZONTAL
             for ((k, t) in keuzes) addView(RadioButton(this@MainActivity).apply {
@@ -332,12 +332,12 @@ class MainActivity : Activity() {
                 }
             }
         })
-        s.addView(TextView(this).apply { text = "Kleur"; setPadding(0, dp(8), 0, 0) })
+        s.addView(TextView(this).apply { text = T("Kleur"); setPadding(0, dp(8), 0, 0) })
         val kleurKeuze = RadioGroup(this).apply { orientation = RadioGroup.VERTICAL }
         for ((k, t) in KLEUREN) kleurKeuze.addView(RadioButton(this).apply {
             id = View.generateViewId(); tag = k; isChecked = Pi.kleur(this@MainActivity) == k
             // gekleurd bolletje voor de naam, in de kleur van de balk
-            text = android.text.SpannableString("●  $t").apply {
+            text = android.text.SpannableString("●  " + T(t)).apply {
                 setSpan(android.text.style.ForegroundColorSpan(KLEUR_LICHT.getValue(k)[0].toInt()), 0, 1,
                     android.text.Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
             }
@@ -350,13 +350,32 @@ class MainActivity : Activity() {
             }
         }
         s.addView(kleurKeuze)
-        s.addView(uitleg("Systeem volgen: licht of donker zoals de rest van je telefoon. De kleur geldt voor de balk, " +
-            "knoppen en het gekozen gesprek. Beide gelden ook voor Kaart en BBS in de app."))
+        s.addView(uitleg(T("Systeem volgen: licht of donker zoals de rest van je telefoon. De kleur geldt voor de balk, " +
+            "knoppen en het gekozen gesprek. Beide gelden ook voor Kaart en BBS in de app.")))
 
-        s.addView(label("GPS van de telefoon"))
+        s.addView(label(T("Taal")))
+        val taalKeuze = RadioGroup(this).apply { orientation = RadioGroup.VERTICAL }
+        for ((k, t) in Taal.TALEN) taalKeuze.addView(RadioButton(this).apply {
+            id = View.generateViewId(); text = if (k == "systeem") T("Systeem volgen") else t; tag = k
+            isChecked = Pi.taal(this@MainActivity) == k
+        })
+        taalKeuze.setOnCheckedChangeListener { g, id ->
+            val k = g.findViewById<RadioButton>(id)?.tag as? String ?: return@setOnCheckedChangeListener
+            if (k != Pi.taal(this@MainActivity)) {
+                Pi.zetTaal(this@MainActivity, k)
+                Taal.laad(this@MainActivity)
+                LiveService.start(this@MainActivity)                         // ook de vaste melding in de nieuwe taal
+                recreate()
+            }
+        }
+        s.addView(taalKeuze)
+        s.addView(uitleg(T("Kaart en BBS zijn pagina's van AX25Chat zelf. Die taal kies je op de webpagina of op de PC, " +
+            "rechts in de balk (NL, EN of DE).")))
+
+        s.addView(label(T("GPS van de telefoon")))
         val gpsStand = uitleg(Chat.gpsStand)
         s.addView(Switch(this).apply {
-            text = "Mijn positie naar AX25Chat sturen (voor het APRS-baken en de kaart)"; isChecked = Pi.gpsAan(this@MainActivity)
+            text = T("Mijn positie naar AX25Chat sturen (voor het APRS-baken en de kaart)"); isChecked = Pi.gpsAan(this@MainActivity)
             setOnCheckedChangeListener { _, aan ->
                 Pi.zetGps(this@MainActivity, aan)
                 if (aan && checkSelfPermission(Manifest.permission.ACCESS_FINE_LOCATION) != PackageManager.PERMISSION_GRANTED) {
@@ -369,26 +388,26 @@ class MainActivity : Activity() {
             }
         })
         s.addView(gpsStand)
-        s.addView(uitleg("Zet in AX25Chat bij het APRS-baken (tabblad Radio) 'Positie uit' op 'GPS van de telefoon' en het " +
-            "baken aan. De app stuurt elke 10 seconden je positie, ook met het scherm uit. Dan heb je geen GPS-stickje nodig."))
+        s.addView(uitleg(T("Zet in AX25Chat bij het APRS-baken (tabblad Radio) 'Positie uit' op 'GPS van de telefoon' en het " +
+            "baken aan. De app stuurt elke 10 seconden je positie, ook met het scherm uit. Dan heb je geen GPS-stickje nodig.")))
 
-        s.addView(label("AX25Chat instellen"))
-        s.addView(uitleg("Set, roepnaam, Mijn frequenties, de BBS-lijst, het baken en de offline kaart stel je eenmalig in op " +
-            "de webpagina van de Pi (tabblad Radio, gebruiker beheer) of in het AX25Chat-venster op de PC."))
+        s.addView(label(T("AX25Chat instellen")))
+        s.addView(uitleg(T("Set, roepnaam, Mijn frequenties, de BBS-lijst, het baken en de offline kaart stel je eenmalig in op " +
+            "de webpagina van de Pi (tabblad Radio, gebruiker beheer) of in het AX25Chat-venster op de PC.")))
         s.addView(Button(this).apply {
-            text = "Webpagina van AX25Chat openen"; isAllCaps = false
+            text = T("Webpagina van AX25Chat openen"); isAllCaps = false
             setOnClickListener { startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(Pi.basis(this@MainActivity) + "/radio"))) }
         })
 
-        s.addView(label("Over"))
+        s.addView(label(T("Over")))
         s.addView(Button(this).apply {
-            text = "Over AX25Chat…"; isAllCaps = false
+            text = T("Over AX25Chat…"); isAllCaps = false
             setOnClickListener { toonOver() }
         })
 
-        s.addView(label("Stoppen"))
-        s.addView(TextView(this).apply { text = "Zelf stoppen als er zo lang geen verbinding is:"; textSize = 14f })
-        val stopKeuzes = listOf(5 to "5 min", 10 to "10 min", 30 to "30 min", 0 to "Nooit")
+        s.addView(label(T("Stoppen")))
+        s.addView(TextView(this).apply { text = T("Zelf stoppen als er zo lang geen verbinding is:"); textSize = 14f })
+        val stopKeuzes = listOf(5 to "5 min", 10 to "10 min", 30 to "30 min", 0 to T("Nooit"))
         s.addView(RadioGroup(this).apply {
             orientation = RadioGroup.HORIZONTAL
             for ((m, t) in stopKeuzes) addView(RadioButton(this@MainActivity).apply {
@@ -400,15 +419,15 @@ class MainActivity : Activity() {
                 Pi.zetStopNa(this@MainActivity, m)
             }
         })
-        s.addView(uitleg("Staat de Pi of PC uit, of ben je buiten bereik, dan stopt de app na deze tijd vanzelf met " +
-            "luisteren om de accu te sparen. Zolang de app op het scherm staat, telt de tijd niet. Open de app om weer te verbinden."))
+        s.addView(uitleg(T("Staat de Pi of PC uit, of ben je buiten bereik, dan stopt de app na deze tijd vanzelf met " +
+            "luisteren om de accu te sparen. Zolang de app op het scherm staat, telt de tijd niet. Open de app om weer te verbinden.")))
         s.addView(Button(this).apply {
-            text = "Stoppen met luisteren en app sluiten"; isAllCaps = false
+            text = T("Stoppen met luisteren en app sluiten"); isAllCaps = false
             setOnClickListener { LiveService.stop(this@MainActivity); finishAndRemoveTask() }
         })
-        s.addView(uitleg("Stopt het luisteren en de GPS, haalt alle meldingen van AX25Chat weg (de berichten zelf blijven " +
-            "bewaard) en sluit de app. Open de app om weer te verbinden."))
-        s.addView(uitleg("Versie " + packageManager.getPackageInfo(packageName, 0).versionName))
+        s.addView(uitleg(T("Stopt het luisteren en de GPS, haalt alle meldingen van AX25Chat weg (de berichten zelf blijven " +
+            "bewaard) en sluit de app. Open de app om weer te verbinden.")))
+        s.addView(uitleg(T("Versie {0}", packageManager.getPackageInfo(packageName, 0).versionName ?: "")))
         return ScrollView(this).apply { addView(s) }
     }
 
@@ -419,20 +438,20 @@ class MainActivity : Activity() {
         val versie = try { packageManager.getPackageInfo(packageName, 0).versionName ?: "" } catch (_: Exception) { "" }
         val met = when (Pi.toestel(this)) {
             "Pi" -> "Raspberry Pi"
-            "PC" -> "PC (Linux of Windows)"
-            else -> "nog niet bekend"
+            "PC" -> T("PC (Linux of Windows)")
+            else -> T("nog niet bekend")
         }
         val onderdelen = Over.ONDERDELEN.joinToString("") { (n, wat, lic, url) ->
-            "&#8226; <a href=\"$url\">${Html.escapeHtml(n)}</a>: ${Html.escapeHtml(wat)} (${Html.escapeHtml(lic)})<br>"
+            "&#8226; <a href=\"$url\">${Html.escapeHtml(n)}</a>: ${Html.escapeHtml(T(wat))} (${Html.escapeHtml(lic)})<br>"
         }
-        val tekst = "${Html.escapeHtml(Over.OMSCHRIJVING)}<br><br>" +
-            "<b>Versie app:</b> ${Html.escapeHtml(versie.ifEmpty { "onbekend" })}<br>" +
-            "<b>Verbonden met:</b> ${Html.escapeHtml(met)} (${Html.escapeHtml(Pi.adres(this))})<br>" +
-            "<b>Gemaakt door:</b> ${Html.escapeHtml(Over.MAKERS)}<br>" +
-            "<b>Contact:</b> <a href=\"mailto:${Over.EMAIL}\">${Over.EMAIL}</a><br>" +
-            "<b>Broncode:</b> <a href=\"${Over.GITHUB}\">${Over.GITHUB.removePrefix("https://")}</a><br>" +
-            "<b>Licentie:</b> ${Html.escapeHtml(Over.LICENTIE)}<br><br>" +
-            "<b>Met dank aan</b><br>$onderdelen"
+        val tekst = "${Html.escapeHtml(T(Over.OMSCHRIJVING))}<br><br>" +
+            "<b>${T("Versie app")}:</b> ${Html.escapeHtml(versie.ifEmpty { T("onbekend") })}<br>" +
+            "<b>${T("Verbonden met")}:</b> ${Html.escapeHtml(met)} (${Html.escapeHtml(Pi.adres(this))})<br>" +
+            "<b>${T("Gemaakt door")}:</b> ${Html.escapeHtml(T(Over.MAKERS))}<br>" +
+            "<b>${T("Contact")}:</b> <a href=\"mailto:${Over.EMAIL}\">${Over.EMAIL}</a><br>" +
+            "<b>${T("Broncode")}:</b> <a href=\"${Over.GITHUB}\">${Over.GITHUB.removePrefix("https://")}</a><br>" +
+            "<b>${T("Licentie")}:</b> ${Html.escapeHtml(Over.LICENTIE)}<br><br>" +
+            "<b>${T("Met dank aan")}</b><br>$onderdelen"
         val inhoud = TextView(this).apply {
             text = Html.fromHtml(tekst, Html.FROM_HTML_MODE_LEGACY)
             movementMethod = LinkMovementMethod.getInstance()
@@ -441,7 +460,7 @@ class MainActivity : Activity() {
         android.app.AlertDialog.Builder(this)
             .setTitle(Over.NAAM)
             .setView(ScrollView(this).apply { addView(inhoud) })
-            .setPositiveButton("Sluiten", null)
+            .setPositiveButton(T("Sluiten"), null)
             .show()
     }
 
@@ -456,7 +475,7 @@ class MainActivity : Activity() {
         gesprekKop = TextView(this).apply { typeface = Typeface.DEFAULT_BOLD; textSize = 15f }
         kop.addView(gesprekKop, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
         kop.addView(Button(this).apply {
-            text = "Wissen"; isAllCaps = false; textSize = 13f
+            text = T("Wissen"); isAllCaps = false; textSize = 13f
             setOnClickListener { wis() }
         })
         chatScherm.addView(kop)
@@ -469,12 +488,12 @@ class MainActivity : Activity() {
             setBackgroundColor(VLAK); setPadding(dp(8), dp(6), dp(8), dp(6)); gravity = Gravity.CENTER_VERTICAL
         }
         aanVeld = EditText(this).apply {
-            hint = "Aan"; setSingleLine(); filters = arrayOf(InputFilter.AllCaps(), InputFilter.LengthFilter(9))
+            hint = T("Aan"); setSingleLine(); filters = arrayOf(InputFilter.AllCaps(), InputFilter.LengthFilter(9))
             inputType = InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_FLAG_CAP_CHARACTERS
         }
         typen.addView(aanVeld, LinearLayout.LayoutParams(dp(104), ViewGroup.LayoutParams.WRAP_CONTENT))
         tekstVeld = EditText(this).apply {
-            hint = "Bericht"; setSingleLine(); imeOptions = EditorInfo.IME_ACTION_SEND
+            hint = T("Bericht"); setSingleLine(); imeOptions = EditorInfo.IME_ACTION_SEND
             inputType = InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_FLAG_CAP_SENTENCES
             setOnEditorActionListener { _, actie, _ -> if (actie == EditorInfo.IME_ACTION_SEND) { verstuur(); true } else false }
         }
@@ -485,23 +504,23 @@ class MainActivity : Activity() {
             override fun onTextChanged(s: CharSequence?, a: Int, b: Int, c: Int) {}
             override fun afterTextChanged(s: Editable?) {
                 val n = s?.length ?: 0
-                teller.text = if (n > 67) "${(n + 66) / 67} delen" else if (n > 50) "$n/67" else ""
+                teller.text = if (n > 67) T("{0} delen", (n + 66) / 67) else if (n > 50) "$n/67" else ""
             }
         })
         typen.addView(teller)
-        typen.addView(Button(this).apply { text = "Stuur"; isAllCaps = false; setOnClickListener { verstuur() } })
+        typen.addView(Button(this).apply { text = T("Stuur"); isAllCaps = false; setOnClickListener { verstuur() } })
         chatScherm.addView(typen)
     }
 
-    private fun tijd(t: Double) = SimpleDateFormat("HH:mm", Locale("nl", "NL")).format(Date((t * 1000).toLong()))
+    private fun tijd(t: Double) = SimpleDateFormat("HH:mm", Taal.locale).format(Date((t * 1000).toLong()))
 
     private fun tekenChat() {
         if (!::chatScherm.isInitialized) return
         // Regel 1: roepnaam en verbinding; regel 2: frequentie · mode · snelheid (past zo ook op een smal scherm)
-        kopStand.text = (Chat.mij.ifEmpty { "" }) + (if (Chat.verbonden) "  ●" else "  ○ geen verbinding met " + Pi.naam(this)) +
+        kopStand.text = (Chat.mij.ifEmpty { "" }) + (if (Chat.verbonden) "  ●" else "  ○ " + T("geen verbinding met {0}", Pi.naam(this))) +
             if (Chat.verbonden && Chat.frequentie.isNotEmpty()) "\n" + Chat.frequentie else ""
-        verbindingStand?.text = if (Chat.verbonden) "Verbonden met " + Pi.naam(this) + " (" + Pi.adres(this) + ")"
-            else Chat.verbindingFout.ifEmpty { "Verbinden met " + Pi.adres(this) + "…" }
+        verbindingStand?.text = if (Chat.verbonden) T("Verbonden met {0} ({1})", Pi.naam(this), Pi.adres(this))
+            else Chat.verbindingFout.ifEmpty { T("Verbinden met {0}…", Pi.adres(this)) }
 
         // Vaste knoppen: CQ, Monitor, het open gesprek en 'Gesprekken (n)'. De rest zit in de lijst Gesprekken,
         // zodat de rij niet volloopt als je veel stations gewerkt hebt.
@@ -516,7 +535,7 @@ class MainActivity : Activity() {
             gesprekBalk.addView(Button(this).apply {
                 val stip = if (g == "+") elders else g != Chat.actief && g != Chat.MONITOR && Chat.ongelezen(this@MainActivity, g)
                 text = when (g) {
-                    "+" -> "Gesprekken" + (if (alle.isNotEmpty()) " (${alle.size})" else "") + " ▾"
+                    "+" -> T("Gesprekken") + (if (alle.isNotEmpty()) " (${alle.size})" else "") + " ▾"
                     Chat.MONITOR -> "Monitor"; else -> g
                 } + if (stip) "  ●" else ""
                 isAllCaps = false; textSize = 14f
@@ -532,9 +551,9 @@ class MainActivity : Activity() {
 
         val a = Chat.actief
         gesprekKop.text = when (a) {
-            Chat.MONITOR -> "Monitor · alles wat " + Pi.naam(this) + " hoort"
-            "CQ" -> "CQ · aan iedereen, zonder bevestiging"
-            else -> "$a · bericht met bevestiging"
+            Chat.MONITOR -> T("Monitor · alles wat {0} hoort", Pi.naam(this))
+            "CQ" -> T("CQ · aan iedereen, zonder bevestiging")
+            else -> T("{0} · bericht met bevestiging", a)
         }
         typen.visibility = if (a == Chat.MONITOR) View.GONE else View.VISIBLE
         if (!aanVeld.hasFocus()) aanVeld.setText(if (a == Chat.MONITOR) "" else a)
@@ -543,16 +562,16 @@ class MainActivity : Activity() {
         lijst.removeAllViews()
         if (a == Chat.MONITOR) {
             val regels = synchronized(Chat) { Chat.monitor.toList() }
-            if (regels.isEmpty()) lijst.addView(leeg("Nog niets gehoord."))
+            if (regels.isEmpty()) lijst.addView(leeg(T("Nog niets gehoord.")))
             for (r in regels) lijst.addView(TextView(this).apply {
                 text = r; typeface = Typeface.MONOSPACE; textSize = 12f; setPadding(0, dp(3), 0, dp(3))
             })
         } else {
             val berichten = Chat.vanGesprek(a)
-            if (berichten.isEmpty()) lijst.addView(leeg(if (Chat.verbonden) "Nog geen berichten." else
-                "Geen verbinding met ${Pi.naam(this)} (${Pi.adres(this)}). Pi onderweg: ben je verbonden met de wifi van de Pi? " +
+            if (berichten.isEmpty()) lijst.addView(leeg(if (Chat.verbonden) T("Nog geen berichten.") else
+                T("Geen verbinding met {0} ({1}). Pi onderweg: ben je verbonden met de wifi van de Pi? " +
                     "Kies bij de melding 'geen internet' voor Verbonden blijven. PC: staat 'Bereikbaar vanaf telefoon' aan " +
-                    "en zitten telefoon en PC op dezelfde wifi?"))
+                    "en zitten telefoon en PC op dezelfde wifi?", Pi.naam(this), Pi.adres(this))))
             for (b in berichten) lijst.addView(bel(b))
         }
         if (onderaan) lijstScroll.post { lijstScroll.fullScroll(View.FOCUS_DOWN) }
@@ -573,7 +592,7 @@ class MainActivity : Activity() {
         })
         vak.addView(TextView(this).apply { text = b.tekst; textSize = 16f; setTextColor(TEKST) })
         val meta = LinearLayout(this).apply { gravity = Gravity.CENTER_VERTICAL }
-        val st = STAND[b.status] ?: ""
+        val st = STAND[b.status]?.let { T(it) } ?: ""
         meta.addView(TextView(this).apply {
             text = tijd(b.tijd) + (if (st.isNotEmpty()) " · $st" else "") + (if (b.via.isNotEmpty()) " · ${b.via}" else "")
             textSize = 12f; setTextColor(if (b.status == "bevestigd") GROEN else GRIJS)
@@ -582,8 +601,8 @@ class MainActivity : Activity() {
             text = t; isAllCaps = false; textSize = 12f; minHeight = 0; minimumHeight = 0; setPadding(dp(8), dp(2), dp(8), dp(2))
             setOnClickListener { actie(pad, JSONObject().put("id", b.id)) }
         }
-        if (b.status == "mislukt" || b.status == "gestopt") meta.addView(knop("Opnieuw", "/api/opnieuw"))
-        if (uit && b.nummer != null && (b.status == "wacht" || b.status == "verzonden")) meta.addView(knop("Stop", "/api/stop"))
+        if (b.status == "mislukt" || b.status == "gestopt") meta.addView(knop(T("Opnieuw"), "/api/opnieuw"))
+        if (uit && b.nummer != null && (b.status == "wacht" || b.status == "verzonden")) meta.addView(knop(T("Stop"), "/api/stop"))
         vak.addView(meta)
         val rij = LinearLayout(this).apply { gravity = if (uit) Gravity.END else Gravity.START; setPadding(0, dp(4), 0, dp(4)) }
         rij.addView(vak, LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply {
@@ -598,7 +617,7 @@ class MainActivity : Activity() {
             val d = try { Pi.haal(this, "/api/frequenties") } catch (_: Exception) { null }
             runOnUiThread {
                 if (d == null) {
-                    Toast.makeText(this, "Geen verbinding met " + Pi.naam(this), Toast.LENGTH_SHORT).show(); return@runOnUiThread
+                    Toast.makeText(this, T("Geen verbinding met {0}", Pi.naam(this)), Toast.LENGTH_SHORT).show(); return@runOnUiThread
                 }
                 val lijst = d.optJSONArray("keuzes") ?: return@runOnUiThread
                 val huidig = d.optLong("huidig")
@@ -608,12 +627,13 @@ class MainActivity : Activity() {
                 }
                 val gekozen = (0 until lijst.length()).firstOrNull { lijst.getJSONObject(it).optLong("hz") == huidig } ?: -1
                 android.app.AlertDialog.Builder(this)
-                    .setTitle(if (d.optBoolean("cat")) "Frequentie (" + Pi.naam(this) + " zet de set erop)" else "Frequentie (zet de set zelf goed: geen CAT)")
+                    .setTitle(if (d.optBoolean("cat")) T("Frequentie ({0} zet de set erop)", Pi.naam(this))
+                        else T("Frequentie (zet de set zelf goed: geen CAT)"))
                     .setSingleChoiceItems(teksten, gekozen) { dlg, i ->
                         dlg.dismiss()
                         zetFrequentie(lijst.getJSONObject(i).optLong("hz"))
                     }
-                    .setNegativeButton("Annuleren", null)
+                    .setNegativeButton(T("Annuleren"), null)
                     .show()
             }
         }
@@ -624,9 +644,9 @@ class MainActivity : Activity() {
             val melding = try {
                 val a = Pi.stuur(this, "/api/frequentie", JSONObject().put("hz", hz))
                 if (!a.has("fout") || a.has("kort")) Chat.zetFrequentie(Chat.standVan(a).ifEmpty { Chat.frequentie })
-                if (a.has("fout")) a.optString("fout") else "Frequentie: " + Chat.standVan(a)
+                if (a.has("fout")) a.optString("fout") else T("Frequentie: {0}", Chat.standVan(a))
             } catch (_: Exception) {
-                "Geen verbinding met " + Pi.naam(this)
+                T("Geen verbinding met {0}", Pi.naam(this))
             }
             runOnUiThread { Toast.makeText(this, melding, Toast.LENGTH_LONG).show() }
         }
@@ -639,18 +659,18 @@ class MainActivity : Activity() {
     private fun toonGesprekken() {
         val vak = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; setPadding(dp(8), dp(4), dp(8), dp(8)) }
         val scherm = android.app.AlertDialog.Builder(this)
-            .setTitle("Gesprekken")
+            .setTitle(T("Gesprekken"))
             .setView(ScrollView(this).apply { addView(vak) })
-            .setNegativeButton("Sluiten", null)
+            .setNegativeButton(T("Sluiten"), null)
             .create()
         vak.addView(Button(this).apply {
-            text = "+ Nieuw gesprek"; isAllCaps = false; textSize = 15f
+            text = T("+ Nieuw gesprek"); isAllCaps = false; textSize = 15f
             setTextColor(BLAUW); background = rond(BLAUW_Z, BLAUW, 8)
             setOnClickListener { scherm.dismiss(); nieuwGesprek() }
         }, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(48)).apply { bottomMargin = dp(8) })
         val laatste = Chat.overzicht().filter { it.gesprek != "CQ" }
-        if (laatste.isEmpty()) vak.addView(leeg("Nog geen gesprekken. Start er een met Nieuw gesprek, of typ een roepnaam bij Aan."))
-        val vandaag = SimpleDateFormat("yyyyMMdd", Locale("nl", "NL")).format(Date())
+        if (laatste.isEmpty()) vak.addView(leeg(T("Nog geen gesprekken. Start er een met Nieuw gesprek, of typ een roepnaam bij Aan.")))
+        val vandaag = SimpleDateFormat("yyyyMMdd", Taal.locale).format(Date())
         for (b in laatste) {
             val g = b.gesprek
             val nieuw = Chat.ongelezen(this, g)
@@ -667,19 +687,19 @@ class MainActivity : Activity() {
             }, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
             val wanneer = Date((b.tijd * 1000).toLong())
             boven.addView(TextView(this).apply {
-                text = if (SimpleDateFormat("yyyyMMdd", Locale("nl", "NL")).format(wanneer) == vandaag) tijd(b.tijd)
-                    else SimpleDateFormat("d MMM", Locale("nl", "NL")).format(wanneer)
+                text = if (SimpleDateFormat("yyyyMMdd", Taal.locale).format(wanneer) == vandaag) tijd(b.tijd)
+                    else SimpleDateFormat("d MMM", Taal.locale).format(wanneer)
                 textSize = 12f; setTextColor(GRIJS)
             })
             tekst.addView(boven)
             tekst.addView(TextView(this).apply {
-                text = (if (b.richting == "uit") "Jij: " else "") + b.tekst
+                text = (if (b.richting == "uit") T("Jij:") + " " else "") + b.tekst
                 textSize = 13f; setTextColor(GRIJS); setSingleLine(); ellipsize = android.text.TextUtils.TruncateAt.END
             })
             rij.addView(tekst, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
             rij.addView(Button(this).apply {
                 text = "✕"; textSize = 16f; setTextColor(GRIJS); background = null
-                contentDescription = "Gesprek met $g verwijderen"
+                contentDescription = T("Gesprek met {0} verwijderen", g)
                 setOnClickListener { scherm.dismiss(); wis(g, verwijderen = true) }
             }, LinearLayout.LayoutParams(dp(48), dp(48)))
             vak.addView(rij, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT)
@@ -690,16 +710,16 @@ class MainActivity : Activity() {
 
     private fun nieuwGesprek() {
         val veld = EditText(this).apply {
-            hint = "bijv. PA1ABC-9"; filters = arrayOf(InputFilter.AllCaps(), InputFilter.LengthFilter(9)); setSingleLine()
+            hint = T("bijv. PA1ABC-9"); filters = arrayOf(InputFilter.AllCaps(), InputFilter.LengthFilter(9)); setSingleLine()
         }
         android.app.AlertDialog.Builder(this)
-            .setTitle("Roepnaam van het tegenstation")
+            .setTitle(T("Roepnaam van het tegenstation"))
             .setView(veld)
             .setPositiveButton("OK") { _, _ ->
                 val c = veld.text.toString().trim().uppercase()
                 if (c.isNotEmpty()) { Chat.actief = c; tekenChat() }
             }
-            .setNegativeButton("Annuleren", null)
+            .setNegativeButton(T("Annuleren"), null)
             .show()
     }
 
@@ -724,7 +744,7 @@ class MainActivity : Activity() {
                     lijstScroll.post { lijstScroll.fullScroll(View.FOCUS_DOWN) }
                 }
             } catch (e: Exception) {
-                runOnUiThread { Toast.makeText(this, "Niet verstuurd: geen verbinding met " + Pi.naam(this), Toast.LENGTH_LONG).show() }
+                runOnUiThread { Toast.makeText(this, T("Niet verstuurd: geen verbinding met {0}", Pi.naam(this)), Toast.LENGTH_LONG).show() }
             }
         }
     }
@@ -734,28 +754,31 @@ class MainActivity : Activity() {
             try {
                 Pi.stuur(this, pad, data)
             } catch (_: Exception) {
-                runOnUiThread { Toast.makeText(this, "Geen verbinding met " + Pi.naam(this), Toast.LENGTH_SHORT).show() }
+                runOnUiThread { Toast.makeText(this, T("Geen verbinding met {0}", Pi.naam(this)), Toast.LENGTH_SHORT).show() }
             }
         }
     }
 
     private fun wis(g: String = Chat.actief, verwijderen: Boolean = false) {
-        val naam = when (g) { Chat.MONITOR -> "de Monitor"; "CQ" -> "CQ (iedereen)"; else -> "het gesprek met $g" }
         android.app.AlertDialog.Builder(this)
-            .setMessage(if (verwijderen) "Gesprek met $g verwijderen? De berichten worden ook op ${Pi.naam(this)} gewist."
-                else "Berichten van $naam wissen? Ook op ${Pi.naam(this)}.")
-            .setPositiveButton(if (verwijderen) "Verwijderen" else "Wissen") { _, _ ->
+            .setMessage(when {
+                verwijderen -> T("Gesprek met {0} verwijderen? De berichten worden ook op {1} gewist.", g, Pi.naam(this))
+                g == Chat.MONITOR -> T("Berichten van de Monitor wissen? Ook op {0}.", Pi.naam(this))
+                g == "CQ" -> T("Berichten van CQ (iedereen) wissen? Ook op {0}.", Pi.naam(this))
+                else -> T("Berichten van het gesprek met {0} wissen? Ook op {1}.", g, Pi.naam(this))
+            })
+            .setPositiveButton(if (verwijderen) T("Verwijderen") else T("Wissen")) { _, _ ->
                 thread {
                     try {
                         Pi.stuur(this, "/api/wis", JSONObject().put("gesprek", g))
                         Chat.wisLokaal(g)
                         if (verwijderen && Chat.actief == g) runOnUiThread { Chat.actief = "CQ"; tekenChat() }
                     } catch (_: Exception) {
-                        runOnUiThread { Toast.makeText(this, "Geen verbinding met " + Pi.naam(this), Toast.LENGTH_SHORT).show() }
+                        runOnUiThread { Toast.makeText(this, T("Geen verbinding met {0}", Pi.naam(this)), Toast.LENGTH_SHORT).show() }
                     }
                 }
             }
-            .setNegativeButton("Annuleren", null)
+            .setNegativeButton(T("Annuleren"), null)
             .show()
     }
 }
