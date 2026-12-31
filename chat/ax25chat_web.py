@@ -301,6 +301,15 @@ PAGINA_JS = JS("""(function () {
   document.querySelectorAll('a[href^="#"]').forEach(function (a) {
     a.addEventListener('click', function () { spring(a.hash.slice(1)); });
   });
+  // Link in een popup (Over…, Nieuwe versie): popup dicht. Sta je al op die pagina, dan laadt er niets opnieuw en bleef hij staan
+  document.querySelectorAll('a').forEach(function (a) {
+    if (!a.closest('dialog') || a.hasAttribute('data-extern')) return;
+    a.addEventListener('click', function () {
+      var dlg = a.closest('dialog');
+      if (dlg.close) dlg.close(); else dlg.removeAttribute('open');
+      if (a.pathname === location.pathname) spring(a.hash.slice(1));
+    });
+  });
   nav.querySelectorAll('.menulijst a').forEach(function (a) {
     a.addEventListener('click', function () { sluit(); if (a.pathname === location.pathname) spring(a.hash.slice(1)); });
   });

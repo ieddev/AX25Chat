@@ -355,6 +355,7 @@ Eerst de setprofielen-plugin v0.12.0 op ied.nl zetten en bij Setprofielen → In
 |---|---|---|---|---|
 | M1 | Menu | Status-menu en Over… | *Probleem melden* in het Status-menu en de knop *Probleem melden…* in Over gaan naar het blok onderaan Status | ☐ |
 | M1b | Rustig scherm (win-v0.79) | Status → Probleem melden | Alleen **Versturen**; Opslaan als bestand en Zelf mailen pas na een mislukte poging (M6) | ☐ |
+| M1c | Vanuit Over, al op Status | Status → Diensten, dan **Over…** → **Probleem melden…** | Over gaat dicht en je staat bij het blok *Probleem melden* | ☐ |
 | M2 | Bekijken | Iets typen, **Bekijk wat er meegaat** openklappen; daarna vinkje *Logboeken meesturen* uit | Samenvatting met versie, set, CAT, PTT en je tekst, daarna de logboeken en het zoeklog; zonder vinkje alleen de samenvatting | ☐ |
 | M3 | Versturen | Tekst en eigen e-mailadres, **Versturen** | Groen *Dank je, je melding is verstuurd*; mail op het adres van Instellingen met de tekst, bijlage `ax25chat-probleem-<roepnaam>-….txt`; Beantwoorden gaat naar het ingevulde adres | ☐ |
 | M4 | Adres onthouden | Pagina verversen | E-mailadres staat er nog | ☐ |
