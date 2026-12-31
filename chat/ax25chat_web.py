@@ -272,15 +272,35 @@ PAGINA_JS = JS("""(function () {
     return el;
   }
   // Scherm van Windows Instellingen openen op de PC (luistertest); de uitslag blijft in beeld
-  document.querySelectorAll('button[data-windows]').forEach(function (k) {
-    k.addEventListener('click', function () {
+  document.addEventListener('click', function (ev) {
+    var k = ev.target.closest('button[data-windows]');
+    if (k) {
+      kijkTot = Date.now() + 180000;
       var csrf = document.querySelector('input[name=csrf]');
       fetch('/windowsgeluid', {method: 'POST', credentials: 'same-origin',
         body: new URLSearchParams({csrf: csrf ? csrf.value : '', welk: k.getAttribute('data-windows')})})
         .then(function (r) { return r.json(); }).then(function (d) { if (!d.ok) throw 0; })
         .catch(function () { k.textContent = 'Lukte niet: open zelf Instellingen, Systeem, Geluid'; });
-    });
+    }
   });
+  // Audioverbeteringen: de melding volgt de echte stand. Na de knop hierboven een paar minuten lang elke 2 s kijken, en
+  // altijd als je terugkomt in dit venster
+  var kijkTot = 0;
+  function verbetering() {
+    document.querySelectorAll('[data-verbetering]').forEach(function (el) {
+      fetch('/deel/verbetering?' + el.getAttribute('data-verbetering'), {credentials: 'same-origin'})
+        .then(function (r) { if (!r.ok) throw r.status; return r.text(); })
+        .then(function (t) {
+          var nieuw = document.createElement('div'), oud = el.querySelector('details'); nieuw.innerHTML = t;
+          if (oud && oud.open && nieuw.querySelector('details')) nieuw.querySelector('details').open = true;
+          if (nieuw.innerHTML !== el.innerHTML) el.innerHTML = nieuw.innerHTML;
+        }).catch(function () {});
+    });
+  }
+  if (document.querySelector('[data-verbetering]')) {
+    addEventListener('focus', verbetering);
+    setInterval(function () { if (Date.now() < kijkTot) verbetering(); }, 2000);
+  }
   // Naar een onderdeel springen en er blijven, ook als erboven nog iets geladen wordt (de geluidskaarten kunnen op
   // Windows lang duren). Zodra je zelf scrolt, klikt of typt, laat de pagina je met rust.
   var vast = null, y = 0, hoog = 0, wortel = document.documentElement;
@@ -1030,6 +1050,8 @@ class Handler(BaseHTTPRequestHandler):
                 return self._stuur("")
         if not self._auth():
             return
+        if pad == "deel/verbetering":                # Windows: staan Audioverbeteringen aan bij deze geluidskaarten?
+            return self._stuur(radio.html_verbetering(parse_qs(url.query).get("kaart", [])[:8]))
         if pad.startswith("deel/"):
             maak = DELEN.get(pad[5:])
             if not maak:
@@ -1356,7 +1378,7 @@ class Handler(BaseHTTPRequestHandler):
                 ZOEK_LOCK.release()
             zonder_cat = not any(v["ptt_methode"] == "CAT" for v in vs)      # dan het zoeklog meteen open
             return self._stuur(pagina("set", radio.html_setpagina(verborgen(), voorstellen=radio.html_voorstellen(vs, meld, verborgen()),
-                                                                  zoeklog_open=zonder_cat, stap="gebruik" if vs else "zoek"),
+                                                                  zoeklog_open=zonder_cat, kaarten=[v.get("geluidskaart") for v in vs], stap="gebruik" if vs else "zoek"),
                                       bij="zoek"))
         if pad == "setprofielen":
             gelukt, melding = radio.verwerk_setprofielen(f)

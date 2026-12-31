@@ -171,6 +171,11 @@ def T(tekst, *waarden):
     return ax25chat_taal.T(tekst, *waarden)
 
 
+def M(tekst):
+    """Alleen merken voor de vertaling (zie ax25chat_taal.M)."""
+    return tekst
+
+
 def kan(wat):
     """'hotspot', 'bijwerken_wifi', 'uitzetten' en 'mixer' alleen op de Pi (voorlopig)."""
     if wat in ("hotspot", "bijwerken_wifi", "uitzetten"):
@@ -457,12 +462,12 @@ def _pc_logboek(naam, regels=None, sinds=None, uren=None, met_tijd=False):
 # Bekende programma's die een CAT- of PTT-poort openhouden: procesnaam (kleine letters, zonder .exe) -> naam.
 CAT_PROGRAMMAS = {
     "hamradiodeluxe": "Ham Radio Deluxe (HRD)", "hrdrigcontrol": "Ham Radio Deluxe (HRD)",
-    "rigctld": "rigctld (Hamlib) van een ander programma", "rigctl": "rigctl (Hamlib)",
+    "rigctld": M("rigctld (Hamlib) van een ander programma"), "rigctl": "rigctl (Hamlib)",
     "flrig": "flrig", "omnirig": "OmniRig", "wsjtx": "WSJT-X", "jtdx": "JTDX", "js8call": "JS8Call",
     "fldigi": "fldigi", "n1mmlogger.net": "N1MM Logger+", "l4ong": "Log4OM", "log4omcommunicator": "Log4OM",
     "commander": "DXLab Commander", "rms express": "Winlink Express", "vara": "VARA HF", "varafm": "VARA FM",
     "mixw": "MixW", "mixw4": "MixW", "logger32": "Logger32", "swisslog": "Swisslog", "mshv": "MSHV",
-    "ft8call": "FT8Call", "sdrconsole": "SDR Console", "hdsdr": "HDSDR", "direwolf": "Direwolf van een ander programma",
+    "ft8call": "FT8Call", "sdrconsole": "SDR Console", "hdsdr": "HDSDR", "direwolf": M("Direwolf van een ander programma"),
     "ucxlog": "UcxLog", "dxlog": "DXLog", "wintelex": "Wintelex", "chirp": "CHIRP", "rt systems": "RT Systems",
 }
 

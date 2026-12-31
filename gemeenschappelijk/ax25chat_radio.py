@@ -24,6 +24,7 @@ import subprocess
 import sys
 import threading
 import time
+import urllib.parse
 
 import ax25chat_rig as rig
 import ax25chat_setcontrole as setcontrole
@@ -1130,8 +1131,9 @@ def _pas_setprofiel_toe(v, g, pad, model, baud, handshake):
         poort = next((x for x, _ in g["poorten"] if letter and usb.poortletter(usb.naam(x)) == letter), "")
         if poort:
             v.update(ptt_methode=p["ptt_methode"], ptt_poort=poort)
-    v["_uitleg"] += (T(" Instellingen uit een setprofiel ({0}", p.get('status'))
-                     + (f", {p['werkt']}× bevestigd" if p.get("werkt") else "") + ").")
+    status = {"goedgekeurd": T("goedgekeurd"), "bevestigd": T("bevestigd")}.get(p.get("status"), p.get("status"))
+    v["_uitleg"] += " " + (T("Instellingen uit een setprofiel ({0}, {1}× bevestigd).", status, p["werkt"]) if p.get("werkt") else
+                           T("Instellingen uit een setprofiel ({0}).", status))
     v["_setprofiel"] = p.get("id")
 
 
@@ -1553,8 +1555,8 @@ def html_welke_set(aansluiting, set_type="", bekend=True):
     optie = lambda n: f"<option value='{e(n)}'{' selected' if n.lower() == gekozen else ''}>{e(n)}</option>"
     opties = T("<option value=''>weet ik niet / staat er niet bij</option>")
     if met:
-        opties += ("<optgroup label='Met werkende instellingen'>" + "".join(optie(n) for n in met) +
-                   "</optgroup><optgroup label='Andere sets'>" + "".join(optie(n) for n in sets if n not in met) +
+        opties += (f"<optgroup label='{T('Met werkende instellingen')}'>" + "".join(optie(n) for n in met) +
+                   f"</optgroup><optgroup label='{T('Andere sets')}'>" + "".join(optie(n) for n in sets if n not in met) +
                    "</optgroup>")
     else:
         opties += "".join(optie(n) for n in sets)
@@ -2040,13 +2042,13 @@ def html_set_live(r=None):
     return live
 
 
-def knop_windows(welk="geluid", tekst="Geluid in Windows openen"):
+def knop_windows(welk="geluid", tekst=""):
     """Knop die een scherm van Windows Instellingen opent op de PC waar AX25Chat draait (PAGINA_JS doet het verzoek).
     invoer en uitvoer: meteen het scherm van de geluidskaart van de set, daar staan Audioverbeteringen en het volume."""
-    return f"<button type='button' class='licht' data-windows='{welk}'>{tekst}</button>"
+    return f"<button type='button' class='licht' data-windows='{welk}'>{tekst or T('Geluid in Windows openen')}</button>"
 
 
-def html_geluidsverbetering(kaart="", win=None):
+def html_geluidsverbetering(kaart="", win=None, noem_kaart=False):
     """Alleen op Windows: Audioverbeteringen (audio enhancements) op de geluidskaart van de set filtert het packetgeluid
     weg. Dan slaat de meter in Windows wel uit, maar hoort Direwolf (bijna) niets. Gevonden door PA7HS en PD3F (FT-991A).
     kaart: de ingestelde geluidskaart. Met twee sets heten ze bijna gelijk (USB Audio CODEC en 4- USB Audio CODEC).
@@ -2063,6 +2065,8 @@ def html_geluidsverbetering(kaart="", win=None):
             delen.append(T("invoervolume {0}", win['volume']))
         if win["microfoon"] is not None:
             delen.append(T("microfoon toegestaan ✓") if win["microfoon"] else T("<b>microfoon niet toegestaan</b> voor bureaublad-apps"))
+        if noem_kaart:
+            delen.append(f"<i>{e(kaart)}</i>")
         knop = f"<p>{knop_windows('uitvoer', T('Uitvoer in Windows openen'))}</p>" if uitvoer_aan else ""
         return T("<p class='uitleg' id='geluidsverbetering'>Windows: {0}</p>{1}", ' · '.join(delen), knop)
     stand = {"aan": T(" Die staan nu aan."), "standaard": T(" Die staan nu op de standaard van Windows, en dat is meestal aan.")}
@@ -2076,6 +2080,28 @@ def html_geluidsverbetering(kaart="", win=None):
         stand.get((win or {}).get('invoer'), ''),
         f'nu <i>{e(kaart)}</i>' if kaart else T('in de naam staat vaak <i>USB Audio CODEC</i>'),
         knop_windows('invoer' if kaart else 'geluid')))
+
+
+def html_verbetering(kaarten):
+    """De echte stand van deze geluidskaarten (gevonden sets of de ingestelde set): waarschuwen zolang ze ergens aan staan,
+    anders één regel per kaart. Zonder kaart, of als Windows niets zegt: de algemene waarschuwing."""
+    if not usb.WINDOWS:
+        return ""
+    standen = [(k, wingeluid.lees(k)) for k in dict.fromkeys(k for k in kaarten if k)]
+    if not standen:
+        return html_geluidsverbetering()
+    aan = [x for x in standen if x[1]["invoer"] in ("aan", "standaard")] or [x for x in standen if x[1]["invoer"] is None]
+    if aan:
+        return html_geluidsverbetering(*aan[0])
+    return "".join(html_geluidsverbetering(k, w, len(standen) > 1) for k, w in standen)
+
+
+def html_verbetering_live(kaarten):
+    """Hetzelfde, in een blok dat PAGINA_JS bijwerkt zodra je terugkomt uit Windows Instellingen (GET /deel/verbetering)."""
+    if not usb.WINDOWS:
+        return ""
+    vraag = urllib.parse.urlencode([("kaart", k) for k in dict.fromkeys(k for k in kaarten if k)])
+    return f"<div data-verbetering='{e(vraag)}'>{html_verbetering(kaarten)}</div>"
 
 
 # Tijdens het zoeken blijft de oude pagina staan tot het antwoord er is: laat zien dat er iets gebeurt, en wat
@@ -2124,7 +2150,7 @@ BEZIG_SCRIPT = """<script>(function () {
 })();</script>"""
 
 
-def html_zoek(verborgen, zoeklog_open=False, voorstellen=""):
+def html_zoek(verborgen, zoeklog_open=False, voorstellen="", kaarten=()):
     """Zoek mijn set; na het zoeken staan de voorstellen in dit blok, onder de knop."""
     return T("""<section id="zoek"><h2>1 Zoek mijn set</h2><form method="post" action="/set_zoek" style="margin:0">{0}
 <p class="uitleg">AX25Chat kijkt welke sets er via USB aan hangen: Icom en Yaesu (CAT), DigiRig en losse USB-geluidskaarten.
@@ -2137,7 +2163,7 @@ zoeken bij het voorstel.</div>{1}
 <div class="zoekt" role="status" hidden><span class="rondje"></span><div><b>AX25Chat zoekt je set</b> <span class="tijd"></span>
 <br><span class="nu"></span><span class="al"></span></div></div></form>{2}{3}
 {4}</section>{5}""",
-        verborgen, html_geluidsverbetering(), ZOEK_SCRIPT,
+        verborgen, html_verbetering_live(kaarten), ZOEK_SCRIPT,
         f'<div class="voorstellen" style="margin-top:14px">{voorstellen}</div>' if voorstellen else '',
         html_zoeklog(zoeklog_open, verborgen), html_setprofielen(verborgen))
 
@@ -2295,9 +2321,9 @@ def html_later_verstuurd(verborgen):
     """Zonder internet gedeeld en later vanzelf verstuurd: laat zien hoe dat afliep, tot de gebruiker op Gezien tikt."""
     uit = ""
     for x in setprofielen.later_verstuurd():
-        naam = x.get("set_naam") or rig.MODEL_NAAM.get(x.get("cat_model"), "je set")
+        naam = x.get("set_naam") or rig.MODEL_NAAM.get(x.get("cat_model"), T("je set"))
         wat = T("Je bewaarde antwoord <b>{0}</b> over de <b>{1}</b>", e(x.get('uitkomst', '')), e(naam))
-        wanneer = time.strftime("%d-%m om %H:%M", time.localtime(x.get("tijd") or 0))
+        wanneer = time.strftime("%d-%m %H:%M", time.localtime(x.get("tijd") or 0))
         uit += (T("<div class='melding ok'>{0} is op {1} naar ied.nl verstuurd. {2}</div>",
             wat, wanneer, e(x.get('tekst', ''))) if x.get("gelukt")
                 else T("<div class='melding fout'>{0} is op {1} niet aangenomen door ied.nl. {2}</div>",
@@ -2455,9 +2481,8 @@ def html_luister(verborgen, uitslag=None, r=None):
                 e(kop), e(tekst.bereik), doen, knop, lang))
         meting = f"<div class='melding {soort} uitslag'>{lang}</div>"
     r = r or {}
-    win = wingeluid.lees(r.get("geluidskaart")) if usb.WINDOWS else None
     # Vraagt de uitslag er al om, dan niet nog een blok over Audioverbeteringen
-    verbetering = "" if "Audioverbeteringen</b>" in meting else html_geluidsverbetering(r.get("geluidskaart"), win)
+    verbetering = "" if "Audioverbeteringen</b>" in meting else html_verbetering_live([r.get("geluidskaart")])
     m = mixer(r.get("geluidskaart"))
     # De schuif staat ook hier: de luistertest slaat hem eerst op en meet dan met die stand
     schuif = (niveau_balk(m, r, "ontvang", T("Ontvangstniveau"), T("wordt opgeslagen bij de luistertest")) +
@@ -2575,11 +2600,11 @@ def html_stappen(stap=""):
 
 
 def html_setpagina(verborgen, bovenaan="", luister=None, test="", zoeklog_open=False, stap="", voorstellen="",
-                   controle=None, ptt=None):
+                   controle=None, ptt=None, kaarten=()):
     """Tabblad Set: de huidige set, Zoek mijn set (met setprofielen), mijn sets, luistertest, testuitzending, handmatig."""
     r = instellingen()
     deelvraag = "" if DELEN_PLEK in (test or "") else html_deelvraag(verborgen, r)      # na de test: stap 5 zelf
-    return (html_stappen(stap) + bovenaan + html_set(verborgen, r, controle=controle) + html_later_verstuurd(verborgen) + deelvraag + html_zoek(verborgen, zoeklog_open, voorstellen) +
+    return (html_stappen(stap) + bovenaan + html_set(verborgen, r, controle=controle) + html_later_verstuurd(verborgen) + deelvraag + html_zoek(verborgen, zoeklog_open, voorstellen, kaarten or [r.get("geluidskaart")]) +
             html_profielen(verborgen, r) + html_luister(verborgen, luister, r) + html_test(verborgen, r, test) +
             html_handmatig(verborgen, r, ptt) + BEZIG_SCRIPT)
 

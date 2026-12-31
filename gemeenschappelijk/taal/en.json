@@ -536,7 +536,6 @@
 "Inloggen vereist (gebruiker: beheer).": "Login required (user: beheer).",
 "Installeer AX25Chat opnieuw.": "Install AX25Chat again.",
 "Instellingen op de set": "Settings on the transceiver",
-"Instellingen uit een setprofiel ({0}": "Settings from a transceiver profile ({0}",
 "Invoer": "Input",
 "JO32CD": "JO32CD",
 "Ja, het werkt: delen": "Yes, it works: share",
@@ -1362,5 +1361,15 @@
 "<b>Automatisch:</b> de offline kaart van Nederland als je die hebt gedownload, daarbuiten de kaart van internet.": "<b>Automatic:</b> the offline map of the Netherlands if you have downloaded it, elsewhere the map from the internet.",
 "<b>Alleen offline:</b> alleen Nederland, zonder internet. Eerst een keer downloaden.": "<b>Offline only:</b> only the Netherlands, without internet. Download it once first.",
 "<b>Alleen online:</b> de hele wereld (OpenStreetMap), internet nodig.": "<b>Online only:</b> the whole world (OpenStreetMap), internet needed.",
-"Met internet bedoelen we: op het apparaat waarop je nu kijkt. Op de hotspot van de Pi is dat er meestal niet. De app volgt dezelfde keuze.": "By internet we mean: on the device you are looking at now. On the hotspot of the Pi there usually is none. The app follows the same choice."
+"Met internet bedoelen we: op het apparaat waarop je nu kijkt. Op de hotspot van de Pi is dat er meestal niet. De app volgt dezelfde keuze.": "By internet we mean: on the device you are looking at now. On the hotspot of the Pi there usually is none. The app follows the same choice.",
+"Instellingen uit een setprofiel ({0}, {1}× bevestigd).": "Settings from a transceiver profile ({0}, confirmed {1}×).",
+"Instellingen uit een setprofiel ({0}).": "Settings from a transceiver profile ({0}).",
+"goedgekeurd": "approved",
+"bevestigd": "confirmed",
+"Geluid in Windows openen": "Open Sound in Windows",
+"je set": "your transceiver",
+"Andere sets": "Other transceivers",
+"Met werkende instellingen": "With working settings",
+"rigctld (Hamlib) van een ander programma": "rigctld (Hamlib) of another program",
+"Direwolf van een ander programma": "Direwolf of another program"
 }

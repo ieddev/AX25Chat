@@ -536,7 +536,6 @@
 "Inloggen vereist (gebruiker: beheer).": "Anmeldung erforderlich (Benutzer: beheer).",
 "Installeer AX25Chat opnieuw.": "Installiere AX25Chat erneut.",
 "Instellingen op de set": "Einstellungen am Funkgerät",
-"Instellingen uit een setprofiel ({0}": "Einstellungen aus einem Geräteprofil ({0}",
 "Invoer": "Eingabe",
 "JO32CD": "JO32CD",
 "Ja, het werkt: delen": "Ja, es funktioniert: teilen",
@@ -1362,5 +1361,15 @@
 "<b>Automatisch:</b> de offline kaart van Nederland als je die hebt gedownload, daarbuiten de kaart van internet.": "<b>Automatisch:</b> die Offline-Karte der Niederlande, wenn du sie heruntergeladen hast, außerhalb davon die Karte aus dem Internet.",
 "<b>Alleen offline:</b> alleen Nederland, zonder internet. Eerst een keer downloaden.": "<b>Nur offline:</b> nur die Niederlande, ohne Internet. Vorher einmal herunterladen.",
 "<b>Alleen online:</b> de hele wereld (OpenStreetMap), internet nodig.": "<b>Nur online:</b> die ganze Welt (OpenStreetMap), Internet nötig.",
-"Met internet bedoelen we: op het apparaat waarop je nu kijkt. Op de hotspot van de Pi is dat er meestal niet. De app volgt dezelfde keuze.": "Mit Internet meinen wir: auf dem Gerät, auf dem du gerade schaust. Am Hotspot des Pi gibt es meistens keins. Die App folgt derselben Auswahl."
+"Met internet bedoelen we: op het apparaat waarop je nu kijkt. Op de hotspot van de Pi is dat er meestal niet. De app volgt dezelfde keuze.": "Mit Internet meinen wir: auf dem Gerät, auf dem du gerade schaust. Am Hotspot des Pi gibt es meistens keins. Die App folgt derselben Auswahl.",
+"Instellingen uit een setprofiel ({0}, {1}× bevestigd).": "Einstellungen aus einem Geräteprofil ({0}, {1}× bestätigt).",
+"Instellingen uit een setprofiel ({0}).": "Einstellungen aus einem Geräteprofil ({0}).",
+"goedgekeurd": "freigegeben",
+"bevestigd": "bestätigt",
+"Geluid in Windows openen": "Sound in Windows öffnen",
+"je set": "dein Funkgerät",
+"Andere sets": "Andere Funkgeräte",
+"Met werkende instellingen": "Mit funktionierenden Einstellungen",
+"rigctld (Hamlib) van een ander programma": "rigctld (Hamlib) eines anderen Programms",
+"Direwolf van een ander programma": "Direwolf eines anderen Programms"
 }
