@@ -241,7 +241,8 @@ if (window.EventSource) {
 def html_pagina(kaart_info):
     leeg = "" if kaart_info.get("kaart") or kaart_info.get("kaartbron") != "offline" else (
         T("<div class='melding let'>Nog geen offline kaart: download hem eenmalig op het tabblad <a href='/radio'>Radio</a> "
-        "(met internet). De stations staan er wel al op, maar zonder ondergrond.</div>"))
+        "(met internet). De stations staan er wel al op, maar zonder ondergrond. "
+        "De offline kaart is er alleen voor Nederland; kies daarbuiten 'Automatisch' of 'Alleen online'.</div>"))
     info = json.dumps(kaart_info, ensure_ascii=False).replace("</", "<\\/")   # buiten de f-string: Python 3.11
     return T("""<style>{0}</style><link rel="stylesheet" href="/leaflet/leaflet.css">{1}
 <div class="kaartbalk"><b id="kaart_aantal">0 stations</b>

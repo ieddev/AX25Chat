@@ -34,6 +34,7 @@ import urllib.request
 from concurrent.futures import ThreadPoolExecutor
 
 import ax25chat_systeem as systeem
+import ax25chat_taal
 from ax25chat_taal import M, T
 
 MAP = systeem.MAP
@@ -124,6 +125,11 @@ def schatting(lat, lon, straal_km, max_zoom):
 # Plaats zoeken (PDOK Locatieserver)
 # ---------------------------------------------------------------------------
 
+def in_nederland(lat, lon):
+    """Grof: de rechthoek om Nederland. PDOK heeft daarbuiten geen kaarttegels."""
+    return 50.7 <= lat <= 53.7 and 3.2 <= lon <= 7.3
+
+
 def zoek_plaats(naam, timeout=15):
     """Geeft (weergavenaam, lat, lon) of gooit een ValueError met uitleg."""
     url = ZOEK_URL + urllib.parse.quote(naam.strip())
@@ -132,7 +138,7 @@ def zoek_plaats(naam, timeout=15):
         data = json.load(r)
     docs = (data.get("response") or {}).get("docs") or []
     if not docs:
-        raise ValueError(T("Plaats '{0}' niet gevonden. Probeer de naam van de gemeente of woonplaats.", naam))
+        raise ValueError(T("Plaats '{0}' niet gevonden. Probeer de naam van de gemeente of woonplaats; het kan alleen in Nederland.", naam))
     d = docs[0]
     punt = d.get("centroide_ll", "")            # "POINT(6.16 52.25)"
     try:
@@ -452,8 +458,12 @@ als bij het bijwerken. Deze pagina is dan een paar minuten weg; verbind daarna o
 het ook: <span class="mono">ax25chat-kaart</span> (zie de procedure).</p>""") if systeem.kan("hotspot") else
                  T('<p class="uitleg">De vorige kaart blijft werken tot de nieuwe helemaal binnen is. De kaart wordt '
                  'opgeslagen in de map van AX25Chat en werkt daarna ook zonder internet.</p>'))
+    alleen_nl = T("<b>Downloaden kan alleen voor Nederland.</b> Woon of luister je in een ander land, kies dan hierboven "
+                  "<b>Automatisch</b> of <b>Alleen online</b>: die kaart werkt ook daar, maar heeft internet nodig.")
+    opvallend = ax25chat_taal.NU != "nl" or (positie and not in_nederland(*positie[:2]))      # waarschijnlijk buitenland
+    alleen_nl = f'<div class="melding let">{alleen_nl}</div>' if opvallend else f'<p class="uitleg">{alleen_nl}</p>'
     bron = kaartbron()
-    o_bron = "".join(f'<option value="{w}" {"selected" if w == bron else ""}>{_e(t)}</option>'
+    o_bron = "".join(f'<option value="{w}" {"selected" if w == bron else ""}>{_e(T(t))}</option>'
                      for w, t in KAARTBRONNEN.items())
     keuze = T("""<form method="post" action="/kaartbron" class="rij" style="align-items:flex-end;margin:6px 0 14px">{0}
 <div style="flex:3 1 260px"><label>Kaart op het tabblad Kaart</label><select name="kaartbron">{1}</select></div>
@@ -464,24 +474,25 @@ daaromheen en bij verder inzoomen de kaart van internet. <b>Alleen offline:</b> 
 laat heel Europa zien, dus ook Belgische en Duitse stations op een echte ondergrond. De browser haalt die kaart zelf
 van internet; dat werkt alleen als het
 apparaat waarop je kijkt internet heeft. Op de hotspot van de Pi is dat meestal niet zo: daar helpt alleen de offline
-kaart. De app gebruikt altijd de offline kaart.</p>""", verborgen, o_bron)
-    return T("""<section id="kaarten"><h2>Kaart</h2>{0}<h3 style="margin:10px 0 4px">Offline kaart</h3>
+kaart. De app volgt dezelfde keuze.</p>""", verborgen, o_bron)
+    return T("""<section id="kaarten"><h2>Kaart</h2>{0}<h3 style="margin:10px 0 4px">Offline kaart (alleen Nederland)</h3>
+{14}
 <p class="uitleg">Voor het tabblad <b>Kaart</b> en de app: de stations die je hoort, op een kaart die zonder internet
 werkt. Download hem <b>eenmalig met internet</b> (thuis-wifi of netwerkkabel). Kaart: BRT-Achtergrondkaart van het
-Kadaster via PDOK (open data, CC BY 4.0). Die dekt alleen Nederland: stations over de grens staan er wel op, maar
+Kadaster via PDOK (open data, CC BY 4.0). Stations over de grens staan er wel op, maar
 zonder ondergrond. Met de standaardkeuze (50 km, aanbevolen detail) zijn het ongeveer {1} tegels en {2} MB, een
 paar minuten downloaden. Rond het midden komt meer detail (straten, {3} km), daaromheen een grof overzicht.</p>
 {4}{5}
 <form method="post" action="/kaart">{6}
-<label>Midden van de kaart <small>gemeente of woonplaats</small></label>
+<label>Midden van de kaart <small>gemeente of woonplaats in Nederland</small></label>
 <input type="text" name="plaats" value="{7}" maxlength="60" placeholder="bijv. Deventer">
 <p class="uitleg" style="margin:4px 0 0">{8}</p>
 <div class="rij"><div><label>Straal rondom het midden</label><select name="straal">{9}</select></div>
 <div><label>Detail</label><select name="zoom">{10}</select></div></div>
 <div class="balk" style="margin-top:10px">{11}</div></form>
 {12}{13}</section>""",
-        keuze, f'{round(n, -3):,}'.replace(',', '.'), round(mb, -1), DETAIL_KM, melding, huidig,
-        verborgen, _e(plaats), _e(pos), o_straal, o_zoom, knop, uitleg_na, ververs)
+        keuze, f'{round(n, -3):,}'.replace(',', ',' if ax25chat_taal.NU == 'en' else '.'), round(mb, -1), DETAIL_KM, melding, huidig,
+        verborgen, _e(plaats), _e(pos), o_straal, o_zoom, knop, uitleg_na, ververs, alleen_nl)
 
 
 # ---------------------------------------------------------------------------
@@ -581,6 +592,9 @@ def downloaden(a):
             plaats = a.plaats or f"{lat:.4f}, {lon:.4f}"
         else:
             plaats, lat, lon = zoek_plaats(a.plaats)
+        if not in_nederland(lat, lon):         # anders 'gelukt' met nul tegels, en is de vorige kaart weg
+            raise ValueError(T("Deze plek ligt buiten Nederland. De offline kaart is er alleen voor Nederland; kies bij Kaart "
+                               "op het tabblad Kaart 'Automatisch' of 'Alleen online' (met internet)."))
     except ValueError as ex:
         fout = str(ex)
     except OSError:

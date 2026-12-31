@@ -182,7 +182,7 @@ def zoek(poorten, max_seconden=90, proeven=None, los=(), samen=()):
     pogingen = []
 
     def voortgang(poort, naam, baud):
-        rig.zoekstand_poging(poort, rig.FAMILIE_817 if naam == cat.MODEL_NAME[1041] else naam, baud,
+        rig.zoekstand_poging(poort, T(rig.FAMILIE_817) if naam == cat.MODEL_NAME[1041] else naam, baud,
                              [x["name"] for x in pogingen if x["result"] == "found"])
 
     gevonden, gebeurd = cat.search([(p, KIND.get(s, "serial")) for p, s in poorten], los, voorkeur, pogingen, voortgang,

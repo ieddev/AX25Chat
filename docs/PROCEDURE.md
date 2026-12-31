@@ -1706,11 +1706,15 @@ regels van OpenStreetMap). De Android-app toont dezelfde kaartpagina en volgt de
 telefoon (bijv. op de hotspot van de Pi) zie je alleen de offline kaart.
 
 **Eenmalig de kaart downloaden** (met internet: thuis-wifi of netwerkkabel), op het tabblad **Radio**, onderaan bij
-*Kaart*, onder *Offline kaart*:
+*Kaart*, onder *Offline kaart (alleen Nederland)*:
+
+**Buiten Nederland** is er geen offline kaart. Kies daar *Automatisch* of *Alleen online*; dat werkt alleen met internet
+op het apparaat waarop je kijkt. Kies je toch een midden buiten Nederland, dan meldt AX25Chat dat en blijft een eerder
+gedownloade kaart staan.
 
 | Keuze | Uitleg |
 |---|---|
-| **Midden van de kaart** | Gemeente of woonplaats, bijv. *Deventer*. Laat je hem leeg, dan neemt de Pi de vaste positie die je bij het APRS-baken invulde. |
+| **Midden van de kaart** | Gemeente of woonplaats in Nederland, bijv. *Deventer*. Laat je hem leeg, dan neemt de Pi de vaste positie die je bij het APRS-baken invulde. |
 | **Straal** | Hoe ver de kaart reikt, in elke richting. Op 2 m hoor je stations tot zo'n 50 km, via digipeaters verder. 50 km is een goede keus; 100 km geeft een veel grotere download. |
 | **Detail** | *Wegen en straatnamen* (aanbevolen) of minder detail voor een kleinere download. Rond het midden (10 km) komt altijd meer detail, zodat je in je eigen buurt de straten ziet. Daaromheen ligt een grof overzicht tot zo'n 150 km. |
 

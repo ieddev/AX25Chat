@@ -375,3 +375,4 @@ Eerst de setprofielen-plugin v0.12.0 op ied.nl zetten en bij Setprofielen → In
 | N5 | Chat en BBS | In EN of DE: verbinden met een node of BBS, bericht lezen en schrijven, verbinding verbreken | Knoppen en lijst met berichten werken als in het Nederlands; de tekst van de node verandert niet | ☐ |
 | N6 | Baken | In EN of DE: baken en tekstbaken zenden | Over de lucht gaat precies wat je zelf hebt ingevuld | ☐ |
 | N7 | Meldingen | In EN of DE: USB-kabel van de set los, foute roepnaam opslaan, bericht zonder ack | Foutmeldingen in de gekozen taal | ☐ |
+| N8 | Kaart buiten Nederland | Vaste positie van het baken op 48,14 / 11,58 (München), Midden leeg laten, **Kaart downloaden** | Melding dat de plek buiten Nederland ligt; een eerder gedownloade kaart blijft staan. Bij *Automatisch* zie je daar met internet gewoon OpenStreetMap | ☐ |

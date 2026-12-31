@@ -9,6 +9,7 @@ import sys
 import tempfile
 import time
 import unittest
+from unittest import mock
 
 HIER = os.path.dirname(os.path.abspath(__file__))
 os.environ.setdefault("AX25CHAT_TAAL", "nl")
@@ -295,6 +296,23 @@ class TestViaSsh(unittest.TestCase):
     def tearDown(self):
         (kaart.KAART_DIR, kaart.TEGELS, kaart.NIEUW, kaart.INFO_FILE, kaart.VOORTGANG_FILE,
          kaart.internet, kaart.thuiswifi, kaart.start_met_thuiswifi, sys.argv) = self.oud
+
+    def test_melding_alleen_nederland(self):
+        """In het Engels/Duits en met een positie in het buitenland valt de uitleg op; in Nederland is het gewone tekst."""
+        opvallend = '<div class="melding let"><b>Downloaden kan alleen voor Nederland.'
+        self.assertNotIn(opvallend, kaart.html_beheer("", (52.25, 6.16)))
+        self.assertIn(opvallend, kaart.html_beheer("", (48.14, 11.58)))
+        with mock.patch.object(kaart.ax25chat_taal, "NU", "de"):
+            self.assertIn('<div class="melding let"><b>Herunterladen geht nur', kaart.html_beheer("", None))
+
+    def test_buiten_nederland(self):
+        """Een midden in het buitenland: duidelijke melding, niets downloaden en de vorige kaart blijft."""
+        self.assertTrue(kaart.in_nederland(52.25, 6.16))
+        with mock.patch.object(kaart, "download") as d:
+            a = mock.Mock(midden="48.14,11.58", plaats="", straal=50, zoom=14, schat=False)
+            self.assertEqual(kaart.downloaden(a), 1)
+        d.assert_not_called()
+        self.assertIn("buiten Nederland", kaart.voortgang()["fout"])
 
     def test_geen_internet_wel_thuiswifi(self):
         kaart.thuiswifi = lambda: ("Thuis", True)

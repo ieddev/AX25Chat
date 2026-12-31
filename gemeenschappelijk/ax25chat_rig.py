@@ -973,7 +973,7 @@ FAMILIE_817 = M("Yaesu FT-817, 818, 857 of 897")             # die antwoorden ge
 
 def zoekstand(tekst, gevonden=()):
     if systeem.ZOEK_NIEUW:
-        gevonden = [FAMILIE_817 if x == MODEL_NAAM[1041] else x for x in gevonden]
+        gevonden = [T(FAMILIE_817) if x == MODEL_NAAM[1041] else x for x in gevonden]
     ZOEKSTAND.update(tekst=tekst, gevonden=list(gevonden))
 
 
