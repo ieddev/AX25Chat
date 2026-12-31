@@ -305,6 +305,16 @@ class TestViaSsh(unittest.TestCase):
         with mock.patch.object(kaart.ax25chat_taal, "NU", "de"):
             self.assertIn('<div class="melding let"><b>Herunterladen geht nur', kaart.html_beheer("", None))
 
+    def test_offline_blok_weg_bij_online(self):
+        """'Alleen online': het blok Offline kaart is verborgen, behalve tijdens een download."""
+        weg = '<div id="kaart_offline" hidden>'
+        for bron in ("auto", "offline", "online"):
+            with mock.patch.object(kaart, "kaartbron", return_value=bron):
+                self.assertEqual(weg in kaart.html_beheer("", None), bron == "online", bron)
+        with mock.patch.object(kaart, "kaartbron", return_value="online"), \
+             mock.patch.object(kaart, "voortgang", return_value={"bezig": True, "bijgewerkt": time.time()}):
+            self.assertNotIn(weg, kaart.html_beheer("", None))
+
     def test_buiten_nederland(self):
         """Een midden in het buitenland: duidelijke melding, niets downloaden en de vorige kaart blijft."""
         self.assertTrue(kaart.in_nederland(52.25, 6.16))

@@ -376,3 +376,4 @@ Eerst de setprofielen-plugin v0.12.0 op ied.nl zetten en bij Setprofielen → In
 | N6 | Baken | In EN of DE: baken en tekstbaken zenden | Over de lucht gaat precies wat je zelf hebt ingevuld | ☐ |
 | N7 | Meldingen | In EN of DE: USB-kabel van de set los, foute roepnaam opslaan, bericht zonder ack | Foutmeldingen in de gekozen taal | ☐ |
 | N8 | Kaart buiten Nederland | Vaste positie van het baken op 48,14 / 11,58 (München), Midden leeg laten, **Kaart downloaden** | Melding dat de plek buiten Nederland ligt; een eerder gedownloade kaart blijft staan. Bij *Automatisch* zie je daar met internet gewoon OpenStreetMap | ☐ |
+| N9 | Alleen online | Radio → Kaart: *Alleen online* kiezen, Opslaan, daarna terug naar *Automatisch* | Het blok *Offline kaart* verdwijnt meteen en blijft na Opslaan weg; bij *Automatisch* is het terug, met je gedownloade kaart | ☐ |

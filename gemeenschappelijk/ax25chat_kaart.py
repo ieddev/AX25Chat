@@ -69,7 +69,7 @@ STANDAARD_STRAAL, STANDAARD_ZOOM = 50, 14
 ZOOMS = {12: M("plaatsen en hoofdwegen"), 13: M("wegen"), 14: M("wegen en straatnamen (aanbevolen)")}
 # Rond het midden (je eigen plek) altijd meer detail: straten, voor als je in de buurt rijdt
 DETAIL_KM, DETAIL_ZOOM = 10, 15
-GEM_KB = 14                            # gemiddelde grootte van een tegel, om te schatten
+GEM_KB = 28                            # gemiddeld per tegel; gemeten: 7062 tegels rond Deventer = 193 MB
 PARALLEL = 4
 MAX_TEGELS = 40000                     # netjes blijven tegenover PDOK
 
@@ -406,6 +406,13 @@ def _in_draad(argv):
         _schrijf(VOORTGANG_FILE, {"bezig": False, "fout": T("Downloaden lukte niet: {0}", fout), "bijgewerkt": time.time()})
 
 
+# Bij 'Alleen online' is de offline kaart niet nodig: dat blok verdwijnt meteen bij het wisselen (tijdens een download blijft
+# het staan). Een gedownloade kaart blijft bewaard.
+KEUZE_JS = """<script>(function(){var k=document.querySelector('#kaarten select[name=kaartbron]'),
+b=document.getElementById('kaart_offline');if(!k||!b)return;function toon(){b.hidden=k.value==='online'}
+k.addEventListener('change',toon);addEventListener('pageshow',toon);toon()})()</script>"""
+
+
 def html_beheer(verborgen, positie=None):
     """Sectie op het tabblad Radio: huidige offline kaart, voortgang en het formulier om (opnieuw) te downloaden."""
     k = info()
@@ -475,7 +482,7 @@ laat heel Europa zien, dus ook Belgische en Duitse stations op een echte ondergr
 van internet; dat werkt alleen als het
 apparaat waarop je kijkt internet heeft. Op de hotspot van de Pi is dat meestal niet zo: daar helpt alleen de offline
 kaart. De app volgt dezelfde keuze.</p>""", verborgen, o_bron)
-    return T("""<section id="kaarten"><h2>Kaart</h2>{0}<h3 style="margin:10px 0 4px">Offline kaart (alleen Nederland)</h3>
+    return T("""<section id="kaarten"><h2>Kaart</h2>{0}<div id="kaart_offline"{15}><h3 style="margin:10px 0 4px">Offline kaart (alleen Nederland)</h3>
 {14}
 <p class="uitleg">Voor het tabblad <b>Kaart</b> en de app: de stations die je hoort, op een kaart die zonder internet
 werkt. Download hem <b>eenmalig met internet</b> (thuis-wifi of netwerkkabel). Kaart: BRT-Achtergrondkaart van het
@@ -490,9 +497,10 @@ paar minuten downloaden. Rond het midden komt meer detail (straten, {3} km), daa
 <div class="rij"><div><label>Straal rondom het midden</label><select name="straal">{9}</select></div>
 <div><label>Detail</label><select name="zoom">{10}</select></div></div>
 <div class="balk" style="margin-top:10px">{11}</div></form>
-{12}{13}</section>""",
+{12}{13}</div></section>""",
         keuze, f'{round(n, -3):,}'.replace(',', ',' if ax25chat_taal.NU == 'en' else '.'), round(mb, -1), DETAIL_KM, melding, huidig,
-        verborgen, _e(plaats), _e(pos), o_straal, o_zoom, knop, uitleg_na, ververs, alleen_nl)
+        verborgen, _e(plaats), _e(pos), o_straal, o_zoom, knop, uitleg_na, ververs, alleen_nl,
+        " hidden" if online and not bezig else "") + ("" if bezig else KEUZE_JS)
 
 
 # ---------------------------------------------------------------------------

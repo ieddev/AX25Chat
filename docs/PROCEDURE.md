@@ -1708,6 +1708,9 @@ telefoon (bijv. op de hotspot van de Pi) zie je alleen de offline kaart.
 **Eenmalig de kaart downloaden** (met internet: thuis-wifi of netwerkkabel), op het tabblad **Radio**, onderaan bij
 *Kaart*, onder *Offline kaart (alleen Nederland)*:
 
+Bij *Alleen online* is dit blok verborgen, want dan heb je het niet nodig. Een kaart die je al had, blijft bewaard;
+kies *Automatisch* of *Alleen offline* en het blok en de kaart zijn er weer.
+
 **Buiten Nederland** is er geen offline kaart. Kies daar *Automatisch* of *Alleen online*; dat werkt alleen met internet
 op het apparaat waarop je kijkt. Kies je toch een midden buiten Nederland, dan meldt AX25Chat dat en blijft een eerder
 gedownloade kaart staan.
@@ -1718,7 +1721,7 @@ gedownloade kaart staan.
 | **Straal** | Hoe ver de kaart reikt, in elke richting. Op 2 m hoor je stations tot zo'n 50 km, via digipeaters verder. 50 km is een goede keus; 100 km geeft een veel grotere download. |
 | **Detail** | *Wegen en straatnamen* (aanbevolen) of minder detail voor een kleinere download. Rond het midden (10 km) komt altijd meer detail, zodat je in je eigen buurt de straten ziet. Daaromheen ligt een grof overzicht tot zo'n 150 km. |
 
-Met de standaardkeuze zijn het ongeveer 7.000 tegels, zo'n 100 MB, een paar minuten downloaden. De vorige kaart
+Met de standaardkeuze zijn het ongeveer 7.000 tegels, zo'n 200 MB, een paar minuten downloaden. De vorige kaart
 blijft werken tot de nieuwe binnen is. Een afgebroken download gaat de volgende keer verder waar hij was.
 
 **Pi Zero: hotspot óf internet.** De wifi van een Pi Zero is óf de hotspot óf verbonden met je thuis-wifi, niet
