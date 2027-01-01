@@ -278,6 +278,7 @@ class Chat:
         self.aprs_freq = aprs_freq                        # () -> Hz: de APRS-frequentie op 2 m
         self.opslag, self.lees_station, self.log = opslag, lees_station, log
         self.met_cat = met_cat or (lambda: False)         # f() -> True als AX25Chat de set via CAT bedient
+        self.agw_monitor = None
         self.luisteraars, self.llock = [], threading.Lock()
         self.link = link or ax25.KissLink(direwolf[0], direwolf[1], self.mijn_call(), self.ontvangen,
                                           log=log, met_pad=True)
@@ -285,8 +286,9 @@ class Chat:
         self.gepauzeerd = False                           # True: niets versturen (de set is even weg voor het baken)
         self.eigen_gehoord = []                           # f(van, pad, tekst): eigen frame terug, bijv. via een digipeater
         self.bij_gehoord = []                             # f(van, pad, tekst): elk gehoord frame van een ander (Rapportage)
-        self.agw_monitor = agw.AgwLink(self._agw_monitor_pakket, adres=agw.DIREWOLF_AGW, log=log,
-                                       monitor=True) if monitor_agw else None
+        if monitor_agw:
+            self.agw_monitor = agw.AgwLink(self._agw_monitor_pakket, adres=agw.DIREWOLF_AGW, log=log,
+                                           monitor=True)
 
     def start(self):
         threading.Thread(target=self._herhaler, daemon=True, name="herhaler").start()
@@ -331,7 +333,10 @@ class Chat:
         return [p for p in re.split(r"[ ,]+", (self.lees_station().get("pad") or "").upper()) if p]
 
     def _zend(self, info, van=None):
-        self.link.mycall = van or self.aprs_call()
+        mijn = van or self.aprs_call()
+        if self.agw_monitor and self.agw_monitor.verbonden.is_set():
+            return self.agw_monitor.ui_frame(mijn, ax25.TOCALL, info, via=self._pad(), pid=0xF0)
+        self.link.mycall = mijn
         return self.link.send_info(info, dest=ax25.TOCALL, via=self._pad())
 
     # -- versturen --
