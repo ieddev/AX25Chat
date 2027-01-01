@@ -639,6 +639,9 @@ def html_direwolf():
     if st in ("activating", "reloading") or time.time() - GESTART < DW_GEDULD:
         return ("<div class='melding let'>Direwolf start nog op. Deze melding verdwijnt vanzelf zodra Direwolf "
                 "draait.</div>")
+    if CHAT and CHAT.agw_monitor and CHAT.agw_monitor.verbonden.is_set():
+        return ("<div class='melding let'>Direwolf draait niet. Ontvangst en verzending via LinBPQ AGW zijn actief. "
+                "Zie tabblad Status voor de Direwolf-status.</div>")
     return ("<div class='melding fout'>Direwolf draait niet: er wordt niets verzonden of ontvangen. "
             "Zie tabblad Status.</div>")
 
@@ -1479,6 +1482,8 @@ def main(argv=None):
     ap.add_argument("--wachtwoord", action="store_true", help="wachtwoord instellen of wijzigen")
     ap.add_argument("--thuisnetwerk", action="store_true",
                     help="PC: zet 'Bereikbaar vanaf telefoon' aan (tabblad Status; Radio en Status met wachtwoord)")
+    ap.add_argument("--agw-monitor", action="store_true",
+                    help="ontvang en zend UI-frames via LinBPQ op AGW-poort 8000")
     args = ap.parse_args(argv)
     rig_https.install()                         # Windows: verlopen certificaten in de Windows-opslag overslaan
     if args.wachtwoord:
@@ -1505,7 +1510,8 @@ def main(argv=None):
     global CHAT
     import ax25chat_chat
     CHAT = ax25chat_chat.open_chat(MAP, radio.station, log=lambda t: print(t, flush=True),
-                                   met_cat=lambda: bool(rig.cat_actief(radio.instellingen())), aprs_freq=rig.aprs_freq)
+                                   met_cat=lambda: bool(rig.cat_actief(radio.instellingen())), aprs_freq=rig.aprs_freq,
+                                   monitor_agw=args.agw_monitor)
     r = radio.instellingen()
     if r.get("geluidskaart") and (not radio.direwolf_met_agw() or radio.aioc_op_dtr(r)):     # oudere direwolf.conf
         print("direwolf.conf bijwerken (AGW-poort 8000, AX.25 v2.0 voor BBS'en, AIOC)", flush=True)

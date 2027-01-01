@@ -54,8 +54,9 @@ class AgwLink:
     bij_verbinding(bool) bij het openen (True) en wegvallen (False) van de TCP-verbinding met Direwolf.
     """
 
-    def __init__(self, bij_pakket, bij_verbinding=None, adres=DIREWOLF_AGW, log=print):
+    def __init__(self, bij_pakket, bij_verbinding=None, adres=DIREWOLF_AGW, log=print, monitor=False):
         self.adres = adres
+        self.monitor = monitor
         self.bij_pakket = bij_pakket
         self.bij_verbinding = bij_verbinding or (lambda ok: None)
         self.log = log
@@ -71,6 +72,8 @@ class AgwLink:
             try:
                 s = socket.create_connection(self.adres, timeout=10)
                 s.settimeout(None)
+                if self.monitor:
+                    s.sendall(pakket("m"))
                 with self.lock:
                     self.sock = s
                 self.verbonden.set()
@@ -129,6 +132,16 @@ class AgwLink:
 
     def afmelden(self, mijn):
         return self.stuur("x", mijn)
+
+    def ui_frame(self, mijn, naar, data, via=(), pid=0xF0):
+        """Verstuur een AX.25 UI-frame via AGW (M direct, V via digipeaters)."""
+        via = [schoon_call(v) for v in via if v][:7]
+        if isinstance(data, str):
+            data = data.encode("utf-8")
+        if not via:
+            return self.stuur("M", mijn, naar, data, pid=pid)
+        route = bytes([len(via)]) + b"".join(v.encode("ascii").ljust(10, b"\0") for v in via)
+        return self.stuur("V", mijn, naar, route + data, pid=pid)
 
     def verbind(self, mijn, naar, via=()):
         via = [v.upper() for v in via if v][:7]

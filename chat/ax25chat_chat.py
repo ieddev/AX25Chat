@@ -30,6 +30,7 @@ import threading
 import time
 
 import ax25chat_aprs as aprs
+import ax25chat_agw as agw
 import ax25chat_ax25 as ax25
 import ax25chat_locator as locator
 
@@ -273,10 +274,11 @@ class Chat:
     """Verbindt Direwolf (KISS) met de opslag. lees_station() geeft {'roepnaam', 'pad'} (pad: 'WIDE1-1' of '')."""
 
     def __init__(self, opslag, lees_station, link=None, log=print, direwolf=ax25.DIREWOLF, met_cat=None,
-                 aprs_freq=lambda: aprs.APRS_FREQ):
+                 aprs_freq=lambda: aprs.APRS_FREQ, monitor_agw=False):
         self.aprs_freq = aprs_freq                        # () -> Hz: de APRS-frequentie op 2 m
         self.opslag, self.lees_station, self.log = opslag, lees_station, log
         self.met_cat = met_cat or (lambda: False)         # f() -> True als AX25Chat de set via CAT bedient
+        self.agw_monitor = None
         self.luisteraars, self.llock = [], threading.Lock()
         self.link = link or ax25.KissLink(direwolf[0], direwolf[1], self.mijn_call(), self.ontvangen,
                                           log=log, met_pad=True)
@@ -284,6 +286,9 @@ class Chat:
         self.gepauzeerd = False                           # True: niets versturen (de set is even weg voor het baken)
         self.eigen_gehoord = []                           # f(van, pad, tekst): eigen frame terug, bijv. via een digipeater
         self.bij_gehoord = []                             # f(van, pad, tekst): elk gehoord frame van een ander (Rapportage)
+        if monitor_agw:
+            self.agw_monitor = agw.AgwLink(self._agw_monitor_pakket, adres=agw.DIREWOLF_AGW, log=log,
+                                           monitor=True)
 
     def start(self):
         threading.Thread(target=self._herhaler, daemon=True, name="herhaler").start()
@@ -328,7 +333,10 @@ class Chat:
         return [p for p in re.split(r"[ ,]+", (self.lees_station().get("pad") or "").upper()) if p]
 
     def _zend(self, info, van=None):
-        self.link.mycall = van or self.aprs_call()
+        mijn = van or self.aprs_call()
+        if self.agw_monitor and self.agw_monitor.verbonden.is_set():
+            return self.agw_monitor.ui_frame(mijn, ax25.TOCALL, info, via=self._pad(), pid=0xF0)
+        self.link.mycall = mijn
         return self.link.send_info(info, dest=ax25.TOCALL, via=self._pad())
 
     # -- versturen --
@@ -438,6 +446,18 @@ class Chat:
             return self.aprs_freq()
         return hz
 
+    def _agw_monitor_pakket(self, soort, van, aan, data):
+        """LinBPQ AGW-monitorframe naar dezelfde verwerking als een KISS-ontvangen UI-frame."""
+        if soort != "U":
+            return
+        m = re.match(rb"\s*\d+:Fm (\S+) To (\S+)(?: Via (.*?))? <UI pid=[^>]+ Len=\d+>\[[^]]+\]\r(.*)",
+                     data, re.S)
+        if not m:
+            return
+        pad = [p.strip().decode("ascii", "replace") for p in (m.group(3) or b"").split(b",") if p.strip()]
+        self.ontvangen(m.group(1).decode("ascii", "replace"), m.group(2).decode("ascii", "replace"),
+                       pad, m.group(4))
+
     def ontvangen(self, van, aan, pad, info):
         """Door de KISS-verbinding aangeroepen voor elk gehoord UI-frame."""
         tekst = info.decode("utf-8", "replace") if isinstance(info, (bytes, bytearray)) else str(info)
@@ -493,8 +513,8 @@ class Chat:
                                                   via=aprs.route(pad, igate)))
 
 
-def open_chat(map_, lees_station, log=print, met_cat=None, aprs_freq=lambda: aprs.APRS_FREQ):
+def open_chat(map_, lees_station, log=print, met_cat=None, aprs_freq=lambda: aprs.APRS_FREQ, monitor_agw=False):
     opslag = Opslag(os.path.join(map_, "berichten.db"))
-    chat = Chat(opslag, lees_station, log=log, met_cat=met_cat, aprs_freq=aprs_freq)
+    chat = Chat(opslag, lees_station, log=log, met_cat=met_cat, aprs_freq=aprs_freq, monitor_agw=monitor_agw)
     chat.start()
     return chat
