@@ -54,8 +54,9 @@ class AgwLink:
     bij_verbinding(bool) bij het openen (True) en wegvallen (False) van de TCP-verbinding met Direwolf.
     """
 
-    def __init__(self, bij_pakket, bij_verbinding=None, adres=DIREWOLF_AGW, log=print):
+    def __init__(self, bij_pakket, bij_verbinding=None, adres=DIREWOLF_AGW, log=print, monitor=False):
         self.adres = adres
+        self.monitor = monitor
         self.bij_pakket = bij_pakket
         self.bij_verbinding = bij_verbinding or (lambda ok: None)
         self.log = log
@@ -71,6 +72,8 @@ class AgwLink:
             try:
                 s = socket.create_connection(self.adres, timeout=10)
                 s.settimeout(None)
+                if self.monitor:
+                    s.sendall(pakket("m"))
                 with self.lock:
                     self.sock = s
                 self.verbonden.set()
