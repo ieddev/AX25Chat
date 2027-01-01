@@ -140,7 +140,7 @@ class AgwLink:
             data = data.encode("utf-8")
         if not via:
             return self.stuur("M", mijn, naar, data, pid=pid)
-        route = bytes([len(via)]) + b"".join(v.encode("ascii").ljust(10, b"\\0") for v in via)
+        route = bytes([len(via)]) + b"".join(v.encode("ascii").ljust(10, b"\0") for v in via)
         return self.stuur("V", mijn, naar, route + data, pid=pid)
 
     def verbind(self, mijn, naar, via=()):
