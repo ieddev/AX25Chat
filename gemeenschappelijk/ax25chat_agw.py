@@ -133,6 +133,16 @@ class AgwLink:
     def afmelden(self, mijn):
         return self.stuur("x", mijn)
 
+    def ui_frame(self, mijn, naar, data, via=(), pid=0xF0):
+        """Verstuur een AX.25 UI-frame via AGW (M direct, V via digipeaters)."""
+        via = [schoon_call(v) for v in via if v][:7]
+        if isinstance(data, str):
+            data = data.encode("utf-8")
+        if not via:
+            return self.stuur("M", mijn, naar, data, pid=pid)
+        route = bytes([len(via)]) + b"".join(v.encode("ascii").ljust(10, b"\\0") for v in via)
+        return self.stuur("V", mijn, naar, route + data, pid=pid)
+
     def verbind(self, mijn, naar, via=()):
         via = [v.upper() for v in via if v][:7]
         if not via:
