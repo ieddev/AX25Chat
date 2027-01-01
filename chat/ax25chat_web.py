@@ -640,8 +640,8 @@ def html_direwolf():
         return ("<div class='melding let'>Direwolf start nog op. Deze melding verdwijnt vanzelf zodra Direwolf "
                 "draait.</div>")
     if CHAT and CHAT.agw_monitor and CHAT.agw_monitor.verbonden.is_set():
-        return ("<div class='melding let'>Direwolf draait niet. Ontvangst via de LinBPQ AGW-monitor is actief; "
-                "AX25Chat kan zelf nog niet via LinBPQ uitzenden. Zie tabblad Status.</div>")
+        return ("<div class='melding let'>Direwolf draait niet. Ontvangst en verzending via LinBPQ AGW zijn actief. "
+                "Zie tabblad Status voor de Direwolf-status.</div>")
     return ("<div class='melding fout'>Direwolf draait niet: er wordt niets verzonden of ontvangen. "
             "Zie tabblad Status.</div>")
 
@@ -1483,7 +1483,7 @@ def main(argv=None):
     ap.add_argument("--thuisnetwerk", action="store_true",
                     help="PC: zet 'Bereikbaar vanaf telefoon' aan (tabblad Status; Radio en Status met wachtwoord)")
     ap.add_argument("--agw-monitor", action="store_true",
-                    help="ontvang monitorframes via LinBPQ op AGW-poort 8000")
+                    help="ontvang en zend UI-frames via LinBPQ op AGW-poort 8000")
     args = ap.parse_args(argv)
     rig_https.install()                         # Windows: verlopen certificaten in de Windows-opslag overslaan
     if args.wachtwoord:
