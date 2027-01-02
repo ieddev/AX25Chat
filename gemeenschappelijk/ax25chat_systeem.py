@@ -165,6 +165,17 @@ def uit(cmd, timeout=5):
 # Wat kan deze computer (de webpagina laat de rest weg)
 # ---------------------------------------------------------------------------
 
+def T(tekst, *waarden):
+    """Vertalen (ax25chat_taal). Pas hier laden: ax25chat_taal heeft zelf deze module nodig."""
+    import ax25chat_taal
+    return ax25chat_taal.T(tekst, *waarden)
+
+
+def M(tekst):
+    """Alleen merken voor de vertaling (zie ax25chat_taal.M)."""
+    return tekst
+
+
 def kan(wat):
     """'hotspot', 'bijwerken_wifi', 'uitzetten' en 'mixer' alleen op de Pi (voorlopig)."""
     if wat in ("hotspot", "bijwerken_wifi", "uitzetten"):
@@ -271,7 +282,7 @@ def neem_op(kaart, seconden):
 def open_serieel(pad, baud=9600):
     """Open een seriële poort om te lezen, niet-blokkerend. Geeft een bestandsnummer (os.read/os.close)."""
     if sys.platform == "win32":
-        raise OSError("een GPS-muis werkt op Windows nog niet; gebruik een vaste positie of de GPS van de telefoon")
+        raise OSError(T("een GPS-muis werkt op Windows nog niet; gebruik een vaste positie of de GPS van de telefoon"))
     import termios                                     # bestaat niet op Windows
     fd = os.open(pad, os.O_RDONLY | os.O_NOCTTY | os.O_NONBLOCK)
     a = termios.tcgetattr(fd)
@@ -451,12 +462,12 @@ def _pc_logboek(naam, regels=None, sinds=None, uren=None, met_tijd=False):
 # Bekende programma's die een CAT- of PTT-poort openhouden: procesnaam (kleine letters, zonder .exe) -> naam.
 CAT_PROGRAMMAS = {
     "hamradiodeluxe": "Ham Radio Deluxe (HRD)", "hrdrigcontrol": "Ham Radio Deluxe (HRD)",
-    "rigctld": "rigctld (Hamlib) van een ander programma", "rigctl": "rigctl (Hamlib)",
+    "rigctld": M("rigctld (Hamlib) van een ander programma"), "rigctl": "rigctl (Hamlib)",
     "flrig": "flrig", "omnirig": "OmniRig", "wsjtx": "WSJT-X", "jtdx": "JTDX", "js8call": "JS8Call",
     "fldigi": "fldigi", "n1mmlogger.net": "N1MM Logger+", "l4ong": "Log4OM", "log4omcommunicator": "Log4OM",
     "commander": "DXLab Commander", "rms express": "Winlink Express", "vara": "VARA HF", "varafm": "VARA FM",
     "mixw": "MixW", "mixw4": "MixW", "logger32": "Logger32", "swisslog": "Swisslog", "mshv": "MSHV",
-    "ft8call": "FT8Call", "sdrconsole": "SDR Console", "hdsdr": "HDSDR", "direwolf": "Direwolf van een ander programma",
+    "ft8call": "FT8Call", "sdrconsole": "SDR Console", "hdsdr": "HDSDR", "direwolf": M("Direwolf van een ander programma"),
     "ucxlog": "UcxLog", "dxlog": "DXLog", "wintelex": "Wintelex", "chirp": "CHIRP", "rt systems": "RT Systems",
 }
 
@@ -575,7 +586,7 @@ def poort_bezet(pad):
         return None
     namen = []
     for pid, naam in gebruikers:
-        n = f"{CAT_PROGRAMMAS.get(naam.lower(), naam)} (proces {pid})"
+        n = T("{0} (proces {1})", T(CAT_PROGRAMMAS.get(naam.lower(), naam)), pid)
         if n not in namen:
             namen.append(n)
     return namen
@@ -584,8 +595,8 @@ def poort_bezet(pad):
 def bezet_tekst(pad, namen):
     """Uitleg voor de gebruiker als poort_bezet() een lijst gaf."""
     if namen:
-        wie = namen[0] if len(namen) == 1 else ", ".join(namen[:-1]) + " of " + namen[-1]
-        return (f"{pad} is bezet door {wie}. Een COM-poort kan maar door één programma tegelijk gebruikt worden: "
-                f"sluit dat programma (kijk ook rechtsonder bij de klok) en probeer het opnieuw.")
-    return (f"{pad} is bezet door een ander programma (bijvoorbeeld Ham Radio Deluxe, WSJT-X, flrig of een logboek). "
-            f"Sluit dat programma (kijk ook rechtsonder bij de klok) en probeer het opnieuw.")
+        wie = namen[0] if len(namen) == 1 else ", ".join(namen[:-1]) + T(" of ") + namen[-1]
+        return (T("{0} is bezet door {1}. Een COM-poort kan maar door één programma tegelijk gebruikt worden: "
+                "sluit dat programma (kijk ook rechtsonder bij de klok) en probeer het opnieuw.", pad, wie))
+    return (T("{0} is bezet door een ander programma (bijvoorbeeld Ham Radio Deluxe, WSJT-X, flrig of een logboek). "
+            "Sluit dat programma (kijk ook rechtsonder bij de klok) en probeer het opnieuw.", pad))

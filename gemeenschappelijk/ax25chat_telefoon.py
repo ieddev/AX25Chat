@@ -26,6 +26,7 @@ import subprocess
 import sys
 
 import ax25chat_systeem as systeem
+from ax25chat_taal import T
 
 e = html.escape
 BESTAND = os.path.join(systeem.MAP, "telefoon.json")
@@ -94,8 +95,8 @@ def firewall_open(poort):
         pass
     if firewall_regel_er(poort):
         return ""
-    return ("De Windows Firewall-regel is niet gemaakt (geen toestemming gegeven?). Vraagt Windows het straks zelf, "
-            "kies dan Toegang toestaan bij privénetwerken. Zie de procedure.")
+    return (T("De Windows Firewall-regel is niet gemaakt (geen toestemming gegeven?). Vraagt Windows het straks zelf, "
+            "kies dan Toegang toestaan bij privénetwerken. Zie de procedure."))
 
 
 def _prive(ip):
@@ -143,38 +144,39 @@ def html_sectie(verborgen, poort, heeft_wachtwoord, staat_aan, fout=""):
         ips = adressen()
         if ips:
             regels = "".join(f"<div class='mono' style='font-size:16px'><b>{e(ip)}:{poort}</b></div>" for ip in ips)
-            stand = (f"<p><span class='punt p-ok'></span><b>Aan.</b> Vul in de app bij Instellingen dit adres in:</p>"
-                     f"{regels}<p class='uitleg' style='margin-top:8px'>In de browser van je telefoon: "
-                     f"<span class='mono'>http://{e(ips[0])}:{poort}</span>. Telefoon en PC moeten op hetzelfde "
-                     f"(wifi-)netwerk zitten.</p>")
+            stand = (T("<p><span class='punt p-ok'></span><b>Aan.</b> Vul in de app bij Instellingen dit adres in:</p>"
+                     "{0}<p class='uitleg' style='margin-top:8px'>In de browser van je telefoon: "
+                     "<span class='mono'>http://{1}:{2}</span>. Telefoon en PC moeten op hetzelfde "
+                     "(wifi-)netwerk zitten.</p>", regels, e(ips[0]), poort))
         else:
-            stand = ("<p><span class='punt p-let'></span><b>Aan</b>, maar deze PC heeft nu geen adres op een "
-                     "thuisnetwerk. Zit hij aan de wifi of een netwerkkabel?</p>")
+            stand = (T("<p><span class='punt p-let'></span><b>Aan</b>, maar deze PC heeft nu geen adres op een "
+                     "thuisnetwerk. Zit hij aan de wifi of een netwerkkabel?</p>"))
     else:
-        stand = ("<p><span class='punt p-uit'></span><b>Uit.</b> AX25Chat is alleen te zien op deze PC zelf "
-                 f"(<span class='mono'>http://localhost:{poort}</span>).</p>")
+        stand = (T("<p><span class='punt p-uit'></span><b>Uit.</b> AX25Chat is alleen te zien op deze PC zelf "
+                 "(<span class='mono'>http://localhost:{0}</span>).</p>", poort))
     if fout:
         stand = f"<div class='melding fout'>{e(fout)}</div>" + stand
     ww = ""
     if not heeft_wachtwoord:
-        ww = """<p class="uitleg" style="margin-top:12px">Kies eerst een wachtwoord (minstens 8 tekens). Op je telefoon
+        ww = T("""<p class="uitleg" style="margin-top:12px">Kies eerst een wachtwoord (minstens 8 tekens). Op je telefoon
 vragen Radio en Status daarom, met de gebruiker <b>beheer</b>.</p>
 <div class="rij"><div><label>Wachtwoord</label><input type="password" name="ww1" autocomplete="new-password"></div>
-<div><label>Nog een keer</label><input type="password" name="ww2" autocomplete="new-password"></div></div>"""
+<div><label>Nog een keer</label><input type="password" name="ww2" autocomplete="new-password"></div></div>""")
     else:
-        ww = """<details style="margin-top:8px"><summary>Wachtwoord wijzigen</summary>
+        ww = T("""<details style="margin-top:8px"><summary>Wachtwoord wijzigen</summary>
 <div class="rij"><div><label>Nieuw wachtwoord</label><input type="password" name="ww1" autocomplete="new-password"></div>
 <div><label>Nog een keer</label><input type="password" name="ww2" autocomplete="new-password"></div></div>
 <div class="balk"><button type="submit" name="actie" value="wachtwoord" class="licht">Wachtwoord opslaan</button></div>
-</details>"""
-    knop = ('<button type="submit" name="actie" value="uit" class="licht">Uitzetten</button>' if staat_aan else
-            '<button type="submit" name="actie" value="aan">Bereikbaar maken vanaf telefoon</button>')
-    windows = (" Windows vraagt bij het aanzetten één keer of AX25Chat een regel in de firewall mag maken (scherm "
-               "<i>Wilt u toestaan…</i>): kies <i>Ja</i>. Je netwerk moet in Windows op <i>Privé</i> staan."
+</details>""")
+    knop = (T('<button type="submit" name="actie" value="uit" class="licht">Uitzetten</button>') if staat_aan else
+            T('<button type="submit" name="actie" value="aan">Bereikbaar maken vanaf telefoon</button>'))
+    windows = (T(" Windows vraagt bij het aanzetten één keer of AX25Chat een regel in de firewall mag maken (scherm "
+               "<i>Wilt u toestaan…</i>): kies <i>Ja</i>. Je netwerk moet in Windows op <i>Privé</i> staan.")
                if sys.platform == "win32" else "")
-    return f"""<section id="telefoon"><h2>Telefoon en app</h2>
+    return T("""<section id="telefoon"><h2>Telefoon en app</h2>
 <p class="uitleg">Thuis vanuit de huiskamer werken: met dit aan kun je AX25Chat op deze PC ook gebruiken vanaf je
 telefoon (de Android-app of de browser), via je eigen wifi. Chat, BBS en Kaart werken dan zonder inloggen, zoals
 op de Pi; Radio en Status vragen op de telefoon om het wachtwoord. Op deze PC zelf blijft alles zonder
-inloggen.{windows}</p>{stand}
-<form method="post" action="/telefoon">{verborgen}{ww}<div class="balk">{knop}</div></form></section>"""
+inloggen.{0}</p>{1}
+<form method="post" action="/telefoon">{2}{3}<div class="balk">{4}</div></form></section>""",
+        windows, stand, verborgen, ww, knop)

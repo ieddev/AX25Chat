@@ -28,6 +28,7 @@ import threading
 import time
 
 import ax25chat_systeem as systeem
+from ax25chat_taal import M, T
 
 e = html.escape
 BESTAND = os.path.join(systeem.MAP, "wakker.json")
@@ -66,7 +67,7 @@ def stand():
         p = _stand["proc"]
         if p is not None and p.poll() is not None:          # het blok is weg (bijv. logind herstart)
             _stand.update(actief=False, deklep=False, proc=None,
-                          fout=_stand["fout"] or "het blok tegen slaapstand is onverwacht gestopt")
+                          fout=_stand["fout"] or T("het blok tegen slaapstand is onverwacht gestopt"))
         return {k: _stand[k] for k in ("actief", "deklep", "fout")}
 
 
@@ -80,14 +81,14 @@ def _linux_blok(wat):
     """Start systemd-inhibit met dit blok. Geeft (proces, '') of (None, foutmelding)."""
     prog = _inhibit()
     if not prog:
-        return None, "systemd-inhibit niet gevonden (geen systemd?)"
+        return None, T("systemd-inhibit niet gevonden (geen systemd?)")
     cmd = [prog, f"--what={wat}", f"--who={WIE}", f"--why={WAAROM}", "--mode=block", "cat"]
     try:
         # cat leest van onze pijp: stopt AX25Chat (ook bij een crash), dan gaat de pijp dicht, stopt cat en is
         # het blok weg. Zo blijft er nooit een blok hangen.
         p = subprocess.Popen(cmd, stdin=subprocess.PIPE, stdout=subprocess.DEVNULL, stderr=subprocess.PIPE)
     except OSError as fout:
-        return None, f"systemd-inhibit starten lukte niet: {fout}"
+        return None, T("systemd-inhibit starten lukte niet: {0}", fout)
     try:
         p.wait(timeout=1.5)                                 # meteen gestopt = geweigerd
     except subprocess.TimeoutExpired:
@@ -95,7 +96,7 @@ def _linux_blok(wat):
     with p.stderr:
         fout = (p.stderr.read() or b"").decode("utf-8", errors="replace").strip().splitlines()
     p.stdin.close()
-    return None, (fout[-1] if fout else f"systemd-inhibit stopte meteen (code {p.returncode})")
+    return None, (fout[-1] if fout else T("systemd-inhibit stopte meteen (code {0})", p.returncode))
 
 
 def _linux_start():
@@ -203,11 +204,11 @@ def stop():
 
 # ---------------------------------------------------------------- tabblad Status
 
-HANDMATIG_LINUX = ("Zelf instellen: bij <i>Instellingen, Energie</i> (of <i>Energiebeheer</i>) "
+HANDMATIG_LINUX = M("Zelf instellen: bij <i>Instellingen, Energie</i> (of <i>Energiebeheer</i>) "
                    "<i>Bij dichtklappen</i> op <b>Niets doen</b>, of in <span class='mono'>/etc/systemd/logind.conf</span> "
                    "<span class='mono'>HandleLidSwitch=ignore</span> (en <span class='mono'>HandleLidSwitchExternalPower=ignore</span>) "
                    "en daarna herstarten. Zie de procedure.")
-HANDMATIG_WIN = ("Dichtklappen regelt Windows zelf: <i>Configuratiescherm, Energiebeheer, Het gedrag van de "
+HANDMATIG_WIN = M("Dichtklappen regelt Windows zelf: <i>Configuratiescherm, Energiebeheer, Het gedrag van de "
                  "aan/uit-knoppen bepalen</i>, <i>Wanneer ik de klep sluit</i> op <b>Niets doen</b> (op batterij en "
                  "netstroom). Zie de procedure.")
 
@@ -218,27 +219,30 @@ def html_sectie(verborgen):
     wil = aan()
     win = sys.platform == "win32"
     if not wil:
-        regel = ("<p><span class='punt p-uit'></span><b>Uit.</b> De PC mag in slaapstand als hij een tijdje niets "
-                 "doet of als je de klep dichtdoet; dan stopt AX25Chat ook.</p>")
+        regel = (T("<p><span class='punt p-uit'></span><b>Uit.</b> De PC mag in slaapstand als hij een tijdje niets "
+                 "doet of als je de klep dichtdoet; dan stopt AX25Chat ook.</p>"))
     elif s["actief"] and win:
-        regel = ("<p><span class='punt p-ok'></span><b>Aan.</b> Geen slaapstand zolang AX25Chat draait. Het scherm "
-                 f"gaat gewoon uit.</p><p class='uitleg'>{HANDMATIG_WIN}</p>")
+        regel = (T("<p><span class='punt p-ok'></span><b>Aan.</b> Geen slaapstand zolang AX25Chat draait. Het scherm "
+                 "gaat gewoon uit.</p><p class='uitleg'>{0}</p>", T(HANDMATIG_WIN)))
     elif s["actief"] and s["deklep"]:
-        regel = ("<p><span class='punt p-ok'></span><b>Aan.</b> Geen slaapstand en dichtklappen mag, zolang "
-                 "AX25Chat draait. Het scherm gaat gewoon uit.</p>")
+        regel = (T("<p><span class='punt p-ok'></span><b>Aan.</b> Geen slaapstand en dichtklappen mag, zolang "
+                 "AX25Chat draait. Het scherm gaat gewoon uit.</p>"))
     elif s["actief"]:
-        regel = ("<p><span class='punt p-let'></span><b>Aan, maar alleen tegen slaapstand.</b> Het dichtklappen "
-                 f"kon AX25Chat niet tegenhouden ({e(s['fout'])}).</p><p class='uitleg'>{HANDMATIG_LINUX}</p>")
+        regel = (T("<p><span class='punt p-let'></span><b>Aan, maar alleen tegen slaapstand.</b> Het dichtklappen "
+                 "kon AX25Chat niet tegenhouden ({0}).</p><p class='uitleg'>{1}</p>",
+            e(s['fout']), T(HANDMATIG_LINUX)))
     else:
-        regel = (f"<p><span class='punt p-let'></span><b>Lukt niet:</b> {e(s['fout'] or 'onbekend')}.</p>"
-                 f"<p class='uitleg'>{HANDMATIG_WIN if win else HANDMATIG_LINUX}</p>")
-    knop = ('<button type="submit" name="actie" value="uit" class="licht">Uitzetten</button>' if wil else
-            '<button type="submit" name="actie" value="aan">Wakker houden</button>')
-    return f"""<section id="wakker"><h2>Wakker houden</h2>
+        regel = (T("<p><span class='punt p-let'></span><b>Lukt niet:</b> {0}.</p>"
+                 "<p class='uitleg'>{1}</p>",
+            e(s['fout'] or T('onbekend')), T(HANDMATIG_WIN if win else HANDMATIG_LINUX)))
+    knop = (T('<button type="submit" name="actie" value="uit" class="licht">Uitzetten</button>') if wil else
+            T('<button type="submit" name="actie" value="aan">Wakker houden</button>'))
+    return T("""<section id="wakker"><h2>Wakker houden</h2>
 <p class="uitleg">Een laptop die in slaapstand gaat (na een tijdje niets doen, of als je de klep dichtdoet), stopt
 ook AX25Chat: geen chat, geen baken, de set raakt los. Met dit aan houdt AX25Chat de slaapstand tegen zolang hij
 draait. Het scherm gaat wel gewoon uit, dat scheelt stroom. Sluit je AX25Chat, dan mag de PC weer slapen.</p>
-{regel}<form method="post" action="/wakker">{verborgen}<div class="balk">{knop}</div></form></section>"""
+{0}<form method="post" action="/wakker">{1}<div class="balk">{2}</div></form></section>""",
+        regel, verborgen, knop)
 
 
 def actie(f, log=None):
@@ -248,10 +252,10 @@ def actie(f, log=None):
         zet(True)
         s = start(log)
         if not s["actief"]:
-            return "fout:Wakker houden lukte niet: " + s["fout"] + ". Stel het zelf in, zie de uitleg hieronder."
-        return "ok:Aan. De PC gaat niet in slaapstand zolang AX25Chat draait; het scherm mag uit."
+            return T("fout:Wakker houden lukte niet: ") + s["fout"] + T(". Stel het zelf in, zie de uitleg hieronder.")
+        return T("ok:Aan. De PC gaat niet in slaapstand zolang AX25Chat draait; het scherm mag uit.")
     if a == "uit":
         zet(False)
         stop()
-        return "ok:Uit. De PC mag weer in slaapstand; AX25Chat stopt dan ook."
-    return "fout:Onbekende opdracht."
+        return T("ok:Uit. De PC mag weer in slaapstand; AX25Chat stopt dan ook.")
+    return T("fout:Onbekende opdracht.")

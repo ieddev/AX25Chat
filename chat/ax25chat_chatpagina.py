@@ -6,6 +6,8 @@ Nieuwe berichten en de stand (verzonden, bevestigd) komen live binnen via /api/l
 De echte webapp voor telefoon en laptop volgt in stap 3; die gebruikt dezelfde /api.
 """
 
+from ax25chat_taal import JS as M_JS, T, js
+
 CSS = """
 .chat{display:grid;grid-template-columns:200px 1fr;gap:12px;height:calc(100vh - 150px);min-height:420px}
 @media(max-width:640px){.chat{grid-template-columns:1fr;height:auto}}
@@ -38,7 +40,7 @@ CSS = """
 .leeg{color:var(--zacht);text-align:center;margin:auto;padding:20px}
 """
 
-JS = r"""
+JS = M_JS(r"""
 (function(){
 var mij = document.body.dataset.mij, berichten = {}, monitor = [], actief = 'MONITOR', laatst = 0, gelezen = {};   // start op de Monitor: wie komt er door
 try { gelezen = JSON.parse(localStorage.getItem('ax25chat-gelezen') || '{}'); } catch (e) {}
@@ -54,7 +56,7 @@ function info(s) {    // regeleinden (CR, zoals in BBS-banners) als echte regels
 }
 var WIS = '<button type="button" class="licht wis" data-wis="1" title="Scherm leegmaken">Wissen</button>';
 var STAND = {wacht: 'wacht op zenden', verzonden: 'verzonden, wacht op bevestiging', bevestigd: 'bevestigd ✓✓',
-  mislukt: 'niet bevestigd', gestopt: 'gestopt, niet bevestigd', geweigerd: 'geweigerd', cq: 'verzonden', ontvangen: ''};
+  mislukt: 'niet bevestigd', gestopt: 'gestopt, niet bevestigd', geweigerd: /*T*/'geweigerd', cq: /*T*/'verzonden', ontvangen: ''};
 function gesprekken() {
   var g = {CQ: 0};
   Object.keys(berichten).forEach(function (id) { var b = berichten[id], k = tegen(b); g[k] = Math.max(g[k] || 0, b.tijd); });
@@ -127,7 +129,7 @@ document.addEventListener('click', function (e) {
   if (s) { fetch('/api/stop', {method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify({id: +s.dataset.stop})}); }
   if (e.target.closest('[data-wis]')) {
     var naam = actief === 'MONITOR' ? 'de Monitor' : actief === 'CQ' ? 'CQ (iedereen)' : 'het gesprek met ' + actief;
-    if (confirm('Alle berichten in ' + naam + ' wissen? Je instellingen en frequenties blijven bewaard.')) {
+    if (confirm('Alle berichten wissen in ' + naam + '? Je instellingen en frequenties blijven bewaard.')) {
       fetch('/api/wis', {method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify({gesprek: actief})});
     }
   }
@@ -147,15 +149,15 @@ $('.typen').addEventListener('submit', function (e) {
     });
 });
 })();
-"""
+""")
 
 
 def html(melding_boven=""):
-    return f"""{melding_boven}<style>{CSS}</style>
+    return T("""{0}<style>{1}</style>
 <div class="chat"><div class="gesprekken"></div>
 <div class="venster"><div class="kop"></div><div class="lijst"></div>
 <form class="typen" autocomplete="off"><input type="text" name="aan" value="CQ" aria-label="Aan" maxlength="9">
 <input type="text" name="tekst" placeholder="Typ een bericht" aria-label="Bericht" maxlength="600" enterkeyhint="send">
 <span class="teller"></span><button type="submit">Zenden</button></form></div></div>
 <p class="uitleg verbinding" style="margin-top:8px"></p>
-<script>{JS}</script>"""
+<script>{2}</script>""", melding_boven, CSS, js(JS))

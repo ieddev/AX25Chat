@@ -13,6 +13,7 @@ from unittest import mock
 
 HIER = os.path.dirname(os.path.abspath(__file__))
 GEMEEN = os.path.join(HIER, "..", "gemeenschappelijk")
+os.environ.setdefault("AX25CHAT_TAAL", "nl")
 sys.path[:0] = [HIER, GEMEEN, os.path.join(HIER, "..", "chat")]
 
 import ax25chat_radio as radio  # noqa: E402

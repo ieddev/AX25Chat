@@ -52,6 +52,8 @@ import ax25chat_systeem as systeem
 import ax25chat_telefoon as telefoon
 import ax25chat_wakker as wakker
 import rig_https
+import ax25chat_taal as taal
+from ax25chat_taal import JS, M, T, js
 
 rig = radio.rig
 e = html.escape
@@ -162,7 +164,7 @@ white-space:nowrap;vertical-align:top}table.over td{padding:3px 0}ul.over{margin
 # Accentkleur (zoals DDAC-Exporter): balk, knoppen, links en gekozen tabblad. Per kleur licht (balk en knoppen,
 # accent, accent zacht) en donker (balk, knoppen, accent, accent zacht). Blauw is de standaard en staat al in CSS
 # hierboven. Achtergrond, tekst en de kleuren voor goed/fout/let op veranderen niet.
-KLEUREN = [("blauw", "Blauw"), ("groen", "Groen"), ("oranje", "Oranje"), ("paars", "Paars"), ("antraciet", "Antraciet")]
+KLEUREN = [("blauw", M("Blauw")), ("groen", M("Groen")), ("oranje", M("Oranje")), ("paars", M("Paars")), ("antraciet", M("Antraciet"))]
 KLEUR_WAARDEN = {
     "groen": (("#1e6b45", "#1e6b45", "#e4f2ea"), ("#17402c", "#2c7a52", "#7fd1a3", "#15301f")),
     "oranje": (("#a34e0c", "#a34e0c", "#fcede1"), ("#6b3510", "#a8540f", "#f5a86a", "#3a2414")),
@@ -187,22 +189,22 @@ def _kleur_css():
 
 CSS += _kleur_css()
 
-PAGINAS = [("chat", "Chat"), ("bbs", "BBS"), ("kaart", "Kaart"), ("radio", "Radio"), ("set", "Set"), ("status", "Status")]
+PAGINAS = [("chat", M("Chat")), ("bbs", M("BBS")), ("kaart", M("Kaart")), ("radio", M("Radio")), ("set", M("Set")), ("status", M("Status"))]
 if not systeem.IS_PI:                      # PC: melden aan PSKReporter (de Pi heeft als hotspot geen internet)
-    PAGINAS.insert(5, ("rapportage", "Rapportage"))
+    PAGINAS.insert(5, ("rapportage", M("Rapportage")))
 # Dropdownmenu's in de balk: (id van het segment, naam, ingesprongen onder Set)
-MENU = {"radio": [("station", "Station", 0), ("frequenties", "Mijn frequenties", 0), ("baken", "APRS-baken", 0),
-                  ("tekstbaken", "Tekstbaken", 0),
-                  ("kaarten", "Kaart", 0)],
-        "set": [("stappen", "In 5 stappen", 0), ("set", "Huidige set", 0), ("zoek", "Zoek mijn set", 0),
-                ("setprofielen", "Setprofielen", 1), ("sets", "Mijn sets", 0), ("luister", "Luistertest", 0),
-                ("test", "Testuitzending", 0), ("handmatig", "Handmatig instellen", 0), ("ptt", "PTT testen", 1)],
-        "status": [("diensten", "Diensten", 0), ("hotspot", "Wifi-hotspot", 0), ("bijwerken", "Bijwerken", 0),
-                   ("log", "Log van Direwolf", 0), ("pi", "Raspberry Pi", 0), ("probleem", "Probleem melden", 0)]}
+MENU = {"radio": [("station", M("Station"), 0), ("frequenties", M("Mijn frequenties"), 0), ("baken", M("APRS-baken"), 0),
+                  ("tekstbaken", M("Tekstbaken"), 0),
+                  ("kaarten", M("Kaart"), 0)],
+        "set": [("stappen", M("In 5 stappen"), 0), ("set", M("Huidige set"), 0), ("zoek", M("Zoek mijn set"), 0),
+                ("setprofielen", M("Setprofielen"), 1), ("sets", M("Mijn sets"), 0), ("luister", M("Luistertest"), 0),
+                ("test", M("Testuitzending"), 0), ("handmatig", M("Handmatig instellen"), 0), ("ptt", M("PTT testen"), 1)],
+        "status": [("diensten", M("Diensten"), 0), ("hotspot", M("Wifi-hotspot"), 0), ("bijwerken", M("Bijwerken"), 0),
+                   ("log", M("Log van Direwolf"), 0), ("pi", M("Raspberry Pi"), 0), ("probleem", M("Probleem melden"), 0)]}
 if not systeem.IS_PI:                      # PC: geen hotspot, geen Pi uitzetten; bijwerken gaat anders; wel Telefoon
     MENU["status"] = [x for x in MENU["status"] if x[0] not in ("hotspot", "pi")]
-    MENU["status"].insert(1, ("telefoon", "Telefoon en app", 0))
-    MENU["status"].insert(2, ("wakker", "Wakker houden", 0))
+    MENU["status"].insert(1, ("telefoon", M("Telefoon en app"), 0))
+    MENU["status"].insert(2, ("wakker", M("Wakker houden"), 0))
 # Segmenten waar een melding bij kan staan: alles uit de menu's, plus onderdelen die niet in een menu staan
 # (Werkte het? verschijnt alleen na een testuitzending)
 SEGMENTEN = {i for lijst in MENU.values() for i, _, _ in lijst} | {"werkte", "deelvraag"}
@@ -210,7 +212,7 @@ SEGMENTEN = {i for lijst in MENU.values() for i, _, _ in lijst} | {"werkte", "de
 NAAR_SET = [i for i, _, _ in MENU["set"]]
 
 # Voor elke pagina: menu's open/dicht, melding naar het segment waar je op Opslaan tikte, trage delen later laden
-PAGINA_JS = """(function () {
+PAGINA_JS = JS("""(function () {
   var nav = document.querySelector('nav'), menus = nav.querySelectorAll('details.navmenu');
   var over = document.getElementById('over');
   // Eigen venster op de PC (pywebview): links naar buiten (e-mail, GitHub) via het systeem openen
@@ -248,6 +250,15 @@ PAGINA_JS = """(function () {
       nav.querySelectorAll('[data-kleur]').forEach(function (b) { b.classList.toggle('gekozen', b === a); });
     });
   });
+  // Taal: geldt voor het hele programma, dus opslaan en de pagina opnieuw ophalen
+  nav.querySelectorAll('[data-taal]').forEach(function (a) {
+    a.addEventListener('click', function (ev) {
+      ev.preventDefault();
+      fetch('/api/taal', {method: 'POST', credentials: 'same-origin', headers: {'Content-Type': 'application/json'},
+                          body: JSON.stringify({taal: a.getAttribute('data-taal')})})
+        .then(function (r) { if (!r.ok) throw r.status; location.href = a.href; }).catch(function () {});
+    });
+  });
   function ruimte() { document.documentElement.style.scrollPaddingTop = (nav.offsetHeight + 8) + 'px'; }
   ruimte(); addEventListener('resize', ruimte);
   function sluit(behalve) { menus.forEach(function (d) { if (d !== behalve) d.open = false; }); }
@@ -261,15 +272,35 @@ PAGINA_JS = """(function () {
     return el;
   }
   // Scherm van Windows Instellingen openen op de PC (luistertest); de uitslag blijft in beeld
-  document.querySelectorAll('button[data-windows]').forEach(function (k) {
-    k.addEventListener('click', function () {
+  document.addEventListener('click', function (ev) {
+    var k = ev.target.closest('button[data-windows]');
+    if (k) {
+      kijkTot = Date.now() + 180000;
       var csrf = document.querySelector('input[name=csrf]');
       fetch('/windowsgeluid', {method: 'POST', credentials: 'same-origin',
         body: new URLSearchParams({csrf: csrf ? csrf.value : '', welk: k.getAttribute('data-windows')})})
         .then(function (r) { return r.json(); }).then(function (d) { if (!d.ok) throw 0; })
         .catch(function () { k.textContent = 'Lukte niet: open zelf Instellingen, Systeem, Geluid'; });
-    });
+    }
   });
+  // Audioverbeteringen: de melding volgt de echte stand. Na de knop hierboven een paar minuten lang elke 2 s kijken, en
+  // altijd als je terugkomt in dit venster
+  var kijkTot = 0;
+  function verbetering() {
+    document.querySelectorAll('[data-verbetering]').forEach(function (el) {
+      fetch('/deel/verbetering?' + el.getAttribute('data-verbetering'), {credentials: 'same-origin'})
+        .then(function (r) { if (!r.ok) throw r.status; return r.text(); })
+        .then(function (t) {
+          var nieuw = document.createElement('div'), oud = el.querySelector('details'); nieuw.innerHTML = t;
+          if (oud && oud.open && nieuw.querySelector('details')) nieuw.querySelector('details').open = true;
+          if (nieuw.innerHTML !== el.innerHTML) el.innerHTML = nieuw.innerHTML;
+        }).catch(function () {});
+    });
+  }
+  if (document.querySelector('[data-verbetering]')) {
+    addEventListener('focus', verbetering);
+    setInterval(function () { if (Date.now() < kijkTot) verbetering(); }, 2000);
+  }
   // Naar een onderdeel springen en er blijven, ook als erboven nog iets geladen wordt (de geluidskaarten kunnen op
   // Windows lang duren). Zodra je zelf scrolt, klikt of typt, laat de pagina je met rust.
   var vast = null, y = 0, hoog = 0, wortel = document.documentElement;
@@ -289,6 +320,15 @@ PAGINA_JS = """(function () {
   addEventListener('load', houd);
   document.querySelectorAll('a[href^="#"]').forEach(function (a) {
     a.addEventListener('click', function () { spring(a.hash.slice(1)); });
+  });
+  // Link in een popup (Over…, Nieuwe versie): popup dicht. Sta je al op die pagina, dan laadt er niets opnieuw en bleef hij staan
+  document.querySelectorAll('a').forEach(function (a) {
+    if (!a.closest('dialog') || a.hasAttribute('data-extern')) return;
+    a.addEventListener('click', function () {
+      var dlg = a.closest('dialog');
+      if (dlg.close) dlg.close(); else dlg.removeAttribute('open');
+      if (a.pathname === location.pathname) spring(a.hash.slice(1));
+    });
   });
   nav.querySelectorAll('.menulijst a').forEach(function (a) {
     a.addEventListener('click', function () { sluit(); if (a.pathname === location.pathname) spring(a.hash.slice(1)); });
@@ -352,7 +392,7 @@ PAGINA_JS = """(function () {
           var st = d.stand || {};
           if (d.fout) meld('let', d.fout);
           else if (!hz) meld('ok', 'Opgeslagen. Stel de frequentie zelf in op de set.');
-          else if (st.luisteren) meld('let', (d.cat ? 'Gewisseld naar ' : 'Opgeslagen: ') + st.kort.replace(' · luisteren', '') +
+          else if (st.luisteren) meld('let', (d.cat ? 'Gewisseld naar ' : 'Opgeslagen: ') + st.kort.replace(/ · [^·]*$/, '') +
                                       '. CB 27 MHz: alleen luisteren, AX25Chat zendt hier niet.' + (d.cat ? '' : ' Zet de set zelf op deze frequentie.'));
           else if (d.cat) meld('ok', 'Gewisseld naar ' + st.kort + '.');
           else meld('let', 'Opgeslagen: ' + st.kort + '. Je set heeft geen CAT: zet hem zelf op deze frequentie.');
@@ -409,7 +449,7 @@ PAGINA_JS = """(function () {
       })
       .catch(function () { el.innerHTML = el.hasAttribute('data-stil') ? '' : "<p class='uitleg'>Laden lukte niet. Ververs de pagina.</p>"; });
   });
-})();"""
+})();""")
 # Pi zonder internettijd: de klok van de telefoon (of laptop) meesturen; de Pi beslist zelf of hij hem gebruikt
 KLOK_JS = """<script>(function () {
   try { if (Date.now() - (+sessionStorage.getItem('axKlok') || 0) < 600000) return;
@@ -468,9 +508,9 @@ def onthoud_inlog(kop):
 def zet_wachtwoord(w1, w2):
     """Geeft een foutmelding, of '' als het wachtwoord is opgeslagen."""
     if w1 != w2:
-        return "De twee wachtwoorden zijn niet gelijk."
+        return T("De twee wachtwoorden zijn niet gelijk.")
     if len(w1) < 8:
-        return "Het wachtwoord moet minstens 8 tekens hebben."
+        return T("Het wachtwoord moet minstens 8 tekens hebben.")
     zout = os.urandom(16)
     h = hashlib.pbkdf2_hmac("sha256", w1.encode(), zout, 200000)
     radio.schrijf(WW_FILE, {"gebruiker": "beheer", "zout": base64.b64encode(zout).decode(),
@@ -484,13 +524,13 @@ def zet_wachtwoord(w1, w2):
 
 
 def stel_wachtwoord_in():
-    print("Wachtwoord voor de tabbladen Radio en Status van AX25Chat (gebruiker: beheer)")
-    w1 = getpass.getpass("Nieuw wachtwoord: ")
-    w2 = getpass.getpass("Nog een keer: ")
+    print(T("Wachtwoord voor de tabbladen Set, Radio en Status van AX25Chat (gebruiker: beheer)"))
+    w1 = getpass.getpass(T("Nieuw wachtwoord: "))
+    w2 = getpass.getpass(T("Nog een keer: "))
     fout = zet_wachtwoord(w1, w2)
     if fout:
-        sys.exit(fout + " Niets gewijzigd.")
-    print("Opgeslagen in", WW_FILE)
+        sys.exit(fout + T(" Niets gewijzigd."))
+    print(T("Opgeslagen in {0}", WW_FILE))
 
 
 # ---------------------------------------------------------------------------
@@ -509,29 +549,34 @@ def versie():
 
 def html_nav(actief):
     uit = ""
-    for p, t in PAGINAS:
+    for p, t in ((p, T(t)) for p, t in PAGINAS):
         kl = "actief" if p == actief else ""
         if p in MENU:
-            items = "".join(f'<a href="/{p}#{i}"{" class=sub" if sub else ""}>{e(n)}</a>' for i, n, sub in MENU[p])
+            items = "".join(f'<a href="/{p}#{i}"{" class=sub" if sub else ""}>{e(T(n))}</a>' for i, n, sub in MENU[p])
             uit += f'<details class="navmenu"><summary class="{kl}">{t}</summary><div class="menulijst">{items}</div></details>'
         else:
             uit += f'<a href="/{"" if p == "chat" else p}" class="{kl}">{t}</a>'
     gekozen = thema()
-    keuzes = "".join(f'<a href="#" data-thema="{k}"{" class=gekozen" if k == gekozen else ""}>{n}</a>' for k, n in THEMAS)
+    keuzes = "".join(f'<a href="#" data-thema="{k}"{" class=gekozen" if k == gekozen else ""}>{T(n)}</a>' for k, n in THEMAS)
     kl = kleur()
     keuzes += "<hr>" + "".join(f'<a href="#" data-kleur="{k}"{" class=gekozen" if k == kl else ""}>'
-                               f'<i style="background:{KLEUR_STIP[k]}"></i>{n}</a>' for k, n in KLEUREN)
-    return (uit + '<a href="#over" class="overknop" data-over="1">Over…</a>'
+                               f'<i style="background:{KLEUR_STIP[k]}"></i>{T(n)}</a>' for k, n in KLEUREN)
+    talen = "".join(f'<a href="/{"" if actief == "chat" else actief}" data-taal="{k}" lang="{k}"'
+                    f'{" class=gekozen" if k == taal.NU else ""}>{n}</a>' for k, n in taal.TALEN)
+    return (uit + T('<a href="#over" class="overknop" data-over="1">Over…</a>'
             '<details class="navmenu thema"><summary title="Licht of donker, en kleur" aria-label="Thema: licht of donker, en kleur">'
             '<svg viewBox="0 0 20 20" width="18" height="18" aria-hidden="true"><circle cx="10" cy="10" r="8" fill="none" '
             'stroke="currentColor" stroke-width="2"/><path d="M10 2a8 8 0 0 1 0 16z" fill="currentColor"/></svg>'
             '<span class="breed">Thema</span></summary>'
-            f'<div class="menulijst">{keuzes}</div></details>')
+            '<div class="menulijst">{0}</div></details>', keuzes)
+            + f'<details class="navmenu thema taal"><summary title="Taal / Language / Sprache" '
+              f'aria-label="Taal / Language / Sprache"><b>{taal.NU.upper()}</b></summary>'
+              f'<div class="menulijst">{talen}</div></details>')
 
 
 # Licht of donker: per browser (telefoon, laptop, venster op de PC) onthouden in een cookie, zodat de pagina
 # meteen goed opent. Standaard volgt AX25Chat het systeem (donkere modus van telefoon of PC).
-THEMAS = [("systeem", "Systeem volgen"), ("licht", "Licht"), ("donker", "Donker")]
+THEMAS = [("systeem", M("Systeem volgen")), ("licht", M("Licht")), ("donker", M("Donker"))]
 VERZOEK = threading.local()                # per verzoek: het thema uit de cookie van de browser
 
 
@@ -570,15 +615,21 @@ def pagina(actief, inhoud, melding="", bij=""):
     t = thema()
     schema = {"licht": "light", "donker": "dark"}.get(t, "light dark")
     kl = kleur()
-    return f"""<!doctype html><html lang="nl"{f' data-thema="{t}"' if t != "systeem" else ''}{f' data-kleur="{kl}"' if kl != "blauw" else ''}><head><meta charset="utf-8">
-<meta name="color-scheme" content="{schema}">
-<meta name="viewport" content="width=device-width,initial-scale=1"><title>AX25Chat {e(rn or '')}</title>
-<style>{CSS}</style>
-<script>window.axLive = function () {{ return window._axLive || (window._axLive = new EventSource('/api/live')); }};</script></head><body data-mij="{e(rn or '')}"{f' data-bij="{bij}"' if bij else ''}>
-<header><b>AX25Chat</b><span>{e(rn or 'roepnaam nog niet ingesteld')}{'<span class=breed> · versie ' + e(versie()) + '</span>' if versie() else ''}</span>{pcbijwerken.html_balk()}
-{html_balkkeuze()}</header>
-<nav>{nav}</nav><main><div id="meld">{melding}</div>{inhoud}</main>{over.html_dialoog(versie())}{pcbijwerken.html_popup()}
-<script>var NAAR_SET = {json.dumps(NAAR_SET)};{PAGINA_JS}</script>{KLOK_JS if systeem.IS_PI else ''}</body></html>"""
+    return T("""<!doctype html><html{0}{1}><head><meta charset="utf-8">
+<meta name="color-scheme" content="{2}">
+<meta name="viewport" content="width=device-width,initial-scale=1"><title>AX25Chat {3}</title>
+<style>{4}</style>
+<script>window.axLive = function () {{ return window._axLive || (window._axLive = new EventSource('/api/live')); }};</script></head><body data-mij="{3}"{5}>
+<header><b>AX25Chat</b><span>{6}{7}</span>{8}
+{9}</header>
+<nav>{10}</nav><main><div id="meld">{11}</div>{12}</main>{13}{14}
+<script>var NAAR_SET = {15};{16}</script>{17}</body></html>""",
+        f' lang="{taal.NU}"' + (f' data-thema="{t}"' if t != "systeem" else ''), f' data-kleur="{kl}"' if kl != "blauw" else '',
+        schema, e(rn or ''), CSS, f' data-bij="{bij}"' if bij else '',
+        e(rn or T('roepnaam nog niet ingesteld')),
+        T('<span class=breed> · versie ') + e(versie()) + '</span>' if versie() else '',
+        pcbijwerken.html_balk(), html_balkkeuze(), nav, melding, inhoud, over.html_dialoog(versie()),
+        pcbijwerken.html_popup(), json.dumps(NAAR_SET), js(PAGINA_JS), KLOK_JS if systeem.IS_PI else '')
 
 
 def html_balkkeuze():
@@ -586,12 +637,13 @@ def html_balkkeuze():
     lijst (voorkeuzelijst en Mijn frequenties) en een keuze wisselt meteen, net als Radio → Station → Opslaan.
     Alleen op de PC (Linux en Windows); de Pi houdt de gewone balk."""
     if systeem.IS_PI:                       # alleen op de PC; op de Pi wissel je met de app of via Radio
-        return f'<span class="stand" id="stand" title="Frequentie, mode en snelheid">{radio.html_stand()}</span>'
+        return T('<span class="stand" id="stand" title="Frequentie, mode en snelheid">{0}</span>', radio.html_stand())
     opties, _ = rig.html_frequentie_opties(radio.station().get("frequentie") or 0,
-                                         balk='<option value="beheer">Frequenties beheren…</option>')
-    return (f'<label class="stand" title="Frequentie, mode en snelheid. Klik om een andere frequentie te kiezen.">'
-            f'<span id="stand">{radio.html_stand()}</span><span class="pijl" aria-hidden="true"></span>'
-            f'<select id="freqkeuze" aria-label="Frequentie kiezen">{opties}</select></label>')
+                                         balk=T('<option value="beheer">Frequenties beheren…</option>'))
+    return (T('<label class="stand" title="Frequentie, mode en snelheid. Klik om een andere frequentie te kiezen.">'
+            '<span id="stand">{0}</span><span class="pijl" aria-hidden="true"></span>'
+            '<select id="freqkeuze" aria-label="Frequentie kiezen">{1}</select></label>',
+        radio.html_stand(), opties))
 
 
 def meldingen(ok=None, fouten=(), let=()):
@@ -609,8 +661,8 @@ def html_chat():
     rn = s.get("roepnaam", "")
     klaar = not rn.startswith("N0CALL") and r.get("geluidskaart")
     stap = ("" if klaar else
-            "<div class='melding let'>Nog niet ingesteld: vul op <a href='/radio#station'>Radio</a> je roepnaam in en "
-            "gebruik op <a href='/set#zoek'>Set</a> <b>Zoek mijn set</b>.</div>")
+            T("<div class='melding let'>Nog niet ingesteld: vul op <a href='/radio#station'>Radio</a> je roepnaam in en "
+            "gebruik op <a href='/set#zoek'>Set</a> <b>Zoek mijn set</b>.</div>"))
     stap += f"<div id='dwmelding'>{html_direwolf()}</div>"
     stap += f"<div id='setmelding'>{_setstrook()}</div>"
     if klaar:                       # werkt de set al een poosje? Vragen om te delen (los opgehaald: kan even duren)
@@ -637,10 +689,10 @@ def html_direwolf():
     if st in ("active", "onbekend", "niet nodig"):
         return ""
     if st in ("activating", "reloading") or time.time() - GESTART < DW_GEDULD:
-        return ("<div class='melding let'>Direwolf start nog op. Deze melding verdwijnt vanzelf zodra Direwolf "
-                "draait.</div>")
-    return ("<div class='melding fout'>Direwolf draait niet: er wordt niets verzonden of ontvangen. "
-            "Zie tabblad Status.</div>")
+        return (T("<div class='melding let'>Direwolf start nog op. Deze melding verdwijnt vanzelf zodra Direwolf "
+                "draait.</div>"))
+    return (T("<div class='melding fout'>Direwolf draait niet: er wordt niets verzonden of ontvangen. "
+            "Zie tabblad Status.</div>"))
 
 
 def bewaak_direwolf():
@@ -684,7 +736,7 @@ def bewaak_setcontrole():
                 if uit is not None:
                     h = _setstrook()
                     if h != vorige:                         # alleen in Laatste acties als er iets veranderde
-                        rig.log("Set gecontroleerd: " + setcontrole.samenvatting(uit))
+                        rig.log(T("Set gecontroleerd: ") + setcontrole.samenvatting(uit))
                         vorige = h
                     CHAT._meld("setcontrole", {"html": h})
         except Exception as fout:
@@ -701,46 +753,57 @@ def html_status(**probleem_velden):
         kl = "p-ok" if st == "active" else ("p-let" if st in ("activating", "reloading") else "p-uit")
         if st == "niet nodig":
             kl = "p-ok"
-        tekst = {"active": "draait", "inactive": "staat uit", "failed": "GESTOPT MET FOUT", "activating": "start op...",
-                 "niet nodig": "niet nodig (geen CAT)" if d == radio.RIGD else "wacht op instellingen (tabblad Set)"}.get(st, st)
+        tekst = {"active": T("draait"), "inactive": T("staat uit"), "failed": T("GESTOPT MET FOUT"), "activating": T("start op..."),
+                 "niet nodig": T("niet nodig (geen CAT)") if d == radio.RIGD else T("wacht op instellingen (tabblad Set)")}.get(st, st)
         knop = "" if d == "ax25chat-web" else (
-            f"<form method='post' action='/herstart' style='margin:0'>{verborgen()}<input type='hidden' name='dienst' "
-            f"value='{e(d)}'><button class='licht' type='submit'>Herstart</button></form>")
-        rijen += f"<tr><td><span class='punt {kl}'></span>{e(titel)}</td><td>{e(tekst)}</td><td style='text-align:right'>{knop}</td></tr>"
+            T("<form method='post' action='/herstart' style='margin:0'>{0}<input type='hidden' name='dienst' "
+            "value='{1}'><button class='licht' type='submit'>Herstart</button></form>", verborgen(), e(d)))
+        rijen += f"<tr><td><span class='punt {kl}'></span>{e(T(titel))}</td><td>{e(tekst)}</td><td style='text-align:right'>{knop}</td></tr>"
     laden = radio.LADEN.format
     if not systeem.IS_PI:
-        return f"""<section id="diensten"><h2>Diensten</h2><table>{rijen}</table>
-{laden(deel="setkort", tekst="De set wordt uitgelezen…", hoog=40)}</section>
-{telefoon.html_sectie(verborgen(), POORT, bool(radio.lees(WW_FILE)), not LOKAAL, TELEFOON_FOUT)}
-{wakker.html_sectie(verborgen())}
-{pcbijwerken.html_sectie(verborgen())}
-<section id="log"><h2>Log van Direwolf</h2>{laden(deel="log", tekst="Het log wordt opgehaald…", hoog=200)}</section>
-{melden}"""
+        return T("""<section id="diensten"><h2>Diensten</h2><table>{0}</table>
+{1}</section>
+{2}
+{3}
+{4}
+<section id="log"><h2>Log van Direwolf</h2>{5}</section>
+{6}""",
+            rijen, laden(deel="setkort", tekst=T("De set wordt uitgelezen…"), hoog=40),
+            telefoon.html_sectie(verborgen(), POORT, bool(radio.lees(WW_FILE)), not LOKAAL, TELEFOON_FOUT),
+            wakker.html_sectie(verborgen()), pcbijwerken.html_sectie(verborgen()),
+            laden(deel="log", tekst=T("Het log wordt opgehaald…"), hoog=200), melden)
     h = radio.hotspot_status()
-    hotspot = (f"<p><span class='punt {'p-ok' if h['aan'] else 'p-let'}'></span><b>{'Hotspot aan' if h['aan'] else 'Hotspot uit'}</b>"
-               f"{' · ' + str(h['clients']) + ' apparaat/apparaten verbonden' if h['aan'] else ' (de Pi gebruikt een ander netwerk)'}</p>"
-               f"<div class='rij'><div><label>Netwerknaam</label><div class='mono'>{e(h['ssid'] or '-')}</div></div>"
-               f"<div><label>Wachtwoord</label><div class='mono'>{e(h['wachtwoord'] or '-')}</div></div></div>"
-               f"<p class='uitleg' style='margin-top:10px'>Adres: http://10.42.0.1 · Android meldt \"geen internet\": "
-               f"kies <i>Verbonden blijven</i>.</p>")
-    return f"""<section id="diensten"><h2>Diensten</h2><table>{rijen}</table>
-{laden(deel="setkort", tekst="De set wordt uitgelezen…", hoog=40)}</section>
-<section id="hotspot"><h2>Wifi-hotspot</h2>{hotspot}</section>
-{bijwerken.html_sectie(verborgen())}
-<section id="log"><h2>Log van Direwolf</h2>{laden(deel="log", tekst="Het log wordt opgehaald…", hoog=200)}</section>
-<section id="pi"><h2>Raspberry Pi</h2><p><b>Klok:</b> {e(klok.beschrijving()[0])} · {e(klok.beschrijving()[1])}</p>
+    hotspot = (T("<p><span class='punt {0}'></span><b>{1}</b>"
+               "{2}</p>"
+               "<div class='rij'><div><label>Netwerknaam</label><div class='mono'>{3}</div></div>"
+               "<div><label>Wachtwoord</label><div class='mono'>{4}</div></div></div>"
+               "<p class='uitleg' style='margin-top:10px'>Adres: http://10.42.0.1 · Android meldt \"geen internet\": "
+               "kies <i>Verbonden blijven</i>.</p>",
+        'p-ok' if h['aan'] else 'p-let', T('Hotspot aan') if h['aan'] else T('Hotspot uit'),
+        ' · ' + str(h['clients']) + T(' apparaat/apparaten verbonden') if h['aan'] else T(' (de Pi gebruikt een ander netwerk)'),
+        e(h['ssid'] or '-'), e(h['wachtwoord'] or '-')))
+    return T("""<section id="diensten"><h2>Diensten</h2><table>{0}</table>
+{1}</section>
+<section id="hotspot"><h2>Wifi-hotspot</h2>{2}</section>
+{3}
+<section id="log"><h2>Log van Direwolf</h2>{4}</section>
+<section id="pi"><h2>Raspberry Pi</h2><p><b>Klok:</b> {5} · {6}</p>
 <p class="uitleg">Haal nooit zomaar de stroom eraf: dan kan de SD-kaart beschadigen.
 Schakel de Pi hier uit en wacht tot het groene lampje niet meer knippert (± 20 seconden).</p>
-<form method="post" action="/pi" class="balk" style="margin-top:0">{verborgen()}
+<form method="post" action="/pi" class="balk" style="margin-top:0">{7}
 <button type="submit" name="actie" value="uit" class="gevaar" onclick="return confirm('Pi uitschakelen?')">Pi uitschakelen</button>
 <button type="submit" name="actie" value="herstart" class="licht" onclick="return confirm('Pi herstarten? Duurt ongeveer 2 minuten.')">Pi herstarten</button></form></section>
-{melden}"""
+{8}""",
+        rijen, laden(deel="setkort", tekst=T("De set wordt uitgelezen…"), hoog=40), hotspot,
+        bijwerken.html_sectie(verborgen()),
+        laden(deel="log", tekst=T("Het log wordt opgehaald…"), hoog=200), e(klok.beschrijving()[0]),
+        e(klok.beschrijving()[1]), verborgen(), melden)
 
 
 def html_log():
     log = systeem.logboek(radio.DW, regels=40).strip()
     log = log.replace("<0x0d><0x0a>", "\n").replace("<0x0d>", "\n").replace("<0x0a>", "\n")   # regeleinden in banners
-    return f"<pre>{e(log or '(geen logregels)')}</pre>"
+    return f"<pre>{e(log or T('(geen logregels)'))}</pre>"
 
 
 # Trage delen van Radio en Status: de pagina haalt ze los op (GET /deel/<naam>), zodat hij zelf meteen verschijnt
@@ -764,7 +827,7 @@ def station_opslaan(f):
 def frequenties():
     """Voor de app: de huidige frequentie en de keuzes (voorkeuzelijst en Mijn frequenties)."""
     eigen = {x["hz"]: x for x in rig.eigen_frequenties()}
-    keuzes = [{"hz": 0, "tekst": "Zelf instellen op de set", "eigen": False}]
+    keuzes = [{"hz": 0, "tekst": T("Zelf instellen op de set"), "eigen": False}]
     for hz in rig.frequentie_keuzes():
         if hz in eigen:
             keuzes.append({"hz": hz, "tekst": rig.eigen_tekst(eigen[hz]), "eigen": True})
@@ -874,10 +937,10 @@ def pi_actie(actie):
         systeem.pi_uitzetten(actie)
     threading.Thread(target=later, daemon=True).start()
     if actie == "uit":
-        return pagina("status", bij="pi", melding=meldingen(ok="De Pi wordt uitgeschakeld. Wacht tot het groene lampje niet meer knippert "
-                                             "(ongeveer 20 seconden); daarna mag de stroom eraf."))
-    return pagina("status", bij="pi", melding=meldingen(ok="De Pi wordt herstart. Over ongeveer 2 minuten is alles weer actief; verbind "
-                                         "dan opnieuw met de hotspot."))
+        return pagina("status", bij="pi", melding=meldingen(ok=T("De Pi wordt uitgeschakeld. Wacht tot het groene lampje niet meer knippert "
+                                             "(ongeveer 20 seconden); daarna mag de stroom eraf.")))
+    return pagina("status", bij="pi", melding=meldingen(ok=T("De Pi wordt herstart. Over ongeveer 2 minuten is alles weer actief; verbind "
+                                         "dan opnieuw met de hotspot.")))
 
 
 # ---------------------------------------------------------------------------
@@ -908,7 +971,7 @@ class Handler(BaseHTTPRequestHandler):
         self.send_header("WWW-Authenticate", 'Basic realm="AX25Chat", charset="UTF-8"')
         self.send_header("Content-Type", "text/plain; charset=utf-8")
         self.end_headers()
-        self.wfile.write("Inloggen vereist (gebruiker: beheer).".encode())
+        self.wfile.write(T("Inloggen vereist (gebruiker: beheer).").encode())
         return False
 
     def _stuur(self, data, code=200, soort="text/html; charset=utf-8"):
@@ -927,7 +990,7 @@ class Handler(BaseHTTPRequestHandler):
             with open(pad, "rb") as f:
                 data = f.read()
         except OSError:
-            return self._stuur("Niet gevonden", 404, "text/plain; charset=utf-8")
+            return self._stuur(T("Niet gevonden"), 404, "text/plain; charset=utf-8")
         self.send_response(200)
         self.send_header("Content-Type", soort)
         self.send_header("Content-Length", str(len(data)))
@@ -979,7 +1042,7 @@ class Handler(BaseHTTPRequestHandler):
             return self._stuur(json.dumps(rig.ZOEKSTAND), soort="application/json; charset=utf-8")
         if pad not in ("radio", "set", "status", "rapportage", "bijwerken", "bijwerken.json", "zoeklog.txt",
                        "probleem.txt") and not pad.startswith("deel/"):
-            return self._stuur("Niet gevonden", 404, "text/plain; charset=utf-8")
+            return self._stuur(T("Niet gevonden"), 404, "text/plain; charset=utf-8")
         if pad == "deel/deelstrook":              # strook op de chatpagina (die is ook zonder inloggen open)
             try:
                 return self._stuur(radio.html_deelstrook())
@@ -987,18 +1050,20 @@ class Handler(BaseHTTPRequestHandler):
                 return self._stuur("")
         if not self._auth():
             return
+        if pad == "deel/verbetering":                # Windows: staan Audioverbeteringen aan bij deze geluidskaarten?
+            return self._stuur(radio.html_verbetering(parse_qs(url.query).get("kaart", [])[:8]))
         if pad.startswith("deel/"):
             maak = DELEN.get(pad[5:])
             if not maak:
-                return self._stuur("Niet gevonden", 404, "text/plain; charset=utf-8")
+                return self._stuur(T("Niet gevonden"), 404, "text/plain; charset=utf-8")
             try:
                 return self._stuur(maak())
             except Exception as fout:                  # bijv. journalctl of de set antwoordt niet op tijd
-                return self._stuur(f"<div class='melding fout'>Ophalen lukte niet: {e(str(fout))}</div>")
+                return self._stuur(T("<div class='melding fout'>Ophalen lukte niet: {0}</div>", e(str(fout))))
         if pad == "zoeklog.txt":                      # Set → Zoek mijn set → Opslaan
             tekst = radio.lees_zoeklog()
             if not tekst:
-                return self._stuur("Nog geen zoeklog: tik eerst op Zoek mijn set.", 404, "text/plain; charset=utf-8")
+                return self._stuur(T("Nog geen zoeklog: tik eerst op Zoek mijn set."), 404, "text/plain; charset=utf-8")
             data = tekst.encode("utf-8")
             self.send_response(200)
             self.send_header("Content-Type", "text/plain; charset=utf-8")
@@ -1046,7 +1111,7 @@ class Handler(BaseHTTPRequestHandler):
         if pad == "kaart":
             return self._json(dict(kaart.voor_kaart(), download=kaart.stand_json()))
         if CHAT is None:
-            return self._json({"fout": "chat niet gestart"}, 503)
+            return self._json({"fout": T("chat niet gestart")}, 503)
         if pad == "berichten":
             try:
                 sinds = float(q.get("sinds", ["0"])[0])
@@ -1079,7 +1144,7 @@ class Handler(BaseHTTPRequestHandler):
             naam = q.get("naam", [""])[0]
             bestand = bbs.log_pad(naam)
             if not bestand:
-                return self._json({"fout": "Dat sessielog is er niet (meer)."}, 404)
+                return self._json({"fout": T("Dat sessielog is er niet (meer).")}, 404)
             with open(bestand, "rb") as f:
                 data = f.read()
             self.send_response(200)
@@ -1130,17 +1195,20 @@ class Handler(BaseHTTPRequestHandler):
     def _api_post(self, pad):
         # Alleen JSON: een formulier van een andere website kan dat niet sturen (geen CSRF nodig)
         if not (self.headers.get("Content-Type") or "").startswith("application/json"):
-            return self._json({"fout": "alleen JSON"}, 415)
+            return self._json({"fout": T("alleen JSON")}, 415)
         if CHAT is None:
-            return self._json({"fout": "chat niet gestart"}, 503)
+            return self._json({"fout": T("chat niet gestart")}, 503)
         lengte = min(int(self.headers.get("Content-Length", 0) or 0), 20000)
         try:
             d = json.loads(self.rfile.read(lengte).decode("utf-8") or "{}")
         except ValueError:
-            return self._json({"fout": "ongeldige JSON"}, 400)
+            return self._json({"fout": T("ongeldige JSON")}, 400)
         if pad == "berichten":
             fouten, uit = CHAT.verstuur(str(d.get("aan", "")), str(d.get("tekst", "")))
             return self._json({"fouten": fouten, "berichten": uit}, 400 if fouten else 200)
+        if pad == "taal":                          # menu Taal in de balk: nl, en of de, voor het hele programma
+            ok = taal.kies(d.get("taal"))
+            return self._json({"ok": ok, "taal": taal.NU}, 200 if ok else 400)
         if pad == "wis":
             return self._json({"ok": CHAT.wis(d.get("gesprek"))})
         if pad == "tijd":                          # klok van de telefoon: zet de Pi gelijk als die geen internettijd heeft
@@ -1154,10 +1222,11 @@ class Handler(BaseHTTPRequestHandler):
                               400 if fout else 200)
         if pad == "frequentie":                    # frequentie wisselen uit de app (Mijn frequenties)
             if BAKEN and BAKEN.weg:
-                return self._json({"fout": "Het APRS-baken zendt net. Probeer het over een paar seconden opnieuw."})
+                return self._json({"fout": T("Het APRS-baken zendt net. Probeer het over een paar seconden opnieuw.")})
             if d.get("bron") == "balk" and BBS and BBS.stand != "verbroken":     # alleen de balk op de PC; app ongewijzigd
-                return self._json({"fout": f"Je bent verbonden met {BBS.tegen or 'een BBS'}. Verbreek eerst de verbinding "
-                                           "(tabblad BBS) en wissel dan van frequentie."})
+                return self._json({"fout": T("Je bent verbonden met {0}. Verbreek eerst de verbinding "
+                                           "(tabblad BBS) en wissel dan van frequentie.",
+                    BBS.tegen or T('een BBS'))})
             s = radio.station()
             f = {"roepnaam": s.get("roepnaam", ""), "frequentie": str(d.get("hz") or 0), "pad": s.get("pad") or ""}
             if d.get("bron") == "balk":     # mode op Automatisch: zonder eigen mode volgt hij de band (2 m FM-D, HF USB-D)
@@ -1167,7 +1236,7 @@ class Handler(BaseHTTPRequestHandler):
                 return self._json({"fout": "; ".join(fouten)})
             uit = frequenties()
             if mis:
-                uit["fout"] = "Opgeslagen, maar " + "; ".join(mis)
+                uit["fout"] = T("Opgeslagen, maar ") + "; ".join(mis)
             return self._json(uit)
         if pad == "locator":                       # locator per station zelf invullen of weghalen (tabblad Kaart)
             s = radio.station()
@@ -1183,7 +1252,7 @@ class Handler(BaseHTTPRequestHandler):
             try:
                 return self._json({"ok": (CHAT.opnieuw if pad == "opnieuw" else CHAT.stop)(int(d.get("id")))})
             except (TypeError, ValueError):
-                return self._json({"fout": "ongeldig id"}, 400)
+                return self._json({"fout": T("ongeldig id")}, 400)
         return self._json({"fout": "onbekend"}, 404)
 
     def _api_bbs(self, d):
@@ -1231,13 +1300,13 @@ class Handler(BaseHTTPRequestHandler):
             fout = ""
         elif actie == "logweg":
             if d.get("naam") == BBS.lognaam:
-                fout = "Dit log hoort bij de verbinding van nu; verbreek eerst."
+                fout = T("Dit log hoort bij de verbinding van nu; verbreek eerst.")
             else:
                 bbs.log_weg(d.get("naam"))
                 CHAT._meld("bbslogs", {"logs": bbs.logs(), "nu": BBS.lognaam})
                 fout = ""
         else:
-            return self._json({"fout": "onbekende actie"}, 400)
+            return self._json({"fout": T("onbekende actie")}, 400)
         return self._json({"fout": fout} if fout else {"ok": True})
 
     def do_POST(self):
@@ -1250,101 +1319,101 @@ class Handler(BaseHTTPRequestHandler):
             return
         f = self._formulier()
         if not hmac.compare_digest(f.get("csrf", ""), CSRF):
-            return self._terug("/radio", "fout:Formulier verlopen, probeer het opnieuw.")
+            return self._terug("/radio", T("fout:Formulier verlopen, probeer het opnieuw."))
         pad = urlparse(self.path).path.strip("/")
         s = radio.station()
         if pad == "station":
             fouten, mis = station_opslaan(f)
             if fouten:
                 return self._stuur(pagina("radio", radio.html_radio(verborgen()), meldingen(fouten=fouten), "station"))
-            return self._terug("/radio", ("fout:" + "; ".join(mis)) if mis else "ok:Station opgeslagen.", "station")
+            return self._terug("/radio", (T("fout:") + "; ".join(mis)) if mis else T("ok:Station opgeslagen."), "station")
         if pad == "baken":
             if f.get("actie") == "zoek":
                 gevonden = baken.zoek_gps()
                 if not gevonden:
-                    return self._terug("/radio", "fout:Geen GPS gevonden. Zit hij in de USB, en is het een GPS met NMEA (bijv. u-blox)?", "baken")
+                    return self._terug("/radio", T("fout:Geen GPS gevonden. Zit hij in de USB, en is het een GPS met NMEA (bijv. u-blox)?"), "baken")
                 b = baken.instellingen()
                 b.update(gps_poort=gevonden, bron="gps")
                 s["baken"] = b
                 radio.schrijf(radio.STATION_FILE, s)
-                return self._terug("/radio", "ok:GPS gevonden: " + radio.usb.korte_naam(gevonden) + ". Zet het baken aan en sla op.", "baken")
+                return self._terug("/radio", T("ok:GPS gevonden: ") + radio.usb.korte_naam(gevonden) + T(". Zet het baken aan en sla op."), "baken")
             fouten, melding = baken.verwerk(f)
             if fouten:
-                return self._terug("/radio", "fout:" + "; ".join(fouten), "baken")
+                return self._terug("/radio", T("fout:") + "; ".join(fouten), "baken")
             if f.get("actie") == "nu" and BAKEN:
                 info = BAKEN.nu()
-                melding = ("Baken verzonden: " + info) if info else BAKEN.stand
-                return self._terug("/radio", ("ok:" if info else "fout:") + melding, "baken")
-            return self._terug("/radio", "ok:" + melding, "baken")
+                melding = (T("Baken verzonden: ") + info) if info else BAKEN.stand
+                return self._terug("/radio", (T("ok:") if info else T("fout:")) + melding, "baken")
+            return self._terug("/radio", T("ok:") + melding, "baken")
         if pad == "rapportage":
             fouten, melding = rapportage.verwerk(f)
             if not fouten and RAPPORTAGE:
                 RAPPORTAGE.stand = ""                # meteen de nieuwe stand, niet de oude melding
-            return self._terug("/rapportage", ("fout:" + "; ".join(fouten)) if fouten else ("ok:" + melding))
+            return self._terug("/rapportage", (T("fout:") + "; ".join(fouten)) if fouten else (T("ok:") + melding))
         if pad == "tekstbaken":
             fouten, melding = tekstbaken.verwerk(f)
             if fouten:
-                return self._terug("/radio", "fout:" + "; ".join(fouten), "tekstbaken")
+                return self._terug("/radio", T("fout:") + "; ".join(fouten), "tekstbaken")
             if f.get("actie") == "nu" and TEKSTBAKEN:
                 info = TEKSTBAKEN.nu()
-                return self._terug("/radio", ("ok:Tekstbaken verzonden: " + info) if info else ("fout:" + TEKSTBAKEN.stand),
+                return self._terug("/radio", (T("ok:Tekstbaken verzonden: ") + info) if info else (T("fout:") + TEKSTBAKEN.stand),
                                    "tekstbaken")
-            return self._terug("/radio", "ok:" + melding, "tekstbaken")
+            return self._terug("/radio", T("ok:") + melding, "tekstbaken")
         if pad == "kaartbron":
             fout = kaart.zet_kaartbron(f.get("kaartbron", ""))
-            return self._terug("/radio", ("fout:" + fout) if fout else "ok:Opgeslagen. Open het tabblad Kaart om het te zien.",
+            return self._terug("/radio", (T("fout:") + fout) if fout else T("ok:Opgeslagen. Open het tabblad Kaart om het te zien."),
                                "kaarten")
         if pad == "kaart":
             fout = kaart.start_download(f.get("plaats"), f.get("straal"), f.get("zoom"), _vaste_positie())
-            return self._terug("/radio", ("fout:" + fout) if fout else "ok:Download gestart. Dit duurt een paar minuten.", "kaarten")
+            return self._terug("/radio", (T("fout:") + fout) if fout else T("ok:Download gestart. Dit duurt een paar minuten."), "kaarten")
         if pad == "frequentie":
             fouten, melding = radio.verwerk_eigen(f)
-            return self._terug("/radio", ("fout:" + "; ".join(fouten)) if fouten else "ok:" + melding, "frequenties")
+            return self._terug("/radio", (T("fout:") + "; ".join(fouten)) if fouten else T("ok:") + melding, "frequenties")
         if pad == "set_zoek":
             if not ZOEK_LOCK.acquire(blocking=False):
-                return self._terug("/set", "fout:Er wordt al gezocht; wacht even.", "zoek")
+                return self._terug("/set", T("fout:Er wordt al gezocht; wacht even."), "zoek")
             try:
                 vs, meld = radio.zoek_mijn_set(s["roepnaam"], versie())
             finally:
                 ZOEK_LOCK.release()
             zonder_cat = not any(v["ptt_methode"] == "CAT" for v in vs)      # dan het zoeklog meteen open
             return self._stuur(pagina("set", radio.html_setpagina(verborgen(), voorstellen=radio.html_voorstellen(vs, meld, verborgen()),
-                                                                  zoeklog_open=zonder_cat, stap="gebruik" if vs else "zoek"),
+                                                                  zoeklog_open=zonder_cat, kaarten=[v.get("geluidskaart") for v in vs], stap="gebruik" if vs else "zoek"),
                                       bij="zoek"))
         if pad == "setprofielen":
             gelukt, melding = radio.verwerk_setprofielen(f)
-            return self._terug("/set", ("ok:" if gelukt else "fout:") + melding, "setprofielen")
+            return self._terug("/set", (T("ok:") if gelukt else T("fout:")) + melding, "setprofielen")
         if pad == "set_kies":
             fouten, let = radio.kies_voorstel(f)
             if fouten:
                 return self._stuur(pagina("set", radio.html_setpagina(verborgen()), meldingen(fouten=fouten, let=let), "zoek"))
-            return self._terug("/set", "ok:Set ingesteld en bewaard. Stap 3: doe de luistertest (komt er geluid van de set "
-                                       "binnen?), of ga meteen door naar de testuitzending.", "luister")
+            return self._terug("/set", T("ok:Set ingesteld en bewaard. Stap 3: doe de luistertest (komt er geluid van de set "
+                                       "binnen?), of ga meteen door naar de testuitzending."), "luister")
         if pad == "profiel":
             actie, naam = f.get("actie"), f.get("naam", "")
             if actie == "gebruik":
                 fouten, let = radio.gebruik_profiel(naam)
                 return self._stuur(pagina("set", radio.html_setpagina(verborgen()),
-                                          meldingen(ok=None if fouten else f"{naam} in gebruik.", fouten=fouten, let=let), "sets"))
+                                          meldingen(ok=None if fouten else T("{0} in gebruik.", naam), fouten=fouten, let=let), "sets"))
             if actie == "weg":
                 radio.verwijder_profiel(naam)
-                return self._terug("/set", "ok:Profiel verwijderd.", "sets")
+                return self._terug("/set", T("ok:Profiel verwijderd."), "sets")
             fout = radio.bewaar_profiel(naam, radio.instellingen())
             if not fout:
                 r = radio.instellingen()
                 r["set_naam"] = naam.strip()[:40]
                 radio.schrijf(radio.RADIO_FILE, r)
-            return self._terug("/set", ("fout:" + fout) if fout else "ok:Profiel bewaard.", "sets")
+            return self._terug("/set", (T("fout:") + fout) if fout else T("ok:Profiel bewaard."), "sets")
         if pad == "radio":
             fouten, r = radio.verwerk_handmatig(f)
             if fouten:
                 return self._stuur(pagina("set", radio.html_setpagina(verborgen()), meldingen(fouten=fouten), "handmatig"))
             mis = radio.pas_toe(r)
-            return self._terug("/set", ("fout:Opgeslagen, maar " + "; ".join(mis)) if mis else "ok:Opgeslagen; Direwolf is herstart.",
+            return self._terug("/set", (T("fout:Opgeslagen, maar ") + "; ".join(mis)) if mis else T("ok:Opgeslagen; Direwolf is herstart."),
                                "handmatig")
         if pad == "setprofiel_delen":
             gelukt, melding = radio.verwerk_delen(f)
-            return self._terug("/set", ("ok:" if gelukt else "fout:") + melding,
+            return self._terug("/set", (T("ok:") if gelukt else T("fout:")) + melding,
                                "deelvraag" if f.get("plek") == "deelvraag" else "test")
         if pad == "luistertest":
             if f.get("niveau_ontvang") not in (None, ""):     # schuif bij de luistertest: eerst opslaan
@@ -1352,8 +1421,8 @@ class Handler(BaseHTTPRequestHandler):
             uitslag = radio.luistertest()
             if uitslag and uitslag[0] == "ok":          # geluid komt goed binnen: door naar stap 4
                 return self._stuur(pagina("set", radio.html_setpagina(verborgen(), luister=uitslag, stap="test"),
-                                          meldingen(ok="Luistertest goed. Stap 4: doe nu een testuitzending om te zien of "
-                                                       "de set goed reageert."), "test"))
+                                          meldingen(ok=T("Luistertest goed. Stap 4: doe nu een testuitzending om te zien of "
+                                                       "de set goed reageert.")), "test"))
             return self._stuur(pagina("set", radio.html_setpagina(verborgen(), luister=uitslag, stap="luister"), bij="luister"))
         if pad == "radiotest":
             uitslag = radio.verwerk_test(s["roepnaam"], f)
@@ -1369,15 +1438,15 @@ class Handler(BaseHTTPRequestHandler):
         if pad == "set_controle":
             uit = radio.controleer_set()
             CHAT._meld("setcontrole", {"html": _setstrook()})        # strook op Chat meteen mee
-            rig.log("Set gecontroleerd: " + setcontrole.samenvatting(uit))
+            rig.log(T("Set gecontroleerd: ") + setcontrole.samenvatting(uit))
             return self._stuur(pagina("set", radio.html_setpagina(verborgen(), controle=uit), bij="set"))
         if pad == "set_nu":
             meld = rig.zet_set(radio.instellingen())
-            rig.log("Set ingesteld via de webpagina" + (": " + "; ".join(meld) if meld else ""))
-            return self._terug("/set", ("fout:" + "; ".join(meld)) if meld else "ok:Set ingesteld.", "set")
+            rig.log(T("Set ingesteld via de webpagina") + (": " + "; ".join(meld) if meld else ""))
+            return self._terug("/set", (T("fout:") + "; ".join(meld)) if meld else T("ok:Set ingesteld."), "set")
         if pad == "herstart":
             ok, fout = radio.dienst("restart", f.get("dienst", ""))
-            return self._terug("/status", "ok:Dienst herstart." if ok else "fout:Herstart lukte niet: " + fout, "diensten")
+            return self._terug("/status", T("ok:Dienst herstart.") if ok else T("fout:Herstart lukte niet: ") + fout, "diensten")
         if pad == "bijwerken" and systeem.kan("bijwerken_wifi"):
             uit = bijwerken.verwerk(f, verborgen())
             if uit[0] == "naar":
@@ -1386,8 +1455,8 @@ class Handler(BaseHTTPRequestHandler):
         if pad == "bijwerken_pc" and not systeem.IS_PI:
             soort, tekst = pcbijwerken.verwerk(f)
             if f.get("stap") == "bijwerken" and soort == "ok":
-                wacht = """<script>setTimeout(function kijk(){fetch('/status.json').then(function(r){if(r.ok)
-location.href='/status#bijwerken';else setTimeout(kijk,2000)}).catch(function(){setTimeout(kijk,2000)})},5000)</script>"""
+                wacht = T("""<script>setTimeout(function kijk(){fetch('/status.json').then(function(r){if(r.ok)
+location.href='/status#bijwerken';else setTimeout(kijk,2000)}).catch(function(){setTimeout(kijk,2000)})},5000)</script>""")
                 return self._stuur(pagina("status", meldingen(ok=tekst) + wacht))
             return self._terug("/status", (soort + ":" + tekst) if tekst else "", "bijwerken")
         if pad == "telefoon" and not systeem.IS_PI:
@@ -1399,15 +1468,15 @@ location.href='/status#bijwerken';else setTimeout(kijk,2000)}).catch(function(){
             gelukt, uitleg = probleem.stuur(tekst, adres, met)
             if gelukt:
                 if f.get("terug") == "set":           # vanaf het zoeklog (Set → Zoek mijn set)
-                    return self._terug("/set", "ok:" + uitleg, "zoek")
-                return self._terug("/status", "ok:" + uitleg, "probleem")
+                    return self._terug("/set", T("ok:") + uitleg, "zoek")
+                return self._terug("/status", T("ok:") + uitleg, "probleem")
             return self._stuur(pagina("status", html_status(omschrijving=tekst, contact_=adres, met_logboek=met,
                                                                   mislukt=not probleem.controleer(tekst.strip(), adres)),
                                       meldingen(fouten=[uitleg]), "probleem"))
         if pad == "pi":
             uit = pi_actie(f.get("actie", ""))
-            return self._stuur(uit) if uit else self._terug("/status", "fout:Ongeldige opdracht.", "pi")
-        self._stuur("Niet gevonden", 404, "text/plain; charset=utf-8")
+            return self._stuur(uit) if uit else self._terug("/status", T("fout:Ongeldige opdracht."), "pi")
+        self._stuur(T("Niet gevonden"), 404, "text/plain; charset=utf-8")
 
 
 def telefoon_actie(f):
@@ -1418,24 +1487,24 @@ def telefoon_actie(f):
     if actie == "wachtwoord" or (w1 or w2):
         fout = zet_wachtwoord(w1, w2)
         if fout:
-            return "fout:" + fout
+            return T("fout:") + fout
         if actie == "wachtwoord":
-            return "ok:Wachtwoord opgeslagen."
+            return T("ok:Wachtwoord opgeslagen.")
     if actie == "aan":
         if not radio.lees(WW_FILE):
-            return "fout:Kies eerst een wachtwoord (minstens 8 tekens)."
+            return T("fout:Kies eerst een wachtwoord (minstens 8 tekens).")
         telefoon.zet(True)
         firewall = telefoon.firewall_open(POORT)       # Windows: één keer de firewallregel (vraagt toestemming)
     elif actie == "uit":
         telefoon.zet(False)
     else:
-        return "fout:Onbekende opdracht."
+        return T("fout:Onbekende opdracht.")
     herbind()
     if actie == "uit":
-        return "ok:Uit. AX25Chat is nu alleen nog op deze PC te zien."
+        return T("ok:Uit. AX25Chat is nu alleen nog op deze PC te zien.")
     if TELEFOON_FOUT:
-        return "fout:" + TELEFOON_FOUT
-    return "ok:Aan. AX25Chat is nu ook bereikbaar vanaf je telefoon." + (" Let op: " + firewall if firewall else "")
+        return T("fout:") + TELEFOON_FOUT
+    return T("ok:Aan. AX25Chat is nu ook bereikbaar vanaf je telefoon.") + (T(" Let op: ") + firewall if firewall else "")
 
 
 def herbind(wacht=5):
@@ -1457,13 +1526,13 @@ def _maak_server():
         return ThreadingHTTPServer(("0.0.0.0", POORT), Handler), False
     wil = telefoon.aan()
     if wil and not radio.lees(WW_FILE):
-        TELEFOON_FOUT = "Bereikbaar vanaf telefoon staat aan, maar er is nog geen wachtwoord. Kies er een hieronder."
+        TELEFOON_FOUT = T("Bereikbaar vanaf telefoon staat aan, maar er is nog geen wachtwoord. Kies er een hieronder.")
         wil = False
     if wil:
         try:
             return ThreadingHTTPServer(("0.0.0.0", POORT), Handler), False
         except OSError as fout:
-            TELEFOON_FOUT = f"Luisteren op het thuisnetwerk lukte niet ({fout}). AX25Chat is nu alleen op de PC te zien."
+            TELEFOON_FOUT = T("Luisteren op het thuisnetwerk lukte niet ({0}). AX25Chat is nu alleen op de PC te zien.", fout)
             print("Let op: " + TELEFOON_FOUT, flush=True)
     return ThreadingHTTPServer(("127.0.0.1", POORT), Handler), True
 

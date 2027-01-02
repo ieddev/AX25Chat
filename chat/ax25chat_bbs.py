@@ -29,6 +29,7 @@ sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), ".."
 import ax25chat_agw as agw  # noqa: E402
 import ax25chat_radio as radio  # noqa: E402
 import ax25chat_rig as rig  # noqa: E402
+from ax25chat_taal import T
 
 CALL_RE = re.compile(r"^[A-Z0-9]{1,6}(-([0-9]|1[0-5]))?$")
 MAX_BBS = 20
@@ -131,7 +132,7 @@ def via_lijst(tekst):
     trager en minder betrouwbaar)."""
     via = [agw.schoon_call(v) for v in re.split(r"[ ,]+", str(tekst or "").strip().upper()) if v]
     if len(via) > MAX_VIA or not all(CALL_RE.match(v) for v in via):
-        return [], f"Via: leeg, of hoogstens {MAX_VIA} roepnamen van digipeaters met een komma ertussen, bijv. PD0ABC."
+        return [], T("Via: leeg, of hoogstens {0} roepnamen van digipeaters met een komma ertussen, bijv. PD0ABC.", MAX_VIA)
     return via, ""
 
 
@@ -158,7 +159,7 @@ def lijst():
     for x in uit:
         x["id"] = f'{x["call"]}@{x["hz"]}'           # dezelfde roepnaam kan op meer frequenties staan (node op 2 m en 70 cm)
         e = rig.instelling(x["hz"]) if x["hz"] else None
-        x["tekst"] = (rig.eigen_tekst(dict(e, naam="")) if e else rig.mhz(x["hz"])) if x["hz"] else "huidige frequentie"
+        x["tekst"] = (rig.eigen_tekst(dict(e, naam="")) if e else rig.mhz(x["hz"])) if x["hz"] else T("huidige frequentie")
     return uit
 
 
@@ -209,28 +210,28 @@ def voeg_toe(call, hz, naam, na="", post=False, via=""):
     """Geeft (fouten, melding). via: digipeaters als tekst ('PD0ABC,PD1XYZ') of lijst."""
     call = agw.schoon_call(call)
     if not CALL_RE.match(call):
-        return ["Roepnaam van de BBS: bijv. PD4R-1."], None
+        return [T("Roepnaam van de BBS: bijv. PD4R-1.")], None
     via, fout = via_lijst(",".join(via) if isinstance(via, (list, tuple)) else via)
     if fout:
         return [fout], None
     if call in via:
-        return ["Via: niet de roepnaam van de BBS zelf."], None
+        return [T("Via: niet de roepnaam van de BBS zelf.")], None
     try:
         hz = int(hz or 0)
     except (TypeError, ValueError):
         hz = -1
     if hz and hz not in rig.frequentie_keuzes():
-        return ["Kies een frequentie uit de lijst."], None
+        return [T("Kies een frequentie uit de lijst.")], None
     naam = re.sub(r"[^\w \-./]", "", str(naam or "").strip())[:30]
     na = "; ".join(na_commandos(re.sub(r"[^\w ;\-/@.?]", "", str(na or "")).upper()))[:MAX_NA]
     oud = [x for x in lijst() if (x["call"], x["hz"]) != (call, hz)]      # zelfde roepnaam én frequentie: vervangen
     if len(oud) >= MAX_BBS:
-        return [f"Hoogstens {MAX_BBS} BBS'en; haal er eerst een weg."], None
+        return [T("Hoogstens {0} BBS'en; haal er eerst een weg.", MAX_BBS)], None
     s = radio.station()
     s["bbs"] = [_bewaar(x) for x in oud] + [{"call": call, "hz": hz, "naam": naam, "via": via, "na": na,
                                                "post": bool(post)}]
     radio.schrijf(radio.STATION_FILE, s)
-    return [], f"{call} toegevoegd."
+    return [], T("{0} toegevoegd.", call)
 
 
 def haal_weg(call, hz=None):
@@ -248,7 +249,7 @@ def wissel_frequentie(hz):
     if not hz or s.get("frequentie") == hz:
         return [], False
     if hz not in rig.frequentie_keuzes():
-        return [f"{rig.mhz(hz)} staat niet meer in de frequentielijst."], False
+        return [T("{0} staat niet meer in de frequentielijst.", rig.mhz(hz))], False
     oud = radio.modem(r)
     s["frequentie"] = hz
     radio.schrijf(radio.STATION_FILE, s)
@@ -322,8 +323,9 @@ class Sessie:
             os.makedirs(LOGMAP, exist_ok=True)
             self.logbestand = open(os.path.join(LOGMAP, naam), "a", encoding="utf-8")
             self.lognaam = naam
-            self.logbestand.write(f"AX25Chat: sessie van {self.mijn()} met {self.tegen}, "
-                                  f"{time.strftime('%d-%m-%Y %H:%M:%S', nu)}\n\n")
+            self.logbestand.write(T("AX25Chat: sessie van {0} met {1}, "
+                                  "{2}\n\n",
+                self.mijn(), self.tegen, time.strftime('%d-%m-%Y %H:%M:%S', nu)))
             self.logbestand.flush()
         except OSError as e:
             self.logbestand, self.lognaam = None, ""
@@ -386,13 +388,13 @@ class Sessie:
     def _terug(self, hz):
         if not hz or hz == self.lees_station().get("frequentie"):
             return
-        self._regel("info", f"Set terug naar {rig.mhz(hz)}." if hz else "Set terug naar de frequentie van ervoor.")
+        self._regel("info", T("Set terug naar {0}.", rig.mhz(hz)) if hz else T("Set terug naar de frequentie van ervoor."))
         try:
             fouten, _ = self.wissel(hz)
         except Exception as e:
             fouten = [str(e)]
         if fouten:
-            self._regel("info", "Let op: " + "; ".join(fouten))
+            self._regel("info", T("Let op: ") + "; ".join(fouten))
 
     def _aanmelden(self):
         mijn = self.mijn()
@@ -410,7 +412,7 @@ class Sessie:
         if ok:
             self._aanmelden()
         elif self.stand != "verbroken" and not self.wisselen:
-            self._zet("verbroken", "Direwolf is gestopt of herstart: de verbinding is weg.")
+            self._zet("verbroken", T("Direwolf is gestopt of herstart: de verbinding is weg."))
 
     def _pakket(self, soort, van, aan, data):
         with self.lock:
@@ -423,10 +425,10 @@ class Sessie:
                     if stand == "verbroken":
                         self.na, self.post = [], False
                     if automaat:
-                        self.bezig = "post ophalen" if self.post else "commando's na verbinden"
+                        self.bezig = T("post ophalen") if self.post else T("commando's na verbinden")
                         n = self.ontvangen_n
-                self._zet("verbonden", f"Verbonden met {van}." if stand == "verbinden"
-                          else f"{van} heeft verbinding met je gemaakt.", tegen=van)
+                self._zet("verbonden", T("Verbonden met {0}.", van) if stand == "verbinden"
+                          else T("{0} heeft verbinding met je gemaakt.", van), tegen=van)
                 if automaat:
                     threading.Thread(target=self._na_verbinden, args=(n,), daemon=True).start()
             elif not zelfde(van, tegen):
@@ -449,20 +451,21 @@ class Sessie:
                     self.opnieuw_om = time.time() + HERVERBIND_WACHT
                     n = self.pogingen
             if opnieuw:
-                begin = (f"Verbinding met {van} verloren: geen antwoord meer." if stand == "verbonden"
-                         else f"Weer geen antwoord van {van}.")
-                self._zet("verbinden", f"{begin} Over {HERVERBIND_WACHT} s opnieuw verbinden (poging {n} van "
-                                       f"{HERVERBIND_MAX}). Afbreken stopt dit.")
+                begin = (T("Verbinding met {0} verloren: geen antwoord meer.", van) if stand == "verbonden"
+                         else T("Weer geen antwoord van {0}.", van))
+                self._zet("verbinden", T("{0} Over {1} s opnieuw verbinden (poging {2} van "
+                                       "{3}). Afbreken stopt dit.",
+                    begin, HERVERBIND_WACHT, n, HERVERBIND_MAX))
                 return
             if weg and stand == "verbinden" and self.pogingen:
-                info = f"Ook na {self.pogingen} keer opnieuw proberen geen antwoord van {van}. Gestopt."
+                info = T("Ook na {0} keer opnieuw proberen geen antwoord van {1}. Gestopt.", self.pogingen, van)
             elif weg:
-                info = (f"Geen antwoord van {van}. Klopt de frequentie, en hoort de BBS je?" if stand == "verbinden"
-                        else f"Verbinding met {van} verloren: geen antwoord meer.")
+                info = (T("Geen antwoord van {0}. Klopt de frequentie, en hoort de BBS je?", van) if stand == "verbinden"
+                        else T("Verbinding met {0} verloren: geen antwoord meer.", van))
             elif stand == "verbinden":
-                info = f"{van} neemt de verbinding nu niet aan (bezet?)."
+                info = T("{0} neemt de verbinding nu niet aan (bezet?).", van)
             else:
-                info = f"Verbinding met {van} verbroken."
+                info = T("Verbinding met {0} verbroken.", van)
             self._zet("verbroken", info)
 
     def _klok(self):
@@ -479,7 +482,7 @@ class Sessie:
                 self.opnieuw_om = 0
             tegen, via = self.tegen, self.via
         if te_lang:
-            self._zet("verbroken", "Geen antwoord op verbreken; de verbinding is gesloten.")
+            self._zet("verbroken", T("Geen antwoord op verbreken; de verbinding is gesloten."))
         if opnieuw:
             if self.bezet():                       # APRS-baken zendt net: even later
                 with self.lock:
@@ -503,28 +506,28 @@ class Sessie:
         """Geeft een foutmelding, of '' als het verbinden begonnen is."""
         call = agw.schoon_call(call)
         if not CALL_RE.match(call):
-            return "Vul een roepnaam in, bijv. PD4R-1."
+            return T("Vul een roepnaam in, bijv. PD4R-1.")
         mijn = self.mijn()
         if not CALL_RE.match(mijn) or mijn.startswith("N0CALL"):
-            return "Stel eerst je roepnaam in (Radio, Station)."
+            return T("Stel eerst je roepnaam in (Radio, Station).")
         if zelfde(call, mijn):
-            return "Dat is je eigen roepnaam."
+            return T("Dat is je eigen roepnaam.")
         via = [agw.schoon_call(v) for v in via or () if v]
         if len(via) > MAX_VIA or not all(CALL_RE.match(v) for v in via):
-            return f"Via: hoogstens {MAX_VIA} roepnamen van digipeaters, bijv. PD0ABC."
+            return T("Via: hoogstens {0} roepnamen van digipeaters, bijv. PD0ABC.", MAX_VIA)
         if call in via or any(zelfde(v, mijn) for v in via):
-            return "Via: niet de BBS zelf en niet je eigen roepnaam."
+            return T("Via: niet de BBS zelf en niet je eigen roepnaam.")
         if rig.zend_verbod(hz or None):                 # CB 27 MHz: alleen luisteren
             return rig.zend_verbod(hz or None)
         if self.bezet():
-            return "Even wachten: het APRS-baken zendt (een paar seconden). Probeer het zo opnieuw."
+            return T("Even wachten: het APRS-baken zendt (een paar seconden). Probeer het zo opnieuw.")
         with self.lock:
             if self.stand != "verbroken":
-                return f"Er is al een verbinding met {self.tegen}. Verbreek die eerst."
+                return T("Er is al een verbinding met {0}. Verbreek die eerst.", self.tegen)
             self.stand, self.tegen, self.sinds, self.via = "verbinden", call, time.time(), tuple(via or ())
             self.na, self.post = list(na or ()), bool(post)
         if hz and hz != self.lees_station().get("frequentie"):
-            self._zet("verbinden", f"Set naar {rig.mhz(hz)}...", tegen=call)
+            self._zet("verbinden", T("Set naar {0}...", rig.mhz(hz)), tegen=call)
             threading.Thread(target=self._wissel_en_verbind, args=(call, hz, via), daemon=True).start()
         else:
             self._start(call, via)
@@ -540,7 +543,7 @@ class Sessie:
         except Exception as e:
             fouten, herstart = [str(e)], False
         if fouten:
-            self._regel("info", "Let op: " + "; ".join(fouten))
+            self._regel("info", T("Let op: ") + "; ".join(fouten))
         if herstart:                                   # wachten tot Direwolf weer luistert
             eind = time.time() + 30
             while time.time() < eind and not (self.generatie > gen and self.link.verbonden.is_set()):
@@ -557,22 +560,22 @@ class Sessie:
 
     def _start(self, call, via):
         if not self.link.verbonden.is_set():
-            self._zet("verbroken", "Direwolf is niet bereikbaar (AGW-poort 8000). Kijk bij Status of Direwolf draait.")
+            self._zet("verbroken", T("Direwolf is niet bereikbaar (AGW-poort 8000). Kijk bij Status of Direwolf draait."))
             return
         self._aanmelden()
         if not self.link.verbind(self.mijn(), call, via):
-            self._zet("verbroken", "Verbinden lukte niet: Direwolf reageert niet.")
+            self._zet("verbroken", T("Verbinden lukte niet: Direwolf reageert niet."))
             return
-        self._zet("verbinden", f"Verbinden met {call}" + (f" via {', '.join(via)}" if via else "") + "...", tegen=call)
+        self._zet("verbinden", T("Verbinden met {0}", call) + (T(" via {0}", ', '.join(via)) if via else "") + "...", tegen=call)
 
     def stuur(self, tekst):
         tekst = str(tekst or "").replace("\r", " ").replace("\n", " ")[:MAX_TEKST]
         with self.lock:
             if self.stand != "verbonden":
-                return "Er is geen verbinding."
+                return T("Er is geen verbinding.")
             tegen = self.tegen
         if not self.link.tekst(self.mijn(), tegen, tekst + "\r"):
-            return "Zenden lukte niet: Direwolf reageert niet."
+            return T("Zenden lukte niet: Direwolf reageert niet.")
         self._regel("uit", tekst)
         return ""
 
@@ -583,10 +586,10 @@ class Sessie:
             return ""
         if stand == "verbinden" or stand == "verbreken":
             self.link.verbreek(self.mijn(), tegen)
-            self._zet("verbroken", "Afgebroken.")
+            self._zet("verbroken", T("Afgebroken."))
             return ""
         self.link.verbreek(self.mijn(), tegen)
-        self._zet("verbreken", f"Verbinding met {tegen} verbreken...")
+        self._zet("verbreken", T("Verbinding met {0} verbreken...", tegen))
         return ""
 
     # -- na het verbinden: commando's en post ophalen --
@@ -602,12 +605,12 @@ class Sessie:
                 if self.stuur(c):
                     return
                 if self._wacht_op(PROMPT, n, 45) != "ok":
-                    self._regel("info", f"Geen prompt na {c}. Verder met de hand.")
+                    self._regel("info", T("Geen prompt na {0}. Verder met de hand.", c))
                     return
             if self.post:
                 self._post_ophalen()
         except Exception as e:                            # mag de sessie nooit laten hangen
-            self._regel("info", f"Vanzelf ophalen gestopt: {e}")
+            self._regel("info", T("Vanzelf ophalen gestopt: {0}", e))
         finally:
             with self.lock:
                 self.bezig = ""
@@ -617,31 +620,31 @@ class Sessie:
         with self.lock:
             staart = self.ontvangen[-300:]
         if NODE_PROMPT.search(staart.rstrip()):
-            self._regel("info", "Dit is de node, niet de BBS: zet bij deze BBS 'BBS' bij Commando's na verbinden.")
+            self._regel("info", T("Dit is de node, niet de BBS: zet bij deze BBS 'BBS' bij Commando's na verbinden."))
             return
         n = self.ontvangen_n
-        self._regel("info", "Post opvragen: LM (lijst van berichten aan jou).")
+        self._regel("info", T("Post opvragen: LM (lijst van berichten aan jou)."))
         if self.stuur("LM") or self._wacht_op(PROMPT, n, 60) != "ok":
-            self._regel("info", "Geen antwoord op LM. Verder met de hand.")
+            self._regel("info", T("Geen antwoord op LM. Verder met de hand."))
             return
         with self.lock:
             lijst_tekst = self.ontvangen[-min(len(self.ontvangen), self.ontvangen_n - n):]
         nummers = list(dict.fromkeys(int(m) for m in NIEUW_IN_LIJST.findall(lijst_tekst.replace("\r", "\n"))))
         if not nummers:
-            self._regel("info", "Geen nieuwe post.")
+            self._regel("info", T("Geen nieuwe post."))
             return
         lezen = sorted(nummers)[:MAX_AUTO_LEZEN]
-        self._regel("info", f"{len(nummers)} nieuw(e) bericht(en): {', '.join(map(str, nummers))}. Lezen: "
-                            f"{', '.join(map(str, lezen))}.")
+        self._regel("info", T("{0} nieuw(e) bericht(en): {1}. Lezen: {2}.", len(nummers),
+                              ', '.join(map(str, nummers)), ', '.join(map(str, lezen))))
         for nr in lezen:
             if self.stand != "verbonden":
                 return
             n = self.ontvangen_n
             if self.stuur(f"R {nr}") or self._wacht_op(PROMPT, n, 120) != "ok":
-                self._regel("info", f"Bericht {nr} kwam niet helemaal door. Verder met de hand.")
+                self._regel("info", T("Bericht {0} kwam niet helemaal door. Verder met de hand.", nr))
                 return
         rest = len(nummers) - len(lezen)
-        self._regel("info", "Klaar met post ophalen." + (f" Nog {rest} nieuw(e): lees ze met R." if rest else ""))
+        self._regel("info", T("Klaar met post ophalen.") + (T(" Nog {0} nieuw(e): lees ze met R.", rest) if rest else ""))
 
     # -- bericht schrijven --
 
@@ -652,22 +655,22 @@ class Sessie:
         onderwerp = " ".join(str(onderwerp or "").split())
         regels = regels_van(tekst)
         if not AAN_RE.match(aan):
-            return "Aan: een roepnaam, eventueel met @ en de BBS of het gebied, bijv. PD3PAM of PD3PAM@PD4R."
+            return T("Aan: een roepnaam, eventueel met @ en de BBS of het gebied, bijv. PD3PAM of PD3PAM@PD4R.")
         if not onderwerp:
-            return "Vul een onderwerp in."
+            return T("Vul een onderwerp in.")
         if len(onderwerp) > MAX_ONDERWERP:
-            return f"Het onderwerp mag hoogstens {MAX_ONDERWERP} tekens hebben."
+            return T("Het onderwerp mag hoogstens {0} tekens hebben.", MAX_ONDERWERP)
         if not regels:
-            return "Het bericht is leeg."
+            return T("Het bericht is leeg.")
         if len(str(tekst)) > MAX_BERICHT:
-            return f"Het bericht is te lang (hoogstens {MAX_BERICHT} tekens)."
+            return T("Het bericht is te lang (hoogstens {0} tekens).", MAX_BERICHT)
         with self.lock:
             if self.stand != "verbonden":
-                return "Er is geen verbinding."
+                return T("Er is geen verbinding.")
             if self.schrijft:
-                return f"Er wordt al een bericht aan {self.schrijft} verstuurd."
+                return T("Er wordt al een bericht aan {0} verstuurd.", self.schrijft)
             if self.bezig:
-                return f"Even wachten: AX25Chat is bezig met {self.bezig}."
+                return T("Even wachten: AX25Chat is bezig met {0}.", self.bezig)
             self.schrijft = aan
         threading.Thread(target=self._schrijf, args=(soort, aan, onderwerp, regels), daemon=True).start()
         return ""
@@ -696,32 +699,32 @@ class Sessie:
             with self.lock:
                 self.schrijft = ""
         try:
-            self._regel("info", f"Bericht aan {aan} versturen: {len(regels)} regel(s)...")
+            self._regel("info", T("Bericht aan {0} versturen: {1} regel(s)...", aan, len(regels)))
             n = self.ontvangen_n
             fout = self.stuur(f"{soort} {aan}")
             uit = "fout" if fout else self._wacht_op(VRAAG_ONDERWERP, n, TIJD_VRAAG, FOUT_ANTWOORD)
             if uit != "ok":
-                return klaar(False, {"fout": f"De BBS nam {soort} {aan} niet aan (zie hierboven). Het bericht is niet verstuurd.",
-                                     "weg": "Verbinding weg: het bericht is niet verstuurd.",
-                                     "tijd": "De BBS vroeg niet om een onderwerp. Het bericht is niet verstuurd."}[uit])
+                return klaar(False, {"fout": T("De BBS nam {0} {1} niet aan (zie hierboven). Het bericht is niet verstuurd.", soort, aan),
+                                     "weg": T("Verbinding weg: het bericht is niet verstuurd."),
+                                     "tijd": T("De BBS vroeg niet om een onderwerp. Het bericht is niet verstuurd.")}[uit])
             n = self.ontvangen_n
             self.stuur(onderwerp)
             uit = self._wacht_op(VRAAG_TEKST, n, TIJD_VRAAG)
             if uit != "ok":
-                return klaar(False, "Verbinding weg: het bericht is niet verstuurd." if uit == "weg" else
-                             "De BBS vroeg niet om de tekst. Het bericht is waarschijnlijk niet verstuurd; kijk hierboven.")
+                return klaar(False, T("Verbinding weg: het bericht is niet verstuurd.") if uit == "weg" else
+                             T("De BBS vroeg niet om de tekst. Het bericht is waarschijnlijk niet verstuurd; kijk hierboven."))
             for r in regels:
                 if self.stuur(r):
-                    return klaar(False, "Verbinding weg tijdens het versturen: het bericht is niet (helemaal) aangekomen.")
+                    return klaar(False, T("Verbinding weg tijdens het versturen: het bericht is niet (helemaal) aangekomen."))
             n = self.ontvangen_n
             self.stuur("/EX")
             uit = self._wacht_op(KLAAR_ANTWOORD, n, TIJD_VRAAG + sum(len(r) for r in regels) // 40)
             if uit == "ok":
-                return klaar(True, f"Bericht aan {aan} verstuurd.")
-            return klaar(False, "Verbinding weg na /EX: kijk later met L of het bericht is aangekomen." if uit == "weg" else
-                         "Geen bevestiging van de BBS na /EX. Kijk met L of het bericht er staat.")
+                return klaar(True, T("Bericht aan {0} verstuurd.", aan))
+            return klaar(False, T("Verbinding weg na /EX: kijk later met L of het bericht is aangekomen.") if uit == "weg" else
+                         T("Geen bevestiging van de BBS na /EX. Kijk met L of het bericht er staat."))
         except Exception as e:                     # het berichtvenster mag de sessie nooit laten hangen
-            klaar(False, f"Versturen mislukt: {e}")
+            klaar(False, T("Versturen mislukt: {0}", e))
 
     def wis(self):
         with self.lock:

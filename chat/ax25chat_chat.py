@@ -32,6 +32,7 @@ import time
 import ax25chat_aprs as aprs
 import ax25chat_ax25 as ax25
 import ax25chat_locator as locator
+from ax25chat_taal import T
 
 MAX_TEKST = 67
 WACHTTIJDEN = [30, 45, 60, 90, 120]       # seconden na elke poging; na de laatste: niet bevestigd
@@ -338,15 +339,15 @@ class Chat:
         aan = (aan or "").strip().upper()
         mij = self.aprs_call()
         if mij.startswith("N0CALL"):
-            return ["Stel eerst je roepnaam in (tabblad Radio)."], []
+            return [T("Stel eerst je roepnaam in (tabblad Radio).")], []
         verbod = ax25.ZEND_VERBOD() if ax25.ZEND_VERBOD else ""
         if verbod:                                        # CB 27 MHz: alleen luisteren
             return [verbod], []
         if not CALL_RE.match(aan):
-            return ["Vul een roepnaam in (bijv. PA1ABC of PA1ABC-9), of CQ."], []
+            return [T("Vul een roepnaam in (bijv. PA1ABC of PA1ABC-9), of CQ.")], []
         stukken = delen(tekst)
         if not stukken:
-            return ["Typ eerst een bericht."], []
+            return [T("Typ eerst een bericht.")], []
         cq = aan == "CQ"
         uit = []
         for stuk in stukken:

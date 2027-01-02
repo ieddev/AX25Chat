@@ -7,6 +7,7 @@ import html as _html
 import json
 
 import ax25chat_rig as rig
+from ax25chat_taal import JS as M_JS, M, T, js
 
 CSS = """
 .bbs-stand{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
@@ -35,7 +36,7 @@ button:disabled{opacity:.45;cursor:default}
 .logvak .balk button,.logvak .balk .knop{padding:8px 14px;font-size:15px}.logvak .term{height:min(45vh,400px)}.logvak .balk{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-top:8px}
 """
 
-JS = r"""
+JS = M_JS(r"""
 (function(){
 var $ = function (s) { return document.querySelector(s); }, st = {stand: 'verbroken', tegen: ''}, lijst = [], laatste = 0;
 function txt(s) { var d = document.createElement('div'); d.textContent = s == null ? '' : s; return d.innerHTML; }
@@ -144,7 +145,7 @@ function regel(r) {
   if (r.soort === 'in') herken(String(r.tekst));
   vang(r);
   if (r.soort === 'uit' && modus === 'chat' && /^\/(b|q)/i.test(r.tekst)) { modus = nodeCmds.length ? 'node' : 'bbs'; staart = ''; tekenSnel(); }
-  if (r.soort === 'info' && /^Verbonden met|heeft verbinding/.test(r.tekst)) { modus = 'bbs'; nodeCmds = []; staart = ''; tekenSnel(); }
+  if (r.soort === 'info' && /^(Verbonden met|Connected to|Verbunden mit) |heeft verbinding|has connected|hat eine Verbindung/.test(r.tekst)) { modus = 'bbs'; nodeCmds = []; staart = ''; tekenSnel(); }
   var t = $('.term'), onder = t.scrollHeight - t.scrollTop - t.clientHeight < 40, s = document.createElement('span');
   var tekst = String(r.tekst).replace(/\r\n?/g, '\n');
   if (r.soort === 'uit') { s.className = 'uit'; s.textContent = '> ' + tekst + '\n'; }
@@ -274,31 +275,31 @@ $('.bbs-nieuw').addEventListener('submit', function (e) {
   });
 });
 })();
-"""
+""")
 
 SNEL = {
-    "bbs": [("L", "lijst", True, "Lijst van berichten"), ("R", "lezen", False, "Bericht lezen: R en het nummer"),
-            ("S", "sturen", False, "Bericht sturen: S en de roepnaam"), ("K", "wissen", False, "Bericht wissen: K en het nummer"),
-            ("B", "afmelden", True, "Afmelden (Bye)")],
-    "chat": [("/U", "wie", True, "Wie er in de chat zitten"), ("/H", "hulp", True, "Alle chatcommando's"),
-             ("/B", "verlaten", True, "De chat verlaten, terug naar de node")],
+    "bbs": [("L", M("lijst"), True, M("Lijst van berichten")), ("R", M("lezen"), False, M("Bericht lezen: R en het nummer")),
+            ("S", M("sturen"), False, M("Bericht sturen: S en de roepnaam")), ("K", M("wissen"), False, M("Bericht wissen: K en het nummer")),
+            ("B", M("afmelden"), True, M("Afmelden (Bye)"))],
+    "chat": [("/U", M("wie"), True, M("Wie er in de chat zitten")), ("/H", M("hulp"), True, M("Alle chatcommando's")),
+             ("/B", M("verlaten"), True, M("De chat verlaten, terug naar de node"))],
 }
 # Uitleg bij de commando's van een node (BPQ); de knoppen zelf komen uit de prompt van de node.
 NODE_UITLEG = {
-    "CONNECT": ("verbinden met een ander station: CONNECT en de roepnaam", False), "C": ("verbinden: C en de roepnaam", False),
-    "BYE": ("afmelden", True), "INFO": ("informatie over deze node", True), "NODES": ("andere bereikbare nodes", True),
-    "ROUTES": ("routes naar buurnodes", True), "PORTS": ("poorten (frequenties) van de node", True),
-    "USERS": ("wie er nu verbonden is", True), "MHEARD": ("welke stations de node gehoord heeft (MHEARD en poortnummer)", True),
-    "DX": ("DX-meldingen", True), "CHAT": ("naar de chatserver", True), "CONV": ("conferentie (chat)", True),
-    "BBS": ("naar de BBS", True), "MAIL": ("naar de BBS", True), "EMAIL": ("e-mail via de node", True),
-    "TALK": ("praten met een gebruiker", False), "?": ("hulp", True), "HELP": ("hulp", True),
+    "CONNECT": (M("verbinden met een ander station: CONNECT en de roepnaam"), False), "C": (M("verbinden: C en de roepnaam"), False),
+    "BYE": (M("afmelden"), True), "INFO": (M("informatie over deze node"), True), "NODES": (M("andere bereikbare nodes"), True),
+    "ROUTES": (M("routes naar buurnodes"), True), "PORTS": (M("poorten (frequenties) van de node"), True),
+    "USERS": (M("wie er nu verbonden is"), True), "MHEARD": (M("welke stations de node gehoord heeft (MHEARD en poortnummer)"), True),
+    "DX": (M("DX-meldingen"), True), "CHAT": (M("naar de chatserver"), True), "CONV": (M("conferentie (chat)"), True),
+    "BBS": (M("naar de BBS"), True), "MAIL": (M("naar de BBS"), True), "EMAIL": (M("e-mail via de node"), True),
+    "TALK": (M("praten met een gebruiker"), False), "?": (M("hulp"), True), "HELP": (M("hulp"), True),
 }
 
 
 def html(melding_boven=""):
     keuze = rig.html_frequentie_keuze(0, "hz").replace(
-        "Zelf instellen op de set (geen CAT, of een andere band)", "Frequentie niet wisselen")
-    return f"""{melding_boven}<style>{CSS}</style>
+        T("Zelf instellen op de set (geen CAT, of een andere band)"), T("Frequentie niet wisselen"))
+    return T("""{0}<style>{1}</style>
 <section><h2>BBS</h2>
 <p class="uitleg">Verbinden met een BBS, node of ander packetstation (connected mode). Kies uit je lijst; de set gaat dan
 eerst naar de frequentie die erbij hoort.</p>
@@ -316,7 +317,7 @@ eerst naar de frequentie die erbij hoort.</p>
 <div><label>Naam <small>mag leeg</small></label><input type="text" name="naam" maxlength="30"></div></div>
 <label>Via <small>meestal leeg; alleen als je de BBS niet rechtstreeks hoort: roepnaam van een digipeater, bijv. PD0ABC (hoogstens twee, met een komma)</small></label>
 <input type="text" name="via" maxlength="21" style="text-transform:uppercase" autocapitalize="characters" placeholder="(rechtstreeks)">
-<label>Frequentie <small>mode en snelheid komen van de frequentie (tabblad Radio)</small></label>{keuze}
+<label>Frequentie <small>mode en snelheid komen van de frequentie (tabblad Radio)</small></label>{2}
 <label>Commando's na verbinden <small>mag leeg; meer dan één met ; ertussen. Bijv. BBS als je via de node binnenkomt</small></label>
 <input type="text" name="na" maxlength="60" style="text-transform:uppercase" placeholder="bijv. BBS">
 <label class="vink"><input type="checkbox" name="post"><span>Post automatisch ophalen
@@ -353,4 +354,8 @@ eerst naar de frequentie die erbij hoort.</p>
 <div class="balk"><button type="button" class="licht" data-logkopieer>Kopiëren</button>
 <a class="knop licht" href="#" download>Opslaan</a><button type="button" class="licht" data-logdicht>Sluiten</button>
 <span class="logvak-klaar uitleg"></span></div></div></section>
-<script>{JS.replace("SNEL_KNOPPEN", json.dumps(SNEL)).replace("NODE_UITLEG", json.dumps(NODE_UITLEG))}</script>"""
+<script>{3}</script>""",
+        melding_boven, CSS, keuze,
+        js(JS).replace("SNEL_KNOPPEN", json.dumps({s: [(c, T(kort), direct, T(uitleg)) for c, kort, direct, uitleg in lijst]
+                                                  for s, lijst in SNEL.items()}))
+        .replace("NODE_UITLEG", json.dumps({c: (T(uitleg), direct) for c, (uitleg, direct) in NODE_UITLEG.items()})))

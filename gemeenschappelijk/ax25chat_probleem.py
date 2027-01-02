@@ -26,6 +26,7 @@ import ax25chat_radio as radio
 import ax25chat_rig as rig
 import ax25chat_setprofielen as setprofielen
 import ax25chat_systeem as systeem
+from ax25chat_taal import T
 
 e = html.escape
 
@@ -126,11 +127,11 @@ def verzamel(omschrijving="", met_logboek=True):
 def controleer(omschrijving, contact_):
     """Geeft een foutmelding of ''."""
     if len((omschrijving or "").strip()) < 5:
-        return "Schrijf eerst kort wat er misging."
+        return T("Schrijf eerst kort wat er misging.")
     if len(omschrijving) > MAX_OMSCHRIJVING:
-        return f"De beschrijving is te lang (meer dan {MAX_OMSCHRIJVING} tekens)."
+        return T("De beschrijving is te lang (meer dan {0} tekens).", MAX_OMSCHRIJVING)
     if contact_ and (len(contact_) > MAX_CONTACT or not EMAIL_RE.match(contact_)):
-        return "Dat e-mailadres klopt niet. Laat het leeg als je geen antwoord wilt."
+        return T("Dat e-mailadres klopt niet. Laat het leeg als je geen antwoord wilt.")
     return ""
 
 
@@ -156,20 +157,21 @@ def stuur(omschrijving, contact_="", met_logboek=True, timeout=20):
             antw = json.loads(r.read().decode("utf-8") or "{}")
     except urllib.error.HTTPError as f:
         try:
-            reden = (json.loads(f.read().decode("utf-8")).get("fout") or "").rstrip(".")
+            reden = setprofielen.van_server(json.loads(f.read().decode("utf-8")).get("fout")).rstrip(".")
         except (OSError, ValueError, AttributeError):
             reden = ""
         if f.code == 404:
-            reden = "de server kent deze melding nog niet"
-        return False, (f"Versturen lukte niet ({reden or 'HTTP ' + str(f.code)}). Sla de melding op als bestand "
-                       f"en mail die naar {EMAIL}.")
+            reden = T("de server kent deze melding nog niet")
+        return False, (T("Versturen lukte niet ({0}). Sla de melding op als bestand "
+                       "en mail die naar {1}.", reden or 'HTTP ' + str(f.code), EMAIL))
     except (OSError, ValueError) as f:
-        return False, (f"Versturen lukte niet (geen internet? {getattr(f, 'reason', f)}). Sla de melding op als "
-                       f"bestand en mail die naar {EMAIL}, of probeer het later nog eens.")
+        return False, (T("Versturen lukte niet (geen internet? {0}). Sla de melding op als "
+                       "bestand en mail die naar {1}, of probeer het later nog eens.",
+            getattr(f, 'reason', f), EMAIL))
     if not isinstance(antw, dict) or not antw.get("ok"):
-        return False, "Versturen lukte niet: " + str((antw or {}).get("fout") or "onverwacht antwoord")
-    return True, antw.get("uitleg") or ("Dank je, je melding is verstuurd naar de maker." +
-                                        (f" Je krijgt antwoord op {contact_}." if contact_ else ""))
+        return False, T("Versturen lukte niet: ") + (setprofielen.van_server((antw or {}).get("fout")) or T("onverwacht antwoord"))
+    return True, setprofielen.van_server(antw.get("uitleg")) or (T("Dank je, je melding is verstuurd naar de maker.") +
+                                        (T(" Je krijgt antwoord op {0}.", contact_) if contact_ else ""))
 
 
 def html_sectie(verborgen, omschrijving="", contact_=None, met_logboek=True, mislukt=False):
@@ -177,26 +179,26 @@ def html_sectie(verborgen, omschrijving="", contact_=None, met_logboek=True, mis
     mislukte poging (mislukt=True): anders lijkt het of de gebruiker ook nog zelf moet mailen."""
     noodweg = uitleg_nood = ""
     if mislukt:
-        noodweg = (f'<a class="knop licht" href="/probleem.txt" download="ax25chat-probleem.txt" id="probleem-bewaar">'
-                   f'Opslaan als bestand</a>\n<a class="knop licht" href="mailto:{e(EMAIL)}" target="_blank" data-extern '
-                   f'id="probleem-mail">Zelf mailen</a>')
-        uitleg_nood = (f'<p class="uitleg">Lukt versturen niet (geen internet, bijvoorbeeld de Pi als hotspot)? Tik op '
-                       f'<b>Opslaan als bestand</b> en stuur dat bestand later mee in een mail aan {e(EMAIL)}, of tik op '
-                       f'<b>Zelf mailen</b>.</p>')
-    return f"""<section id="probleem"><h2>Probleem melden</h2>
+        noodweg = (T('<a class="knop licht" href="/probleem.txt" download="ax25chat-probleem.txt" id="probleem-bewaar">'
+                   'Opslaan als bestand</a>\n<a class="knop licht" href="mailto:{0}" target="_blank" data-extern '
+                   'id="probleem-mail">Zelf mailen</a>', e(EMAIL)))
+        uitleg_nood = (T('<p class="uitleg">Lukt versturen niet (geen internet, bijvoorbeeld de Pi als hotspot)? Tik op '
+                       '<b>Opslaan als bestand</b> en stuur dat bestand later mee in een mail aan {0}, of tik op '
+                       '<b>Zelf mailen</b>.</p>', e(EMAIL)))
+    return T("""<section id="probleem"><h2>Probleem melden</h2>
 <p class="uitleg">Werkt iets niet zoals je verwacht? Schrijf hieronder wat je deed en wat er gebeurde. AX25Chat stuurt
-het naar de maker ({e(EMAIL)}), samen met de laatste regels van de logboeken. Dat helpt enorm bij het vinden van de
+het naar de maker ({0}), samen met de laatste regels van de logboeken. Dat helpt enorm bij het vinden van de
 oorzaak. Er staan geen wachtwoorden in. Je hoeft geen mailprogramma te hebben: alleen op Versturen tikken.</p>
-<form method="post" action="/probleem" id="probleem-form">{verborgen}
+<form method="post" action="/probleem" id="probleem-form">{1}
 <label for="probleem-tekst">Wat ging er mis?</label>
-<textarea id="probleem-tekst" class="veld" name="omschrijving" rows="5" maxlength="{MAX_OMSCHRIJVING}" style="font-family:inherit"
- placeholder="Bijvoorbeeld: ik heb een FT-991A. Na wisselen van 2 m naar 20 m zendt hij niet meer.">{e(omschrijving)}</textarea>
+<textarea id="probleem-tekst" class="veld" name="omschrijving" rows="5" maxlength="{2}" style="font-family:inherit"
+ placeholder="Bijvoorbeeld: ik heb een FT-991A. Na wisselen van 2 m naar 20 m zendt hij niet meer.">{3}</textarea>
 <label for="probleem-contact">Je e-mailadres (mag leeg, dan kan de maker je niet antwoorden)</label>
-<input id="probleem-contact" name="contact" type="email" maxlength="{MAX_CONTACT}" value="{e(contact() if contact_ is None else contact_)}" autocomplete="email">
+<input id="probleem-contact" name="contact" type="email" maxlength="{4}" value="{5}" autocomplete="email">
 <label style="display:flex;gap:8px;align-items:center;margin-top:8px;font-weight:normal">
-<input type="checkbox" name="logboek" value="1"{" checked" if met_logboek else ""} style="width:auto"> Logboeken meesturen (aanbevolen)</label>
-<div class="balk"><button type="submit">{"Opnieuw versturen" if mislukt else "Versturen"}</button>
-{noodweg}</div>{uitleg_nood}
+<input type="checkbox" name="logboek" value="1"{6} style="width:auto"> Logboeken meesturen (aanbevolen)</label>
+<div class="balk"><button type="submit">{7}</button>
+{8}</div>{9}
 <details id="probleem-inhoud"><summary>Bekijk wat er meegaat</summary>
 <textarea id="probleem-voorbeeld" class="mono" readonly rows="14" style="width:100%;white-space:pre;font-size:12px">Tik om te laden…</textarea>
 </details></form>
@@ -225,11 +227,14 @@ oorzaak. Er staan geen wachtwoorden in. Je hoeft geen mailprogramma te hebben: a
     mail.addEventListener('focus', function () {{ maak(); }});
   }}
   function maak() {{
-    mail.href = 'mailto:{e(EMAIL)}?subject=' + encodeURIComponent('AX25Chat: probleem') + '&body=' +
+    mail.href = 'mailto:{0}?subject=' + encodeURIComponent('AX25Chat: probleem') + '&body=' +
       encodeURIComponent('Hallo Gert,\\n\\n' + (tekst.value || 'Wat ging er mis: ') +
         '\\n\\n(Voeg het bestand ax25chat-probleem.txt toe: knop Opslaan als bestand in AX25Chat.)\\n');
   }}
   f.addEventListener('submit', function () {{
     var k = f.querySelector('button[type=submit]'); k.disabled = true; k.textContent = 'Bezig met versturen…';
   }});
-}})();</script></section>"""
+}})();</script></section>""",
+        e(EMAIL), verborgen, MAX_OMSCHRIJVING, e(omschrijving), MAX_CONTACT,
+        e(contact() if contact_ is None else contact_), " checked" if met_logboek else "",
+        T("Opnieuw versturen") if mislukt else T("Versturen"), noodweg, uitleg_nood)

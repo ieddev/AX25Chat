@@ -12,6 +12,7 @@ import unittest
 
 os.environ.setdefault("AX25CHAT_MAP", tempfile.mkdtemp(prefix="ax25chat-venster-"))
 HIER = os.path.dirname(os.path.abspath(__file__))
+os.environ.setdefault("AX25CHAT_TAAL", "nl")
 sys.path.insert(0, os.path.join(HIER, "..", "pc"))
 import ax25chat_venster as venster  # noqa: E402
 

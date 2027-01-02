@@ -18,6 +18,7 @@ import urllib.error
 from unittest import mock
 
 HIER = os.path.dirname(os.path.abspath(__file__))
+os.environ.setdefault("AX25CHAT_TAAL", "nl")
 sys.path.insert(0, os.path.join(HIER, "..", "gemeenschappelijk"))
 
 import ax25chat_pcbijwerken as pb  # noqa: E402

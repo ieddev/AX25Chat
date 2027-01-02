@@ -8,6 +8,7 @@ from unittest import mock
 
 os.environ.setdefault("AX25CHAT_MAP", tempfile.mkdtemp(prefix="ax25chat-wingeluid-"))
 HIER = os.path.dirname(os.path.abspath(__file__))
+os.environ.setdefault("AX25CHAT_TAAL", "nl")
 sys.path.insert(0, os.path.join(HIER, "..", "gemeenschappelijk"))
 
 import ax25chat_radio as radio  # noqa: E402
@@ -153,6 +154,41 @@ class TestUitslag(unittest.TestCase):
 
     def test_uitvoer_nog_aan(self):
         self.assertIn("bij <b>Uitvoer</b> staan Audioverbeteringen nog niet uit", self.html(62, uitvoer="aan")[2])
+
+    def zoek(self, standen, kaarten):
+        with mock.patch.object(radio.usb, "WINDOWS", True), \
+                mock.patch.object(wg, "lees", side_effect=lambda k: dict({"invoer": None, "uitvoer": None, "volume": None, "microfoon": None},
+                                                                          **standen.get(k, {}))):
+            return radio.html_verbetering(kaarten)
+
+    def test_zoek_mijn_set_volgt_de_stand(self):
+        """Gert, 31-12: bij Zoek mijn set bleef de waarschuwing staan, ook met Voice Clarity uit."""
+        uit, aan = {"invoer": "uit", "uitvoer": "uit"}, {"invoer": "standaard", "uitvoer": "standaard"}
+        waarschuwing = "zet Audioverbeteringen uit"
+        self.assertNotIn(waarschuwing, self.zoek({"A": uit}, ["A"]))
+        self.assertIn("Audioverbeteringen uit ✓", self.zoek({"A": uit}, ["A"]))
+        self.assertIn("standaard van Windows", self.zoek({"A": aan}, ["A"]))
+        self.assertIn("<i>B</i>", self.zoek({"A": uit, "B": aan}, ["A", "B"]))       # de set waar het nog aan staat
+        twee = self.zoek({"A": uit, "B": uit}, ["A", "B", "A", ""])
+        self.assertEqual(twee.count("Audioverbeteringen uit ✓"), 2)
+        self.assertIn("<i>A</i>", twee)
+        self.assertIn(waarschuwing, self.zoek({}, []))                               # nog niets bekend: algemeen
+        self.assertIn(waarschuwing, self.zoek({}, ["A"]))                            # niet te lezen
+
+    def test_setpagina_windows_geen_nederlands(self):
+        """De Windows-teksten en het voorstel uit een setprofiel zijn ook vertaald."""
+        v = {"set_naam": "Icom IC-9700", "geluidskaart": "A", "ptt_methode": "CAT", "cat_poort": "COM3", "cat_model": 3081,
+             "cat_baud": 115200, "modem": "auto", "ptt_poort": "", "_uitleg": ""}
+        p = {"status": "goedgekeurd", "werkt": 3, "id": 1}
+        for t in ("en", "de"):
+            with mock.patch.object(radio.usb, "WINDOWS", True), mock.patch.object(radio, "mixer", return_value={}), \
+                    mock.patch("ax25chat_taal.NU", t), mock.patch.object(radio, "lees_zoeklog", return_value=""), \
+                    mock.patch.object(radio.setprofielen, "beste", return_value=(p, None)):
+                w = dict(v)
+                radio._pas_setprofiel_toe(w, {"poorten": []}, "COM3", 3081, 115200, "")
+                h = radio.html_setpagina("", voorstellen=radio.html_voorstellen([w], [], ""), kaarten=["A"])
+            for nl in ("goedgekeurd", "bevestigd", "openen", "Audioverbeteringen", "geluidskaart ", "Andere sets", "je set"):
+                self.assertNotIn(nl, h, h[max(0, h.find(nl) - 150):][:250])
 
     def test_linux(self):
         with mock.patch.object(radio.usb, "WINDOWS", False), \

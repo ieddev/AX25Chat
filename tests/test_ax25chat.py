@@ -27,6 +27,7 @@ for k, v in {"AX25CHAT_MAP": os.path.join(TMP, "map"), "AX25CHAT_SYS": os.path.j
              "AX25CHAT_SETPROFIELEN_URL": "http://127.0.0.1:9/alle"}.items():
     os.environ[k] = v
 os.makedirs(os.environ["AX25CHAT_MAP"])
+os.environ.setdefault("AX25CHAT_TAAL", "nl")
 sys.path.insert(0, os.path.join(HIER, "..", "gemeenschappelijk"))
 sys.path.insert(0, os.path.join(HIER, "..", "chat"))
 

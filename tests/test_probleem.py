@@ -41,6 +41,7 @@ URL = f"http://127.0.0.1:{SERVER.server_port}/probleem"
 for k, v in {"AX25CHAT_MAP": MAP, "AX25CHAT_SOORT": "pc", "AX25CHAT_SETPROFIELEN_URL": "http://127.0.0.1:9/alle"}.items():
     os.environ.setdefault(k, v)        # samen met de andere tests: hun map houden
 for deel in ("gemeenschappelijk", "chat"):
+    os.environ.setdefault("AX25CHAT_TAAL", "nl")
     sys.path.insert(0, os.path.join(HIER, "..", deel))
 import ax25chat_probleem as probleem  # noqa: E402
 

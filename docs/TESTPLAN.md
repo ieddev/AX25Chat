@@ -355,6 +355,7 @@ Eerst de setprofielen-plugin v0.12.0 op ied.nl zetten en bij Setprofielen → In
 |---|---|---|---|---|
 | M1 | Menu | Status-menu en Over… | *Probleem melden* in het Status-menu en de knop *Probleem melden…* in Over gaan naar het blok onderaan Status | ☐ |
 | M1b | Rustig scherm (win-v0.79) | Status → Probleem melden | Alleen **Versturen**; Opslaan als bestand en Zelf mailen pas na een mislukte poging (M6) | ☐ |
+| M1c | Vanuit Over, al op Status | Status → Diensten, dan **Over…** → **Probleem melden…** | Over gaat dicht en je staat bij het blok *Probleem melden* | ☐ |
 | M2 | Bekijken | Iets typen, **Bekijk wat er meegaat** openklappen; daarna vinkje *Logboeken meesturen* uit | Samenvatting met versie, set, CAT, PTT en je tekst, daarna de logboeken en het zoeklog; zonder vinkje alleen de samenvatting | ☐ |
 | M3 | Versturen | Tekst en eigen e-mailadres, **Versturen** | Groen *Dank je, je melding is verstuurd*; mail op het adres van Instellingen met de tekst, bijlage `ax25chat-probleem-<roepnaam>-….txt`; Beantwoorden gaat naar het ingevulde adres | ☐ |
 | M4 | Adres onthouden | Pagina verversen | E-mailadres staat er nog | ☐ |
@@ -363,3 +364,22 @@ Eerst de setprofielen-plugin v0.12.0 op ied.nl zetten en bij Setprofielen → In
 | M7 | Opslaan | Na M6: **Opslaan als bestand** (browser, Linux-venster, Windows-venster) | `ax25chat-probleem.txt` met dezelfde inhoud als bij M2; in het venster op de PC kies je zelf waar | ☐ |
 | M8 | Zelf mailen | Na M6: **Zelf mailen** | Mailprogramma opent met ieddev@gmail.com, onderwerp *AX25Chat: probleem* en je tekst | ☐ |
 | M9 | Oude plugin | Vóór de update van de plugin: Versturen | *Versturen lukte niet (de server kent deze melding nog niet)* met de raad om op te slaan | ☐ |
+| M10 | Doneren (win-v0.94, app 0.16) | **Over…** op de pc en *Over AX25Chat…* in de app, daarna **Doneren via PayPal** | De PayPal-pagina van *Innovative Electronics & Datasystems* opent in de gewone browser, met een knop om te betalen | ☐ |
+
+## N. Taal: Nederlands, Engels, Duits (win-v0.94, app 0.16)
+
+| # | Test | Hoe | Verwacht | ✓ |
+|---|---|---|---|---|
+| N1 | Wisselen | Rechts in de balk **NL** → *English*, daarna *Deutsch*, daarna *Nederlands* | Pagina staat meteen in die taal; je blijft op hetzelfde tabblad | ☐ |
+| N2 | Alle tabbladen | In EN en DE langs Chat, BBS, Kaart, Radio, Set, Rapportage, Status en Over… | Geen Nederlandse zinnen, geen rare afbrekingen of knoppen die buiten beeld vallen | ☐ |
+| N3 | Bewaard | *Deutsch* kiezen, AX25Chat afsluiten en opnieuw starten | Pagina en venster zijn Duits | ☐ |
+| N4 | Zoek mijn set | In EN of DE: set zoeken, gebruiken, luistertest, testuitzending | Werkt als in het Nederlands; voortgang en uitslag in de gekozen taal | ☐ |
+| N5 | Chat en BBS | In EN of DE: verbinden met een node of BBS, bericht lezen en schrijven, verbinding verbreken | Knoppen en lijst met berichten werken als in het Nederlands; de tekst van de node verandert niet | ☐ |
+| N6 | Baken | In EN of DE: baken en tekstbaken zenden | Over de lucht gaat precies wat je zelf hebt ingevuld | ☐ |
+| N7 | Meldingen | In EN of DE: USB-kabel van de set los, foute roepnaam opslaan, bericht zonder ack | Foutmeldingen in de gekozen taal | ☐ |
+| N8 | Kaart buiten Nederland | Vaste positie van het baken op 48,14 / 11,58 (München), Midden leeg laten, **Kaart downloaden** | Melding dat de plek buiten Nederland ligt; een eerder gedownloade kaart blijft staan. Bij *Automatisch* zie je daar met internet gewoon OpenStreetMap | ☐ |
+| N9 | Alleen online | Radio → Kaart: *Alleen online* kiezen, Opslaan, daarna terug naar *Automatisch* | Het blok *Offline kaart* verdwijnt meteen en blijft na Opslaan weg; bij *Automatisch* is het terug, met je gedownloade kaart | ☐ |
+| N10 | Kaart elders in de wereld | *Alleen online*, taal EN, vaste positie van het baken op 12,15 / -68,27 (Bonaire); tabblad Kaart | Kaart opent rond die positie; je kunt uitzoomen tot de hele wereld | ☐ |
+| N11 | Windows: Audioverbeteringen | Set zoeken met Voice Clarity aan, dan met de knop *Geluid in Windows openen* uitzetten | Bij 1 *Zoek mijn set* én 3 *Luistertest* verandert de oranje waarschuwing binnen een paar seconden in *Audioverbeteringen uit ✓*, zonder te verversen; andersom ook | ☐ |
+| N12 | Installeren in de eigen taal | Windows-installer starten op een Duitse of Engelse Windows; op Linux `installeer.sh` met `LANG=de_DE.UTF-8` ervoor | Alle vensters, de pictogrammen in het Startmenu en de meldingen in die taal; na bijwerken vanuit AX25Chat dezelfde taal als in AX25Chat | ☐ |
+| N13 | Android-app in drie talen | App (testversie) openen op een telefoon in het Nederlands; daarna *Instellingen → Taal* op English en Deutsch, een bericht sturen, een gesprek openen, de vaste melding bekijken | App start Nederlands; elke keuze werkt meteen en blijft na sluiten bewaard; geen Nederlandse resten, behalve in Kaart en BBS als de Pi of PC op NL staat | ☐ |

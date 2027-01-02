@@ -14,6 +14,7 @@ import unittest
 
 HIER = os.path.dirname(os.path.abspath(__file__))
 TMP = tempfile.mkdtemp(prefix="ax25chat-bijwerken-")
+os.environ.setdefault("AX25CHAT_TAAL", "nl")
 sys.path.insert(0, os.path.join(HIER, "..", "gemeenschappelijk"))
 sys.path.insert(0, os.path.join(HIER, "..", "chat"))
 

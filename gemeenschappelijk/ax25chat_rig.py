@@ -24,6 +24,7 @@ import time
 
 import ax25chat_systeem as systeem
 import ax25chat_usb as usb
+from ax25chat_taal import M, T, getal
 
 MAP = systeem.MAP
 ENV_FILE = os.path.join(MAP, "rigctld.env")
@@ -43,8 +44,8 @@ APRS_BAND = (144000000, 146000000)        # daarbinnen mag je de APRS-frequentie
 STANDAARD_FREQ = 144900000
 PAKKET_MODES = {"PKTFM", "FM-D", "FMD", "DATA-FM", "FM-DATA", "PKTUSB", "PKTLSB", "USB-D", "LSB-D"}
 # Keuze bij Station (naast de frequentie). "" = automatisch: FM-D op 2 m en 70 cm, USB-D op HF.
-MODES = [("", "Automatisch (FM-D, op HF USB-D)"), ("PKTFM", "FM-D / PKT (FM-packet, bijv. 1200 baud; FT-817/818: PKT)"),
-         ("PKTUSB", "USB-D (SSB-packet)"), ("PKTLSB", "LSB-D"), ("FM", "FM (set zonder datamode)")]
+MODES = [("", M("Automatisch (FM-D, op HF USB-D)")), ("PKTFM", M("FM-D / PKT (FM-packet, bijv. 1200 baud; FT-817/818: PKT)")),
+         ("PKTUSB", M("USB-D (SSB-packet)")), ("PKTLSB", M("LSB-D")), ("FM", M("FM (set zonder datamode)"))]
 _FAMILIE = {"PKTFM": "PKTFM", "FM-D": "PKTFM", "FMD": "PKTFM", "DATA-FM": "PKTFM", "FM-DATA": "PKTFM",
             "PKTUSB": "PKTUSB", "USB-D": "PKTUSB", "PKTLSB": "PKTLSB", "LSB-D": "PKTLSB", "FM": "FM"}
 MODE_NAAM = {"PKTFM": "FM-D", "PKTUSB": "USB-D", "PKTLSB": "LSB-D", "FM": "FM"}
@@ -191,19 +192,19 @@ def aprs_freq():
 def mhz(hz):
     """144925000 -> '144,925 MHz'; 144937500 -> '144,9375 MHz' (12,5 kHz-raster)."""
     if not hz:
-        return "zelf ingesteld"
+        return T("zelf ingesteld")
     t = f"{hz / 1e6:.4f}"
     if t.endswith("0"):
         t = t[:-1]
-    return t.replace(".", ",") + " MHz"
+    return getal(t.replace(".", ",")) + " MHz"
 
 
 # Amateurbanden (Hz) waarin je zelf frequenties mag toevoegen (Mijn frequenties)
 BANDEN = [(1810000, 2000000), (3500000, 3800000), (7000000, 7200000), (10100000, 10150000), (14000000, 14350000),
           (18068000, 18168000), (21000000, 21450000), (24890000, 24990000), (28000000, 29700000),
           (50000000, 52000000), (144000000, 146000000), (430000000, 440000000)]
-SNELHEDEN = [("auto", "Automatisch (HF 300, anders 1200)"), ("1200", "1200 baud"), ("300", "300 baud"),
-             ("9600", "9600 baud")]
+SNELHEDEN = [("auto", M("Automatisch (HF 300, anders 1200)")), ("1200", M("1200 baud")), ("300", M("300 baud")),
+             ("9600", M("9600 baud"))]
 
 
 def eigen_frequenties():
@@ -257,8 +258,9 @@ def zend_verbod(hz=None):
     """Waarom AX25Chat nu niet mag zenden ('' = zenden mag). Op CB 27 MHz wordt alleen geluisterd."""
     hz = hz or doelfrequentie()
     if is_cb(hz):
-        return (f"{mhz(hz)} is CB (27 MHz): daar luistert AX25Chat alleen. Zenden op CB mag alleen met een "
-                f"goedgekeurde CB-set, niet met een amateurset of je amateurroepnaam. Kies een amateurfrequentie om te zenden.")
+        return (T("{0} is CB (27 MHz): daar luistert AX25Chat alleen. Zenden op CB mag alleen met een "
+                "goedgekeurde CB-set, niet met een amateurset of je amateurroepnaam. Kies een amateurfrequentie om te zenden.",
+            mhz(hz)))
     return ""
 
 
@@ -272,24 +274,24 @@ def zend_verbod(hz=None):
 # CB-packet (29-11-2026): kanaal 24 (27,235) en 39 (27,395) als packetkanalen 1200 baud (NED-HQ), 24 en 25 in Duitsland
 #  (Duitse kanalen 41-80 mogen in NL niet). FM, 1200 baud. Alleen luisteren, zie zend_verbod().
 STANDAARD_VOORKEUZE = {
-    "uitleg": ("Voorkeuzelijst van AX25Chat. Pas dit bestand gerust aan: frequenties weghalen, toevoegen of "
+    "uitleg": M("Voorkeuzelijst van AX25Chat. Pas dit bestand gerust aan: frequenties weghalen, toevoegen of "
                "een groep erbij. 'mhz' met komma of punt, hoogstens 4 cijfers achter de komma. 'mode': FM-D, "
                "USB-D, LSB-D, FM of leeg (automatisch). 'baud': 300, 1200, 9600 of leeg (automatisch: HF 300, "
                "anders 1200). Weg met dit bestand = weer de standaardlijst."),
     "groepen": [
         {"naam": "2 m", "frequenties": [{"mhz": "144,800", "mode": "", "baud": "1200", "naam": "APRS"}] + [
             {"mhz": mhz(hz).replace(" MHz", ""), "mode": "", "baud": "",
-             "naam": "standaard" if hz == STANDAARD_FREQ else ""} for hz in FREQ_2M]},
+             "naam": M("standaard") if hz == STANDAARD_FREQ else ""} for hz in FREQ_2M]},
         {"naam": "70 cm", "frequenties": [{"mhz": "438,175", "mode": "FM-D", "baud": "9600", "naam": ""}]},
-        {"naam": "HF (300 baud, USB-D)", "frequenties": [
-            {"mhz": "14,1025", "mode": "USB-D", "baud": "300", "naam": "20 m packet"},
+        {"naam": M("HF (300 baud, USB-D)"), "frequenties": [
+            {"mhz": "14,1025", "mode": "USB-D", "baud": "300", "naam": M("20 m packet")},
             {"mhz": "10,1476", "mode": "USB-D", "baud": "300", "naam": "30 m HF-APRS"},
-            {"mhz": "7,0476", "mode": "USB-D", "baud": "300", "naam": "40 m packet"},
-            {"mhz": "3,6103", "mode": "USB-D", "baud": "300", "naam": "80 m packet"}]},
-        {"naam": "CB 27 MHz (alleen luisteren)", "frequenties": [
-            {"mhz": "27,235", "mode": "FM-D", "baud": "1200", "naam": "CB kanaal 24"},
-            {"mhz": "27,245", "mode": "FM-D", "baud": "1200", "naam": "CB kanaal 25"},
-            {"mhz": "27,395", "mode": "FM-D", "baud": "1200", "naam": "CB kanaal 39"}]},
+            {"mhz": "7,0476", "mode": "USB-D", "baud": "300", "naam": M("40 m packet")},
+            {"mhz": "3,6103", "mode": "USB-D", "baud": "300", "naam": M("80 m packet")}]},
+        {"naam": M("CB 27 MHz (alleen luisteren)"), "frequenties": [
+            {"mhz": "27,235", "mode": "FM-D", "baud": "1200", "naam": M("CB kanaal 24")},
+            {"mhz": "27,245", "mode": "FM-D", "baud": "1200", "naam": M("CB kanaal 25")},
+            {"mhz": "27,395", "mode": "FM-D", "baud": "1200", "naam": M("CB kanaal 39")}]},
     ],
 }
 _MODE_CODE = {v: k for k, v in MODE_NAAM.items()}
@@ -301,12 +303,12 @@ def lees_voorkeuze(data):
     groepen = [(naam, [{'hz', 'mode', 'baud', 'naam'}])]. Foute regels vallen weg en staan in fouten."""
     fouten, groepen, gezien = [], [], set()
     if not isinstance(data, dict) or not isinstance(data.get("groepen"), list):
-        return [], ["Het bestand moet een 'groepen'-lijst hebben."]
+        return [], [T("Het bestand moet een 'groepen'-lijst hebben.")]
     for g in data["groepen"]:
         if not isinstance(g, dict) or not isinstance(g.get("frequenties"), list):
-            fouten.append("Een groep zonder 'frequenties'-lijst is overgeslagen.")
+            fouten.append(T("Een groep zonder 'frequenties'-lijst is overgeslagen."))
             continue
-        naam = str(g.get("naam") or "Voorkeuze")[:40]
+        naam = str(g.get("naam") or T("Voorkeuze"))[:40]
         lijst = []
         for x in g["frequenties"]:
             if not isinstance(x, dict):
@@ -316,13 +318,13 @@ def lees_voorkeuze(data):
             mode = _MODE_CODE.get(mode, mode)
             baud = str(x.get("baud") or "auto").strip().lower()
             if not hz or not mag_in_lijst(hz):
-                fouten.append(f"{naam}: '{x.get('mhz')}' is geen frequentie in een amateurband (of CB 27 MHz).")
+                fouten.append(T("{0}: '{1}' is geen frequentie in een amateurband (of CB 27 MHz).", naam, x.get('mhz')))
             elif mode and mode not in MODE_NAAM:
-                fouten.append(f"{naam}: mode '{x.get('mode')}' bij {mhz(hz)} ken ik niet (FM-D, USB-D, LSB-D, FM of leeg).")
+                fouten.append(T("{0}: mode '{1}' bij {2} ken ik niet (FM-D, USB-D, LSB-D, FM of leeg).", naam, x.get('mode'), mhz(hz)))
             elif baud not in dict(SNELHEDEN):
-                fouten.append(f"{naam}: baud '{x.get('baud')}' bij {mhz(hz)} kan niet (300, 1200, 9600 of leeg).")
+                fouten.append(T("{0}: baud '{1}' bij {2} kan niet (300, 1200, 9600 of leeg).", naam, x.get('baud'), mhz(hz)))
             elif hz in gezien:
-                fouten.append(f"{mhz(hz)} staat twee keer in de lijst; de tweede is overgeslagen.")
+                fouten.append(T("{0} staat twee keer in de lijst; de tweede is overgeslagen.", mhz(hz)))
             else:
                 gezien.add(hz)
                 lijst.append({"hz": hz, "mode": mode, "baud": baud, "naam": str(x.get("naam") or "")[:30]})
@@ -343,7 +345,7 @@ def voorkeuze_groepen():
     except OSError:
         data = STANDAARD_VOORKEUZE
     except ValueError as fout:
-        VOORKEUZE_FOUT = f"voorkeuze.json is geen geldige JSON ({fout}); de standaardlijst wordt gebruikt."
+        VOORKEUZE_FOUT = T("voorkeuze.json is geen geldige JSON ({0}); de standaardlijst wordt gebruikt.", fout)
         return lees_voorkeuze(STANDAARD_VOORKEUZE)[0]
     groepen, fouten = lees_voorkeuze(data)
     VOORKEUZE_FOUT = " ".join(fouten)
@@ -397,7 +399,7 @@ def eigen_tekst(x):
     if x["baud"] != "auto":
         delen.append(x["baud"] + " baud")
     if x["naam"]:
-        delen.append(x["naam"])
+        delen.append(T(x["naam"]))
     return " · ".join(delen)
 
 
@@ -411,8 +413,8 @@ def html_frequentie_opties(huidig, balk=""):
     """De <option>s van de frequentiekeuze. Geeft (opties, waarschuwing). Tabblad Radio: 'zelf instellen' bovenaan en
     Mijn frequenties onderaan. Keuzelijst in de balk (balk = extra opties): Mijn frequenties bovenaan, onderaan een
     groep 'Anders' met 'zelf instellen' en de extra opties."""
-    zelf = (f'<option value="0"{" selected" if not huidig else ""}>Zelf instellen op de set '
-            f'(geen CAT, of een andere band)</option>')
+    zelf = (T('<option value="0"{0}>Zelf instellen op de set '
+            '(geen CAT, of een andere band)</option>', " selected" if not huidig else ""))
     opties = "" if balk else zelf
     mijn = eigen_frequenties()
     eigen_hz = {x["hz"] for x in mijn}
@@ -424,7 +426,7 @@ def html_frequentie_opties(huidig, balk=""):
         lijst = [x for x in lijst if x["hz"] not in eigen_hz]   # staat bij Mijn frequenties: die gaat voor
         if not lijst:
             continue
-        opties += f'<optgroup label="{_html.escape(groep)}">' + "".join(
+        opties += f'<optgroup label="{_html.escape(T(groep))}">' + "".join(
             f'<option value="{x["hz"]}" data-mode="{_html.escape(MODE_NAAM.get(x["mode"], ""))}"'
             f'{" selected" if x["hz"] == huidig else ""}>{_html.escape(eigen_tekst(x))}</option>'
             for x in lijst) + '</optgroup>'
@@ -438,9 +440,9 @@ def html_frequentie_opties(huidig, balk=""):
         opties += mijn_html
     let = ""
     if huidig and huidig not in frequentie_keuzes():
-        opties += f'<option value="{int(huidig)}" selected>{_html.escape(mhz(huidig))} (eerder ingesteld)</option>'
-        let = ('<p class="melding let" style="margin:6px 0">De ingestelde frequentie staat niet (meer) in de lijst. '
-               'Kies er een en sla op, of voeg hem toe bij Mijn frequenties.</p>')
+        opties += T('<option value="{0}" selected>{1} (eerder ingesteld)</option>', int(huidig), _html.escape(mhz(huidig)))
+        let = (T('<p class="melding let" style="margin:6px 0">De ingestelde frequentie staat niet (meer) in de lijst. '
+               'Kies er een en sla op, of voeg hem toe bij Mijn frequenties.</p>'))
     return opties, let
 
 
@@ -584,7 +586,7 @@ def _opdracht(cmd, timeout):
                 if re.search(rb"RPRT -?\d+", data):
                     break
     except OSError as fout:
-        return False, [f"geen verbinding met rigctld: {fout}"]
+        return False, [T("geen verbinding met rigctld: {0}", fout)]
     regels = data.decode(errors="replace").strip().splitlines()
     m = re.search(r"RPRT (-?\d+)", regels[-1]) if regels else None
     return bool(m and m.group(1) == "0"), regels[1:-1] if m else regels
@@ -610,12 +612,12 @@ def status():
     """Live gegevens van de set. Geeft dict; 'fout' als rigctld niet antwoordt."""
     ok, f = opdracht("f")
     if not ok:
-        return {"fout": "; ".join(f) or "geen antwoord van de set"}
+        return {"fout": "; ".join(f) or T("geen antwoord van de set")}
     uit = {}
     try:
         uit["frequentie"] = int(float(_waarde(f, "Frequency")))
     except (TypeError, ValueError):
-        return {"fout": "onverwacht antwoord: " + " ".join(f)}
+        return {"fout": T("onverwacht antwoord: ") + " ".join(f)}
     ok, m = opdracht("m")
     if ok:
         uit["mode"] = _waarde(m, "Mode")
@@ -644,7 +646,7 @@ def status():
 def watt_tekst(st):
     if st.get("watt"):
         return f"{st['watt']:g} W"
-    return "niet uit te lezen" if st.get("vermogen") is None else f"{int(round(st['vermogen'] * 100))}%"
+    return T("niet uit te lezen") if st.get("vermogen") is None else f"{int(round(st['vermogen'] * 100))}%"
 
 
 def s_meter(db):
@@ -656,34 +658,44 @@ def s_meter(db):
     return f"S{max(0, 9 + int(round(db / 6)))}"
 
 
+class Mislukt(str):
+    """Melding van zet_set: de set staat niet op de gevraagde frequentie (het baken hoeft de tekst dan niet te lezen)."""
+
+
+class ZendtNog(Mislukt):
+    """De set zendt nu; zo meteen opnieuw proberen."""
+
+
 def zet_set(r, freq=None):
     """Zet frequentie (als die er is), datamode en (optioneel) vermogen. Geeft [meldingen]."""
     freq = freq if freq is not None else doelfrequentie()
     meld = []
     ok, t = opdracht("t")
     if ok and _waarde(t, "PTT") == "1":
-        return ["De set zendt nu; probeer het zo opnieuw."]
+        return [ZendtNog(T("De set zendt nu; probeer het zo opnieuw."))]
     if freq and int(r.get("cat_model") or 0) in ALLEEN_HF and not is_hf(freq):
-        return [f"De {MODEL_NAAM.get(int(r['cat_model']), 'set')} kan niet op {mhz(freq)}. Kies bij Station "
-                f"'Zelf instellen op de set' en zet de set zelf op je HF-frequentie."]
+        return [Mislukt(T("De {0} kan niet op {1}. Kies bij Station "
+                          "'Zelf instellen op de set' en zet de set zelf op je HF-frequentie.",
+                          MODEL_NAAM.get(int(r['cat_model']), 'set'), mhz(freq)))]
     if freq:
         ok, uit = opdracht(f"F {freq}")
         if not ok:
             waar = lees_frequentie()
             if waar and abs(waar - freq) > 100:           # de set antwoordt wel, maar wil deze frequentie niet
-                return [f"Frequentie zetten lukte niet: de set weigert {mhz(freq)} en staat nog op {mhz(waar)}. "
-                        f"Kan je set deze band wel? Kies anders bij Station een andere frequentie."]
-            return ["Frequentie zetten lukte niet: " + (" ".join(uit) or "de set gaf een fout")]
+                return [Mislukt(T("Frequentie zetten lukte niet: de set weigert {0} en staat nog op {1}. "
+                                  "Kan je set deze band wel? Kies anders bij Station een andere frequentie.",
+                                  mhz(freq), mhz(waar)))]
+            return [Mislukt(T("Frequentie zetten lukte niet: ") + (" ".join(uit) or T("de set gaf een fout")))]
     mode = doelmode(r)
     ok, nu, fout = zet_mode(r, mode)
     if not ok and mode == "PKTFM" and int(r.get("cat_model") or 0) not in MET_PKT:
         ok, nu, _ = zet_mode(r, "FM")
         if ok:
             _GEEN_DATAMODE.add(int(r.get("cat_model") or 0))
-            meld.append("Deze set kent geen datamode via CAT; FM gekozen. Controleer of het geluid van USB komt.")
+            meld.append(T("Deze set kent geen datamode via CAT; FM gekozen. Controleer of het geluid van USB komt."))
     if not ok:
-        meld.append(f"Mode {MODE_NAAM.get(mode, mode)} zetten lukte niet: de set staat op {nu or '?'}"
-                    + (f" ({fout})" if fout else "") + ". Zet de mode op de set zelf.")
+        meld.append(T("Mode {0} zetten lukte niet: de set staat op {1}", MODE_NAAM.get(mode, mode), nu or '?')
+                    + (f" ({fout})" if fout else "") + T(". Zet de mode op de set zelf."))
     watt = r.get("cat_watt")
     if watt and freq:
         deel = None
@@ -696,14 +708,14 @@ def zet_set(r, freq=None):
             if deel is not None:
                 break
         if deel is None:
-            meld.append(f"{watt:g} W instellen lukte niet: meer dan deze set kan, of de set kent geen omrekening naar watt. "
-                        f"Vul minder in, of stel het vermogen op de set zelf in.")
+            meld.append(T("{0:g} W instellen lukte niet: meer dan deze set kan, of de set kent geen omrekening naar watt. "
+                        "Vul minder in, of stel het vermogen op de set zelf in.", watt))
         else:
             if deel >= 0.999:
-                meld.append(f"{watt:g} W is het maximum van deze set (of meer); vermogen op maximaal gezet.")
+                meld.append(T("{0:g} W is het maximum van deze set (of meer); vermogen op maximaal gezet.", watt))
             ok, uit = opdracht(f"L RFPOWER {min(deel, 1.0):.3f}")
             if not ok:
-                meld.append("Vermogen zetten lukte niet (niet elke set kan dat via CAT).")
+                meld.append(T("Vermogen zetten lukte niet (niet elke set kan dat via CAT)."))
     return meld
 
 
@@ -732,7 +744,7 @@ def bewaak(r):
         return None
     was = f"{mhz(st['frequentie'])} {st.get('mode') or '?'}"
     meld = zet_set(r, doel)
-    tekst = f"Set stond op {was}; teruggezet naar {mhz(doel)}" + (f" ({'; '.join(meld)})" if meld else "")
+    tekst = T("Set stond op {0}; teruggezet naar {1}", was, mhz(doel)) + (f" ({'; '.join(meld)})" if meld else "")
     log(tekst)
     return tekst
 
@@ -919,8 +931,9 @@ def hangt(pad):
 
 
 def hangt_tekst(pad):
-    return (f"{pad} reageert niet en hield het zoeken op; die poort is overgeslagen. Hoort dit apparaat niet bij je set, "
-            f"trek dan de USB-kabel ervan los en zoek opnieuw. Is het je set wel, zet hem dan uit en weer aan.")
+    return (T("{0} reageert niet en hield het zoeken op; die poort is overgeslagen. Hoort dit apparaat niet bij je set, "
+            "trek dan de USB-kabel ervan los en zoek opnieuw. Is het je set wel, zet hem dan uit en weer aan.",
+        pad))
 
 
 def _bezet(pad):
@@ -955,18 +968,18 @@ def bezet_uitleg(r, logtekst=""):
 ZOEKSTAND = {"tekst": "", "gevonden": []}      # wat Zoek mijn set nu doet; de pagina vraagt dit elke seconde op
 
 
-FAMILIE_817 = "Yaesu FT-817, 818, 857 of 897"             # die antwoorden gelijk; welke het is, vraagt het voorstel
+FAMILIE_817 = M("Yaesu FT-817, 818, 857 of 897")             # die antwoorden gelijk; welke het is, vraagt het voorstel
 
 
 def zoekstand(tekst, gevonden=()):
     if systeem.ZOEK_NIEUW:
-        gevonden = [FAMILIE_817 if x == MODEL_NAAM[1041] else x for x in gevonden]
+        gevonden = [T(FAMILIE_817) if x == MODEL_NAAM[1041] else x for x in gevonden]
     ZOEKSTAND.update(tekst=tekst, gevonden=list(gevonden))
 
 
 def zoekstand_poging(pad, naam_, baud, gevonden):
     waar = pad if usb.WINDOWS else os.path.basename(os.path.realpath(pad))      # COM5, ttyUSB1
-    zoekstand(f"{waar}: {naam_} op {baud} baud proberen", gevonden)
+    zoekstand(T("{0}: {1} op {2} baud proberen", waar, naam_, baud), gevonden)
 
 
 def zoek(poorten, max_seconden=90, proeven=None, los=(), samen=()):
@@ -997,8 +1010,8 @@ def zoek(poorten, max_seconden=90, proeven=None, los=(), samen=()):
         if pad in los and gevonden:
             dicht.add(pad)
             proeven.append({"pad": pad, "model": 0, "baud": 0, "hz": None, "seconden": 0,
-                            "uitleg": f"overgeslagen: losse seriële poort, er is al een set gevonden "
-                                      f"({MODEL_NAAM.get(gevonden[0][1], gevonden[0][1])})"})
+                            "uitleg": T("overgeslagen: losse seriële poort, er is al een set gevonden "
+                                      "({0})", MODEL_NAAM.get(gevonden[0][1], gevonden[0][1]))})
             return True
         return False
 
@@ -1007,8 +1020,8 @@ def zoek(poorten, max_seconden=90, proeven=None, los=(), samen=()):
         lijst = kandidaten(usb.naam(pad), soort)
         if not lijst:
             proeven.append({"pad": pad, "model": 0, "baud": 0, "hz": None, "seconden": 0,
-                            "uitleg": f"overgeslagen: geen radio ({usb.geen_radio(pad)})" if soort == "overig" else
-                            f"overgeslagen: {soort or 'PTT-poort'} (geen CAT)"})
+                            "uitleg": "overgeslagen: geen radio ({0})".format(usb.geen_radio(pad)) if soort == "overig" else
+                            "overgeslagen: {0} (geen CAT)".format(soort or 'PTT-poort')})
             return []
         if hangt(pad):
             proeven.append({"pad": pad, "model": 0, "baud": 0, "hz": None, "seconden": 0,
@@ -1067,19 +1080,19 @@ def zoek(poorten, max_seconden=90, proeven=None, los=(), samen=()):
     groepen = [herkend, [x for x in poorten if x[0] not in los and x not in herkend], [x for x in poorten if x[0] in los]]
     for pad, model, baud, handshake, uit_profiel in (x for groep in groepen for x in om_de_beurt(groep)):
         if time.time() - begin > max_seconden:
-            meld.append("Zoeken gestopt na anderhalve minuut; kies de set eventueel zelf in de lijst.")
+            meld.append(T("Zoeken gestopt na anderhalve minuut; kies de set eventueel zelf in de lijst."))
             proeven.append({"pad": pad, "model": model, "baud": baud, "hz": None, "seconden": 0,
-                            "uitleg": "niet meer geprobeerd: tijd op"})
+                            "uitleg": T("niet meer geprobeerd: tijd op")})
             return gevonden, meld
         t, bezet = time.time(), None
         zoekstand_poging(pad, MODEL_NAAM.get(model, str(model)), baud, [MODEL_NAAM.get(x[1], str(x[1])) for x in gevonden])
         hz, uitleg, echt = probeer_model(model, pad, baud, handshake=handshake)
         if uit_profiel:
-            uitleg += " (uit setprofiel)"
+            uitleg += T(" (uit setprofiel)")
         if not hz and re.search(r"denied|toegang|permission|in use|busy", uitleg, re.I):
             bezet = _bezet(pad)                           # tijdens het zoeken geopend door een ander programma
             if bezet is not None:
-                uitleg += " (poort bezet)"
+                uitleg += T(" (poort bezet)")
         proeven.append({"pad": pad, "model": model, "baud": baud, "hz": hz, "uitleg": uitleg,
                         "seconden": round(time.time() - t, 1)})
         if hz:
@@ -1137,13 +1150,13 @@ def wacht_en_zet(max_s=25):
         if ok:
             meld = zet_set(r)
             doel = doelfrequentie()
-            tekst = (f"Set ingesteld op {mhz(doel)}" if doel else "Set in datamode gezet (frequentie stel je zelf in)") + \
+            tekst = (T("Set ingesteld op {0}", mhz(doel)) if doel else T("Set in datamode gezet (frequentie stel je zelf in)")) + \
                 (f" ({'; '.join(meld)})" if meld else "")
             log(tekst)
             return tekst
         time.sleep(1)
     bezet = bezet_uitleg(r, _rigctld_log())
-    log(bezet or "rigctld antwoordt niet: is de set aan en klopt de CAT-poort?")
+    log(bezet or T("rigctld antwoordt niet: is de set aan en klopt de CAT-poort?"))
     return bezet or "rigctld antwoordt niet"
 
 

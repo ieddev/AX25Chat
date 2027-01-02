@@ -15,6 +15,7 @@ import time
 import unittest
 
 HIER = os.path.dirname(os.path.abspath(__file__))
+os.environ.setdefault("AX25CHAT_TAAL", "nl")
 sys.path.insert(0, os.path.join(HIER, "..", "gemeenschappelijk"))
 sys.path.insert(0, os.path.join(HIER, "..", "chat"))
 
@@ -215,7 +216,7 @@ class TestBaken(unittest.TestCase):
         def zet_set(r, freq=None):
             if rig.doelfrequentie() == 144925000 and len(pogingen) < 2:
                 pogingen.append(1)
-                return ["De set zendt nu; probeer het zo opnieuw."]
+                return [rig.ZendtNog("De set zendt nu; probeer het zo opnieuw.")]
             self.set_log.append(("set", rig.doelfrequentie(), rig.doelmode(r)))
             return []
         rig.zet_set = zet_set

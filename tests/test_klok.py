@@ -7,6 +7,7 @@ import time
 import unittest
 
 HIER = os.path.dirname(os.path.abspath(__file__))
+os.environ.setdefault("AX25CHAT_TAAL", "nl")
 sys.path[:0] = [os.path.join(HIER, "..", "gemeenschappelijk"), os.path.join(HIER, "..", "chat")]
 import ax25chat_klok as klok  # noqa: E402
 import ax25chat_systeem as systeem  # noqa: E402

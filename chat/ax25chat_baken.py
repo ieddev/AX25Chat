@@ -36,19 +36,20 @@ import ax25chat_radio as radio
 import ax25chat_rig as rig
 import ax25chat_systeem as systeem
 import ax25chat_usb as usb
+from ax25chat_taal import M, T
 
 INTERVALLEN = [10, 15, 20, 30]                  # minuten
 INTERVALLEN_HF = [30, 60]                       # minuten, op HF
-BANDEN = [("2m", "2 m: {aprs} (FM-D, 1200 baud)"), ("hf", "HF 30 m: 10,1476 MHz (USB-D, 300 baud)")]
-SYMBOLEN = [(">", "Auto"), ("v", "Bus/camper"), ("j", "Jeep"), ("k", "Vrachtwagen"), ("<", "Motor"), ("b", "Fiets"),
-            ("[", "Lopend"), ("-", "Huis"), (";", "Portabel (tent)"), ("s", "Boot")]
+BANDEN = [("2m", M("2 m: {aprs} (FM-D, 1200 baud)")), ("hf", M("HF 30 m: 10,1476 MHz (USB-D, 300 baud)"))]
+SYMBOLEN = [(">", M("Auto")), ("v", M("Bus/camper")), ("j", M("Jeep")), ("k", M("Vrachtwagen")), ("<", M("Motor")), ("b", M("Fiets")),
+            ("[", M("Lopend")), ("-", M("Huis")), (";", M("Portabel (tent)")), ("s", M("Boot"))]
 STANDAARD = {"aan": False, "bron": "gps", "gps_poort": "", "lat": None, "lon": None, "interval": 20, "slim": True,
              "symbool": ">", "commentaar": "AX25Chat", "pad": "WIDE1-1,WIDE2-1", "stilstaand": False, "ssid": "",
              "band": "2m", "interval_hf": 30, "pad_hf": ""}
 # APRS-SSID: '' = dezelfde roepnaam als voor BBS en chat. Anders een eigen SSID voor baken en APRS-berichten.
-SSIDS = [("", "zelfde als roepnaam"), ("1", "-1 vast station"), ("2", "-2"), ("3", "-3"), ("4", "-4"),
-         ("5", "-5 smartphone"), ("6", "-6"), ("7", "-7 portofoon"), ("8", "-8 boot/camper"), ("9", "-9 auto"),
-         ("10", "-10"), ("11", "-11"), ("12", "-12 tracker"), ("13", "-13 weerstation"), ("14", "-14 vrachtwagen"),
+SSIDS = [("", M("zelfde als roepnaam")), ("1", M("-1 vast station")), ("2", "-2"), ("3", "-3"), ("4", "-4"),
+         ("5", M("-5 smartphone")), ("6", "-6"), ("7", M("-7 portofoon")), ("8", M("-8 boot/camper")), ("9", M("-9 auto")),
+         ("10", "-10"), ("11", "-11"), ("12", M("-12 tracker")), ("13", M("-13 weerstation")), ("14", M("-14 vrachtwagen")),
          ("15", "-15")]
 
 # SmartBeaconing (waarden zoals in de meeste trackers)
@@ -67,8 +68,8 @@ GPS_VERS = 30                                    # een GPS-positie ouder dan 30 
 VERPLAATST_M = 200                               # pas na 200 m telt het als een andere positie (GPS verspringt wat)
 STIL_SEC = 3600                                  # stilstaand (als aangezet): eens per uur
 TELEFOON_VERS = 60                               # een positie van de telefoon ouder dan 60 s telt niet
-BRONNEN = [("gps", "GPS-ontvanger (USB)"), ("telefoon", "GPS van de telefoon (app AX25Chat)"),
-           ("handmatig", "Vaste positie (hieronder)")]
+BRONNEN = [("gps", M("GPS-ontvanger (USB)")), ("telefoon", M("GPS van de telefoon (app AX25Chat)")),
+           ("handmatig", M("Vaste positie (hieronder)"))]
 TELEFOON = {"pos": None}                         # laatste positie van de app: {'lat', 'lon', 'kmh', 'koers', 'tijd'}
 
 
@@ -77,9 +78,9 @@ def telefoon_positie(d, nu=None):
     try:
         lat, lon = float(d.get("lat")), float(d.get("lon"))
     except (TypeError, ValueError):
-        return "lat en lon als getal"
+        return T("lat en lon als getal")
     if not (-90 <= lat <= 90 and -180 <= lon <= 180) or (lat == 0 and lon == 0):
-        return "positie buiten bereik"
+        return T("positie buiten bereik")
     def getal(k, hoogst):
         try:
             v = float(d.get(k))
@@ -203,7 +204,7 @@ class Gps:
         self.lees_poort = lees_poort
         self.log = log
         self.fix = None                       # {'lat', 'lon', 'kmh', 'koers', 'tijd'}
-        self.stand = "geen GPS ingesteld"
+        self.stand = T("geen GPS ingesteld")
         threading.Thread(target=self._run, daemon=True).start()
 
     def positie(self):
@@ -214,16 +215,16 @@ class Gps:
         while True:
             pad = self.lees_poort()
             if not pad:
-                self.stand, self.fix = "geen GPS ingesteld", None
+                self.stand, self.fix = T("geen GPS ingesteld"), None
                 time.sleep(3)
                 continue
             try:
                 fd = _open_serieel(pad)
             except OSError as e:
-                self.stand = f"GPS niet gevonden ({os.path.basename(pad)}): {e.strerror or e}"
+                self.stand = T("GPS niet gevonden ({0}): {1}", os.path.basename(pad), e.strerror or e)
                 time.sleep(5)
                 continue
-            self.stand = "GPS gevonden, wacht op een positie (buiten, vrij zicht op de lucht)"
+            self.stand = T("GPS gevonden, wacht op een positie (buiten, vrij zicht op de lucht)")
             buf = b""
             try:
                 while self.lees_poort() == pad:
@@ -231,7 +232,7 @@ class Gps:
                         continue
                     data = os.read(fd, 1024)
                     if not data:
-                        raise OSError("GPS losgehaald")
+                        raise OSError(T("GPS losgehaald"))
                     buf = (buf + data)[-4096:]
                     while b"\n" in buf:
                         regel, buf = buf.split(b"\n", 1)
@@ -239,11 +240,11 @@ class Gps:
                         if p:
                             p["tijd"] = time.time()
                             self.fix = p
-                            self.stand = "GPS heeft een positie"
+                            self.stand = T("GPS heeft een positie")
                         elif b"RMC," in regel and b",V," in regel:
-                            self.stand = "GPS gevonden, nog geen positie (buiten, vrij zicht op de lucht)"
+                            self.stand = T("GPS gevonden, nog geen positie (buiten, vrij zicht op de lucht)")
             except OSError as e:
-                self.stand = f"GPS-verbinding weg: {e}"
+                self.stand = T("GPS-verbinding weg: {0}", e)
                 self.fix = None
                 time.sleep(3)
             finally:
@@ -371,7 +372,7 @@ class Baken:
             return
         wie = digipeater(pad)
         if wie:
-            if not self.echo or self.echo == "een digipeater":
+            if not self.echo or self.echo == T("een digipeater"):
                 self.echo = wie
             self.echo_tijd = self.klok()
             self.echo_gehoord.set()
@@ -379,14 +380,14 @@ class Baken:
     def na_het_zenden(self):
         """Wat er met het laatste baken gebeurde, voor op de pagina."""
         if self.niet_gezonden:
-            return "Direwolf heeft dit baken niet gezonden (geen vrij kanaal)."
+            return T("Direwolf heeft dit baken niet gezonden (geen vrij kanaal).")
         if not self.gezonden:
             return ""
-        t = "Door Direwolf gezonden om " + time.strftime("%H:%M:%S", time.localtime(self.gezonden))
+        t = T("Door Direwolf gezonden om ") + time.strftime("%H:%M:%S", time.localtime(self.gezonden))
         if self.echo:
-            return t + f", herhaald door {self.echo}."
+            return t + T(", herhaald door {0}.", self.echo)
         if self.laatst_pad:
-            return t + ". (Nog) geen digipeater gehoord die het herhaalde."
+            return t + T(". (Nog) geen digipeater gehoord die het herhaalde.")
         return t + "."
 
     def _stap(self):
@@ -394,32 +395,32 @@ class Baken:
         if self.laatst > nu:                  # klok is teruggezet (gelijkgezet met de telefoon)
             self.laatst = 0
         if not b.get("aan") and not self.nu_gevraagd:
-            self.stand = "Baken staat uit."
+            self.stand = T("Baken staat uit.")
             return ""
         sessie = self.verbonden()
         if sessie:
-            self.stand = f"Gepauzeerd: er is een verbinding met {sessie} (tabblad BBS). Na het verbreken gaat het baken verder."
+            self.stand = T("Gepauzeerd: er is een verbinding met {0} (tabblad BBS). Na het verbreken gaat het baken verder.", sessie)
             self.nu_gevraagd = False
             return ""
         pos = self.positie(b)
         if not pos:
-            self.stand = ("Wacht op de GPS: " + (self.gps.stand if self.gps else "geen GPS")) if b.get("bron") == "gps" \
-                else ("Wacht op de positie van de telefoon: staat de app aan, met 'GPS van de telefoon' aan en "
-                      f"verbonden met de {systeem.TOESTEL}?") if b.get("bron") == "telefoon" \
-                else "Vul je positie in (breedte- en lengtegraad)."
+            self.stand = (T("Wacht op de GPS: ") + (self.gps.stand if self.gps else T("geen GPS"))) if b.get("bron") == "gps" \
+                else (T("Wacht op de positie van de telefoon: staat de app aan, met 'GPS van de telefoon' aan en "
+                      "verbonden met de {0}?", systeem.TOESTEL)) if b.get("bron") == "telefoon" \
+                else T("Vul je positie in (breedte- en lengtegraad).")
             self.nu_gevraagd = False
             return ""
         reden = "nu" if self.nu_gevraagd else moet_bakenen(nu, self.laatst, b, pos, self.vorige_koers, self.laatst_pos)
         self.nu_gevraagd = False
         if not reden:
             stil = self.laatst_pos and afstand(pos, self.laatst_pos) < VERPLAATST_M
-            self.stand = "Baken staat aan" + (", wacht tot je positie verandert." if stil else ".")
+            self.stand = T("Baken staat aan") + (T(", wacht tot je positie verandert.") if stil else ".")
             return ""
         freq = radio.station().get("frequentie")
         doel, _, _ = baken_freq(b)
         waarom = "" if freq == doel else self.kan_niet_wisselen(freq, b)
         if waarom:
-            self.stand = f"Wacht: {waarom}"
+            self.stand = T("Wacht: ") + waarom
             return ""
         info = aprs_positie(pos["lat"], pos["lon"], b.get("symbool") or ">", (b.get("commentaar") or "")[:40],
                             pos.get("koers"), pos.get("kmh"))
@@ -463,15 +464,16 @@ class Baken:
                 melder.close()
         if not ok:
             if self.niet_gezonden:
-                self.stand = (f"Baken niet gezonden: Direwolf kreeg binnen {MAX_ZEND_SEC} s geen vrij kanaal op "
-                              f"{rig.mhz(doel)} (of hij zendt niet). Het volgende baken probeert het opnieuw.")
+                self.stand = (T("Baken niet gezonden: Direwolf kreeg binnen {0} s geen vrij kanaal op "
+                              "{1} (of hij zendt niet). Het volgende baken probeert het opnieuw.",
+                    MAX_ZEND_SEC, rig.mhz(doel)))
                 self.log(f"[-] Baken ({reden}) niet gezonden: geen melding van Direwolf binnen {MAX_ZEND_SEC} s")
             else:
                 self.laatst, self.laatst_info = vorige      # bijv. Direwolf niet bereikbaar: zo meteen opnieuw
-                self.stand = "Baken niet verzonden: " + (fout or "Direwolf is niet bereikbaar.")
+                self.stand = T("Baken niet verzonden: ") + (fout or T("Direwolf is niet bereikbaar."))
             return ""
         self.vorige_koers, self.laatst_pos = pos.get("koers"), dict(pos)
-        self.stand = "Baken staat aan."
+        self.stand = T("Baken staat aan.")
         try:                                    # in de Monitor laten zien wat er de lucht in ging
             self.chat._meld("monitor", self.chat.opslag.monitor_toe(link.mycall, ax25.TOCALL, pad, info))
         except Exception:
@@ -484,18 +486,20 @@ class Baken:
         r = radio.instellingen()
         doel, baud, _ = baken_freq(b or instellingen())
         hf = rig.is_hf(doel)
-        waar = rig.mhz(freq) if freq else "een zelf ingestelde frequentie"
+        waar = rig.mhz(freq) if freq else T("een zelf ingestelde frequentie")
         if not rig.cat_actief(r):
-            return (f"de set staat op {waar} en heeft geen CAT, dus AX25Chat kan hem niet even naar "
-                    f"{rig.mhz(doel)} zetten. Zet Station (of de set) op {rig.mhz(doel)}.")
+            return (T("de set staat op {0} en heeft geen CAT, dus AX25Chat kan hem niet even naar "
+                    "{1} zetten. Zet Station (of de set) op {1}.", waar, rig.mhz(doel)))
         model = int(r.get("cat_model") or 0)
         if model in (rig.GEEN_HF if hf else rig.ALLEEN_HF):
-            return (f"de {rig.MODEL_NAAM.get(model, 'set')} kan niet op {'HF' if hf else '2 m'}. Kies bij het baken "
-                    f"'Waar zenden' {'2 m' if hf else 'HF 30 m'}, of zet het baken uit.")
+            return (T("de {0} kan niet op {1}. Kies bij het baken "
+                    "'Waar zenden' {2}, of zet het baken uit.",
+                rig.MODEL_NAAM.get(model, 'set'), 'HF' if hf else '2 m', '2 m' if hf else 'HF 30 m'))
         if radio.modem(r) != baud:
-            terug = "10,1476 of een andere HF-frequentie met 300 baud" if hf else f"{rig.mhz(doel)} of een 1200-baudfrequentie"
-            return (f"op {waar} wordt {radio.modem(r)} baud gebruikt; voor het baken ({baud} baud) zou Direwolf twee keer "
-                    f"opnieuw moeten starten. Het baken zendt weer als Station op {terug} staat.")
+            terug = T("10,1476 of een andere HF-frequentie met 300 baud") if hf else T("{0} of een 1200-baudfrequentie", rig.mhz(doel))
+            return (T("op {0} wordt {1} baud gebruikt; voor het baken ({2} baud) zou Direwolf twee keer "
+                    "opnieuw moeten starten. Het baken zendt weer als Station op {3} staat.",
+                waar, radio.modem(r), baud, terug))
         return ""
 
     def via_aprs(self, zend, doel=None, klaar=None, wacht_echo=False):
@@ -511,12 +515,12 @@ class Baken:
         try:
             rig.TIJDELIJK = doel
             meld = rig.zet_set(r)
-            mis = [m for m in meld if m.startswith("Frequentie zetten lukte niet") or "zendt nu" in m or "kan niet" in m]
+            mis = [m for m in meld if isinstance(m, rig.Mislukt)]
             if mis:
                 return False, "; ".join(mis)
             self.wacht(OVERSCHAKEL_SEC)
             if not zend():
-                return False, "Direwolf is niet bereikbaar."
+                return False, T("Direwolf is niet bereikbaar.")
             if klaar is None:
                 self.wacht(ZEND_SEC_HF if rig.is_hf(doel) else ZEND_SEC)
             elif not klaar():
@@ -549,22 +553,22 @@ class Baken:
                 meld = rig.zet_set(r)
             else:                                              # Station: zelf ingesteld, maar wel CAT
                 ok, uit = rig.opdracht(f"F {voor['frequentie']}")
-                meld = [] if ok else ["Frequentie zetten lukte niet: " + " ".join(uit)]
+                meld = [] if ok else [rig.Mislukt(T("Frequentie zetten lukte niet: ") + " ".join(uit))]
                 if ok and voor.get("mode"):
                     rig.zet_mode(r, rig._FAMILIE.get(voor["mode"], voor["mode"]))
-            zendt = any("zendt nu" in m for m in meld)
-            mis = [m for m in meld if m.startswith("Frequentie zetten lukte niet") or "zendt nu" in m]
+            zendt = any(isinstance(m, rig.ZendtNog) for m in meld)
+            mis = [m for m in meld if isinstance(m, rig.Mislukt)]
             if not mis:
                 st = rig.status()
                 if "fout" in st or abs(st["frequentie"] - naar) <= 100:
                     if fout:
-                        rig.log(f"Na het baken terug naar {rig.mhz(naar)} (na: {fout})")
+                        rig.log(T("Na het baken terug naar {0} (na: {1})", rig.mhz(naar), fout))
                     return
-                fout = f"set stond nog op {rig.mhz(st['frequentie'])}"
+                fout = T("set stond nog op {0}", rig.mhz(st['frequentie']))
             else:
                 fout = "; ".join(mis)
             self.wacht(1 if zendt else 2)
-        tekst = f"Na het baken lukte terugzetten van {rig.mhz(doel)} naar {rig.mhz(naar)} niet: {fout}"
+        tekst = T("Na het baken lukte terugzetten van {0} naar {1} niet: {2}", rig.mhz(doel), rig.mhz(naar), fout)
         rig.log(tekst)
         self.log("[-] " + tekst)
 
@@ -603,19 +607,19 @@ def verwerk(f):
     b["bron"] = f.get("bron") if f.get("bron") in dict(BRONNEN) else "gps"
     poort = f.get("gps_poort") or ""
     if poort and poort not in kandidaat_poorten():
-        fouten.append("Kies een GPS-poort uit de lijst.")
+        fouten.append(T("Kies een GPS-poort uit de lijst."))
     b["gps_poort"] = poort
     lat, lon = (f.get("lat") or "").strip(), (f.get("lon") or "").strip()
     if lat or lon:
         b["lat"], b["lon"] = lees_graad(lat, 90), lees_graad(lon, 180)
         if b["lat"] is None or b["lon"] is None:
-            fouten.append("Positie: breedte- en lengtegraad als getal, bijv. 52,1234 en 6,1234.")
+            fouten.append(T("Positie: breedte- en lengtegraad als getal, bijv. 52,1234 en 6,1234."))
     else:
         b["lat"] = b["lon"] = None
     if b["aan"] and b["bron"] == "handmatig" and b["lat"] is None:
-        fouten.append("Vul je positie in, of kies GPS.")
+        fouten.append(T("Vul je positie in, of kies GPS."))
     if b["aan"] and b["bron"] == "gps" and not poort:
-        fouten.append("Kies de poort van de GPS (of gebruik Zoek GPS).")
+        fouten.append(T("Kies de poort van de GPS (of gebruik Zoek GPS)."))
     try:
         b["interval"] = int(f.get("interval") or 20)
     except ValueError:
@@ -636,19 +640,19 @@ def verwerk(f):
     b["commentaar"] = re.sub(r"[^\w \-./:()@#,+]", "", (f.get("commentaar") or "").strip())[:40]
     pad = [x for x in re.split(r"[ ,]+", (f.get("pad") or "").strip().upper()) if x]
     if len(pad) > 2 or not all(radio.ROEPNAAM_RE.match(x) for x in pad):
-        fouten.append("Pad: bijv. WIDE1-1,WIDE2-1 (hoogstens twee), of leeg.")
+        fouten.append(T("Pad: bijv. WIDE1-1,WIDE2-1 (hoogstens twee), of leeg."))
     b["pad"] = ",".join(pad)
     pad_hf = [x for x in re.split(r"[ ,]+", (f.get("pad_hf") or "").strip().upper()) if x]
     if len(pad_hf) > 1 or not all(radio.ROEPNAAM_RE.match(x) for x in pad_hf):
-        fouten.append("Pad op HF: leeg (gebruikelijk), of hoogstens één, bijv. WIDE1-1.")
+        fouten.append(T("Pad op HF: leeg (gebruikelijk), of hoogstens één, bijv. WIDE1-1."))
     b["pad_hf"] = ",".join(pad_hf)
     aprs_hz = rig.aprs_freq()
     if "aprs_freq" in f:
         tekst = (f.get("aprs_freq") or "").strip()
         aprs_hz = rig.lees_mhz(tekst) if tekst else rig.APRS_FREQ       # leeg = standaard
         if not aprs_hz or not rig.APRS_BAND[0] <= aprs_hz <= rig.APRS_BAND[1]:
-            fouten.append("APRS-frequentie: in MHz tussen 144 en 146, bijv. 144,800 (Europa) of 144,390 "
-                          "(Noord-Amerika). Leeg = 144,800.")
+            fouten.append(T("APRS-frequentie: in MHz tussen 144 en 146, bijv. 144,800 (Europa) of 144,390 "
+                          "(Noord-Amerika). Leeg = 144,800."))
     if fouten:
         return fouten, None
     s = radio.station()
@@ -657,24 +661,25 @@ def verwerk(f):
     if aprs_hz != rig.APRS_FREQ:                      # alleen een afwijkende frequentie bewaren
         s["aprs_freq"] = aprs_hz
     radio.schrijf(radio.STATION_FILE, s)
-    return [], ("Baken opgeslagen" + (" (HF 30 m, 10,1476 MHz)." if op_hf(b) else f" (2 m, {rig.mhz(aprs_hz)}).")
-                + ("" if b["aan"] else " (Het baken staat uit.)"))
+    return [], (T("Baken opgeslagen") + (" (HF 30 m, 10,1476 MHz)." if op_hf(b) else f" (2 m, {rig.mhz(aprs_hz)}).")
+                + ("" if b["aan"] else T(" (Het baken staat uit.)")))
 
 
 def html(verborgen, baken=None):
     e = radio.e
     b = instellingen()
     poorten = kandidaat_poorten()
-    opties = '<option value="">(geen)</option>' + "".join(
+    opties = T('<option value="">(geen)</option>') + "".join(
         f'<option value="{e(p)}"{" selected" if p == b["gps_poort"] else ""}>{e(usb.korte_naam(p))}</option>' for p in poorten)
     if b["gps_poort"] and b["gps_poort"] not in poorten:
-        opties += f'<option value="{e(b["gps_poort"])}" selected>{e(usb.korte_naam(b["gps_poort"]))} (niet aangesloten)</option>'
-    sym = "".join(f'<option value="{e(k)}"{" selected" if k == b["symbool"] else ""}>{e(n)}</option>' for k, n in SYMBOLEN)
-    ssid = "".join(f'<option value="{k}"{" selected" if k == str(b.get("ssid") or "") else ""}>{e(n)}</option>' for k, n in SSIDS)
-    iv = "".join(f'<option value="{m}"{" selected" if m == b["interval"] else ""}>elke {m} minuten</option>' for m in INTERVALLEN)
-    iv_hf = "".join(f'<option value="{m}"{" selected" if m == b.get("interval_hf") else ""}>elke {m} minuten</option>'
+        opties += T('<option value="{0}" selected>{1} (niet aangesloten)</option>',
+            e(b["gps_poort"]), e(usb.korte_naam(b["gps_poort"])))
+    sym = "".join(f'<option value="{e(k)}"{" selected" if k == b["symbool"] else ""}>{e(T(n))}</option>' for k, n in SYMBOLEN)
+    ssid = "".join(f'<option value="{k}"{" selected" if k == str(b.get("ssid") or "") else ""}>{e(T(n))}</option>' for k, n in SSIDS)
+    iv = "".join(T('<option value="{0}"{1}>elke {0} minuten</option>', m, " selected" if m == b["interval"] else "") for m in INTERVALLEN)
+    iv_hf = "".join(T('<option value="{0}"{1}>elke {0} minuten</option>', m, " selected" if m == b.get("interval_hf") else "")
                     for m in INTERVALLEN_HF)
-    band = "".join(f'<option value="{k}"{" selected" if k == b.get("band") else ""}>{e(t.format(aprs=rig.mhz(rig.aprs_freq())))}</option>'
+    band = "".join(f'<option value="{k}"{" selected" if k == b.get("band") else ""}>{e(T(t).format(aprs=rig.mhz(rig.aprs_freq())))}</option>'
                    for k, t in BANDEN)
     doel, baud, mode = baken_freq(b)
     stand, laatst = "", ""
@@ -682,45 +687,51 @@ def html(verborgen, baken=None):
         stand = baken.stand or ""
         if b.get("bron") == "telefoon":
             p = telefoon_vers()
-            stand += (f" Telefoon: {p['lat']:.5f}, {p['lon']:.5f}" + (f", {p['kmh']:.0f} km/h" if p["kmh"] is not None else "")
-                      + "." if p else " Nog geen (verse) positie van de telefoon.")
+            stand += (T(" Telefoon: ") + f"{p['lat']:.5f}, {p['lon']:.5f}" + (f", {p['kmh']:.0f} km/h" if p["kmh"] is not None else "")
+                      + "." if p else T(" Nog geen (verse) positie van de telefoon."))
         if baken.gps and b.get("bron") == "gps":
             p = baken.gps.positie()
             stand += f" {baken.gps.stand}" + (f": {p['lat']:.5f}, {p['lon']:.5f}, {p['kmh']:.0f} km/h" if p else ".")
         if baken.laatst and baken.laatst_info:
-            laatst = (f"<p class='uitleg mono'>Laatste baken om {time.strftime('%H:%M', time.localtime(baken.laatst))}: "
-                      f"{e(baken.laatst_info)}</p>")
+            laatst = (T("<p class='uitleg mono'>Laatste baken om {0}: "
+                      "{1}</p>", time.strftime('%H:%M', time.localtime(baken.laatst)), e(baken.laatst_info)))
             na = baken.na_het_zenden()
             if na:
                 laatst += f"<p class='uitleg'>{e(na)}</p>"
-    bronnen = "".join(f'<option value="{k}"{" selected" if k == b["bron"] else ""}>{e(t)}</option>' for k, t in BRONNEN)
+    bronnen = "".join(f'<option value="{k}"{" selected" if k == b["bron"] else ""}>{e(T(t))}</option>' for k, t in BRONNEN)
     lat = "" if b["lat"] is None else f'{b["lat"]:.5f}'.replace(".", ",")
     lon = "" if b["lon"] is None else f'{b["lon"]:.5f}'.replace(".", ",")
-    return f"""<section id="baken"><h2>APRS-baken</h2><p class="uitleg">Zendt je positie op {rig.mhz(doel)} ({mode}, {baud} baud),
+    return T("""<section id="baken"><h2>APRS-baken</h2><p class="uitleg">Zendt je positie op {0} ({1}, {2} baud),
 zodat je op kaarten als aprs.fi verschijnt. Niet tijdens een BBS-verbinding. Staat
-de set op een andere frequentie, dan gaat hij even naar {rig.mhz(doel)} en daarna terug (met CAT).</p>
-<p class="melding {'ok' if b['aan'] and 'aan' in stand else 'let'}" style="margin:0 0 8px">{e(stand.strip() or ('Baken staat aan.' if b['aan'] else 'Baken staat uit.'))}</p>{laatst}
-<form method="post" action="/baken">{verborgen}
-<label><input type="checkbox" name="aan" value="1"{' checked' if b['aan'] else ''} style="width:auto"> Baken aan</label>
-<div class="rij"><div><label>Waar zenden <small>2 m of HF</small></label><select name="band">{band}</select></div>
-<div><label>Hoe vaak op HF <small>vast interval</small></label><select name="interval_hf">{iv_hf}</select></div></div>
-<div class="rij"><div><label>Positie uit</label><select name="bron">{bronnen}</select></div>
-<div><label>GPS-poort <small>of gebruik Zoek GPS</small></label><select name="gps_poort">{opties}</select></div></div>
-<div class="rij"><div><label>Breedtegraad <small>vaste positie, bijv. 52,1234</small></label><input type="text" name="lat" value="{lat}"></div>
-<div><label>Lengtegraad <small>bijv. 6,1234</small></label><input type="text" name="lon" value="{lon}"></div></div>
-<div class="rij"><div><label>Hoe vaak op 2 m <small>tijdens het rijden</small></label><select name="interval">{iv}</select></div>
-<div><label>Symbool <small>op de kaart</small></label><select name="symbool">{sym}</select></div></div>
-<label><input type="checkbox" name="slim" value="1"{' checked' if b['slim'] else ''} style="width:auto"> Vaker tijdens het rijden
+de set op een andere frequentie, dan gaat hij even naar {0} en daarna terug (met CAT).</p>
+<p class="melding {3}" style="margin:0 0 8px">{4}</p>{5}
+<form method="post" action="/baken">{6}
+<label><input type="checkbox" name="aan" value="1"{7} style="width:auto"> Baken aan</label>
+<div class="rij"><div><label>Waar zenden <small>2 m of HF</small></label><select name="band">{8}</select></div>
+<div><label>Hoe vaak op HF <small>vast interval</small></label><select name="interval_hf">{9}</select></div></div>
+<div class="rij"><div><label>Positie uit</label><select name="bron">{10}</select></div>
+<div><label>GPS-poort <small>of gebruik Zoek GPS</small></label><select name="gps_poort">{11}</select></div></div>
+<div class="rij"><div><label>Breedtegraad <small>vaste positie, bijv. 52,1234</small></label><input type="text" name="lat" value="{12}"></div>
+<div><label>Lengtegraad <small>bijv. 6,1234</small></label><input type="text" name="lon" value="{13}"></div></div>
+<div class="rij"><div><label>Hoe vaak op 2 m <small>tijdens het rijden</small></label><select name="interval">{14}</select></div>
+<div><label>Symbool <small>op de kaart</small></label><select name="symbool">{15}</select></div></div>
+<label><input type="checkbox" name="slim" value="1"{16} style="width:auto"> Vaker tijdens het rijden
 <small>(tot elke 3 minuten bij 90 km/h, en na een bocht)</small></label>
-<label><input type="checkbox" name="stilstaand" value="1"{' checked' if b['stilstaand'] else ''} style="width:auto"> Ook stilstaand eens per uur
+<label><input type="checkbox" name="stilstaand" value="1"{17} style="width:auto"> Ook stilstaand eens per uur
 <small>(op HF: zo vaak als bij Hoe vaak op HF; anders alleen als je positie verandert)</small></label>
-<div class="rij"><div><label>APRS-SSID <small>voor baken, chat en APRS-berichten</small></label><select name="ssid">{ssid}</select></div>
-<div><label>APRS-frequentie op 2 m <small>MHz; in Europa 144,800</small></label><input type="text" name="aprs_freq" inputmode="decimal" value="{rig.mhz(rig.aprs_freq()).replace(' MHz', '')}" placeholder="144,800"></div></div>
-{radio.html_roepnamen()}
-<div class="rij"><div><label>Commentaar <small>max. 40 tekens</small></label><input type="text" name="commentaar" maxlength="40" value="{e(b['commentaar'])}"></div>
-<div><label>Pad <small>digipeaters op 2 m</small></label><input type="text" name="pad" value="{e(b['pad'])}" placeholder="WIDE1-1,WIDE2-1"></div></div>
-<div class="rij"><div><label>Pad op HF <small>meestal leeg</small></label><input type="text" name="pad_hf" value="{e(b.get('pad_hf') or '')}" placeholder="(geen)"></div>
+<div class="rij"><div><label>APRS-SSID <small>voor baken, chat en APRS-berichten</small></label><select name="ssid">{18}</select></div>
+<div><label>APRS-frequentie op 2 m <small>MHz; in Europa 144,800</small></label><input type="text" name="aprs_freq" inputmode="decimal" value="{19}" placeholder="144,800"></div></div>
+{20}
+<div class="rij"><div><label>Commentaar <small>max. 40 tekens</small></label><input type="text" name="commentaar" maxlength="40" value="{21}"></div>
+<div><label>Pad <small>digipeaters op 2 m</small></label><input type="text" name="pad" value="{22}" placeholder="WIDE1-1,WIDE2-1"></div></div>
+<div class="rij"><div><label>Pad op HF <small>meestal leeg</small></label><input type="text" name="pad_hf" value="{23}" placeholder="(geen)"></div>
 <div></div></div>
 <div class="balk"><button type="submit" name="actie" value="opslaan">Opslaan</button>
 <button type="submit" name="actie" value="zoek" class="licht">Zoek GPS</button>
-<button type="submit" name="actie" value="nu" class="licht">Nu een baken zenden</button></div></form></section>"""
+<button type="submit" name="actie" value="nu" class="licht">Nu een baken zenden</button></div></form></section>""",
+        rig.mhz(doel), mode, baud, 'ok' if b['aan'] and stand.startswith(T('Baken staat aan')) else 'let',
+        e(stand.strip() or (T('Baken staat aan.') if b['aan'] else T('Baken staat uit.'))), laatst,
+        verborgen, ' checked' if b['aan'] else '', band, iv_hf, bronnen, opties, lat, lon, iv, sym,
+        ' checked' if b['slim'] else '', ' checked' if b['stilstaand'] else '', ssid,
+        rig.mhz(rig.aprs_freq()).replace(' MHz', ''), radio.html_roepnamen(), e(b['commentaar']),
+        e(b['pad']), e(b.get('pad_hf') or ''))

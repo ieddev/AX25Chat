@@ -12,6 +12,7 @@ import unittest
 os.environ.setdefault("AX25CHAT_MAP", tempfile.mkdtemp(prefix="ax25chat-over-"))
 HIER = os.path.dirname(os.path.abspath(__file__))
 for deel in ("chat", "gemeenschappelijk"):
+    os.environ.setdefault("AX25CHAT_TAAL", "nl")
     sys.path.insert(0, os.path.join(HIER, "..", deel))
 import ax25chat_kaart as kaart  # noqa: E402
 import ax25chat_kaartpagina as kaartpagina  # noqa: E402
@@ -25,12 +26,23 @@ class TestOver(unittest.TestCase):
                      "github.com/ieddev/AX25Chat", "Sluiten"):
             self.assertIn(moet, h)
 
+    def test_donatie(self):
+        """Zonder adres geen regel; met adres een link die in de gewone browser opent."""
+        oud = over.DONATIE
+        self.addCleanup(setattr, over, "DONATIE", oud)
+        over.DONATIE = ""
+        self.assertNotIn("PayPal", over.html_dialoog("1"))
+        over.DONATIE = "https://www.paypal.com/voorbeeld?a=1&b=2"
+        h = over.html_dialoog("1")
+        self.assertIn('href="https://www.paypal.com/voorbeeld?a=1&amp;b=2" target="_blank" rel="noopener" data-extern', h)
+        self.assertIn("blijft gratis", h)
+
     def test_app_gelijk(self):
         """De Android-app (android/.../Over.kt) toont dezelfde gegevens als de webpagina."""
         with open(os.path.join(HIER, "..", "android", "app", "src", "main", "java", "nl", "ied", "ax25chat",
                                "Over.kt"), encoding="utf-8") as f:
             kt = f.read()
-        for naam in ("NAAM", "OMSCHRIJVING", "MAKERS", "EMAIL", "GITHUB", "LICENTIE"):
+        for naam in ("NAAM", "OMSCHRIJVING", "MAKERS", "EMAIL", "GITHUB", "DONATIE", "DONATIE_TEKST", "LICENTIE"):
             self.assertIn(f'const val {naam} = "{getattr(over, naam)}"', kt)
         for n, wat, lic, url in over.ONDERDELEN:
             self.assertIn(f'Onderdeel("{n}", "{wat}", "{lic}", "{url}")', kt)

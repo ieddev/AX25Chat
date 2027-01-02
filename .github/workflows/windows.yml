@@ -134,6 +134,7 @@ jobs:
             --paths chat --paths gemeenschappelijk --paths pc $verborgen \
             --collect-all webview \
             --add-data "gemeenschappelijk/leaflet;leaflet" \
+            --add-data "gemeenschappelijk/taal;taal" \
             --add-data "pc/ax25chat.png;." \
             --add-data "versie.txt;." \
             --add-data "gemeenschappelijk/setprofielen-meegeleverd.json;." \

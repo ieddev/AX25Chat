@@ -212,6 +212,11 @@ Haal je een frequentie weg die nu bij Station gekozen is, dan meldt Station dat 
   e-mailadres voor vragen, de licentie (EUPL-1.2), de link naar GitHub en de onderdelen van anderen die AX25Chat
   gebruikt (Direwolf, Hamlib, Leaflet, de kaarten van PDOK en OpenStreetMap). Sluiten met *Sluiten* of Esc. De knop
   **Probleem melden…** gaat naar [Probleem melden](#probleem-melden-vanaf-win-v076) op het tabblad Status.
+
+  AX25Chat is gratis en blijft dat. Wil je toch iets bijdragen, dan staat in Over… de regel **Doneren** met de link
+  *Doneren via PayPal*. Die opent in je gewone browser; je betaalt bij PayPal zelf, aan
+  *Innovative Electronics & Datasystems* (Gert, PD3PAM). AX25Chat ziet niet of je iets geeft
+  en vraagt er nooit om. Bij een Pi op zijn eigen hotspot heeft je telefoon meestal geen internet; open de link dan thuis.
 - **Thema (licht of donker, en kleur)**: helemaal rechts in de balk staat een rondje dat half gevuld is (op de PC met het
   woord *Thema*). Tik erop en kies:
   - **Systeem volgen** (standaard): licht of donker zoals je telefoon of PC zelf is ingesteld. Staat je telefoon in
@@ -239,6 +244,29 @@ Haal je een frequentie weg die nu bij Station gekozen is, dan meldt Station dat 
   Daarnaast onthoudt de Pi je inlog 12 uur (alleen in zijn geheugen); het wachtwoord controleren kost op een Pi Zero
   bijna een seconde per pagina. Wijzig je het wachtwoord (`ax25chat_web.py --wachtwoord`), dan moet iedereen opnieuw
   inloggen; na een herstart van de webserver ook.
+
+### Taal kiezen (Nederlands, Engels of Duits)
+
+> Vanaf Windows 0.94 en app 0.16; op Linux en de Raspberry Pi na bijwerken.
+
+Rechts in de balk staat **NL**, **EN** of **DE**. Klik erop en kies *Nederlands*, *English* of *Deutsch*; de pagina
+wordt meteen in die taal opgehaald.
+
+- De keuze geldt voor het **hele programma**: ook voor een tweede browser en voor je telefoon op dezelfde AX25Chat.
+  Hij staat in `taal.json` bij je instellingen en blijft na een herstart en na bijwerken bewaard.
+- Heb je nog niets gekozen, dan blijft een bestaande installatie en een Raspberry Pi in het Nederlands. Een nieuwe
+  installatie op een PC neemt de taal van je systeem: Nederlands, Duits, en in alle andere gevallen Engels.
+- **Installeren** gaat ook in die taal. Op Windows en Linux volgt het installatieprogramma je systeem (Windows vraagt het
+  als je systeem een andere taal heeft); op de Pi is het de eerste vraag, en de webpagina krijgt meteen diezelfde taal.
+- **Blijft in het Nederlands**: de logboeken, het zoeklog en de inhoud van een probleemmelding (die lezen wij om je te
+  helpen) en deze procedure. Voor Linux, Windows en de app is er wel een handleiding in het Engels en Duits
+  (`docs/AX25Chat-Linux-EN.pdf`, `-DE.pdf` enzovoort).
+- **De Android-app** heeft een eigen keuze: *Instellingen → Taal* (zie [Android-app](#android-app)). De tabbladen Kaart
+  en BBS in de app zijn pagina's van AX25Chat en volgen de keuze in de balk.
+- **Wordt nooit vertaald**: wat er over de lucht gaat (berichten, baken, tekstbaken) en de commando's voor nodes en
+  BBS'en. Ook wat een node of BBS terugstuurt, zie je zoals het binnenkomt.
+- In het Engels staan frequenties met een punt (144.800), in het Nederlands en Duits met een komma. Invullen mag altijd
+  met een punt of een komma.
 
 ## Kabels
 
@@ -1675,12 +1703,12 @@ kaart werkt **zonder internet**: de kaarttegels en het kaartprogramma (Leaflet) 
 
 | Keuze | Uitleg |
 |---|---|
-| **Automatisch** (standaard) | De offline kaart waar je die hebt gedownload; daaromheen, en bij verder inzoomen, de kaart van internet (OpenStreetMap, heel Europa) als het apparaat waarop je kijkt internet heeft. Zonder internet zie je gewoon alleen de offline kaart. |
+| **Automatisch** (standaard) | De offline kaart waar je die hebt gedownload; daaromheen, en bij verder inzoomen, de kaart van internet (OpenStreetMap, de hele wereld) als het apparaat waarop je kijkt internet heeft. Zonder internet zie je gewoon alleen de offline kaart. |
 | **Alleen offline** | Nooit internet gebruiken, alleen de gedownloade kaart. |
-| **Alleen online** | Altijd de kaart van internet (OpenStreetMap), ook zonder gedownloade kaart. Laat heel Europa zien, dus ook stations in België en Duitsland op een echte ondergrond. Handig op een PC met internet. Werkt niet op de hotspot van de Pi (daar is geen internet). |
+| **Alleen online** | Altijd de kaart van internet (OpenStreetMap), ook zonder gedownloade kaart. Laat de hele wereld zien, dus ook stations in het buitenland op een echte ondergrond. Handig op een PC met internet. Werkt niet op de hotspot van de Pi (daar is geen internet). |
 
 Online haalt de browser (of het venster op de PC) de kaart zelf bij OpenStreetMap, niet de Pi. De offline kaart
-blijft de kaart van PDOK (alleen Nederland): heel Europa downloaden zou een enorm bestand worden. Bij *Automatisch*
+blijft de kaart van PDOK (alleen Nederland): de hele wereld downloaden zou een enorm bestand worden. Bij *Automatisch*
 ligt de offline kaart over de online kaart heen; buiten je gedownloade gebied zie je OpenStreetMap. Langs de grens
 kan de offline PDOK-kaart een stukje grijs buitenland laten zien; kies dan *Alleen online*. De online kaart van
 OpenStreetMap is gratis voor gewoon gebruik; AX25Chat downloadt die kaart nooit in bulk (dat mag niet volgens de
@@ -1688,15 +1716,22 @@ regels van OpenStreetMap). De Android-app toont dezelfde kaartpagina en volgt de
 telefoon (bijv. op de hotspot van de Pi) zie je alleen de offline kaart.
 
 **Eenmalig de kaart downloaden** (met internet: thuis-wifi of netwerkkabel), op het tabblad **Radio**, onderaan bij
-*Kaart*, onder *Offline kaart*:
+*Kaart*, onder *Offline kaart (alleen Nederland)*:
+
+Bij *Alleen online* is dit blok verborgen, want dan heb je het niet nodig. Een kaart die je al had, blijft bewaard;
+kies *Automatisch* of *Alleen offline* en het blok en de kaart zijn er weer.
+
+**Buiten Nederland** is er geen offline kaart. Kies daar *Automatisch* of *Alleen online*; dat werkt alleen met internet
+op het apparaat waarop je kijkt. Kies je toch een midden buiten Nederland, dan meldt AX25Chat dat en blijft een eerder
+gedownloade kaart staan.
 
 | Keuze | Uitleg |
 |---|---|
-| **Midden van de kaart** | Gemeente of woonplaats, bijv. *Deventer*. Laat je hem leeg, dan neemt de Pi de vaste positie die je bij het APRS-baken invulde. |
+| **Midden van de kaart** | Gemeente of woonplaats in Nederland, bijv. *Deventer*. Laat je hem leeg, dan neemt de Pi de vaste positie die je bij het APRS-baken invulde. |
 | **Straal** | Hoe ver de kaart reikt, in elke richting. Op 2 m hoor je stations tot zo'n 50 km, via digipeaters verder. 50 km is een goede keus; 100 km geeft een veel grotere download. |
 | **Detail** | *Wegen en straatnamen* (aanbevolen) of minder detail voor een kleinere download. Rond het midden (10 km) komt altijd meer detail, zodat je in je eigen buurt de straten ziet. Daaromheen ligt een grof overzicht tot zo'n 150 km. |
 
-Met de standaardkeuze zijn het ongeveer 7.000 tegels, zo'n 100 MB, een paar minuten downloaden. De vorige kaart
+Met de standaardkeuze zijn het ongeveer 7.000 tegels, zo'n 200 MB, een paar minuten downloaden. De vorige kaart
 blijft werken tot de nieuwe binnen is. Een afgebroken download gaat de volgende keer verder waar hij was.
 
 **Pi Zero: hotspot óf internet.** De wifi van een Pi Zero is óf de hotspot óf verbonden met je thuis-wifi, niet
@@ -1849,9 +1884,10 @@ Alles over de app staat ook in een eigen handleiding om te printen: [AX25Chat-Ap
 | **Kaart** | De kaart van AX25Chat (zie Kaart hierboven). *Bericht sturen* bij een station opent de chat in de app. |
 | **BBS** | Het tabblad BBS van AX25Chat: keuzelijst, terminal en snelknoppen. |
 | **Frequentie** (knop bovenaan) | Kies een frequentie uit Mijn frequenties (★) of de voorkeuzelijst (2 m, 70 cm, HF); de Pi of PC zet de set erop (met CAT) en Direwolf op de goede snelheid, net als bij Station op de webpagina. Zonder CAT zet je de set zelf goed. Bovenaan, onder je roepnaam, staan de huidige frequentie, mode en snelheid (bijv. *144,925 · FM-D · 1200 Bd*); die wisselen vanzelf mee, ook als je de frequentie op de webpagina verandert. Met een Pi of PC van vóór deze versie staat er alleen de frequentie. |
-| **Instellingen** | Adres van AX25Chat (Pi of PC), meldingen aan of uit, *Weergave* (licht/donker en kleur), *GPS van de telefoon*, de webpagina van AX25Chat openen, *Over AX25Chat…*, stoppen. |
+| **Instellingen** | Adres van AX25Chat (Pi of PC), meldingen aan of uit, *Weergave* (licht/donker en kleur), *Taal*, *GPS van de telefoon*, de webpagina van AX25Chat openen, *Over AX25Chat…*, stoppen. |
 | **Weergave** | Bij Instellingen: **Systeem volgen** (standaard: licht of donker zoals Android is ingesteld), **Licht** of **Donker**, en daaronder de **Kleur**: Blauw (standaard), Groen, Oranje, Paars of Antraciet (balk bovenaan, het gekozen gesprek en de naam boven je berichten). De app wisselt meteen van kleur en blijft op Instellingen staan. De tabbladen Kaart en BBS in de app volgen dezelfde keuze; de kaarttegels zelf blijven licht. Los daarvan kies je op de webpagina in de browser met het rondje rechts in de balk (zie *De webpagina gebruiken*). |
-| **Over AX25Chat** | Knop *Over AX25Chat…* bij Instellingen, of tik bovenin op de naam **AX25Chat**. Je ziet de versie van de app, waarmee hij verbonden is (Pi of PC), de makers, het e-mailadres voor vragen, de link naar GitHub, de licentie (EUPL-1.2) en de onderdelen van anderen (Direwolf, Hamlib, Leaflet, PDOK, OpenStreetMap). Links openen in je mail-app of browser. |
+| **Taal** | Bij Instellingen: **Systeem volgen** (standaard: Nederlands of Duits als je telefoon zo staat, anders Engels), **Nederlands**, **English** of **Deutsch**. De app wisselt meteen, ook de vaste melding. Kaart en BBS volgen de taal die je op de webpagina of de PC kiest, rechts in de balk. |
+| **Over AX25Chat** | Knop *Over AX25Chat…* bij Instellingen, of tik bovenin op de naam **AX25Chat**. Je ziet de versie van de app, waarmee hij verbonden is (Pi of PC), de makers, het e-mailadres voor vragen, de link naar GitHub, de licentie (EUPL-1.2), de link *Doneren via PayPal* (vrijwillig) en de onderdelen van anderen (Direwolf, Hamlib, Leaflet, PDOK, OpenStreetMap). Links openen in je mail-app of browser. |
 
 **Gesprekken in de app:** heb je veel stations gewerkt, dan worden het geen rij vol knoppen meer. Bovenaan staan
 altijd dezelfde knoppen: **CQ**, **Monitor**, het station waarmee je nu chat, en **Gesprekken (n) ▾** (n = aantal

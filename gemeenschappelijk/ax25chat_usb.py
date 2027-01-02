@@ -34,6 +34,7 @@ import threading
 import time
 
 import ax25chat_systeem as systeem
+from ax25chat_taal import M, T
 
 ASOUND_CARDS = os.environ.get("AX25CHAT_ASOUND_CARDS", "/proc/asound/cards")
 SERIAL_BY_ID = os.environ.get("AX25CHAT_SERIAL_BY_ID", "/dev/serial/by-id")
@@ -121,7 +122,7 @@ def korte_naam(pad):
     kort = re.sub(r"_[0-9A-Fa-f]{6,}", "", kort)
     kort = re.sub(r"(-if0\d)?-port0$", "", kort)
     letter = poortletter(n)
-    kort = kort + (f" [poort {letter}]" if letter else "")
+    kort = kort + (T(" [poort {0}]", letter) if letter else "")
     return f"{pad} · {kort}" if pad in _NAMEN else kort
 
 
@@ -184,9 +185,9 @@ def setnaam(pad):
 
 
 # Naam van een groep als USB niet vertelt welke set het is
-GROEPNAAM = {"yaesu": "Yaesu met SCU-17 (of FT-991)", "digirig": "DigiRig (set zonder CAT)", "aioc": "AIOC (portofoon zonder CAT)",
-             "geluid": "USB-geluidskaart (PTT via VOX)", "icom": "Icom", "serieel": "USB-serieel apparaat",
-             "overig": "Ander USB-apparaat (geen radio)"}
+GROEPNAAM = {"yaesu": M("Yaesu met SCU-17 (of FT-991)"), "digirig": M("DigiRig (set zonder CAT)"), "aioc": M("AIOC (portofoon zonder CAT)"),
+             "geluid": M("USB-geluidskaart (PTT via VOX)"), "icom": M("Icom"), "serieel": M("USB-serieel apparaat"),
+             "overig": M("Ander USB-apparaat (geen radio)")}
 
 
 def inventaris():
@@ -231,7 +232,7 @@ def inventaris():
         soorten = [s for _, s in g["poorten"]]
         g["soort"] = next((s for s in ("icom", "yaesu", "digirig", "aioc") if s in soorten),
                           "geluid" if not soorten else "overig" if set(soorten) == {"overig"} else "serieel")
-        g["naam"] = next((setnaam(p) for p, _ in g["poorten"] if setnaam(p)), "") or GROEPNAAM[g["soort"]]
+        g["naam"] = next((setnaam(p) for p, _ in g["poorten"] if setnaam(p)), "") or T(GROEPNAAM[g["soort"]])
     return groepen
 
 

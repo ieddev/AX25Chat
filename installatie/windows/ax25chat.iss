@@ -39,21 +39,52 @@ Compression=lzma2
 SolidCompression=yes
 WizardStyle=modern
 CloseApplications=yes
+; De taal van Windows (net als AX25Chat zelf). Alleen als dat geen Nederlands, Duits of Engels is, vraagt de installer het.
+; Bijwerken vanuit AX25Chat geeft de gekozen taal mee met /LANG=.
+ShowLanguageDialog=auto
 
 [Languages]
+Name: "en"; MessagesFile: "compiler:Default.isl"
 Name: "nl"; MessagesFile: "compiler:Languages\Dutch.isl"
+Name: "de"; MessagesFile: "compiler:Languages\German.isl"
+
+[CustomMessages]
+nl.Bureaublad=Pictogram op het bureaublad
+en.Bureaublad=Icon on the desktop
+de.Bureaublad=Symbol auf dem Desktop
+nl.Extra=Extra:
+en.Extra=Extra:
+de.Extra=Extra:
+nl.InBrowser=AX25Chat (in de browser)
+en.InBrowser=AX25Chat (in the browser)
+de.InBrowser=AX25Chat (im Browser)
+nl.Verwijderen=AX25Chat verwijderen
+en.Verwijderen=Uninstall AX25Chat
+de.Verwijderen=AX25Chat deinstallieren
+nl.NuStarten=AX25Chat nu starten
+en.NuStarten=Start AX25Chat now
+de.NuStarten=AX25Chat jetzt starten
+
+[InstallDelete]
+; Snelkoppelingen in een andere taal van een vorige installatie
+Type: files; Name: "{group}\AX25Chat (in de browser).lnk"
+Type: files; Name: "{group}\AX25Chat (in the browser).lnk"
+Type: files; Name: "{group}\AX25Chat (im Browser).lnk"
+Type: files; Name: "{group}\AX25Chat verwijderen.lnk"
+Type: files; Name: "{group}\Uninstall AX25Chat.lnk"
+Type: files; Name: "{group}\AX25Chat deinstallieren.lnk"
 
 [Tasks]
-Name: "bureaublad"; Description: "Pictogram op het bureaublad"; GroupDescription: "Extra:"
+Name: "bureaublad"; Description: "{cm:Bureaublad}"; GroupDescription: "{cm:Extra}"
 
 [Files]
 Source: "..\..\dist\AX25Chat\*"; DestDir: "{app}"; Flags: recursesubdirs createallsubdirs ignoreversion
 
 [Icons]
 Name: "{group}\AX25Chat"; Filename: "{app}\AX25Chat.exe"
-Name: "{group}\AX25Chat (in de browser)"; Filename: "{app}\AX25Chat.exe"; Parameters: "--browser"
-Name: "{group}\AX25Chat verwijderen"; Filename: "{uninstallexe}"
+Name: "{group}\{cm:InBrowser}"; Filename: "{app}\AX25Chat.exe"; Parameters: "--browser"
+Name: "{group}\{cm:Verwijderen}"; Filename: "{uninstallexe}"
 Name: "{autodesktop}\AX25Chat"; Filename: "{app}\AX25Chat.exe"; Tasks: bureaublad
 
 [Run]
-Filename: "{app}\AX25Chat.exe"; Description: "AX25Chat nu starten"; Flags: nowait postinstall skipifsilent
+Filename: "{app}\AX25Chat.exe"; Description: "{cm:NuStarten}"; Flags: nowait postinstall skipifsilent

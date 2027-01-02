@@ -22,6 +22,7 @@ import sys
 import ax25chat_rig as rig
 import ax25chat_setprofielen as setprofielen
 import ax25chat_systeem as systeem
+from ax25chat_taal import T
 
 TIMEOUT_MS = 800                       # Hamlib-timeout per opdracht (Icom met CI-V-echo: zie _icom_aantal)
 
@@ -251,9 +252,9 @@ def _goed_tekst(regel):
     if not g:
         return ""
     if "-" in g:
-        return g.replace("-", " tot ")
+        return g.replace("-", T(" tot "))
     keuzes = [int(x) for x in g.split(",") if x.isdigit()]
-    return " of ".join(regel["waarden"].get(k, str(k)) for k in keuzes)
+    return T(" of ").join(regel["waarden"].get(k, str(k)) for k in keuzes)
 
 
 def beoordeel(regel, w):
@@ -275,13 +276,13 @@ def controleer(r, via_rigctld=True, mode=None):
     naam = rig.MODEL_NAAM.get(model, f"Hamlib-model {model}")
     uit = {"set": naam, "uitslagen": [], "fout": "", "kan": False}
     if r.get("ptt_methode") not in ("CAT", "RTS", "DTR") or not model or not r.get("cat_poort"):
-        uit["fout"] = "Geen CAT ingesteld: AX25Chat kan het menu van de set niet uitlezen."
+        uit["fout"] = T("Geen CAT ingesteld: AX25Chat kan het menu van de set niet uitlezen.")
         return uit
     alle = lees_regels(controles_voor(model))
     for rg in alle:
         rg["icom"] = model // 1000 == 3
     if not alle:
-        uit["fout"] = f"Voor de {naam} zijn (nog) geen controles bekend."
+        uit["fout"] = T("Voor de {0} zijn (nog) geen controles bekend.", naam)
         return uit
     uit["kan"] = True
     omst = omstandigheden(r, mode)
@@ -301,7 +302,7 @@ def controleer(r, via_rigctld=True, mode=None):
                                  "status": status,
                                  "goed": _goed_tekst(rg), "uitleg": rg["uitleg"]})
     if not waarden and not fout:
-        uit["fout"] = "De set gaf geen antwoord op de menuvragen."
+        uit["fout"] = T("De set gaf geen antwoord op de menuvragen.")
     return uit
 
 
@@ -312,11 +313,11 @@ def samenvatting(uit):
     let = [x for x in uit["uitslagen"] if x["status"] == "let"]
     goed = [x for x in uit["uitslagen"] if x["status"] == "goed"]
     if let:
-        return (f"{len(let)} menu-instellingen van de {uit['set']} staan" if len(let) > 1 else
-                f"1 menu-instelling van de {uit['set']} staat") + " anders dan aangeraden."
+        return (T("{0} menu-instellingen van de {1} staan", len(let), uit['set']) if len(let) > 1 else
+                T("1 menu-instelling van de {0} staat", uit['set'])) + T(" anders dan aangeraden.")
     if goed:
-        return f"De menu-instellingen van de {uit['set']} staan goed voor packet."
-    return uit.get("fout") or "Niets uit te lezen."
+        return T("De menu-instellingen van de {0} staan goed voor packet.", uit['set'])
+    return uit.get("fout") or T("Niets uit te lezen.")
 
 
 def tekst_regels(uit):
