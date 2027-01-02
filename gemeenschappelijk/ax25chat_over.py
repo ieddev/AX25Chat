@@ -16,7 +16,7 @@ MAKERS = "Gert de Haan (PD3PAM) en Claude.AI"
 EMAIL = "ieddev@gmail.com"
 GITHUB = "https://github.com/ieddev/AX25Chat"
 # Adres van de PayPal-pagina voor een vrijwillige bijdrage. Leeg = geen regel in Over.
-DONATIE = ""
+DONATIE = "https://www.paypal.biz/ieddev"
 DONATIE_TEKST = "Een bijdrage is welkom, maar hoeft niet. AX25Chat blijft gratis."
 LICENTIE = "EUPL-1.2 (European Union Public Licence)"
 # (naam, wat het doet, licentie, waar)

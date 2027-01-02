@@ -11,7 +11,7 @@ object Over {
     const val EMAIL = "ieddev@gmail.com"
     const val GITHUB = "https://github.com/ieddev/AX25Chat"
     /** Adres van de PayPal-pagina voor een vrijwillige bijdrage. Leeg = geen regel in Over. */
-    const val DONATIE = ""
+    const val DONATIE = "https://www.paypal.biz/ieddev"
     const val DONATIE_TEKST = "Een bijdrage is welkom, maar hoeft niet. AX25Chat blijft gratis."
     const val LICENTIE = "EUPL-1.2 (European Union Public Licence)"
 
