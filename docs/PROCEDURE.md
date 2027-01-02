@@ -214,7 +214,8 @@ Haal je een frequentie weg die nu bij Station gekozen is, dan meldt Station dat 
   **Probleem melden…** gaat naar [Probleem melden](#probleem-melden-vanaf-win-v076) op het tabblad Status.
 
   AX25Chat is gratis en blijft dat. Wil je toch iets bijdragen, dan staat in Over… de regel **Doneren** met de link
-  *Doneren via PayPal*. Die opent in je gewone browser; je betaalt bij PayPal zelf. AX25Chat ziet niet of je iets geeft
+  *Doneren via PayPal*. Die opent in je gewone browser; je betaalt bij PayPal zelf, aan
+  *Innovative Electronics & Datasystems* (Gert, PD3PAM). AX25Chat ziet niet of je iets geeft
   en vraagt er nooit om. Bij een Pi op zijn eigen hotspot heeft je telefoon meestal geen internet; open de link dan thuis.
 - **Thema (licht of donker, en kleur)**: helemaal rechts in de balk staat een rondje dat half gevuld is (op de PC met het
   woord *Thema*). Tik erop en kies:

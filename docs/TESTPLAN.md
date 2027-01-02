@@ -363,3 +363,4 @@ Eerst de setprofielen-plugin v0.12.0 op ied.nl zetten en bij Setprofielen → In
 | M7 | Opslaan | Na M6: **Opslaan als bestand** (browser, Linux-venster, Windows-venster) | `ax25chat-probleem.txt` met dezelfde inhoud als bij M2; in het venster op de PC kies je zelf waar | ☐ |
 | M8 | Zelf mailen | Na M6: **Zelf mailen** | Mailprogramma opent met ieddev@gmail.com, onderwerp *AX25Chat: probleem* en je tekst | ☐ |
 | M9 | Oude plugin | Vóór de update van de plugin: Versturen | *Versturen lukte niet (de server kent deze melding nog niet)* met de raad om op te slaan | ☐ |
+| M10 | Doneren (win-v0.94, app 0.16) | **Over…** op de pc en *Over AX25Chat…* in de app, daarna **Doneren via PayPal** | De PayPal-pagina van *Innovative Electronics & Datasystems* opent in de gewone browser, met een knop om te betalen | ☐ |
