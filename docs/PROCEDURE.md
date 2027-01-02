@@ -212,6 +212,10 @@ Haal je een frequentie weg die nu bij Station gekozen is, dan meldt Station dat 
   e-mailadres voor vragen, de licentie (EUPL-1.2), de link naar GitHub en de onderdelen van anderen die AX25Chat
   gebruikt (Direwolf, Hamlib, Leaflet, de kaarten van PDOK en OpenStreetMap). Sluiten met *Sluiten* of Esc. De knop
   **Probleem melden…** gaat naar [Probleem melden](#probleem-melden-vanaf-win-v076) op het tabblad Status.
+
+  AX25Chat is gratis en blijft dat. Wil je toch iets bijdragen, dan staat in Over… de regel **Doneren** met de link
+  *Doneren via PayPal*. Die opent in je gewone browser; je betaalt bij PayPal zelf. AX25Chat ziet niet of je iets geeft
+  en vraagt er nooit om. Bij een Pi op zijn eigen hotspot heeft je telefoon meestal geen internet; open de link dan thuis.
 - **Thema (licht of donker, en kleur)**: helemaal rechts in de balk staat een rondje dat half gevuld is (op de PC met het
   woord *Thema*). Tik erop en kies:
   - **Systeem volgen** (standaard): licht of donker zoals je telefoon of PC zelf is ingesteld. Staat je telefoon in
@@ -1851,7 +1855,7 @@ Alles over de app staat ook in een eigen handleiding om te printen: [AX25Chat-Ap
 | **Frequentie** (knop bovenaan) | Kies een frequentie uit Mijn frequenties (★) of de voorkeuzelijst (2 m, 70 cm, HF); de Pi of PC zet de set erop (met CAT) en Direwolf op de goede snelheid, net als bij Station op de webpagina. Zonder CAT zet je de set zelf goed. Bovenaan, onder je roepnaam, staan de huidige frequentie, mode en snelheid (bijv. *144,925 · FM-D · 1200 Bd*); die wisselen vanzelf mee, ook als je de frequentie op de webpagina verandert. Met een Pi of PC van vóór deze versie staat er alleen de frequentie. |
 | **Instellingen** | Adres van AX25Chat (Pi of PC), meldingen aan of uit, *Weergave* (licht/donker en kleur), *GPS van de telefoon*, de webpagina van AX25Chat openen, *Over AX25Chat…*, stoppen. |
 | **Weergave** | Bij Instellingen: **Systeem volgen** (standaard: licht of donker zoals Android is ingesteld), **Licht** of **Donker**, en daaronder de **Kleur**: Blauw (standaard), Groen, Oranje, Paars of Antraciet (balk bovenaan, het gekozen gesprek en de naam boven je berichten). De app wisselt meteen van kleur en blijft op Instellingen staan. De tabbladen Kaart en BBS in de app volgen dezelfde keuze; de kaarttegels zelf blijven licht. Los daarvan kies je op de webpagina in de browser met het rondje rechts in de balk (zie *De webpagina gebruiken*). |
-| **Over AX25Chat** | Knop *Over AX25Chat…* bij Instellingen, of tik bovenin op de naam **AX25Chat**. Je ziet de versie van de app, waarmee hij verbonden is (Pi of PC), de makers, het e-mailadres voor vragen, de link naar GitHub, de licentie (EUPL-1.2) en de onderdelen van anderen (Direwolf, Hamlib, Leaflet, PDOK, OpenStreetMap). Links openen in je mail-app of browser. |
+| **Over AX25Chat** | Knop *Over AX25Chat…* bij Instellingen, of tik bovenin op de naam **AX25Chat**. Je ziet de versie van de app, waarmee hij verbonden is (Pi of PC), de makers, het e-mailadres voor vragen, de link naar GitHub, de licentie (EUPL-1.2), de link *Doneren via PayPal* (vrijwillig) en de onderdelen van anderen (Direwolf, Hamlib, Leaflet, PDOK, OpenStreetMap). Links openen in je mail-app of browser. |
 
 **Gesprekken in de app:** heb je veel stations gewerkt, dan worden het geen rij vol knoppen meer. Bovenaan staan
 altijd dezelfde knoppen: **CQ**, **Monitor**, het station waarmee je nu chat, en **Gesprekken (n) ▾** (n = aantal

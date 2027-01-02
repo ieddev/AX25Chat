@@ -431,6 +431,8 @@ class MainActivity : Activity() {
             "<b>Gemaakt door:</b> ${Html.escapeHtml(Over.MAKERS)}<br>" +
             "<b>Contact:</b> <a href=\"mailto:${Over.EMAIL}\">${Over.EMAIL}</a><br>" +
             "<b>Broncode:</b> <a href=\"${Over.GITHUB}\">${Over.GITHUB.removePrefix("https://")}</a><br>" +
+            (if (Over.DONATIE.isEmpty()) "" else
+                "<b>Doneren:</b> <a href=\"${Over.DONATIE}\">Doneren via PayPal</a>. ${Html.escapeHtml(Over.DONATIE_TEKST)}<br>") +
             "<b>Licentie:</b> ${Html.escapeHtml(Over.LICENTIE)}<br><br>" +
             "<b>Met dank aan</b><br>$onderdelen"
         val inhoud = TextView(this).apply {

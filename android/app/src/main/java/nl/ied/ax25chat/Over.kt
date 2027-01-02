@@ -10,6 +10,9 @@ object Over {
     const val MAKERS = "Gert de Haan (PD3PAM) en Claude.AI"
     const val EMAIL = "ieddev@gmail.com"
     const val GITHUB = "https://github.com/ieddev/AX25Chat"
+    /** Adres van de PayPal-pagina voor een vrijwillige bijdrage. Leeg = geen regel in Over. */
+    const val DONATIE = ""
+    const val DONATIE_TEKST = "Een bijdrage is welkom, maar hoeft niet. AX25Chat blijft gratis."
     const val LICENTIE = "EUPL-1.2 (European Union Public Licence)"
 
     data class Onderdeel(val naam: String, val wat: String, val licentie: String, val url: String)
