@@ -3,6 +3,12 @@
 **Packetradio, APRS en BBS voor zendamateurs**, op Windows, Linux, Raspberry Pi en Android. Uitleg, downloads en geteste
 sets staan op de website: **[ied.nl/ax25chat](https://ied.nl/ax25chat/)**.
 
+**English:** AX25Chat is packet radio chat, APRS and BBS for radio amateurs, in English, German and Dutch. Choose the language at
+the top right. Manuals: [Windows](docs/AX25Chat-Windows-EN.pdf), [Linux](docs/AX25Chat-Linux-EN.pdf), [Android app](docs/AX25Chat-App-EN.pdf).
+
+**Deutsch:** AX25Chat ist Packet-Radio-Chat, APRS und BBS für Funkamateure, auf Deutsch, Englisch und Niederländisch. Die Sprache
+wählst du oben rechts. Anleitungen: [Windows](docs/AX25Chat-Windows-DE.pdf), [Linux](docs/AX25Chat-Linux-DE.pdf), [Android-App](docs/AX25Chat-App-DE.pdf).
+
 Chatten via **AX.25 packetradio** met je telefoon of laptop. Je typt een bericht, een Raspberry Pi
 met **Direwolf** maakt er packet-geluid van en je set zendt het uit. Wat binnenkomt, lees je weer
 op je scherm. En natuurlijk is er een Windows versie en een Linux versie zodat je ook in je 
@@ -144,14 +150,14 @@ Op een laptop houdt AX25Chat de slaapstand tegen zolang hij draait (op Linux ook
 **Op Windows** (testfase): download `AX25Chat-setup-<versie>.exe` bij de nieuwste `win-v`-release. Vraagt je virusscanner (bijvoorbeeld Norton) of Direwolf mag draaien, kies dan eenmalig *Toestaan*. Zie *AX25Chat op Windows* in de procedure.
 
 De volledige procedure, met per set waar je op moet letten, staat in [docs/PROCEDURE.md](docs/PROCEDURE.md).
-Om te printen of offline te lezen is er per variant een handleiding (stand 12-12-2026):
+Om te printen of offline te lezen is er per variant een handleiding (stand 2-1-2027):
 
 | Handleiding | Voor |
 |---|---|
 | [AX25Chat-handleiding.pdf](docs/AX25Chat-handleiding.pdf) | Raspberry Pi met hotspot: README, procedure en testplan in één PDF |
-| [AX25Chat-Linux.pdf](docs/AX25Chat-Linux.pdf) | AX25Chat als programma op een Linux-PC |
-| [AX25Chat-Windows.pdf](docs/AX25Chat-Windows.pdf) | AX25Chat als programma op een Windows-PC |
-| [AX25Chat-App.pdf](docs/AX25Chat-App.pdf) | de Android-app, met een Pi of een PC |
+| [AX25Chat-Linux.pdf](docs/AX25Chat-Linux.pdf) ([Engels](docs/AX25Chat-Linux-EN.pdf), [Duits](docs/AX25Chat-Linux-DE.pdf)) | AX25Chat als programma op een Linux-PC |
+| [AX25Chat-Windows.pdf](docs/AX25Chat-Windows.pdf) ([Engels](docs/AX25Chat-Windows-EN.pdf), [Duits](docs/AX25Chat-Windows-DE.pdf)) | AX25Chat als programma op een Windows-PC |
+| [AX25Chat-App.pdf](docs/AX25Chat-App.pdf) ([Engels](docs/AX25Chat-App-EN.pdf), [Duits](docs/AX25Chat-App-DE.pdf)) | de Android-app, met een Pi of een PC |
 
 ## Testen
 

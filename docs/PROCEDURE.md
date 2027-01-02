@@ -212,6 +212,11 @@ Haal je een frequentie weg die nu bij Station gekozen is, dan meldt Station dat 
   e-mailadres voor vragen, de licentie (EUPL-1.2), de link naar GitHub en de onderdelen van anderen die AX25Chat
   gebruikt (Direwolf, Hamlib, Leaflet, de kaarten van PDOK en OpenStreetMap). Sluiten met *Sluiten* of Esc. De knop
   **Probleem melden…** gaat naar [Probleem melden](#probleem-melden-vanaf-win-v076) op het tabblad Status.
+
+  AX25Chat is gratis en blijft dat. Wil je toch iets bijdragen, dan staat in Over… de regel **Doneren** met de link
+  *Doneren via PayPal*. Die opent in je gewone browser; je betaalt bij PayPal zelf, aan
+  *Innovative Electronics & Datasystems* (Gert, PD3PAM). AX25Chat ziet niet of je iets geeft
+  en vraagt er nooit om. Bij een Pi op zijn eigen hotspot heeft je telefoon meestal geen internet; open de link dan thuis.
 - **Thema (licht of donker, en kleur)**: helemaal rechts in de balk staat een rondje dat half gevuld is (op de PC met het
   woord *Thema*). Tik erop en kies:
   - **Systeem volgen** (standaard): licht of donker zoals je telefoon of PC zelf is ingesteld. Staat je telefoon in
@@ -242,7 +247,7 @@ Haal je een frequentie weg die nu bij Station gekozen is, dan meldt Station dat 
 
 ### Taal kiezen (Nederlands, Engels of Duits)
 
-> Nog in de testfase: deze keuze zit nu alleen in de testversie, niet in de gewone versie.
+> Vanaf Windows 0.94 en app 0.16; op Linux en de Raspberry Pi na bijwerken.
 
 Rechts in de balk staat **NL**, **EN** of **DE**. Klik erop en kies *Nederlands*, *English* of *Deutsch*; de pagina
 wordt meteen in die taal opgehaald.
@@ -254,7 +259,8 @@ wordt meteen in die taal opgehaald.
 - **Installeren** gaat ook in die taal. Op Windows en Linux volgt het installatieprogramma je systeem (Windows vraagt het
   als je systeem een andere taal heeft); op de Pi is het de eerste vraag, en de webpagina krijgt meteen diezelfde taal.
 - **Blijft in het Nederlands**: de logboeken, het zoeklog en de inhoud van een probleemmelding (die lezen wij om je te
-  helpen) en deze handleiding.
+  helpen) en deze procedure. Voor Linux, Windows en de app is er wel een handleiding in het Engels en Duits
+  (`docs/AX25Chat-Linux-EN.pdf`, `-DE.pdf` enzovoort).
 - **De Android-app** heeft een eigen keuze: *Instellingen → Taal* (zie [Android-app](#android-app)). De tabbladen Kaart
   en BBS in de app zijn pagina's van AX25Chat en volgen de keuze in de balk.
 - **Wordt nooit vertaald**: wat er over de lucht gaat (berichten, baken, tekstbaken) en de commando's voor nodes en
@@ -1881,7 +1887,7 @@ Alles over de app staat ook in een eigen handleiding om te printen: [AX25Chat-Ap
 | **Instellingen** | Adres van AX25Chat (Pi of PC), meldingen aan of uit, *Weergave* (licht/donker en kleur), *Taal*, *GPS van de telefoon*, de webpagina van AX25Chat openen, *Over AX25Chat…*, stoppen. |
 | **Weergave** | Bij Instellingen: **Systeem volgen** (standaard: licht of donker zoals Android is ingesteld), **Licht** of **Donker**, en daaronder de **Kleur**: Blauw (standaard), Groen, Oranje, Paars of Antraciet (balk bovenaan, het gekozen gesprek en de naam boven je berichten). De app wisselt meteen van kleur en blijft op Instellingen staan. De tabbladen Kaart en BBS in de app volgen dezelfde keuze; de kaarttegels zelf blijven licht. Los daarvan kies je op de webpagina in de browser met het rondje rechts in de balk (zie *De webpagina gebruiken*). |
 | **Taal** | Bij Instellingen: **Systeem volgen** (standaard: Nederlands of Duits als je telefoon zo staat, anders Engels), **Nederlands**, **English** of **Deutsch**. De app wisselt meteen, ook de vaste melding. Kaart en BBS volgen de taal die je op de webpagina of de PC kiest, rechts in de balk. |
-| **Over AX25Chat** | Knop *Over AX25Chat…* bij Instellingen, of tik bovenin op de naam **AX25Chat**. Je ziet de versie van de app, waarmee hij verbonden is (Pi of PC), de makers, het e-mailadres voor vragen, de link naar GitHub, de licentie (EUPL-1.2) en de onderdelen van anderen (Direwolf, Hamlib, Leaflet, PDOK, OpenStreetMap). Links openen in je mail-app of browser. |
+| **Over AX25Chat** | Knop *Over AX25Chat…* bij Instellingen, of tik bovenin op de naam **AX25Chat**. Je ziet de versie van de app, waarmee hij verbonden is (Pi of PC), de makers, het e-mailadres voor vragen, de link naar GitHub, de licentie (EUPL-1.2), de link *Doneren via PayPal* (vrijwillig) en de onderdelen van anderen (Direwolf, Hamlib, Leaflet, PDOK, OpenStreetMap). Links openen in je mail-app of browser. |
 
 **Gesprekken in de app:** heb je veel stations gewerkt, dan worden het geen rij vol knoppen meer. Bovenaan staan
 altijd dezelfde knoppen: **CQ**, **Monitor**, het station waarmee je nu chat, en **Gesprekken (n) ▾** (n = aantal

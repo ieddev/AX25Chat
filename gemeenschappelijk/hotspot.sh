@@ -18,6 +18,12 @@ JSON="$MAP/hotspot.json"
 
 veld() { python3 -c "import json,sys; print(json.load(open(sys.argv[1]))[sys.argv[2]])" "$JSON" "$1"; }
 
+land() {                  # wifi-land van de Pi (gekozen in de Imager of met raspi-config); niets gekozen: NL
+  local L
+  L="$(sudo raspi-config nonint get_wifi_country 2>/dev/null || true)"
+  case "$L" in [A-Z][A-Z]) printf '%s' "$L" ;; *) printf 'NL' ;; esac
+}
+
 schrijf_conf() {          # hostapd.conf maken uit hotspot.json
   local SSID PSK TMP
   SSID="$(veld ssid)"; PSK="$(veld wachtwoord)"
@@ -27,7 +33,7 @@ schrijf_conf() {          # hostapd.conf maken uit hotspot.json
 interface=wlan0
 driver=nl80211
 ssid=$SSID
-country_code=NL
+country_code=$(land)
 ieee80211d=1
 hw_mode=g
 channel=6
@@ -67,7 +73,7 @@ case "$1" in
   installeer)
     SSID="$2"; PSK="$3"
     [ ${#PSK} -ge 8 ] && [ ${#PSK} -le 63 ] || { echo "$(t "Wachtwoord moet 8 tot 63 tekens zijn" "The password must be 8 to 63 characters" "Das Passwort muss 8 bis 63 Zeichen haben")"; exit 1; }
-    sudo raspi-config nonint do_wifi_country NL 2>/dev/null || true
+    sudo raspi-config nonint do_wifi_country "$(land)" 2>/dev/null || true
     sudo rfkill unblock wifi 2>/dev/null || true
     python3 - "$JSON" "$SSID" "$PSK" <<'PY'
 import json, sys

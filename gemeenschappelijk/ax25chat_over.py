@@ -16,6 +16,9 @@ OMSCHRIJVING = M("Packet-radio chatstation: chat, CQ, APRS-berichten en BBS'en v
 MAKERS = M("Gert de Haan (PD3PAM) en Claude.AI")
 EMAIL = "ieddev@gmail.com"
 GITHUB = "https://github.com/ieddev/AX25Chat"
+# Adres van de PayPal-pagina voor een vrijwillige bijdrage. Leeg = geen regel in Over.
+DONATIE = "https://www.paypal.biz/ieddev"
+DONATIE_TEKST = M("Een bijdrage is welkom, maar hoeft niet. AX25Chat blijft gratis.")
 LICENTIE = "EUPL-1.2 (European Union Public Licence)"
 # (naam, wat het doet, licentie, waar)
 ONDERDELEN = [
@@ -40,6 +43,8 @@ def html_dialoog(versie=""):
     """De popup (een <dialog>) die de knop Over in de menubalk opent."""
     onderdelen = "".join(f'<li><a href="{e(url)}" target="_blank" rel="noopener" data-extern>{e(n)}</a>: {e(T(wat))} ({e(lic)})</li>'
                          for n, wat, lic, url in ONDERDELEN)
+    donatie = T('''<tr><th>Doneren</th><td><a href="{0}" target="_blank" rel="noopener" data-extern>Doneren via PayPal</a><br>{1}</td></tr>
+''', e(DONATIE), e(T(DONATIE_TEKST))) if DONATIE else ""
     return T("""<dialog id="over" aria-labelledby="over_titel"><form method="dialog">
 <h2 id="over_titel" style="margin:0 0 2px">{0}</h2>
 <p class="uitleg" style="margin:0 0 10px">{1}</p>
@@ -47,9 +52,9 @@ def html_dialoog(versie=""):
 <tr><th>Gemaakt door</th><td>{4}</td></tr>
 <tr><th>Contact</th><td><a href="mailto:{5}" target="_blank" data-extern>{5}</a></td></tr>
 <tr><th>Broncode</th><td><a href="{6}" target="_blank" rel="noopener" data-extern>{7}</a></td></tr>
-<tr><th>Licentie</th><td>{8}</td></tr></table>
+{10}<tr><th>Licentie</th><td>{8}</td></tr></table>
 <p style="margin:12px 0 4px"><b>Met dank aan</b></p><ul class="over">{9}</ul>
 <div class="balk" style="margin-top:12px"><button type="submit">Sluiten</button>
 <a class="knop licht" href="/status#probleem">Probleem melden…</a></div></form></dialog>""",
         e(NAAM), e(T(OMSCHRIJVING)), e(versie or T("onbekend")), e(soort_tekst()), e(T(MAKERS)), e(EMAIL),
-        e(GITHUB), e(GITHUB.replace("https://", "")), e(LICENTIE), onderdelen)
+        e(GITHUB), e(GITHUB.replace("https://", "")), e(LICENTIE), onderdelen, donatie)

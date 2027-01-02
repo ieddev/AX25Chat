@@ -450,6 +450,8 @@ class MainActivity : Activity() {
             "<b>${T("Gemaakt door")}:</b> ${Html.escapeHtml(T(Over.MAKERS))}<br>" +
             "<b>${T("Contact")}:</b> <a href=\"mailto:${Over.EMAIL}\">${Over.EMAIL}</a><br>" +
             "<b>${T("Broncode")}:</b> <a href=\"${Over.GITHUB}\">${Over.GITHUB.removePrefix("https://")}</a><br>" +
+            (if (Over.DONATIE.isEmpty()) "" else
+                "<b>${T("Doneren")}:</b> <a href=\"${Over.DONATIE}\">${T("Doneren via PayPal")}</a>. ${Html.escapeHtml(T(Over.DONATIE_TEKST))}<br>") +
             "<b>${T("Licentie")}:</b> ${Html.escapeHtml(Over.LICENTIE)}<br><br>" +
             "<b>${T("Met dank aan")}</b><br>$onderdelen"
         val inhoud = TextView(this).apply {

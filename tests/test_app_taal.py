@@ -30,7 +30,7 @@ def sleutels():
         for m in AANROEP.finditer(kt):
             uit.setdefault("".join(json.loads(f'"{s}"') for s in re.findall(STUK, m[1])), naam)
         if naam == "Over.kt":                     # vaste gegevens, pas in het venster Over met T(...)
-            for t in re.findall(r'(?:OMSCHRIJVING|MAKERS) = "([^"]+)"', kt) + re.findall(r'Onderdeel\("[^"]+", "([^"]+)"', kt):
+            for t in re.findall(r'(?:OMSCHRIJVING|MAKERS|DONATIE_TEKST) = "([^"]+)"', kt) + re.findall(r'Onderdeel\("[^"]+", "([^"]+)"', kt):
                 uit.setdefault(t, naam)
     uit.pop("BRT-Achtergrondkaart", None)         # een naam
     return uit

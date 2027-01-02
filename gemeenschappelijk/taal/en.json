@@ -1398,5 +1398,8 @@
 "Nieuw wachtwoord:": "New password:",
 "Nog een keer:": "Once more:",
 "Opgeslagen in {0}": "Saved in {0}",
-"Niets gewijzigd.": "Nothing changed."
+"Niets gewijzigd.": "Nothing changed.",
+"Doneren": "Donate",
+"<a href=\"{0}\" target=\"_blank\" rel=\"noopener\" data-extern>Doneren via PayPal</a><br>{1}": "<a href=\"{0}\" target=\"_blank\" rel=\"noopener\" data-extern>Donate with PayPal</a><br>{1}",
+"Een bijdrage is welkom, maar hoeft niet. AX25Chat blijft gratis.": "A contribution is welcome, but not needed. AX25Chat stays free of charge."
 }
