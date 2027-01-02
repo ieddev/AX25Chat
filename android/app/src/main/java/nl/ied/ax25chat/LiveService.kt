@@ -232,6 +232,8 @@ class LiveService : Service() {
                     meldBericht(b)
                 }
             }
+            "gewist" -> data.optJSONArray("ids")?.let { a -> Chat.haalWeg((0 until a.length()).map { a.getLong(it) }) }
+            "gebeld" -> meldGebeld(data.optString("call"))
             "monitor" -> Chat.monitorRegel(data)
             "frequentie" -> Chat.zetFrequentie(Chat.standVan(data))
         }
@@ -321,11 +323,29 @@ class LiveService : Service() {
         getSystemService(NotificationManager::class.java).notify(volgendeId++, n)
     }
 
+    /** Een ander station heeft verbinding met jou gemaakt (tabblad BBS). Leeg: niemand (meer), melding weg. */
+    private fun meldGebeld(call: String) {
+        val nm = getSystemService(NotificationManager::class.java)
+        if (call.isEmpty()) { nm.cancel(GEBELD_ID); return }
+        if (!Pi.meldingenAan(this)) return
+        val i = Intent(this, MainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_SINGLE_TOP).putExtra(MainActivity.TAB, "bbs")
+        nm.notify(GEBELD_ID, Notification.Builder(this, KANAAL_BERICHT)
+            .setSmallIcon(R.drawable.ic_melding)
+            .setContentTitle(T("{0} heeft verbinding met je gemaakt", call))
+            .setContentText(T("Tik om het tabblad BBS te openen"))
+            .setAutoCancel(true)
+            .setOnlyAlertOnce(true)                   // na een onderbreking komt dezelfde stand opnieuw binnen
+            .setContentIntent(PendingIntent.getActivity(this, GEBELD_ID, i,
+                PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE))
+            .build())
+    }
+
     companion object {
         /** Telt elke gestarte en gestopte draad: een oude draad die nog naloopt, ziet zo dat hij niet meer de huidige is. */
         @Volatile private var generatie = 0L
         const val STOP = "nl.ied.ax25chat.STOP"
         private const val VAST_ID = 1
+        private const val GEBELD_ID = 2
         private const val KANAAL_VAST = "verbinding"
         private const val KANAAL_BERICHT = "berichten"
 

@@ -176,9 +176,18 @@ function leesLog(naam) {
     $('.logvak').scrollIntoView({block: 'nearest'});
   }).catch(function () { alert('Dat sessielog is er niet (meer).'); });
 }
+// Gebeld worden: aan/uit en de welkomsttekst. Ben je net aan het typen, dan blijft je tekst staan.
+function tekenGebeld(g) {
+  if (!g) return;
+  var f = $('.gebeld');
+  f.aan.checked = g.aan; f.welkom.placeholder = g.standaard;
+  if (document.activeElement !== f.welkom) f.welkom.value = g.welkom;
+  $('.gebeld-stand').textContent = !g.aan ? '(uit)' : g.cb ? '(uit op CB)' : '(aan)';
+  $('.gebeld-call').textContent = g.mij;
+}
 function haal() {
   fetch('/api/bbs').then(function (r) { return r.json(); }).then(function (d) {
-    st = d; lijst = d.lijst; logs = d.logs || []; $('[data-opnieuw]').checked = d.herverbinden !== false; lognu = d.lognaam || ''; tekenLijst(); tekenLogs();
+    st = d; lijst = d.lijst; logs = d.logs || []; $('[data-opnieuw]').checked = d.herverbinden !== false; lognu = d.lognaam || ''; tekenLijst(); tekenLogs(); tekenGebeld(d.gebeld);
     d.regels.forEach(regel); $('.term').scrollTop = 1e9;
   }).catch(function () {});
 }
@@ -197,6 +206,7 @@ bron.addEventListener('bbsbericht', function (e) {
   if (d.ok) { f.reset(); f.hidden = true; }
 });
 bron.addEventListener('bbsopnieuw', function (e) { $('[data-opnieuw]').checked = JSON.parse(e.data); });
+bron.addEventListener('bbsgebeld', function (e) { tekenGebeld(JSON.parse(e.data)); });
 bron.addEventListener('bbslogs', function (e) {
   var d = JSON.parse(e.data); logs = d.logs; lognu = d.nu || ''; tekenLogs();
 });
@@ -252,6 +262,11 @@ $('.berichtvak').addEventListener('submit', function (e) {
   e.preventDefault(); var f = e.target;
   post({actie: 'bericht', soort: f.soort.value, aan: f.aan.value, onderwerp: f.onderwerp.value, tekst: f.tekst.value})
     .then(function (x) { if (!x.fout) { st.schrijft = f.aan.value; tekenStand(); } });
+});
+$('.gebeld').addEventListener('submit', function (e) {
+  e.preventDefault(); var f = e.target;
+  post({actie: 'gebeld', aan: f.aan.checked, welkom: f.welkom.value}).then(function (x) {
+    $('.gebeld-klaar').textContent = x.fout ? '' : 'Opgeslagen.'; });
 });
 $('[data-opnieuw]').addEventListener('change', function () { post({actie: 'herverbinden', aan: this.checked}); });
 $('.bbs-kies select').addEventListener('change', function () { gekozen = this.value; kijkKeuze(); if (!gekozen) $('.bbs-kies input').focus(); });
@@ -347,6 +362,15 @@ eerst naar de frequentie die erbij hoort.</p>
 <label class="vink"><input type="checkbox" data-opnieuw checked><span>Automatisch opnieuw verbinden als de verbinding wegvalt
 <small>3 pogingen, een halve minuut ertussen</small></span></label>
 <p class="uitleg verbinding" style="margin:8px 0 0"></p></section>
+<section><details><summary>Gebeld worden <span class="gebeld-stand"></span></summary>
+<p class="uitleg">Een ander packetstation kan ook met jou verbinden, op de frequentie waar je nu staat. Je krijgt dan een melding, en
+hierboven in de terminal typ je terug.</p>
+<form class="gebeld" autocomplete="off"><label class="vink"><input type="checkbox" name="aan"><span>Anderen mogen met mij verbinden
+<small>Je set antwoordt dan vanzelf op een oproep aan jouw roepnaam, ook als je er even niet bij bent</small></span></label>
+<p class="uitleg">De ander verbindt met: <b class="gebeld-call"></b></p>
+<label>Welkomsttekst <small>gaat vanzelf naar wie verbinding maakt; leeg is de standaardtekst</small></label>
+<input type="text" name="welkom" maxlength="200">
+<div class="balk"><button type="submit">Opslaan</button><span class="gebeld-klaar uitleg"></span></div></form></details></section>
 <section><details><summary>Sessielogs <span class="logs-aantal"></span></summary>
 <p class="uitleg">Elke verbinding wordt bewaard: alles wat de BBS stuurde en wat jij stuurde. De laatste 100 blijven staan.</p>
 <ul class="logs"></ul></details>

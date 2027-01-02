@@ -439,6 +439,19 @@ PAGINA_JS = JS("""(function () {
     zetSet(sm.innerHTML);
     if (window.EventSource) axLive().addEventListener('setcontrole', function (ev) { zetSet(JSON.parse(ev.data).html); });
   }
+  // Een ander station maakte verbinding met jou: strook op elke pagina, behalve BBS (daar zie je het in de terminal)
+  if (window.EventSource && location.pathname !== '/bbs') {
+    axLive().addEventListener('gebeld', function (ev) {
+      var call = JSON.parse(ev.data).call, m = document.getElementById('meld');
+      document.querySelectorAll('.gebeldmeld').forEach(function (x) { x.remove(); });
+      if (!call || !m) return;
+      var el = document.createElement('div'), a = document.createElement('a');
+      el.classList.add('melding', 'let', 'gebeldmeld'); el.setAttribute('role', 'status');
+      el.textContent = call + ' heeft verbinding met je gemaakt. ';
+      a.href = '/bbs'; a.textContent = 'Openen op het tabblad BBS';
+      el.appendChild(a); m.prepend(el);
+    });
+  }
   document.querySelectorAll('[data-deel]').forEach(function (el) {
     if (el.getAttribute('data-deel') === 'deelstrook' && +localStorage.getItem('ax-deel-later') > Date.now()) return;
     fetch('/deel/' + el.getAttribute('data-deel'), {credentials: 'same-origin'})
@@ -1178,6 +1191,8 @@ class Handler(BaseHTTPRequestHandler):
                 self.wfile.write(("event: direwolf\ndata: " + json.dumps({"html": html_direwolf()}) + "\n\n").encode())
             except Exception:
                 pass
+            if BBS:                          # en of er nu iemand met je verbonden is (strook op elke pagina, melding in de app)
+                nieuw("gebeld", {"call": BBS.tegen if BBS.inkomend else ""})
             self.wfile.flush()
             while True:
                 try:
@@ -1298,6 +1313,10 @@ class Handler(BaseHTTPRequestHandler):
             bbs.zet_herverbinden(bool(d.get("aan")))
             CHAT._meld("bbsopnieuw", bbs.herverbinden_aan())
             fout = ""
+        elif actie == "gebeld":
+            fout = BBS.zet_gebeld(bool(d.get("aan")), d.get("welkom"))
+            if not fout:
+                CHAT._meld("bbsgebeld", BBS.gebeld_info())
         elif actie == "logweg":
             if d.get("naam") == BBS.lognaam:
                 fout = T("Dit log hoort bij de verbinding van nu; verbreek eerst.")

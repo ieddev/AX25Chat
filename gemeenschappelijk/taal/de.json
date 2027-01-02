@@ -1401,5 +1401,19 @@
 "Niets gewijzigd.": "Nichts geändert.",
 "Doneren": "Spenden",
 "<a href=\"{0}\" target=\"_blank\" rel=\"noopener\" data-extern>Doneren via PayPal</a><br>{1}": "<a href=\"{0}\" target=\"_blank\" rel=\"noopener\" data-extern>Mit PayPal spenden</a><br>{1}",
-"Een bijdrage is welkom, maar hoeft niet. AX25Chat blijft gratis.": "Ein Beitrag ist willkommen, aber kein Muss. AX25Chat bleibt kostenlos."
+"Een bijdrage is welkom, maar hoeft niet. AX25Chat blijft gratis.": "Ein Beitrag ist willkommen, aber kein Muss. AX25Chat bleibt kostenlos.",
+"Welkomsttekst: alleen gewone letters, cijfers en leestekens (geen é, ë of emoji); niet elke packetterminal kan die lezen.": "Begrüßungstext: nur normale Buchstaben, Ziffern und Satzzeichen (keine Umlaute, Akzente oder Emoji); nicht jedes Packet-Terminal kann die lesen.",
+"De welkomsttekst mag hoogstens {0} tekens hebben.": "Der Begrüßungstext darf höchstens {0} Zeichen haben.",
+"(uit)": "(aus)",
+"(uit op CB)": "(aus auf CB)",
+"(aan)": "(ein)",
+"Opgeslagen.": "Gespeichert.",
+"Gebeld worden <span class=\"gebeld-stand\"></span>": "Eingehende Verbindungen <span class=\"gebeld-stand\"></span>",
+"Een ander packetstation kan ook met jou verbinden, op de frequentie waar je nu staat. Je krijgt dan een melding, en hierboven in de terminal typ je terug.": "Eine andere Packet-Station kann sich auch mit dir verbinden, auf der Frequenz, auf der du gerade bist. Du bekommst dann eine Meldung, und oben im Terminal schreibst du zurück.",
+"Anderen mogen met mij verbinden <small>Je set antwoordt dan vanzelf op een oproep aan jouw roepnaam, ook als je er even niet bij bent</small>": "Andere dürfen sich mit mir verbinden <small>Dein Funkgerät antwortet dann von selbst auf einen Anruf an dein Rufzeichen, auch wenn du gerade nicht da bist</small>",
+"De ander verbindt met: <b class=\"gebeld-call\"></b>": "Die andere Station verbindet sich mit: <b class=\"gebeld-call\"></b>",
+"Welkomsttekst <small>gaat vanzelf naar wie verbinding maakt; leeg is de standaardtekst</small>": "Begrüßungstext <small>geht von selbst an jeden, der sich verbindet; leer heißt Standardtext</small>",
+"gewone tekst": "einfacher Text",
+"heeft verbinding met je gemaakt.": "hat eine Verbindung zu dir aufgebaut.",
+"Openen op het tabblad BBS": "Auf dem Tab BBS öffnen"
 }

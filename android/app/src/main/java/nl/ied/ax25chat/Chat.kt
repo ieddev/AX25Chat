@@ -61,6 +61,12 @@ object Chat {
     }
 
     @Synchronized
+    fun haalWeg(ids: List<Long>) {
+        ids.forEach { berichten.remove(it) }
+        meld()
+    }
+
+    @Synchronized
     fun monitorRegel(j: JSONObject, melden: Boolean = true) {
         val pad = j.optString("pad")
         monitor.add(j.optString("van") + ">" + j.optString("aan") + (if (pad.isNotEmpty()) ",$pad" else "") +

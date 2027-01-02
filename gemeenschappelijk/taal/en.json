@@ -1401,5 +1401,19 @@
 "Niets gewijzigd.": "Nothing changed.",
 "Doneren": "Donate",
 "<a href=\"{0}\" target=\"_blank\" rel=\"noopener\" data-extern>Doneren via PayPal</a><br>{1}": "<a href=\"{0}\" target=\"_blank\" rel=\"noopener\" data-extern>Donate with PayPal</a><br>{1}",
-"Een bijdrage is welkom, maar hoeft niet. AX25Chat blijft gratis.": "A contribution is welcome, but not needed. AX25Chat stays free of charge."
+"Een bijdrage is welkom, maar hoeft niet. AX25Chat blijft gratis.": "A contribution is welcome, but not needed. AX25Chat stays free of charge.",
+"Welkomsttekst: alleen gewone letters, cijfers en leestekens (geen é, ë of emoji); niet elke packetterminal kan die lezen.": "Welcome text: plain letters, digits and punctuation only (no accents or emoji); not every packet terminal can read those.",
+"De welkomsttekst mag hoogstens {0} tekens hebben.": "The welcome text can have at most {0} characters.",
+"(uit)": "(off)",
+"(uit op CB)": "(off on CB)",
+"(aan)": "(on)",
+"Opgeslagen.": "Saved.",
+"Gebeld worden <span class=\"gebeld-stand\"></span>": "Incoming connections <span class=\"gebeld-stand\"></span>",
+"Een ander packetstation kan ook met jou verbinden, op de frequentie waar je nu staat. Je krijgt dan een melding, en hierboven in de terminal typ je terug.": "Another packet station can also connect to you, on the frequency you are on now. You then get a notification, and you type your reply in the terminal above.",
+"Anderen mogen met mij verbinden <small>Je set antwoordt dan vanzelf op een oproep aan jouw roepnaam, ook als je er even niet bij bent</small>": "Others may connect to me <small>Your transceiver then automatically answers a call to your callsign, even when you are away for a moment</small>",
+"De ander verbindt met: <b class=\"gebeld-call\"></b>": "The other station connects to: <b class=\"gebeld-call\"></b>",
+"Welkomsttekst <small>gaat vanzelf naar wie verbinding maakt; leeg is de standaardtekst</small>": "Welcome text <small>sent automatically to whoever connects; empty means the default text</small>",
+"gewone tekst": "plain text",
+"heeft verbinding met je gemaakt.": "has connected to you.",
+"Openen op het tabblad BBS": "Open on the BBS tab"
 }

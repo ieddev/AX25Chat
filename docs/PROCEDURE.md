@@ -1181,6 +1181,10 @@ lijst tot de volgende keer ophalen.
 Open **http://10.42.0.1** (tabblad **Chat**, zonder inloggen).
 
 - **CQ (iedereen)**: een bericht aan iedereen. Gaat één keer de lucht in, zonder bevestiging.
+  Roept een ander CQ met een gewone packetterminal (losse tekst aan `CQ`, zonder APRS), dan staat dat hier ook, met
+  *gewone tekst* eronder. Zo'n terminal stuurt op een bericht in een gesprek geen bevestiging terug. Antwoord dus bij CQ,
+  of maak verbinding op het tabblad BBS. Komt dezelfde tekst binnen een uur steeds terug (een baken), dan staat hij er
+  één keer in, met de laatste tijd. Tekst aan andere adressen, zoals `ID` of `BEACON`, blijft alleen in de Monitor.
 - **+ Nieuw gesprek**: vul de roepnaam van het tegenstation in (met SSID als die er een heeft, bijv. PA1ABC-9).
   Je bericht wordt herhaald tot het tegenstation het bevestigt: eerst *verzonden*, dan *bevestigd ✓✓*.
   Komt er na 5 keer geen bevestiging, dan staat er *niet bevestigd* met een knop **Opnieuw**.
@@ -1276,6 +1280,33 @@ frequentie, de mode en de snelheid. Je kunt ook een roepnaam invullen die niet i
 (**Andere roepnaam…** onderaan de keuzelijst); dan blijft de set op de huidige frequentie. Die roepnaam wordt
 na het verbinden in de lijst bewaard, zodat je hem de volgende keer kunt kiezen. Met **Verwijderen** haal je de
 gekozen BBS uit de lijst.
+
+### Gebeld worden (een ander verbindt met jou)
+
+Een ander packetstation kan ook met **jou** verbinden, bijvoorbeeld iemand met een gewone packetterminal zoals JSTHOST.
+Dat werkt op de frequentie waar je op dat moment staat, als je zelf geen andere verbinding hebt.
+
+1. De ander verbindt met de roepnaam die je bij **Station** invulde (bijv. `PD3PAM`), niet met de APRS-SSID van je baken.
+   Op het tabblad **BBS**, onder **Gebeld worden**, staat welke roepnaam dat is.
+2. Je set antwoordt vanzelf en stuurt je **welkomsttekst**.
+3. Jij krijgt een melding: bovenaan elke pagina een strook *PD4JST heeft verbinding met je gemaakt* met een link naar
+   het tabblad BBS, en op je telefoon een melding van de app (vanaf app 0.17).
+4. Op het tabblad BBS typ je terug in de terminal. Met **Verbreken** hang je op. Ook van zo'n verbinding komt een sessielog.
+
+Instellen doe je onder **Gebeld worden**:
+
+- **Anderen mogen met mij verbinden** (standaard aan). Aan: je set antwoordt vanzelf op een oproep, ook als je er even
+  niet bij bent. Uit: AX25Chat beantwoordt geen oproepen. Zelf verbinden met een BBS blijft gewoon werken.
+- **Welkomsttekst**: hoogstens 200 tekens, alleen gewone letters, cijfers en leestekens. Leeg = *PD3PAM - chat via
+  AX25Chat* (met jouw roepnaam). Bijvoorbeeld: *Welkom bij Gert in Deventer, ik lees zo mee.*
+
+Goed om te weten:
+
+- Er is steeds één verbinding tegelijk. Belt er iemand terwijl je al verbonden bent, dan wordt die meteen verbroken.
+- Zolang er iemand verbonden is, wachten het APRS-baken en het tekstbaken, net als bij een BBS. Laat een verbinding
+  dus niet open staan als je klaar bent.
+- Valt de verbinding weg, dan belt AX25Chat de ander **niet** vanzelf terug.
+- Op **CB** (27 MHz) antwoordt AX25Chat nooit op een oproep: daar wordt alleen geluisterd.
 
 ### Verbinden via een digipeater
 
