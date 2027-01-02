@@ -336,6 +336,10 @@ class TestBerichtSchrijven(Basis):
     def bpq(self, s, tekst):
         s._pakket("D", "PD4R-1", "PD3PAM-7", tekst.encode())
 
+    def uitkomsten(self):
+        """De 'bbsbericht'-events. Het event van de laatste ontvangen regel mag ervoor of erna komen (andere draad)."""
+        return [d for soort, d in self.events if soort == "bbsbericht"]
+
     def test_zoals_bpq(self):
         s = self.maak()
         self.assertEqual(s.schrijf_bericht("SP", "pd4r@pd4r", "Test vanuit AX25Chat", "Hallo Dennis,\n\nGroet, Gert\n/ex\n"), "")
@@ -352,7 +356,7 @@ class TestBerichtSchrijven(Basis):
             time.sleep(0.02)
         self.assertEqual(s.schrijft, "")
         self.assertIn("verstuurd", s.regels[-1]["tekst"])
-        self.assertEqual(self.events[-1], ("bbsbericht", {"ok": True, "aan": "PD4R@PD4R"}))
+        self.assertEqual(self.uitkomsten(), [{"ok": True, "aan": "PD4R@PD4R"}])
 
     def test_bbs_weigert(self):
         s = self.maak()
@@ -360,10 +364,10 @@ class TestBerichtSchrijven(Basis):
         self.wacht_tot(s, "SB ALL@NLD\r")
         self.bpq(s, "Error - Bulletins not allowed\rde PD4R>\r")
         eind = time.time() + 3
-        while time.time() < eind and (s.schrijft or not self.events or "ok" not in self.events[-1][1]):
+        while time.time() < eind and (s.schrijft or not self.uitkomsten()):
             time.sleep(0.02)                     # wachten tot ook de melding er is (anders soms te vroeg: racetje)
         self.assertIn("niet aan", s.regels[-1]["tekst"])
-        self.assertEqual(self.events[-1][1]["ok"], False)
+        self.assertEqual([d["ok"] for d in self.uitkomsten()], [False])
 
     def test_controles_en_regels(self):
         s = self.maak()
@@ -383,7 +387,7 @@ class TestBerichtSchrijven(Basis):
         while time.time() < eind and s.schrijft:
             time.sleep(0.02)
         self.assertEqual(s.schrijft, "")
-        self.assertEqual(self.events[-1], ("bbsbericht", {"ok": False, "aan": "PD4R"}))
+        self.assertEqual(self.uitkomsten(), [{"ok": False, "aan": "PD4R"}])
 
 
 class TestPostOphalen(Basis):
