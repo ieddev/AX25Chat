@@ -62,6 +62,7 @@ class AgwLink:
         self.sock = None
         self.lock = threading.Lock()
         self.running = True
+        self.meteen = False                      # zelf opnieuw verbinden: niet wachten en niet waarschuwen
         self.verbonden = threading.Event()
         threading.Thread(target=self._run, daemon=True).start()
 
@@ -104,6 +105,9 @@ class AgwLink:
                     self.sock = None
                 if was:
                     self.bij_verbinding(False)
+                if self.meteen:
+                    self.meteen = False
+                    continue
                 if self.running and not gewaarschuwd:
                     self.log(f"[!] Direwolf AGW niet bereikbaar ({e}); blijf het elke 3 s proberen...")
                     gewaarschuwd = True
@@ -129,6 +133,19 @@ class AgwLink:
 
     def afmelden(self, mijn):
         return self.stuur("x", mijn)
+
+    def opnieuw(self):
+        """De TCP-verbinding met Direwolf sluiten en meteen weer openen. Direwolf vergeet dan onze aanmelding én alle
+        stations waar we eerder mee verbonden waren. Alleen afmelden ('x') is niet genoeg: een station waar al eens een
+        verbinding mee was, krijgt van Direwolf ook daarna nog antwoord op een oproep."""
+        with self.lock:
+            if not self.sock:
+                return
+            self.meteen = True
+            try:
+                self.sock.shutdown(socket.SHUT_RDWR)
+            except OSError:
+                pass
 
     def verbind(self, mijn, naar, via=()):
         via = [v.upper() for v in via if v][:7]

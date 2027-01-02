@@ -185,6 +185,7 @@ TNC of via geluid), of een set met APRS-berichten. Spreek een frequentie af.
 | F11 | Digipeater | Station: pad `WIDE1-1`, bericht op 144,800 | In de Monitor komt het bericht terug met `WIDE1-1*` (niet als nieuw bericht) | ☐ |
 | F12 | Wissen | In een gesprek, CQ en de Monitor op **Wissen** drukken en bevestigen | Dat scherm is leeg (ook op een tweede telefoon); de andere schermen, Station en Mijn frequenties zijn onveranderd | ☐ |
 | F13 | Bericht via internet | Station op 144,800, iGate in de buurt; stuur vanaf aprs.fi (Messaging) of APRSdroid via internet een bericht aan je APRS-roepnaam | Bericht staat bij de afzender met *via internet (iGate …)*; afzender krijgt de bevestiging | ☐ |
+| F14 | Gewone CQ-tekst (win-v0.95) | Ander station stuurt met een packetterminal losse tekst aan CQ (JSTHOST: F9, `U CQ`, daarna de tekst) | Staat in de Monitor én bij CQ (iedereen), met roepnaam en *gewone tekst*; een minuut of langer later nog eens dezelfde tekst: één keer in CQ, met de nieuwe tijd | ☐ |
 
 ## G. BBS (connected mode)
 
@@ -217,6 +218,11 @@ TNC of via geluid), of een set met APRS-berichten. Spreek een frequentie af.
 | G25 | Via handmatig | Andere roepnaam…: `PD4R-1 via PD0ABC` (BBS die nog niet in de lijst staat), Verbinden | Verbinden via PD0ABC; daarna staat PD4R-1 met *via PD0ABC* in de keuzelijst | ☐ |
 | G26 | Via weer leeg | PD4R-12 Wijzigen, Via leegmaken, Opslaan, Verbinden | *via* is weg uit de keuzelijst; rechtstreeks verbonden | ☐ |
 | G27 | Foute invoer | Via: `A,B,C` of de roepnaam van de BBS zelf, Opslaan | Melding, er wordt niets bewaard | ☐ |
+| G28 | Gebeld worden (win-v0.95) | Tabblad Chat open. Ander station (tweede AX25Chat of JSTHOST, zelfde frequentie, 1200 baud) verbindt met jouw roepnaam | Strook *… heeft verbinding met je gemaakt* met link naar BBS; de ander krijgt je welkomsttekst; heen en weer typen werkt; na verbreken is de strook weg | ☐ |
+| G29 | Gebeld worden op de telefoon (app 0.17) | Zelfde, app op de achtergrond | Melding op de telefoon; tik erop: tabblad BBS opent | ☐ |
+| G30 | Eigen welkomsttekst | BBS → Gebeld worden: tekst invullen, Opslaan, nog eens laten bellen. Ook `é` proberen | De ander krijgt jouw tekst; bij `é` een foutmelding en niets bewaard | ☐ |
+| G31 | Gebeld worden uit | Vinkje weg, Opslaan, laten bellen. Daarna zelf met PD4R-12 verbinden | De ander krijgt geen antwoord; zelf verbinden werkt nog | ☐ |
+| G32 | Ander valt weg | Tijdens een inkomende verbinding de set van de ander uitzetten | Na een tijdje *Verbinding met … verloren*; AX25Chat belt niet terug | ☐ |
 
 ## H. APRS-baken
 

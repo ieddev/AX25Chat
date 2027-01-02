@@ -41,6 +41,9 @@ class NepAgw:
     def afmelden(self, mijn):
         return self._s("x", mijn)
 
+    def opnieuw(self):
+        return self._s("opnieuw")
+
     def verbind(self, mijn, naar, via=()):
         return self._s("v", mijn, naar, tuple(via)) if via else self._s("C", mijn, naar)
 
@@ -92,6 +95,23 @@ class TestAgw(unittest.TestCase):
         self.assertTrue(bbs.zelfde("PD4R-0", "pd4r"))
 
 
+class TestAgwOpnieuw(unittest.TestCase):
+    def test_opnieuw_verbindt_meteen(self):
+        import socket
+        srv = socket.create_server(("127.0.0.1", 0))
+        self.addCleanup(srv.close)
+        srv.settimeout(2)
+        link = agw.AgwLink(lambda *a: None, adres=srv.getsockname(), log=lambda t: None)
+        self.addCleanup(link.close)
+        een, _ = srv.accept()
+        self.addCleanup(een.close)
+        self.assertTrue(link.verbonden.wait(2))
+        link.opnieuw()
+        self.assertEqual(een.recv(10), b"")                              # Direwolf ziet de oude verbinding dichtgaan
+        twee, _ = srv.accept()                                           # en krijgt zonder 3 s wachten een nieuwe
+        twee.close()
+
+
 class TestLijst(Basis):
     def test_toevoegen_en_weghalen(self):
         self.assertEqual(bbs.voeg_toe("pd4r-1", 144775000, "PD4R BBS")[0], [])
@@ -111,6 +131,78 @@ class TestLijst(Basis):
         bbs.haal_weg("pd4r-2")
         self.assertEqual([x["call"] for x in bbs.lijst()], ["PD4R-1"])
         self.assertEqual(radio.station()["eigen"][0]["hz"], 144775000)                # Mijn frequenties blijft
+
+
+class TestGebeld(Basis):
+    """Een ander station maakt verbinding met jou."""
+
+    def sessie(self):
+        self.link, self.gemeld = NepAgw(), []
+        s = bbs.Sessie(radio.station, lambda soort, d: self.gemeld.append((soort, d)), link=self.link)
+        s._bij_verbinding(True)
+        return s
+
+    def zet(self, **v):
+        radio.schrijf(radio.STATION_FILE, dict(radio.station(), **v))
+
+    def gebeld(self):
+        return [d["call"] for soort, d in self.gemeld if soort == "gebeld"]
+
+    def test_melding_welkom_en_verbreken(self):
+        s = self.sessie()
+        self.assertIn(("X", "PD3PAM-7"), self.link.gestuurd)
+        s._pakket("C", "PD4JST", "PD3PAM-7", b"*** CONNECTED To Station PD4JST\r")
+        self.assertEqual((s.stand, s.tegen, s.inkomend), ("verbonden", "PD4JST", True))
+        self.assertEqual(self.link.gestuurd[-1], ("D", "PD3PAM-7", "PD4JST", "PD3PAM-7 - chat via AX25Chat\r"))
+        s._pakket("C", "PA1ABC", "PD3PAM-7", b"")                        # tweede beller: meteen weg
+        self.assertEqual(self.link.gestuurd[-1], ("d", "PD3PAM-7", "PA1ABC"))
+        s._pakket("d", "PD4JST", "PD3PAM-7", b"*** DISCONNECTED From Station PD4JST\r")
+        self.assertEqual((s.stand, s.inkomend, self.gebeld()), ("verbroken", False, ["PD4JST", ""]))
+
+    def test_eigen_welkomsttekst(self):
+        s = self.sessie()
+        self.assertTrue(s.zet_gebeld(True, "Café"))
+        self.assertTrue(s.zet_gebeld(True, "x" * 201))
+        self.assertEqual(bbs.gebeld(), {"aan": True, "welkom": ""})
+        self.assertEqual(s.zet_gebeld(True, " Welkom  bij Gert "), "")
+        s._pakket("C", "PD4JST", "PD3PAM-7", b"")
+        self.assertEqual(self.link.gestuurd[-1][3], "Welkom bij Gert\r")
+
+    def test_niet_terugbellen(self):
+        s = self.sessie()
+        s._pakket("C", "PD4JST", "PD3PAM-7", b"")
+        s._pakket("d", "PD4JST", "PD3PAM-7", b"*** DISCONNECTED RETRYOUT With PD4JST\r")
+        self.assertEqual((s.stand, s.opnieuw_om), ("verbroken", 0))
+
+    def test_uit(self):
+        s = self.sessie()
+        s.zet_gebeld(False, "")
+        self.assertEqual(self.link.gestuurd[-1], ("opnieuw",))           # afgemeld: Direwolf antwoordt niet meer
+        s.tegen = "PD4JST"                                               # ook wie eerder verbonden was niet aannemen
+        s._pakket("C", "PD4JST", "PD3PAM-7", b"")
+        self.assertEqual((s.stand, self.gebeld()), ("verbroken", []))
+        self.assertEqual(self.link.gestuurd[-1], ("d", "PD3PAM-7", "PD4JST"))
+        self.assertEqual(s.verbind("PD4R-1"), "")                        # zelf verbinden: wel weer aangemeld
+        self.assertEqual(self.link.gestuurd[-2:], [("X", "PD3PAM-7"), ("C", "PD3PAM-7", "PD4R-1")])
+        s._pakket("C", "PD4R-1", "PD3PAM-7", b"")
+        self.assertEqual((s.stand, s.inkomend, self.gebeld()), ("verbonden", False, []))
+        s._tik()
+        self.assertEqual(s.aangemeld, "PD3PAM-7")
+        s._pakket("d", "PD4R-1", "PD3PAM-7", b"")
+        s._tik()
+        self.assertEqual(s.aangemeld, "PD3PAM-7")                        # net verbroken: nog even wachten
+        s.sinds -= bbs.NA_VERBREKEN + 1
+        s._tik()
+        self.assertEqual(s.aangemeld, "")
+
+    def test_cb_nooit_antwoorden(self):
+        s = self.sessie()
+        self.zet(frequentie=27235000)
+        s._tik()
+        self.assertEqual(s.aangemeld, "")
+        self.zet(frequentie=144900000)
+        s._tik()
+        self.assertEqual(s.aangemeld, "PD3PAM-7")
 
 
 class TestVia(Basis):

@@ -91,10 +91,22 @@ def lees_bericht(info):
     return {"aan": aan, "tekst": tekst, "nummer": nummer, "soort": "bericht"}
 
 
+def lees_cq(aan, info):
+    """Gewone tekst aan CQ, zoals een packetterminal die zonder verbinding stuurt (geen APRS-bericht). Geeft de tekst of ''."""
+    if str(aan or "").upper().split("-")[0] != "CQ" or info[:1] == ":" or aprs.is_aprs(aan, info):
+        return ""
+    return " ".join("".join(c if c.isprintable() and c != "\ufffd" else " " for c in info).split())[:MAX_CQ]
+
+
 def zelfde_call(a, b):
     """PD3PAM en PD3PAM-0 zijn dezelfde."""
     a, b = (a or "").upper().rstrip("*"), (b or "").upper().rstrip("*")
     return (a[:-2] if a.endswith("-0") else a) == (b[:-2] if b.endswith("-0") else b)
+
+
+MAX_CQ = 300                      # tekens van een gewone tekst aan CQ
+CQ_DUBBEL = 60                    # s: dezelfde tekst binnen deze tijd is hetzelfde frame via een digipeater
+CQ_ZELFDE = 3600                  # s: dezelfde tekst binnen deze tijd vervangt de vorige (baken)
 
 
 # ---------------------------------------------------------------------------
@@ -172,6 +184,16 @@ CREATE INDEX IF NOT EXISTS berichten_gewijzigd ON berichten(gewijzigd);
         with self.lock:
             return self.db.execute("SELECT 1 FROM berichten WHERE richting='in' AND van=? AND nummer=? AND tekst=? "
                                    "AND tijd > ?", (van, nummer, tekst, time.time() - 6 * 3600)).fetchone() is not None
+
+    def eerdere_cq(self, van, tekst, sinds):
+        """Dezelfde CQ-tekst van dit station sinds 'sinds', nieuwste eerst."""
+        with self.lock:
+            return [dict(r) for r in self.db.execute("SELECT * FROM berichten WHERE richting='in' AND aan='CQ' AND van=? "
+                                                     "AND tekst=? AND tijd > ? ORDER BY id DESC", (van, tekst, sinds))]
+
+    def haal_weg(self, ids):
+        with self.lock, self.db:
+            self.db.executemany("DELETE FROM berichten WHERE id=?", [(i,) for i in ids])
 
     def te_versturen(self, nu):
         with self.lock:
@@ -473,6 +495,9 @@ class Chat:
                 self.opslag.locator_toe(van, loc, " ".join(tekst.split()))
                 self._meld("locator", {"call": van.upper(), "locator": loc})
         if not b:
+            cq = "" if pos or igate else lees_cq(aan, tekst)
+            if cq:
+                self._gewone_cq(van.upper(), pad, cq)
             return
         if b["soort"] in ("ack", "rej"):
             if self.is_mij(b["aan"]):
@@ -492,6 +517,22 @@ class Chat:
         self._meld("bericht", self.opslag.voeg_toe(richting="in", van=van.upper(), aan="CQ" if cq else b["aan"].upper(),
                                                   tekst=b["tekst"], nummer=b["nummer"], status="ontvangen",
                                                   via=aprs.route(pad, igate)))
+
+
+    def _gewone_cq(self, van, pad, tekst):
+        """Gewone tekst aan CQ in het gesprek CQ. Hetzelfde frame nog eens via een digipeater telt niet, en een tekst die
+        steeds terugkomt (een baken aan CQ) staat er één keer in, met de laatste tijd."""
+        nu = time.time()
+        eerder = self.opslag.eerdere_cq(van, tekst, nu - CQ_ZELFDE)
+        if eerder and nu - eerder[0]["tijd"] < CQ_DUBBEL:
+            return
+        if eerder:
+            ids = [b["id"] for b in eerder]
+            self.opslag.haal_weg(ids)
+            self._meld("gewist", {"gesprek": "CQ", "ids": ids})
+        via = " · ".join(x for x in (aprs.route(pad), T("gewone tekst")) if x)
+        self._meld("bericht", self.opslag.voeg_toe(richting="in", van=van, aan="CQ", tekst=tekst, nummer=None,
+                                                  status="ontvangen", via=via))
 
 
 def open_chat(map_, lees_station, log=print, met_cat=None, aprs_freq=lambda: aprs.APRS_FREQ):

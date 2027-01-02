@@ -14,6 +14,9 @@ AX25Chat is geen BBS: het is een terminal naar een BBS. Er is steeds één verbi
 - Post automatisch opvragen: per BBS in de lijst commando's die na het verbinden vanzelf gaan (bijv. BBS, als je
   via een node binnenkomt) en een vinkje 'post': dan vraagt AX25Chat met LM je eigen berichten op en leest de
   nieuwe (status N) met R.
+- Gebeld worden: een ander station kan met jou verbinden als er geen andere verbinding is. AX25Chat stuurt dan een
+  welkomsttekst en meldt het (event 'gebeld'). Aan/uit en tekst in station.json 'bbs_gebeld'. Uit, of op CB: de
+  roepnaam is dan niet aangemeld bij Direwolf, zodat die een oproep niet beantwoordt.
 - Mijn BBS'en: een eigen lijst (roepnaam, frequentie uit de frequentielijst, naam) in station.json.
   Mode en snelheid komen van de frequentie (Mijn frequenties of de voorkeuzelijst), net als bij Station.
 """
@@ -53,6 +56,8 @@ NIEUW_IN_LIJST = re.compile(r"^\s*(\d+)\s.*\b[PBT]N\b", re.M)    # BPQ/FBB: numm
 MAX_NA = 60                       # tekens 'commando's na verbinden'
 MAX_AUTO_LEZEN = 5                # zoveel nieuwe berichten hoogstens vanzelf lezen
 LOGMAP = os.path.join(radio.MAP, "bbs-log")
+NA_VERBREKEN = 10                 # s na een verbinding voordat de roepnaam wordt afgemeld (anderen mogen niet verbinden)
+MAX_WELKOM = 200                  # tekens in de welkomsttekst voor wie jou belt
 MAX_LOGS = 100                    # zoveel sessielogs bewaren; de oudste gaan weg
 LOGNAAM_RE = re.compile(r"^\d{4}-\d{2}-\d{2}_\d{6}_[A-Z0-9-]{1,9}\.txt$")
 
@@ -191,6 +196,31 @@ def zet_herverbinden(aan):
     radio.schrijf(radio.STATION_FILE, s)
 
 
+def gebeld():
+    """Instelling 'anderen mogen met mij verbinden': {'aan', 'welkom'}. Standaard aan, met de standaardtekst."""
+    g = radio.station().get("bbs_gebeld")
+    g = g if isinstance(g, dict) else {}
+    return {"aan": g.get("aan", True) is not False, "welkom": str(g.get("welkom") or "")}
+
+
+def zet_gebeld(aan, welkom):
+    """Geeft een foutmelding of ''. Alleen gewone tekens (ASCII): elke packetterminal kan ze lezen."""
+    welkom = " ".join(str(welkom or "").split())
+    if re.search(r"[^ -~]", welkom):
+        return T("Welkomsttekst: alleen gewone letters, cijfers en leestekens (geen é, ë of emoji); "
+                 "niet elke packetterminal kan die lezen.")
+    if len(welkom) > MAX_WELKOM:
+        return T("De welkomsttekst mag hoogstens {0} tekens hebben.", MAX_WELKOM)
+    s = radio.station()
+    s["bbs_gebeld"] = {"aan": bool(aan), "welkom": welkom}
+    radio.schrijf(radio.STATION_FILE, s)
+    return ""
+
+
+def standaard_welkom(call):
+    return f"{call} - chat via AX25Chat"
+
+
 def _bewaar(x):
     return {k: x[k] for k in ("call", "hz", "naam", "via", "na", "post")}
 
@@ -296,6 +326,7 @@ class Sessie:
         self.na = []                    # commando's die na het verbinden vanzelf gaan
         self.post = False               # na het verbinden post opvragen
         self.bezig = ""                 # wat AX25Chat nu zelf doet (commando's na verbinden, post ophalen)
+        self.inkomend = False           # de ander heeft verbinding met jou gemaakt
         self.link = link or agw.AgwLink(self._pakket, self._bij_verbinding, adres, log)
         threading.Thread(target=self._klok, daemon=True).start()
 
@@ -361,11 +392,14 @@ class Sessie:
             self.sinds = time.time()
             if tegen is not None:
                 self.tegen = tegen
+            opgehangen = stand == "verbroken" and self.inkomend
             if stand == "verbroken":
-                self.pogingen, self.opnieuw_om = 0, 0
+                self.pogingen, self.opnieuw_om, self.inkomend = 0, 0, False
             nieuw_log = stand != "verbroken" and not self.logbestand
             if nieuw_log:
                 self._open_log()
+        if opgehangen:
+            self.meld("gebeld", {"call": ""})
         if nieuw_log:
             self.meld("bbslogs", {"logs": logs(), "nu": self.lognaam})
         if info:
@@ -396,12 +430,27 @@ class Sessie:
         if fouten:
             self._regel("info", T("Let op: ") + "; ".join(fouten))
 
+    def mag_gebeld(self):
+        """Mag een ander nu met mij verbinden? Niet op CB: daar zendt AX25Chat niet, ook geen antwoord op een oproep."""
+        return gebeld()["aan"] and not rig.zend_verbod()
+
     def _aanmelden(self):
-        mijn = self.mijn()
-        if mijn and mijn != self.aangemeld:
-            if self.aangemeld:
-                self.link.afmelden(self.aangemeld)
-            if self.link.aanmelden(mijn):
+        """Roepnaam aan- of afmelden bij Direwolf. Aangemeld beantwoordt Direwolf een oproep van een ander meteen zelf,
+        dus alleen als dat mag, of als er al een eigen verbinding is (of wordt opgebouwd)."""
+        with self.lock:
+            mijn = self.mijn()
+            if not CALL_RE.match(mijn) or mijn.startswith("N0CALL") or (self.stand == "verbroken" and not self.mag_gebeld()):
+                mijn = ""
+            if mijn == self.aangemeld:
+                return
+            if not mijn:                           # niet meer bereikbaar; even wachten tot verbreken echt gezonden is
+                if time.time() - self.sinds > NA_VERBREKEN:
+                    self.aangemeld = ""
+                    self.link.opnieuw()
+                return
+            if self.aangemeld and self.link.afmelden(self.aangemeld):
+                self.aangemeld = ""
+            if mijn and self.link.aanmelden(mijn):
                 self.aangemeld = mijn
 
     def _bij_verbinding(self, ok):
@@ -418,20 +467,24 @@ class Sessie:
         with self.lock:
             stand, tegen = self.stand, self.tegen
         if soort == "C":
-            if stand == "verbinden" and zelfde(van, tegen) or stand == "verbroken":
+            if stand == "verbinden" and zelfde(van, tegen) or stand == "verbroken" and self.mag_gebeld():
                 with self.lock:
+                    self.inkomend = stand == "verbroken"
                     self.pogingen, self.opnieuw_om = 0, 0
                     automaat = stand == "verbinden" and (self.na or self.post) and not self.bezig
                     if stand == "verbroken":
-                        self.na, self.post = [], False
+                        self.na, self.post, self.via = [], False, ()
                     if automaat:
                         self.bezig = T("post ophalen") if self.post else T("commando's na verbinden")
                         n = self.ontvangen_n
                 self._zet("verbonden", T("Verbonden met {0}.", van) if stand == "verbinden"
                           else T("{0} heeft verbinding met je gemaakt.", van), tegen=van)
+                if stand == "verbroken":
+                    self.meld("gebeld", {"call": van})
+                    self.stuur(gebeld()["welkom"] or standaard_welkom(self.mijn()))
                 if automaat:
                     threading.Thread(target=self._na_verbinden, args=(n,), daemon=True).start()
-            elif not zelfde(van, tegen):
+            elif stand == "verbroken" or not zelfde(van, tegen):
                 self.link.verbreek(aan, van)          # al een andere verbinding: deze niet aannemen
         elif soort == "D" and zelfde(van, tegen) and stand in ("verbonden", "verbreken"):
             t = tekst_van(data)
@@ -444,7 +497,7 @@ class Sessie:
             t = tekst_van(data)
             weg = "RETRYOUT" in t.upper()
             with self.lock:
-                opnieuw = (weg and herverbinden_aan() and self.pogingen < HERVERBIND_MAX and not self.opnieuw_om
+                opnieuw = (weg and not self.inkomend and herverbinden_aan() and self.pogingen < HERVERBIND_MAX and not self.opnieuw_om
                            and (stand == "verbonden" or stand == "verbinden" and self.pogingen > 0))
                 if opnieuw:
                     self.pogingen += 1
@@ -474,6 +527,8 @@ class Sessie:
             self._tik()
 
     def _tik(self):
+        if self.link.verbonden.is_set():
+            self._aanmelden()                      # roepnaam, frequentie (CB) of het vinkje kan gewijzigd zijn
         with self.lock:
             nu = time.time()
             te_lang = self.stand == "verbreken" and nu - self.sinds > TIJD_VERBREKEN
@@ -500,7 +555,17 @@ class Sessie:
     def overzicht(self):
         with self.lock:
             return dict(self.stand_info(), regels=list(self.regels), lijst=lijst(), logs=logs(), lognaam=self.lognaam,
-                        herverbinden=herverbinden_aan())
+                        herverbinden=herverbinden_aan(), gebeld=self.gebeld_info())
+
+    def gebeld_info(self):
+        mijn = self.mijn()
+        return dict(gebeld(), mij=mijn, standaard=standaard_welkom(mijn), cb=bool(rig.zend_verbod()))
+
+    def zet_gebeld(self, aan, welkom):
+        fout = zet_gebeld(aan, welkom)
+        if not fout and self.link.verbonden.is_set():
+            self._aanmelden()
+        return fout
 
     def verbind(self, call, hz=0, via=(), na=(), post=False):
         """Geeft een foutmelding, of '' als het verbinden begonnen is."""
@@ -559,7 +624,7 @@ class Sessie:
         self._start(call, via)
 
     def _start(self, call, via):
-        if not self.link.verbonden.is_set():
+        if not self.link.verbonden.wait(2):
             self._zet("verbroken", T("Direwolf is niet bereikbaar (AGW-poort 8000). Kijk bij Status of Direwolf draait."))
             return
         self._aanmelden()

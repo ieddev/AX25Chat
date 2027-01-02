@@ -61,6 +61,28 @@ class TestChat(unittest.TestCase):
         self.gemeld = []
         self.chat.luister(lambda soort, data: self.gemeld.append((soort, data)))
 
+    def test_gewone_tekst_aan_cq(self):
+        cq = lambda: [(b["van"], b["tekst"], b["via"]) for b in self.opslag.lijst() if b["aan"] == "CQ"]
+        self.chat.ontvangen("PD4JST", "CQ", [], b"Hallo allemaal\r")
+        self.chat.ontvangen("PD4JST", "CQ", ["PI1APA*"], b"Hallo allemaal\r")          # zelfde frame via een digipeater
+        self.assertEqual(cq(), [("PD4JST", "Hallo allemaal", "gewone tekst")])
+        self.assertEqual(self.link.verzonden, [])                                     # geen bevestiging
+        self.chat.ontvangen("PA1ABC", "CQ", ["PI1APA*"], b"Ook hallo")
+        self.assertEqual(cq()[-1], ("PA1ABC", "Ook hallo", "via PI1APA · gewone tekst"))
+        for aan, info in (("ID", b"PD5A VAN UIT APELDOORN"), ("BEACON", b"Hallo"), ("CQ", b"\r\n"),
+                          ("CQ", b"!5215.00N/00610.00E-PHG"), ("CQ", b":PA2XYZ   :Hoi{1")):
+            self.chat.ontvangen("PA1ABC", aan, [], info)
+        self.assertEqual(len(cq()), 2)
+
+    def test_herhaalde_cq_vervangt_de_vorige(self):
+        self.chat.ontvangen("PD4JST", "CQ", [], b"Baken van Jan")
+        [oud] = self.opslag.lijst()
+        self.opslag.werk_bij(oud["id"], tijd=oud["tijd"] - 600)
+        self.chat.ontvangen("PD4JST", "CQ", [], b"Baken van Jan")
+        [nieuw] = self.opslag.lijst()
+        self.assertGreater(nieuw["tijd"], oud["tijd"] - 1)
+        self.assertIn(("gewist", {"gesprek": "CQ", "ids": [oud["id"]]}), self.gemeld)
+
     def test_bericht_met_bevestiging(self):
         fouten, [b] = self.chat.verstuur("pa1abc-9", "Hoi, hoor je me?")
         self.assertEqual(fouten, [])

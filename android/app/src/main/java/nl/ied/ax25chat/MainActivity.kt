@@ -49,6 +49,7 @@ import kotlin.concurrent.thread
 class MainActivity : Activity() {
     companion object {
         const val GESPREK = "gesprek"
+        const val TAB = "tab"
         // Kleuren: licht of donker (Instellingen → Weergave; standaard volgt de app het systeem). Gelijk aan de webpagina.
         private var KOP: Int = 0xFF1D4F91.toInt()
         private var BLAUW: Int = 0xFF1D4F91.toInt()
@@ -201,6 +202,7 @@ class MainActivity : Activity() {
     }
 
     private fun openGesprek(i: Intent?) {
+        i?.getStringExtra(TAB)?.let { kiesTab(it); return }
         val g = i?.getStringExtra(GESPREK) ?: return
         Chat.actief = g
         kiesTab("chat")
